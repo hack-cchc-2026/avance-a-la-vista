@@ -8,6 +8,7 @@ import agentes_obra
 import gateway
 import indice_obra
 import seguimiento
+import memoria_ejecutiva
 from obras import cadena, exigir, validar
 
 FOCOS = {"general":"Intervenciones", "direccion":"Plazos y promesas",
@@ -24,10 +25,11 @@ def interpretar(texto):
     return "general"
 
 
-def revisar(con,r,hoy,foco):
+def revisar(con,r,hoy,foco,informes=None):
     oid = r["id"]
     obra = validar(json.loads(r["contenido"]))
-    informes = seguimiento.analizar(con,oid,obra,hoy)
+    if informes is None:
+        informes = seguimiento.analizar(con,oid,obra,hoy)
     anteriores = {c["partida"]:c for c in con.execute("""SELECT id,partida,estado,huella FROM casos
         WHERE id IN (SELECT max(id) FROM casos WHERE obra=? GROUP BY partida)""",(oid,))}
     historial = indice_obra.historial(con,oid)
@@ -70,15 +72,19 @@ def revisar(con,r,hoy,foco):
                 alertas=len(hallazgos),revisadas=revisadas,principal=principal)
 
 
-def consultar(sid,foco):
+def consultar(sid,foco,continuar=None):
     import gestion
     with closing(gestion.conectar()) as con,con:
         con.execute("BEGIN")
         u = gestion.actual(con,sid)
         gestion.permitir(u,"Inicia sesión.",401)
         hoy = date.today().isoformat()
-        obras = [revisar(con,r,hoy,foco) for r in con.execute(
-            "SELECT * FROM proyectos WHERE id>0 AND archivada=0 ORDER BY id") if gestion.acceso(u,r["id"])]
+        filas = [r for r in con.execute("SELECT * FROM proyectos WHERE id>0 AND archivada=0 ORDER BY id")
+                 if gestion.acceso(u,r["id"])]
+        if continuar is not None:
+            previo = memoria_ejecutiva.retomar(con,u,{r["id"] for r in filas},continuar)
+            filas = [r for r in filas if r["id"]==previo["obra"]]
+        obras = [revisar(con,r,hoy,foco) for r in filas]
         obras.sort(key=lambda o:((o["principal"] or {}).get("nivel",4),-o["atraso"],-o["desvio"],o["id"]))
         return dict(fecha=hoy,obras=obras,rol=u["rol"],cuenta=u["id"])
 
@@ -95,13 +101,18 @@ def operar(b,sid):
     import gestion
     exigir(isinstance(b,dict),"Consulta inválida.")
     pregunta = cadena(b.get("pregunta","¿Qué obras requieren intervención hoy?"),3,400)
+    continuar = b.get("continuar")
+    exigir(continuar is None or (type(continuar) is int and continuar>0 and "pregunta" in b),
+           "Elige una consulta anterior.")
+    if "borrar" in b:
+        exigir(len(b)==1 and b["borrar"] is True,"Acción inválida.")
     flash = b.get("flash",False)
     exigir(type(flash) is bool,"Modo inválido.")
     foco = interpretar(pregunta)
     llamadas = []
     modo = "Reglas locales"
     seleccion = None
-    datos = consultar(sid,foco)
+    datos = consultar(sid,foco,continuar)
     if flash:
         gestion.permitir(datos["rol"]!="lector")
         exigir(b.get("consentimiento") is True,"Autoriza la consulta a Flash.")
@@ -114,7 +125,7 @@ def operar(b,sid):
             if not isinstance(nuevo,str) or nuevo not in FOCOS:
                 raise gateway.NoDisponible()
             foco = nuevo
-            datos = consultar(sid,foco)
+            datos = consultar(sid,foco,continuar)
             modo = "DeepSeek Flash · planificación"
             opciones = [o for o in datos["obras"] if o["principal"]][:16]
             if opciones:
@@ -132,13 +143,14 @@ def operar(b,sid):
         except gateway.NoDisponible:
             modo = "Flash sin respuesta válida · reglas locales"
             foco = interpretar(pregunta)
-            datos = consultar(sid,foco)
+            datos = consultar(sid,foco,continuar)
         # La llamada se hace fuera de la transacción. Descartar recomendaciones obsoletas.
-        actual = consultar(sid,foco)
+        actual = consultar(sid,foco,continuar)
         gestion.permitir(comparable(actual)==comparable(datos),"La cartera cambió. Repite la consulta.",409)
         datos = actual
     pendientes = [o for o in datos["obras"] if o["principal"]]
     primera = next((o for o in pendientes if o["id"]==seleccion),pendientes[0] if pendientes else None)
-    return dict(**datos,pregunta=pregunta,foco=FOCOS[foco],modo=modo,llamadas=llamadas,
+    resultado = dict(**datos,continuar=continuar,pregunta=pregunta,foco=FOCOS[foco],modo=modo,llamadas=llamadas,
                 prioridad=primera["id"] if primera else None,pendientes=len(pendientes),
                 flash=datos["rol"]!="lector" and any(p["id"]=="deepseek" for p in gateway.opciones()))
+    return memoria_ejecutiva.completar(sid,b,resultado,primera)
