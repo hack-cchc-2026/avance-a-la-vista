@@ -42,6 +42,9 @@ function Comparar({ tabla, texto }: { tabla?: Comparativa; texto: string }) {
       ![...tabla.encabezado, ...tabla.riesgos].every(x => typeof x === 'string'))
     return <p className="ch-texto">{textoLocal(texto)}</p>
   const extra = tabla.extra
+  const parciales = Array.isArray(tabla.parciales) ? tabla.parciales.filter(f =>
+    f && typeof f.entrega === 'string' && [f.dias, f.extension, f.atraso, f.personas].every(Number.isSafeInteger)
+  ) : []
   return (
     <section className="ch-comparativa" aria-label="Comparación de dotaciones">
       <strong>{textoLocal(tabla.encabezado[0] || texto)}</strong>
@@ -61,6 +64,16 @@ function Comparar({ tabla, texto }: { tabla?: Comparativa; texto: string }) {
               <small>Extensión evitada {pesos(f.extension_evitada)} · Refuerzo adicional {pesos(f.refuerzo_adicional)}</small>
             </>}
             {!f.disponible && <small>Requiere confirmar personal</small>}
+          </div>
+        ))}
+        {parciales.map(f => (
+          <div key={f.personas}>
+            <b>{f.personas} personas · Simulación</b>
+            <small>{fecha(f.entrega, true)} · {f.atraso ? f.atraso + ' días de atraso' : 'En plazo'}</small>
+            <span>Costo por extensión</span><strong>{pesos(f.extension)}</strong>
+            <small>Duración restante de P165 · {f.dias} días</small>
+            <span>Utilidad</span><b>Pendiente de cotización</b>
+            <small>Faltan la movilización y la prima del refuerzo.</small>
           </div>
         ))}
       </div>
@@ -163,7 +176,7 @@ export function Intercambio({
         <div className="ch-yo">{t.pregunta}</div>
         <div className="ch-firma">
           <img src={simbolo} alt="" />
-          OdinIA <span>Reglas locales</span>
+          OdinIA <span>Motor local · Sin IA</span>
           <small>v{t.version}</small>
         </div>
         {t.version !== version && (
@@ -201,7 +214,7 @@ export function Intercambio({
       </div>
       <div className="ch-firma">
         <img src={simbolo} alt="" />
-        OdinIA <span>{r?.respaldo_local ? 'Cálculo local' : 'Consulta asistida'}</span>
+        OdinIA <span>{r?.respaldo_local ? 'Cálculo local' : 'DeepSeek Flash'}</span>
         <small>
           v{t.version}
           {t.version !== version ? ' · Cierre anterior' : ''}

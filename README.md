@@ -64,7 +64,7 @@ Esta copia combina el frontend React, TypeScript y Tailwind con el [motor de Odi
 | [pruebas](pruebas/) | CSV de cortes semanales y ensayo de memoria |
 | [Guía técnica](docs/REVISION.md) | Entorno de desarrollo, validación reproducible y opciones |
 
-**Modo local por defecto.** Se puede evaluar la demo, registrar documentos y consultar las reglas sin claves. El chat generativo y la extracción con Flash requieren habilitar un proveedor en el servidor, usan internet y pueden generar costos. GRAIL y el índice de la demo son opcionales. La maqueta de P165 es ilustrativa. Las cifras son proyecciones y la aprobación de jefatura se simula.
+**El servidor arranca en modo local por defecto.** Se puede evaluar la demo, registrar documentos y consultar las reglas sin claves. El chat generativo y la extracción con Flash requieren habilitar un proveedor en el servidor, usan internet y pueden generar costos. Con Flash habilitado y configurado, el chat de obra muestra DeepSeek Flash antes de enviar. **Usar solo motor local** guarda esa preferencia para la cuenta en este navegador. Las preguntas locales no se comparten con DeepSeek. Al cambiar al servicio externo, vuelve a indicar los supuestos que quieras compartir. GRAIL y el índice de la demo son opcionales. La maqueta de P165 es ilustrativa. Las cifras son proyecciones y la aprobación de jefatura se simula.
 
 # OdinIA
 

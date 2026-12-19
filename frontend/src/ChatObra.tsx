@@ -122,14 +122,17 @@ function ChatActual({
   const [pendiente, bajar] = useState(false)
   const servicios = useEstadoServidor(visible)
   const perfil = servicios.estado === 'cargando' ? null : servicios.flash
-  const [externo, elegirFlash] = useState(false)
+  const clavePrivacidad = 'odinia.chat.privado.' + cuenta
+  const [externo, elegirFlash] = useState(() => {
+    try { return localStorage.getItem(clavePrivacidad) !== '1' } catch { return false }
+  })
   const local = !externo || perfil !== true
   useEffect(() => {
     if (perfil === false) {
-      elegirFlash(false)
+      if (borrador || adjunto) elegirFlash(false)
       autorizar(false)
     }
-  }, [perfil])
+  }, [perfil, borrador, adjunto])
   const campo = useRef<HTMLTextAreaElement>(null),
     archivo = useRef<HTMLInputElement>(null)
   const log = useRef<HTMLDivElement>(null),
@@ -332,7 +335,8 @@ function ChatActual({
       impacto: adjunto?.impacto,
     }
     const previas = actual.turnos
-      .filter((t) => !t.local && t.version === version && t.respuesta?.version === version && t.respuesta.ensayo === ensayo)
+      .filter((t) => !t.error && t.version === version &&
+        (t.local ? local && !!t.bloques : t.respuesta?.version === version && t.respuesta.ensayo === ensayo))
       .slice(-6)
       .map((t) => t.pregunta)
     const compartir_texto = adjunto?.tipo === 'texto' && permiso
@@ -347,7 +351,7 @@ function ChatActual({
           method: 'POST',
           signal: control.signal,
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ pregunta, version, proveedor: 'reglas' }),
+          body: JSON.stringify({ pregunta, version, previas, proveedor: 'reglas' }),
         })
         const datos = await consulta.json()
         if (consulta.status === 409) throw new CambioCierre('El cierre cambió. Vuelve a consultar.')
@@ -560,10 +564,10 @@ function ChatActual({
             {lector
               ? 'Solo lectura'
               : local && perfil !== null
-                ? 'Reglas locales'
+                ? 'Motor local'
                 : perfil === null
                   ? 'Consultando…'
-                  : 'Consulta asistida'}
+                  : 'DeepSeek Flash'}
           </span>
           <div className="ch-herramientas">
             {hilo && (
@@ -642,7 +646,7 @@ function ChatActual({
               ? 'No se pudo consultar el estado del servidor.'
               : adjunto
                 ? 'Quita el adjunto para consultar el cierre.'
-                : 'Cada pregunta se responde por separado.'}
+                : 'Motor local activo · Sin llamadas a DeepSeek.'}
             <button onClick={informe}>Revisar localmente</button>
           </div>
         )}
@@ -846,25 +850,30 @@ function ChatActual({
             </form>
             <div className="ch-privacidad" id="ch-limite">
               {perfil === true && (
-                <select
-                  aria-label="Motor del chat"
-                  value={local ? 'reglas' : 'flash'}
+                <button
+                  type="button"
+                  aria-pressed={local}
                   disabled={ocupado}
-                  onChange={(e) => {
-                    elegirFlash(e.target.value === 'flash')
+                  onClick={() => {
+                    try {
+                      if (local) localStorage.removeItem(clavePrivacidad)
+                      else localStorage.setItem(clavePrivacidad, '1')
+                    } catch {
+                      avisar('La preferencia solo durará mientras este chat esté abierto.')
+                    }
+                    elegirFlash(local)
                     autorizar(false)
                   }}
                 >
-                  <option value="reglas">Reglas locales</option>
-                  <option value="flash">Consulta asistida</option>
-                </select>
+                  {local ? 'Usar DeepSeek Flash' : 'Usar solo motor local'}
+                </button>
               )}
               <span>
                 {local
                   ? adjunto
                     ? 'Quita el adjunto para consultar el cierre'
                     : 'Datos simulados · Sin envío externo'
-                  : 'Hasta 5 llamadas con costo'}
+                  : 'DeepSeek Flash · Hasta 5 llamadas con costo'}
               </span>
               <button type="button" onClick={() => abrir('datos')}>
                 <I name="Info" size={14} />
@@ -926,7 +935,7 @@ function ChatActual({
         >
           <div className="stack">
             <p>
-              Con reglas locales, cada pregunta queda en este equipo. El servicio externo recibe la pregunta
+              Las preguntas del motor local se quedan en este equipo. El servicio externo recibe la pregunta
               completa, hasta seis preguntas autorizadas de este mismo cierre, el contexto del cierre y
               datos seleccionados de las herramientas.
             </p>
