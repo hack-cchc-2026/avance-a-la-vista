@@ -36,6 +36,8 @@ def interpretar(pregunta):
         "cierre": r"utilidad|margen|cierre|plazo|entrega|ganan|costo|perdid|recepcion|rentabili",
     }
     temas = [t for t, patron in reglas.items() if re.search(patron, texto)]
+    if partida=="P165" and "alternativas" in temas and "riesgo" in texto:
+        temas.append("decision")
     if partida and not set(temas).intersection(("promesas", "memoria", "alternativas")):
         temas.append("partida")
     return partida, temas

@@ -13,7 +13,7 @@ def incluir(ruta):
     p = Path(ruta)
     if any(x.startswith(".") for x in p.parts):
         return False
-    if ruta in ("mvp/iniciar.bat","docs/ENSAYO_A6.md"):
+    if ruta in ("confiabilidad/inferencia.py","mvp/iniciar.bat","docs/ENSAYO_A6.md"):
         return True
     if p.parent.as_posix()=="mvp":
         return p.suffix==".py" and not p.name.startswith("test_")
@@ -27,7 +27,7 @@ def incluir(ruta):
 def crear(destino):
     sha = subprocess.check_output(["git","rev-parse","HEAD"],cwd=ROOT,text=True).strip()
     # git archive fija la versión de despliegue aun al extraer sin Git.
-    datos = subprocess.check_output(["git","archive","--format=zip",sha,"mvp","docs/ENSAYO_A6.md",
+    datos = subprocess.check_output(["git","archive","--format=zip",sha,"mvp","confiabilidad/inferencia.py","docs/ENSAYO_A6.md",
                                     "pruebas/cortes-semanales"],cwd=ROOT)
     with zipfile.ZipFile(io.BytesIO(datos)) as fuente:
         nombres = sorted(n for n in fuente.namelist() if incluir(n))
@@ -36,9 +36,13 @@ def crear(destino):
         if len([n for n in nombres if n.startswith("mvp/demo/")])!=29:
             raise ValueError("Revisar los archivos de la demo antes de distribuir")
         with zipfile.ZipFile(destino,"x",compression=zipfile.ZIP_DEFLATED) as z:
+            def escribir(nombre,contenido):
+                info = zipfile.ZipInfo("OdinIA/"+nombre,fuente.getinfo("mvp/iniciar.py").date_time)
+                info.create_system = 3
+                z.writestr(info,contenido,compress_type=zipfile.ZIP_DEFLATED)
             for n in nombres:
-                z.writestr("OdinIA/"+n,fuente.read(n))
-            z.writestr("OdinIA/LEEME.txt",f"""OdinIA · Respaldo local · {sha}
+                escribir(n,fuente.read(n))
+            escribir("LEEME.txt",f"""OdinIA · Respaldo local · {sha}
 
 Extrae todo en una carpeta nueva con permisos de escritura. Necesitas Python 3.10+
 con SQLite y un navegador. No necesitas Git, Node, internet ni claves de IA.
