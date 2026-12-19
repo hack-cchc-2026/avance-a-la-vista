@@ -157,3 +157,9 @@ class ChatIntegrado(unittest.TestCase):
             *[fin("8 personas [E1]")]*6]):
             self.assertEqual(self.enviar("Compara ocho con doce")["tipo"], "error")
             self.assertFalse(memoria_chat.leer(self.app.db, **self.ambito))
+
+    def test_aclaracion_no_marca_alternativas_evaluadas(self):
+        with patch.object(gateway, "turno", side_effect=[fin("[14]"), fin("¿Qué otro equipo consideras?")]):
+            turno = self.enviar("¿Y con catorce trabajadores?")
+            self.assertTrue(turno["aclaracion"])
+            self.assertEqual(turno["cobertura"], [])

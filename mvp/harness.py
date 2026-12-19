@@ -164,7 +164,7 @@ def investigar(pregunta, historial, catalogo, vigente, *, proveedor="deepseek", 
                 mensajes.extend([respuesta, dict(role="system", content=str(e))])
                 continue
             control()
-            yield evento("resultado", nativo=True, cobertura=objetivos, texto=texto, pasos=pasos, llamadas=registro,
+            yield evento("resultado", nativo=True, cobertura=objetivos if refs else [], texto=texto, pasos=pasos, llamadas=registro,
                          fuentes=list(dict.fromkeys(evidencias[i]["codigo"] for i in refs)),
                          referencias=["E"+i for i in refs], aclaracion=not refs)
             return
