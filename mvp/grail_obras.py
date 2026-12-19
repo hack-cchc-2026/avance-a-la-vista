@@ -26,11 +26,18 @@ def observacion(r):
     previos = {d["anterior"] for d in datos.get("diferencias",[])}
     if "promesa" in datos:
         previos.add(datos["promesa"])
-    for previo in sorted(previos):
+    relaciones = {id_:"DISCREPA_CON" for id_ in previos}
+    if "sustituye" in datos:
+        relaciones[datos["sustituye"]] = "SUSTITUYE"
+    if r["tipo"] in ("solicitud","resolucion"):
+        relaciones.update({id_:"CITA" for id_ in datos["fuentes"]})
+        if "solicitud" in datos:
+            relaciones[datos["solicitud"]] = "RESUELVE"
+    for previo in sorted(relaciones):
         destino = f"EVENTO_{oid}_{previo}"
         entidades.append(dict(name=destino,type="EVENTO",description="Antecedente"))
         enlaces.append(dict(source=nombre,target=destino,relationship_type=(
-            "VERIFICA" if r["tipo"]=="resultado" else "DISCREPA_CON"),description="Misma partida"))
+            "VERIFICA" if r["tipo"]=="resultado" else relaciones[previo]),description="Misma partida"))
     return dict(title=f"{obra} · v{r['revision']} · {r['tipo']}",slug=f"obra-{oid}-evento-{evento}",
                 category=f"obra-{oid}/evento-{evento}",source=f"memoria_obra:{evento}",
                 observed_at=r["fecha"].replace(" ","T")+"Z",tags=[f"obra-{oid}",r["tipo"]],
