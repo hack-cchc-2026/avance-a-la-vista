@@ -37,3 +37,9 @@ Se requieren al menos 30, 10 y 10 casos respectivamente, con ambas clases en cad
 El campo `cobertura_humana` mide los pronósticos humanos oportunos entre los cierres evaluables. `cobertura_pareada_total` mide las comparaciones efectivas sobre todas las promesas reservadas para prueba, incluidas las pendientes. Las tres series de bandas de `comparacion_humana` utilizan el mismo subconjunto de casos. Un resultado descriptivo con pocos datos no autoriza el uso operativo.
 
 El [control de predicciones emitidas en la interfaz](../pruebas/validacion-b4/README.md) evalúa el índice Bernoulli de cada obra por separado. Las cifras del simulador logístico de esta guía corresponden a otro modelo.
+
+## Calibración de costo
+
+El informe de costo incluye la media de las diferencias absolutas entre probabilidad prevista y frecuencia observada por banda, ponderada por número de casos (`error_calibracion`), y la mayor diferencia (`brecha_maxima`). Son proporciones. En el experimento sintético equivalen a 8,93 y 21,09 puntos porcentuales. Una mejora de Brier no basta para recomendar el modelo. En la evaluación privada se agrega una regla experimental de abstención si alguna banda supera 20 puntos de diferencia. Es un criterio de desarrollo que requiere revisión independiente, especialmente con bandas pequeñas.
+
+El [seguimiento de costo en el Controller](../pruebas/validacion-b5/README.md) usa otro modelo y registra su propia historia de predicciones y cierres.

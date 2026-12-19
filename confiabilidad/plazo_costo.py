@@ -174,6 +174,10 @@ def evaluar(filas, dimension, *, sintetico):
     frecuencia = sum(y) / len(y)
     informe.update(metricas(yt, prob, frecuencia), bandas=[])
     informe["bandas"] = calibracion(yt,prob)
+    if dimension=="costo":
+        brechas = [abs(b["prevista"]-b["observada"]) for b in informe["bandas"]]
+        informe["brecha_maxima"] = max(brechas)
+        informe["error_calibracion"] = sum(b["casos"]*gap for b,gap in zip(informe["bandas"],brechas))/len(yt)
     comunes = [(a, b, c) for a, b, c in zip(yt, prob, personas) if c is not None]
     informe["cobertura_pareada_total"] = len(comunes)/total
     if comunes:
@@ -187,6 +191,8 @@ def evaluar(filas, dimension, *, sintetico):
         informe["abstencion"] = "Sin mejora frente a la frecuencia histórica"
     elif sintetico:
         informe["abstencion"] = "Solo simulación"
+    elif dimension=="costo" and informe["brecha_maxima"]>0.20:
+        informe["abstencion"] = "La brecha de calibración supera 20 puntos en una banda"
     elif len(comunes)<MINIMOS[2] or len({fila[0] for fila in comunes})<2:
         informe["abstencion"] = "Faltan cierres comparables con pronóstico humano y ambas clases"
     return informe

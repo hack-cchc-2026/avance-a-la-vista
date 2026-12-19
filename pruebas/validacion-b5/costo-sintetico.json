@@ -1,0 +1,39 @@
+{
+  "dimension": "costo",
+  "experimental": true,
+  "sintetico": true,
+  "grupos": {
+    "entrenamiento": 974,
+    "calibracion": 253,
+    "prueba": 360
+  },
+  "excluidas": {
+    "cierre_posterior_al_corte": 25,
+    "excluida_generador": 188
+  },
+  "prueba_total": 360,
+  "cobertura_evaluable": 1.0,
+  "comparacion_humana": null,
+  "abstencion": "Solo simulación",
+  "cobertura_humana": 0.0,
+  "cobertura_pareada_total": 0.0,
+  "casos": 360,
+  "brier_modelo": 0.23394932617147063,
+  "brier_frecuencia": 0.24737306402701115,
+  "bandas": [
+    {
+      "desde": 0.2,
+      "casos": 76,
+      "prevista": 0.3819670896605556,
+      "observada": 0.17105263157894737
+    },
+    {
+      "desde": 0.4,
+      "casos": 284,
+      "prevista": 0.44320792437250106,
+      "observada": 0.5
+    }
+  ],
+  "brecha_maxima": 0.21091445808160822,
+  "error_calibracion": 0.08932902303447755
+}
