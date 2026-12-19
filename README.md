@@ -26,7 +26,11 @@ El repositorio oficial es [hack-cchc-2026/avance-a-la-vista](https://github.com/
 2. Con el árbol limpio, ejecuta `git fetch origin` y `git switch --no-track -c feat/mi-cambio origin/main`.
 3. Revisa el diff, ejecuta las pruebas, confirma tus cambios y sube la rama con `git push -u origin HEAD`. Excluye credenciales, bases locales y datos privados. Si solo tienes acceso de lectura, sube la rama a tu fork.
 4. Abre el PR hacia `hack-cchc-2026/avance-a-la-vista:main`. Documenta cómo reproducir y probar el cambio. Solicita revisión a @fsmw y espera la aprobación antes de integrar.
-5. Integra con **Create a merge commit** para conservar el historial. Para el siguiente cambio, parte de `origin/main` actualizado.
+5. Fernando integra con **Create a merge commit** para conservar el historial. Para el siguiente cambio, parte de `origin/main` actualizado.
+
+**Revisión de cambios.** [CODEOWNERS](.github/CODEOWNERS) designa a @fsmw para todos los archivos. Los demás integrantes deben trabajar en ramas, abrir un PR y esperar su aprobación. Si agregan cambios después de la revisión, deben solicitarla nuevamente. Antes de integrar, hay que resolver las conversaciones pendientes. Fernando puede integrar sus propios PR sin autoaprobarlos. El equipo debe evitar el push directo a `main`, el push forzado y la eliminación de la rama.
+
+La asignación de revisor y la protección de rama se configuran por separado. El estado de las restricciones de GitHub se puede consultar en [las reglas de main](https://github.com/hack-cchc-2026/avance-a-la-vista/rules?ref=refs%2Fheads%2Fmain).
 
 ## Plan vigente
 
