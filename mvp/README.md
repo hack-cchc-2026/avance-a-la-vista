@@ -12,6 +12,8 @@ La cartera local administra obras y usuarios. DEMO-01 es un entorno sintético s
 4. En **Mis obras** usa **Nueva obra** para ingresar tu proyecto o pulsa **Cargar datos demo**. El botón activa el escenario sintético de 200 partidas. La aplicación verifica las 22 tablas y los siete ejemplos incluidos en `demo/`. El inicio de la cartera no abre el motor ni crea ensayos. Si ya habías trabajado con DEMO-01, la activación conserva tu base de ensayos y tu ficha. Después puedes usar **Abrir demo**.
 5. Para salir de la cuenta usa **Mis obras → Salir**. Para apagar el servidor pulsa Ctrl+C. Esta versión está pensada para pruebas locales. No la expongas a internet ni uses información confidencial.
 
+[Crear copias locales cifradas y restaurar la cartera y GRAIL](../docs/RESPALDO_LOCAL.md)
+
 ## Administración de obras y usuarios
 
 - **Administrador** puede crear y editar obras, archivarlas o restaurarlas, activar la demo y gestionar usuarios. La primera cuenta se registra una sola vez. Una cuenta administradora conserva su propio acceso al editarse.

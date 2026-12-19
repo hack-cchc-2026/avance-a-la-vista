@@ -24,6 +24,7 @@ credentials*.json
 secrets*.json
 
 # Estado local de SQLite y GRAIL
+*.odin
 *.sqlite
 *.sqlite3
 *.sqlite-*
