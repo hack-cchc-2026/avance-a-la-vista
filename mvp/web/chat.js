@@ -1,5 +1,7 @@
 'use strict';
 const archivoChat='odinia.demo.chat.'+document.body.dataset.usuario;
+const flashConfigurado=document.body.dataset.flash==='1';
+let localChat=!flashConfigurado;
 let hilos=[],actual=null,espera=null;
 try{hilos=JSON.parse(sessionStorage.getItem(archivoChat)||'[]')}catch{}
 const herramientas={DOC:'Vista previa',C01:'Costos',P02:'Dirección',R04:'Terreno',B03:'Bodega',T06:'Administración',S05:'Simulador',GRAIL:'Memoria'};
@@ -10,6 +12,9 @@ function guardarChat(){
 function burbuja(turno){
  const r=turno.respuesta,o=r?.operacion;
  const pregunta=`<div class="mensajeYo">${turno.documento?`<small>${esc(turno.documento)}</small>`:''}<span>${esc(turno.pregunta)}</span></div>`;
+ if(r?.origen==='reglas')return pregunta+`<article class="mensajeIA">
+ <div class="between"><b>OdinIA · Reglas locales</b><small>v${r.version} · Sin llamadas externas</small></div>
+ ${r.bloques.map(b=>`<p>${esc(b.texto)}</p><small>Fuente · ${esc(b.fuente)}</small>`).join('')}</article>`;
  if(!r)return pregunta+`<div class="notice warn">${esc(turno.error)} <button class="repetir small">Reintentar</button></div>${actividad(turno.eventos)}`;
  return pregunta+`<article class="mensajeIA"><div class="between"><b>OdinIA · DeepSeek Flash</b>
  <small>v${r.version} · ${r.llamadas.length} llamadas · ${num(r.ms/1000,1)} s</small></div>
@@ -47,12 +52,14 @@ function chat(){
  </div>
  <div class="versionServidor">${versionServidor()}</div>
  </aside><section class="conversacion">
- <div class="between cabChat"><div><h2>OdinIA · Chat de obra</h2><small>DeepSeek Flash · DEMO-01 · v${data.version}</small></div>
- <div class="actions">${turnos.length?`<button id="exportarChat" class="small">Descargar JSON</button><button class="small" id="borrarChat">Eliminar</button>`:''}</div></div>
+ <div class="between cabChat"><div><h2>OdinIA · Chat de obra</h2><small>DEMO-01 · v${data.version}</small></div>
+ <div class="actions"><select aria-label="Motor del chat" id="motorChat" ${espera?'disabled':''}>
+ <option value="reglas" ${localChat?'selected':''}>Reglas locales</option>
+ ${flashConfigurado?'<option value="flash" '+(localChat?'':'selected')+'>DeepSeek Flash</option>':''}</select>${turnos.length?`<button id="exportarChat" class="small">Descargar JSON</button><button class="small" id="borrarChat">Eliminar</button>`:''}</div></div>
  <div id="mensajes" role="log" aria-live="polite">
  ${!turnos.length&&!trabajando?`<div class="bienvenida"><img src="/marca.svg" alt="" width="50">
  <h1>¿Qué investigamos en la obra?</h1>
- <p>Elige una consulta o escribe la tuya. Verás las herramientas que utiliza Flash y los datos que recibe mientras investiga.</p>
+ <p>${localChat?'Consulta el cierre, la ruta o las alternativas con los datos de esta obra.':'Elige una consulta o escribe la tuya. Verás las herramientas que utiliza Flash y los datos que recibe mientras investiga.'}</p>
  ${ejemplos.map(q=>`<button class="ejemploChat">${q}</button>`).join('')}</div>`:''}
  ${turnos.map(burbuja).join('')}
  ${trabajando?`<div class="mensajeYo">${esc(espera.pregunta)}</div><div id="actividadViva">${actividad(espera.eventos,true)||'Conectando con el controller…'}</div>`:''}
@@ -63,12 +70,20 @@ function chat(){
  <button type="button" id="adjuntar" title="CSV, XLSX, PDF, DOCX o TXT" aria-label="Adjuntar documentos">＋ <span>Adjuntar</span></button>
  <textarea aria-label="Mensaje para OdinIA" placeholder="Pregunta o arrastra un documento…" rows="2" maxlength="800" required></textarea>
  <button class="primary" type="submit" ${espera?'disabled':''}>Enviar ↑</button></form>
- <small class="pieChat">Solo datos sintéticos. Flash recibe tu pregunta, hasta seis preguntas previas y datos de herramientas. Adjunta CSV, XLSX, PDF, DOCX o TXT.</small>
+ <small class="pieChat">${localChat?'Sin conexión externa · Cada pregunta se consulta por separado. Para cargar planillas usa Importar datos.':'Solo datos sintéticos. Flash recibe tu pregunta, hasta seis preguntas previas de Flash y datos de herramientas.'}</small>
  </section></div>`;
 }
 function prepararChat(){
  const log=$('#mensajes'),form=$('#escribir'),campo=form.querySelector('textarea');
  log.scrollTop=log.scrollHeight;
+ $('#motorChat').onchange=e=>{
+  const texto=campo.value;
+  if(e.target.value==='reglas'&&texto.length>500){
+   e.target.value='flash';aviso('Acorta la pregunta a 500 caracteres para usar reglas locales.',true);return;
+  }
+  localChat=e.target.value==='reglas';
+  render();$('#escribir textarea').value=texto;
+ };
  prepararAdjunto(form,campo);
  $('#nuevoChat').onclick=()=>{actual={ensayo:s.ronda,turnos:[]};render()};
  document.querySelectorAll('[data-hilo]').forEach(el=>el.onclick=()=>{
@@ -95,6 +110,7 @@ function prepararChat(){
  form.onsubmit=async e=>{
   e.preventDefault();
   const adjunto=adjuntos.get(actual);
+  if(localChat&&adjunto){aviso('Revisa o quita el adjunto antes de consultar el cierre local.',true);return}
   if(adjunto && (adjunto.error||!adjunto.token||adjunto.version!==data.version||adjunto.tipo==='texto'&&!$('#aceptarTexto')?.checked)){
    aviso('Revisa el adjunto antes de enviarlo.',true);return;
   }
@@ -103,11 +119,15 @@ function prepararChat(){
   const hilo=actual||{ensayo:s.ronda,turnos:[]};
   actual=hilo;espera={hilo,pregunta,version:data.version,eventos:[],adjunto};
   hilos=[hilo,...hilos.filter(h=>h!==hilo)];
-  const previas=hilo.turnos.filter(t=>t.respuesta).slice(-6).map(t=>t.pregunta);
+  const previas=hilo.turnos.filter(t=>t.respuesta&&t.respuesta.origen!=='reglas').slice(-6).map(t=>t.pregunta);
   render();
   const turno={pregunta,eventos:espera.eventos,documento:adjunto?.nombre,impacto:adjunto?.impacto};
   try{
-   turno.respuesta=await recibirEventos(espera,previas);
+   if(localChat){
+    const r=await api('controller',{pregunta,proveedor:'reglas',version:espera.version});
+    if(r.origen!=='reglas'||r.version!==data.version||r.ensayo!==hilo.ensayo)throw Error('El cierre cambió. Vuelve a consultar.');
+    turno.respuesta=r;
+   }else turno.respuesta=await recibirEventos(espera,previas);
    if(adjunto)adjunto.analizado=true;
   }
   catch(e){turno.error=e.message}
@@ -211,6 +231,7 @@ function prepararAdjunto(form,campo){
  const panel=$('#adjuntoChat'),archivo=$('#archivoChat'),zona=$('.conversacion');
  const enviar=form.querySelector('[type=submit]');
  const adjunto=adjuntos.get(actual);
+ campo.maxLength=localChat?500:800;
  $('#adjuntar').disabled=!!espera;
  $('#adjuntar').onclick=()=>archivo.click();
  archivo.onchange=()=>cargarAdjunto([...archivo.files],form,campo);
@@ -226,7 +247,7 @@ function prepararAdjunto(form,campo){
  panel.innerHTML='';
  if(!adjunto||espera?.hilo===actual)return;
  const a=adjunto,vencido=a.version!==data.version;
- enviar.disabled=!!espera||!a.token||!!a.error||vencido||a.tipo==='texto';
+ enviar.disabled=localChat||!!espera||!a.token||!!a.error||vencido||a.tipo==='texto';
  panel.innerHTML=`<div class="bandeja">
  <div class="between"><b>${esc(a.nombre)}</b><button class="small" id="quitarDoc">Quitar</button></div>
  ${vencido?'El cierre cambió. Adjunta de nuevo.':a.error?`<div class="notice warn">${esc(a.error)}</div>`:
@@ -239,15 +260,15 @@ function prepararAdjunto(form,campo){
  <details><summary>Ver ejecución · ${a.llamadas.length} llamadas</summary>${a.llamadas.map((l,n)=>`<small>${n?'Priorización':'Extracción'} · ${esc(l.modelo)} · ${esc(l.tokens??'—')} tokens · ${esc(l.id??'—')}</small>`).join('')}</details>`:''}
  ${vistaHechos(a.propuesta,a.fragmentos)}
  <small>Archivar conserva el texto local y proyecta hechos en GRAIL. No modifica los cálculos.</small>
- <label><input type="checkbox" id="aceptarTexto"> Enviar el texto a Flash para esta operación. Las citas del chat se guardan en esta pestaña.</label>
+ ${localChat?'<small>Vista previa local. Puedes archivar el acta o quitarla para preguntar por el cierre.</small>':`<label><input type="checkbox" id="aceptarTexto"> Enviar el texto a Flash para esta operación. Las citas del chat se guardan en esta pestaña.</label>
  <button type="button" class="small" id="extraerDoc" disabled>Extraer e investigar con Flash</button>
- <span id="avanceDoc" role="status"></span>`:
+ <span id="avanceDoc" role="status"></span>`}`:
  `<div>${a.leidas} ${a.leidas===1?"fila":"filas"} · ${a.filas.length} ${a.filas.length===1?"partida modificada":"partidas modificadas"} · Sin aplicar</div>
  ${a.errores.map(e=>`<p class="bad">${esc(e.archivo)} · fila ${e.fila} · ${esc(e.detalle)}</p>`).join('')}
  ${a.impacto?`<details><summary>Revisar cambios · ${diff(a.impacto.utilidad)} CLP · ${num(a.impacto.dias)} días</summary>
  ${impacto(a.impacto)}${cambios(a.filas)}</details>`:''}
  ${a.avisos.map(x=>`<p>${esc(x)}</p>`).join('')}
- ${a.analizado?`<button class="small" id="confirmarDoc">Aplicar al cierre…</button>`:'<small>Flash recibe medidas y cambios. Los respaldos libres permanecen en el servidor.</small>'}`}</div>`;
+ ${localChat?'<small>Vista previa local. Usa Importar datos para aplicar la planilla.</small>':a.analizado?`<button class="small" id="confirmarDoc">Aplicar al cierre…</button>`:'<small>Flash recibe medidas y cambios. Los respaldos libres permanecen en el servidor.</small>'}`}</div>`;
  $('#quitarDoc').onclick=()=>{adjuntos.delete(actual);archivo.value='';prepararAdjunto(form,campo)};
  const guardar=$('#guardarDoc');
  if(guardar){
