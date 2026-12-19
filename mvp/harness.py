@@ -8,6 +8,7 @@ import time
 from typing import Callable
 
 import gateway
+import cobertura
 
 
 @dataclass(frozen=True)
@@ -120,6 +121,24 @@ def investigar(pregunta, historial, catalogo, vigente, *, proveedor="deepseek", 
     mensajes.append(dict(role="user", content=pregunta))
     tools = [h.esquema(k) for k,h in catalogo.items()]
     pasos, registro, evidencias, vistos = [], [], {}, set()
+    objetivos, permitidas = [], []
+    if "simular_dotacion" in catalogo:
+        permitidas = catalogo["simular_dotacion"].parametros["personas"]["enum"]
+        yield evento("consulta", ronda=0)
+        try:
+            alcance = gateway.turno(proveedor, [dict(role="system", content=cobertura.ALCANCE),
+                                     *mensajes[1:]], [], registro=registro, timeout=min(25, control()))
+        except gateway.NoDisponible:
+            raise ValueError("El proveedor no pudo determinar el alcance de la consulta.") from None
+        control()
+        objetivos = cobertura.interpretar(alcance.get("content"))
+        yield evento("proveedor", ronda=0, tokens=registro[-1].get("tokens") if registro else None)
+        if objetivos:
+            yield evento("cobertura", escenarios=objetivos)
+            mensajes[0]["content"] += (
+                f" Evalúa todas las dotaciones solicitadas {objetivos}. Primero llama a simular_dotacion "
+                "por cada opción admitida con los mismos supuestos. Identifica en dígitos cada cantidad "
+                "de personas y cita cada simulación al comparar. Si alguna no está admitida pide aclaración.")
     acciones = 0
     for ronda in range(1, rondas+3):
         yield evento("consulta", ronda=ronda)
@@ -137,6 +156,7 @@ def investigar(pregunta, historial, catalogo, vigente, *, proveedor="deepseek", 
             yield evento("verificacion")
             try:
                 refs = verificar(texto, evidencias)
+                cobertura.verificar_escenarios(objetivos, pasos, refs, texto, permitidas)
             except ValueError as e:
                 if ronda == rondas+2:
                     raise
@@ -144,7 +164,7 @@ def investigar(pregunta, historial, catalogo, vigente, *, proveedor="deepseek", 
                 mensajes.extend([respuesta, dict(role="system", content=str(e))])
                 continue
             control()
-            yield evento("resultado", nativo=True, texto=texto, pasos=pasos, llamadas=registro,
+            yield evento("resultado", nativo=True, cobertura=objetivos, texto=texto, pasos=pasos, llamadas=registro,
                          fuentes=list(dict.fromkeys(evidencias[i]["codigo"] for i in refs)),
                          referencias=["E"+i for i in refs], aclaracion=not refs)
             return
