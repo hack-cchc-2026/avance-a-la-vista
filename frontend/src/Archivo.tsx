@@ -2,7 +2,6 @@ import React, { useEffect, useRef, useState } from 'react'
 import { type Panel, solicitarApi } from './motor'
 import { cuentaId } from './sesion'
 import { fecha } from './formato'
-import { Plano } from './Modelo'
 import { I } from './ui'
 import {
   cantidad,
@@ -115,27 +114,23 @@ function ArchivoActual({ p, irChat, actualizar, lector }: Props) {
       {!documentos && leyendo && <p role="status">Consultando el archivo del ensayo…</p>}
       {documentos && (
         <>
-          <div className="ad-resumen plano-azul">
-            <Plano />
-            <div>
-              <h2>
-                {cantidad(docs.length, 'documento')} · {cantidad(diferencias, 'diferencia')}
-              </h2>
-              <p>
-                Se compara la misma medida por partida y fecha. Jefatura debe revisar las
-                diferencias.
-              </p>
+          {docs.length > 0 && (
+            <div className="ad-resumen">
+              <div>
+                <h2>
+                  {cantidad(docs.length, 'documento')} · {cantidad(diferencias, 'diferencia')}
+                </h2>
+                <p>
+                  Se compara la misma medida por partida y fecha.{' '}
+                  {diferencias > 0 && 'Jefatura debe revisar las diferencias.'}
+                </p>
+              </div>
+              <span role="status">
+                <I name={pendientes ? 'Clock3' : 'ShieldCheck'} />
+                {pendientes ? pendientes + ' por sincronizar' : 'Memoria verificada'}
+              </span>
             </div>
-            <span role="status">
-              <I name={!docs.length ? 'FileStack' : pendientes ? 'Clock3' : 'ShieldCheck'} />
-              GRAIL ·{' '}
-              {!docs.length
-                ? 'Sin documentos'
-                : pendientes
-                  ? pendientes + ' por sincronizar'
-                  : 'Verificada'}
-            </span>
-          </div>
+          )}
           <div className="ad-columnas" data-diferencias={!!diferencias}>
             {!!diferencias && (
               <section className="ad-discrepancias" aria-label="Posibles contradicciones">
@@ -161,8 +156,7 @@ function ArchivoActual({ p, irChat, actualizar, lector }: Props) {
                 <div className="ad-vacio">
                   <h3>Aún no hay documentos en este ensayo</h3>
                   <p>
-                    El archivo reúne las actas guardadas desde el chat y las planillas aplicadas al
-                    cierre.
+                    Aquí aparecen las actas que archives en Chat IA y las planillas que apliques al cierre.
                   </p>
                 </div>
               )}
@@ -178,7 +172,7 @@ function ArchivoActual({ p, irChat, actualizar, lector }: Props) {
                         {fecha(d.corte, true)} · {cantidad(d.hechos.length, 'hecho')}
                       </small>
                       <small className="ad-estado" data-verificado={d.verificado}>
-                        GRAIL · {d.verificado ? 'Verificada' : 'Pendiente'}
+                        Memoria · {d.verificado ? 'Verificada' : 'Pendiente'}
                       </small>
                     </span>
                     <I name="ChevronDown" size={18} />

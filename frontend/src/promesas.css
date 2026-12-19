@@ -21,7 +21,7 @@
 .pm-page dd,
 .pm-page label,
 .pm-resultado {
-  font-size: 0.91rem;
+  font-size: var(--texto-secundario);
 }
 .pm-formulario > p {
   margin-top: 5px;
@@ -43,7 +43,7 @@
   justify-content: flex-end;
   min-width: 0;
   gap: 5px;
-  font-weight: 520;
+  font-weight: 500;
 }
 .pm-page input,
 .pm-page select {
@@ -55,8 +55,8 @@
   border-radius: 9px;
   padding: 0 11px;
   border: 1px solid var(--field-edge);
-  font-weight: 425;
-  font-size: 1rem;
+  font-weight: 400;
+  font-size: var(--texto-cuerpo);
   text-overflow: ellipsis;
 }
 .pm-page input::placeholder {
@@ -71,7 +71,7 @@
 }
 .pm-page input:is([inputmode='numeric'], [inputmode='decimal']) {
   font-family: var(--mono);
-  font-size: 0.96rem;
+  font-size: var(--texto-secundario);
   font-variant-numeric: tabular-nums;
 }
 .pm-page input:disabled,
@@ -108,7 +108,7 @@
 }
 .pm-fin p {
   flex: 1 1 190px;
-  font-size: 0.85rem;
+  font-size: var(--texto-control);
 }
 .pm-page .vbtn,
 .pm-page .linkbtn {
@@ -130,25 +130,18 @@
   overflow-wrap: anywhere;
 }
 .pm-titulo {
-  border-radius: var(--radio) var(--radio) 0 0;
+  border-bottom: 1px solid var(--edge);
 }
 .pm-titulo p {
-  max-width: 85%;
-}
-.pm-titulo .plano {
-  opacity: 0.38;
+  color: var(--mid);
 }
 .pm-vacio {
-  display: grid;
-  justify-items: center;
-  text-align: center;
-  color: var(--navy);
-  gap: 8px;
-  padding: 38px var(--pm-pad);
+  padding: var(--pm-pad);
 }
 .pm-vacio p {
-  margin-top: 0;
-  max-width: 38ch;
+  margin-top: 6px;
+  color: var(--mid);
+  max-width: 48ch;
 }
 .pm-ficha + .pm-ficha,
 .pm-exportar {
@@ -198,7 +191,7 @@
   padding: 4px 0;
 }
 .pm-datos dd {
-  font-weight: 520;
+  font-weight: 500;
 }
 .pm-datos .numero {
   white-space: normal;
@@ -242,7 +235,7 @@
   min-height: 44px;
   text-align: left;
   color: var(--navy);
-  font-size: 0.9rem;
+  font-size: var(--texto-control);
 }
 .pm-pendientes button:hover {
   text-decoration: underline;
@@ -276,9 +269,9 @@
     width: 100%;
   }
   .pm-fechas dt {
-    font-size: 0.85rem;
+    font-size: var(--texto-control);
   }
   .pm-fechas dd {
-    font-size: 1rem;
+    font-size: var(--texto-cuerpo);
   }
 }

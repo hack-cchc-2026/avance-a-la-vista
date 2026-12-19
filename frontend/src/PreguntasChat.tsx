@@ -1,7 +1,7 @@
 import type { Panel } from './motor'
 import { I, type IconName } from './ui'
 import simbolo from './assets/simbolo.svg'
-import { fecha, textoLocal } from './formato'
+import { textoLocal } from './formato'
 
 // El motor decide y ordena las preguntas. La etiqueta corta solo sirve para presentarlas.
 function tema(texto: string): [IconName, string] {
@@ -49,12 +49,7 @@ export function Inicio({ p, elegir, ejemploRuta }: Props & { ejemploRuta: () => 
     <div className="ch-inicio">
       <div className="ch-saludo">
         <img src={simbolo} alt="" width="44" height="44" />
-        <div>
-          <div className="ch-rotulo">
-            {p.calculo.obra} · Corte {fecha(p.calculo.corte, true)}
-          </div>
-          <h2>¿Qué quieres revisar?</h2>
-        </div>
+        <h2>¿Qué quieres revisar?</h2>
       </div>
       <Preguntas p={p} elegir={elegir} />
       <button className="ch-ejemplo" onClick={ejemploRuta}>

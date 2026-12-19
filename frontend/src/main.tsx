@@ -820,8 +820,8 @@ function PanelObra({
             </div>
           </main>
           <footer className="marco juntos">
-            <span>P165 v5.5 · Estudio local · Ensayo {p.estado.ronda}</span>
-            <span>Motor 0.2 · SQLite local · Datos sintéticos</span>
+            <span>Ensayo {p.estado.ronda}</span>
+            <span>Datos simulados</span>
           </footer>
         </div>
       </div>

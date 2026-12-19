@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react'
-import { fecha, pesos } from './formato'
+import { fecha, pesos, pesosConSigno } from './formato'
 import type { Costos } from './motor'
 import { I, Selector } from './ui'
 
@@ -25,7 +25,7 @@ const brechas = [
 // Se reciben brechas valorizadas por fecha. Los cierres futuros no equivalen a cero.
 function desvio(punto: Punto, valor: number | null) {
   if (valor === null) return punto.ev_clp === null ? 'Sin cierre' : 'Sin dato'
-  return (valor > 0 ? '+' : '') + pesos(valor)
+  return pesosConSigno(valor)
 }
 
 function Brechas({ punto }: { punto: Punto }) {

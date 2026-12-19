@@ -1,6 +1,6 @@
 import React, { useState } from 'react'
 import { codificar, previsualizar, type Impacto, type Incidencia, type Previa } from './carga'
-import { fecha, numero, pesos } from './formato'
+import { fecha, numero, pesos, pesosConSigno } from './formato'
 import { campos, solicitarApi, type Panel } from './motor'
 import { I } from './ui'
 import { RevisionActa } from './RevisionActa'
@@ -128,8 +128,6 @@ type Props = {
   archivada: () => void
 }
 
-const importe = (n: number) => (n > 0 ? '+' : '') + pesos(n)
-
 function Cambios({ previa, unidades }: Lote) {
   const { impacto: d, filas, leidas, avisos } = previa
   if (!d) return null
@@ -149,7 +147,7 @@ function Cambios({ previa, unidades }: Lote) {
     <details>
       <summary>
         <span>
-          Revisar cambios · Utilidad <b>{importe(d.utilidad)} CLP</b> · Plazo{' '}
+          Revisar cambios · Utilidad <b>{pesosConSigno(d.utilidad)} CLP</b> · Plazo{' '}
           <b>
             {dias > 0 ? '+' : ''}
             {numero(dias)} {Math.abs(dias) === 1 ? 'día' : 'días'}
@@ -183,8 +181,8 @@ function Cambios({ previa, unidades }: Lote) {
           </div>
         ))}
         <div>
-          Variación de costos · Directos {importe(d.directo)} · Refuerzo {importe(d.refuerzo)} ·
-          Extensión {importe(d.extension)}
+          Variación de costos · Directos {pesosConSigno(d.directo)} · Refuerzo {pesosConSigno(d.refuerzo)} ·
+          Extensión {pesosConSigno(d.extension)}
         </div>
       </div>
       {filas.map((f, i) => (

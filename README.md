@@ -6,9 +6,9 @@ Repositorio del equipo **Avance a la Vista** en el Hack 2026 CChC (18 al 20 de d
 
 [Historial de desarrollo y enlaces a los PR originales de OdinIA](HISTORIAL.md)
 
-## Panel integrado P165 v5.5
+## Panel integrado P165 v5.6
 
-[Guía de prueba de la versión 5.5](docs/REVISION.md#recorrido-de-la-versión-55) · [Pruebas automatizadas](docs/REVISION.md#pruebas)
+[Guía de prueba de la versión 5.6](docs/REVISION.md#recorrido-de-la-versión-56) · [Pruebas automatizadas](docs/REVISION.md#pruebas)
 
 El acceso muestra Plano flotante sobre blanco. El símbolo se mantiene estático cuando el navegador no ofrece WebGL2 o se prefiere reducir el movimiento. La instalación desde Git compila el frontend al primer arranque.
 
@@ -39,7 +39,7 @@ Si el puerto está ocupado, usa `python3 iniciar.py --puerto 8772`. Para detener
 
 En **Hoy**, usa el campo **Pregunta a OdinIA** debajo de la utilidad y la entrega. Elige **Comparar dotaciones**, ajusta la pregunta y envíala. En móvil, abre **Chat IA** para ver todas las sugerencias. La respuesta y las fuentes aparecen en la misma vista. Abre **Chat IA** justo después de **Hoy** para continuar con el mismo borrador, consultar el historial o adjuntar una planilla. El acceso superior abre el panel lateral cuando hay espacio.
 
-Para enviar una consulta desde **Hoy** o **Chat IA**, habilita el proveedor al arrancar y marca **Autorizar envío** junto al modelo configurado. El agente consulta las herramientas de la obra y cita cada resultado. Pulsa una referencia para revisar sus datos. Sin proveedor puedes explorar el cierre, importar archivos y comparar escenarios desde **Decisión**. El chat permanece deshabilitado. Usa datos sintéticos.
+Para enviar una consulta desde **Hoy** o **Chat IA**, habilita el proveedor al arrancar y marca **Autorizar envío** junto al modelo configurado. El agente consulta las herramientas de la obra y cita cada resultado. Pulsa una referencia para revisar sus datos. La tabla reúne las simulaciones citadas cuando tienen una misma base, dotaciones distintas y supuestos de materiales comparables. **Estado del sistema** muestra la versión y los servicios configurados. Sin proveedor puedes explorar el cierre, importar archivos y comparar escenarios desde **Decisión**. El chat permanece deshabilitado. Usa datos sintéticos.
 
 ### Recorrido de revisión
 

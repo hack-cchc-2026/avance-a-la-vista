@@ -4,9 +4,8 @@ import { EstadoServidor, useEstadoServidor } from './EstadoServidor'
 import { type Previa, ejemplo } from './carga'
 import { createPortal } from 'react-dom'
 import { I, Modal } from './ui'
-import { fecha, pesos } from './formato'
+import { fecha, pesos, pesosConSigno } from './formato'
 import { guardarBlob } from './Importar'
-import { Plano } from './Modelo'
 import { prepararAdjunto, VistaAdjunto, type Adjunto } from './AdjuntoChat'
 import { fetchPanel, cuentaId } from './sesion'
 import {
@@ -35,11 +34,12 @@ type Props = {
   abrirArchivo?: () => void
   preguntaExterna?: { texto: string; id: number }
   lector?: boolean
-  ir: (destino: 'Controller' | 'Resumen' | 'Gemelos' | 'Decisión') => void
+  ir: (destino: 'Controller' | 'Resumen' | 'Gemelos' | 'Decisión', ancla?: 'comparador') => void
   informe: () => void
   actualizar: () => Promise<void>
   revisar: (previa: Previa, lote: File[]) => void
 }
+const costoConsulta = 'Hasta 8 llamadas con costo por consulta.'
 const preguntaDoc =
   'Analiza el adjunto, contrasta con los gemelos e identifica riesgos y próximos pasos.'
 export function ChatObra(props: Props) {
@@ -98,11 +98,11 @@ function ChatActual({
     mostrarRespuesta(false)
   }, [p.version])
   useEffect(() => {
-    if (perfil === false) {
+    if (perfil !== true || !autorizado) {
       permitirEnvio('')
       autorizar(false)
     }
-  }, [perfil, borrador, adjunto])
+  }, [perfil, autorizado])
   const campo = useRef<HTMLTextAreaElement>(null),
     archivo = useRef<HTMLInputElement>(null)
   const log = useRef<HTMLDivElement>(null),
@@ -386,7 +386,7 @@ function ChatActual({
       value={borrador}
       maxLength={800}
       aria-label="Mensaje para OdinIA"
-      aria-describedby="ch-limite"
+      aria-describedby={!resumen && perfil === false ? 'ch-sin-ia' : 'ch-limite'}
       ref={campo}
       onChange={(e) => editar(e.currentTarget.value)}
       onKeyDown={(e) => {
@@ -404,16 +404,73 @@ function ChatActual({
       }
     />
   )
-  const consentimiento = perfil === true && (
-    <label className="autorizar-agente">
-      <input type="checkbox" checked={autorizado} disabled={ocupado}
-        onChange={(e) => { permitirEnvio(e.target.checked ? nombreIA : ''); autorizar(false) }} />
-      Autorizar envío a {nombreIA}
-    </label>
+  const informacionIA = modal === 'datos' && (
+    <Modal
+      title="Qué se comparte al autorizar la IA"
+      sub="Chat de obra · Solo lectura"
+      close={() => abrir(null)}
+    >
+      <div className="stack">
+        <p>
+          El servicio externo recibe la pregunta
+          completa, hasta 20 turnos asistidos de este hilo y cierre guardados en el servidor, y
+          datos seleccionados de las herramientas.
+        </p>
+        <p>
+          Las planillas comparten el impacto y los cambios. Para las actas se requiere tu
+          autorización en cada consulta y para la extracción de hechos. Las citas quedan en el
+          historial local y su descarga.
+        </p>
+        <p>
+          El archivo queda en el servidor local. La IA puede recibir los hechos verificados y
+          las diferencias de la memoria de obra si la consulta los requiere.
+        </p>
+        <p>
+          Usa solo datos simulados. {costoConsulta} Si la conexión se corta debes volver a preguntar.
+        </p>
+        <button className="vbtn dark" onClick={() => abrir(null)}>
+          Entendido
+        </button>
+      </div>
+    </Modal>
   )
-  const avisoEnvio = perfil === null ? 'Consultando servicios…'
-    : !perfil ? 'IA no disponible. Revisa la configuración con el administrador.'
-    : 'Se comparte la pregunta, el contexto del hilo y datos de la obra. Hasta 8 llamadas con costo.'
+  const permisoIA = (
+    <div className="permiso-ia">
+      {perfil === true && (
+        <label className="autorizar-agente">
+          <input
+            type="checkbox"
+            checked={autorizado}
+            disabled={ocupado}
+            aria-describedby="ch-limite"
+            onChange={(e) => {
+              permitirEnvio(e.target.checked ? nombreIA : '')
+              autorizar(false)
+            }}
+          />
+          <span>Autorizar envío a <b>{nombreIA}</b></span>
+        </label>
+      )}
+      <span id="ch-limite" role="status">
+        {perfil === null
+          ? 'Consultando disponibilidad de IA…'
+          : servicios.estado === 'error'
+            ? 'No se pudo comprobar la conexión con el servidor.'
+            : !perfil
+              ? 'Configura la IA para enviar preguntas.'
+              : 'Pregunta, historial y datos de obra. ' + costoConsulta}
+      </span>
+      {perfil ? (
+        <button type="button" onClick={() => abrir('datos')} aria-haspopup="dialog">
+          <I name="Info" size={15} /> Qué se envía
+        </button>
+      ) : perfil === false && resumen ? (
+        <button type="button" onClick={() => ir('Decisión', 'comparador')}>
+          <I name="GitFork" size={16} /> Comparar sin IA
+        </button>
+      ) : null}
+    </div>
+  )
   const problema = aviso && (
     <div className="ch-error" role="alert">
       <span>{aviso}</span>
@@ -442,14 +499,6 @@ function ChatActual({
             >
               <img src={simbolo} width="30" height="30" alt="" />
               {entrada}
-              <div className="modo55">
-                {consentimiento || (
-                  <span title="Sin envío a terceros">
-                    <I name="LockKeyhole" size={14} />
-                    <b>Sin conexión a IA</b>
-                  </span>
-                )}
-              </div>
               <button
                 className="envio55"
                 disabled={!enviarHabilitado}
@@ -459,7 +508,8 @@ function ChatActual({
                 <I name={ocupado ? 'LoaderCircle' : 'ArrowUp'} size={20} />
               </button>
             </form>
-            <div id="ch-limite" className="limite55">{avisoEnvio}</div>
+            {permisoIA}
+            {informacionIA}
             <div className="debajo55">
               <Preguntas p={p} elegir={elegir} breve />
               <button className="abrir55" onClick={ampliar}>
@@ -508,11 +558,10 @@ function ChatActual({
   }
   const panel = (
     <>
-      <section className="ch-obra plano-azul">
-        <Plano />
+      <section className="ch-obra">
         <div className="ch-rotulo">
           <span />
-          Cierre vigente · v{p.version}
+          Cierre del {fecha(p.calculo.corte, true)}
         </div>
         <div className="ch-indicadores">
           <div>
@@ -558,7 +607,7 @@ function ChatActual({
             <p>
               {lector
                 ? 'No hay conversaciones de tu cuenta en este ensayo.'
-                : 'Las conversaciones de tu cuenta se guardarán en este navegador.'}
+                : 'Aquí verás tus conversaciones guardadas en este navegador.'}
             </p>
           )}
         </div>
@@ -638,13 +687,7 @@ function ChatActual({
           </button>
           {lateral ? <h2>Chat de obra</h2> : <h1>Chat con OdinIA</h1>}
           <span className="ch-modelo">
-            {lector
-              ? 'Solo lectura'
-              : perfil === false
-                ? 'IA no disponible'
-                : perfil === null
-                  ? 'Consultando…'
-                  : nombreIA}
+            {lector ? 'Solo lectura' : p.calculo.obra + ' · ' + fecha(p.calculo.corte, true)}
           </span>
           <div className="ch-herramientas">
             {hilo && (
@@ -710,7 +753,7 @@ function ChatActual({
         </div>
         {problema}
         {perfil === false && !lector && (
-          <div className="ch-error local51" role="status">
+          <div className="ch-error local51" id="ch-sin-ia" role="status">
             {servicios.estado === 'error'
               ? 'No se pudo consultar el estado del servidor.'
               : 'El chat requiere un proveedor de IA configurado.'}
@@ -754,8 +797,7 @@ function ChatActual({
                     <div>
                       Variación de utilidad
                       <strong data-riesgo={impacto.utilidad < 0}>
-                        {impacto.utilidad > 0 ? '+' : ''}
-                        {pesos(impacto.utilidad)}
+                        {pesosConSigno(impacto.utilidad)}
                       </strong>
                     </div>
                     <div>
@@ -784,7 +826,7 @@ function ChatActual({
                 </div>
               )
             ) : (
-              <div className="ch-mensajes">
+              <div className="ch-mensajes" key={hilo?.id}>
                 {hilo?.turnos.map((t, i) => (
                   <Intercambio
                     key={i}
@@ -893,14 +935,7 @@ function ChatActual({
                 </button>
               </div>
             </form>
-            <div className="ch-privacidad" id="ch-limite">
-              {consentimiento}
-              <span>{avisoEnvio}</span>
-              <button type="button" onClick={() => abrir('datos')}>
-                <I name="Info" size={14} />
-                Qué se envía
-              </button>
-            </div>
+            {perfil !== false && permisoIA}
           </div>
         )}
         {visible && <EstadoServidor />}
@@ -916,6 +951,7 @@ function ChatActual({
           ? 'Respuesta disponible en el chat.'
           : ''}
       </span>
+      {informacionIA}
       {modal === 'historial' && (
         <Modal
           title="Cierre y conversaciones"
@@ -945,37 +981,6 @@ function ChatActual({
                 Eliminar del navegador
               </button>
             </div>
-          </div>
-        </Modal>
-      )}
-      {modal === 'datos' && (
-        <Modal
-          title="Qué se comparte al autorizar la IA"
-          sub="Chat de obra · Solo lectura"
-          close={() => abrir(null)}
-        >
-          <div className="stack">
-            <p>
-              El servicio externo recibe la pregunta
-              completa, hasta 20 turnos asistidos de este hilo y cierre guardados en el servidor, y
-              datos seleccionados de las herramientas.
-            </p>
-            <p>
-              Las planillas comparten el impacto y los cambios. Para las actas se requiere tu
-              autorización en cada consulta y para la extracción de hechos. Las citas quedan en el
-              historial local y su descarga.
-            </p>
-            <p>
-              El archivo queda en el servidor local. La IA puede recibir los hechos verificados y
-              las diferencias de GRAIL si la consulta los requiere.
-            </p>
-            <p>
-              Usa solo datos simulados. Cada consulta puede generar hasta ocho
-              llamadas con costo. Si la conexión se corta debes volver a preguntar.
-            </p>
-            <button className="vbtn dark" onClick={() => abrir(null)}>
-              Entendido
-            </button>
           </div>
         </Modal>
       )}

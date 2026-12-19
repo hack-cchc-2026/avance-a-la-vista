@@ -109,7 +109,12 @@ class ChatIntegrado(unittest.TestCase):
             turno = self.enviar(pregunta)
             self.assertTrue(turno["guardado"])
             self.assertEqual(turno["pasos"][0]["datos"]["S05"]["sobrecosto"], 31147465)
+            clasificacion = modelo.call_args_list[3].args[1]
+            self.assertEqual([m["role"] for m in clasificacion], ["system", "user"])
+            entrada = json.loads(clasificacion[1]["content"])
+            self.assertEqual(entrada["pregunta"], pregunta)
             contexto = modelo.call_args_list[4].args[1]
+            self.assertEqual(entrada["historial"], contexto[1:-1])
             self.assertEqual(contexto[-1]["content"],pregunta)
             self.assertIn("13.578.961",contexto[-2]["content"])
             self.assertNotIn("inyectado",str(contexto))
@@ -117,15 +122,41 @@ class ChatIntegrado(unittest.TestCase):
         self.assertEqual(self.app.api("/api/chat/borrar",dict(self.datos,ensayo=1))["eliminados"],2)
         self.assertFalse(memoria_chat.leer(self.app.db,**self.ambito))
 
+    def test_alcance_invalido_detiene_el_turno(self):
+        with patch.object(gateway, "turno", return_value=fin("Compara 6 y 8.")) as modelo:
+            turno = self.enviar("Compara 6 y 8 personas")
+        self.assertEqual((turno["tipo"], turno["codigo"]), ("error", 422))
+        self.assertEqual(modelo.call_count, 1)
+        self.assertFalse(memoria_chat.leer(self.app.db, **self.ambito))
+
+    def test_rechaza_citas_con_alza_anterior_aunque_coincida_el_neto(self):
+        with patch.object(gateway, "turno", side_effect=[
+            fin("[8]"), llamadas(peticion("a", "simular_dotacion", personas=8, alza_materiales=15)),
+            fin("8 personas con alza del 15 % [E1]"),
+            fin('{"personas":[6,8],"alza_materiales":0}'),
+            llamadas(peticion("b", "simular_dotacion", personas=6),
+                     peticion("c", "simular_dotacion", personas=8)),
+            fin("6 personas [E1] frente a 8 [E2]. Neto -880000 CLP."),
+            llamadas(peticion("d", "simular_dotacion", personas=6, alza_materiales=0),
+                     peticion("e", "simular_dotacion", personas=8, alza_materiales=0)),
+            fin("6 personas [E3] frente a 8 [E4]. Neto -880000 CLP.")]) as modelo:
+            self.assertTrue(self.enviar("Con 8 y 15 % de alza")["guardado"])
+            turno = self.enviar("Compara 6 y 8 sin alza")
+        self.assertIn("alza_materiales=0", modelo.call_args_list[6].args[1][-1]["content"])
+        self.assertEqual(turno["referencias"], ["E3", "E4"])
+        self.assertEqual(turno["pasos"][2]["datos"]["S05"]["utilidad"], 43046426)
+
     def test_retirar_alza(self):
         with patch.object(gateway,"turno",side_effect=[
             fin("[]"), llamadas(peticion("a","simular_dotacion",personas=12,alza_materiales=15)),
             fin("Alza del 15 % [E1]"),
-            fin("[]"), llamadas(peticion("b","simular_dotacion",personas=12,alza_materiales=0)),
-            fin("Sin alza [E1]")]):
+            fin('{"personas":[],"alza_materiales":0}'),
+            llamadas(peticion("c", "cierre")), fin("Sin alza [E1]"),
+            llamadas(peticion("b","simular_dotacion",personas=12,alza_materiales=0)),
+            fin("Sin alza [E2]")]):
             self.enviar("Aplica 15 %")
             turno = self.enviar("Ahora sin sobrecosto")
-            self.assertEqual(turno["pasos"][0]["datos"]["S05"]["alza_materiales_pct"], 0)
+            self.assertEqual(turno["pasos"][-1]["datos"]["S05"]["alza_materiales_pct"], 0)
 
     def test_conflicto(self):
         def cambiar(*a,**kw):

@@ -11,7 +11,7 @@ import {
   type Impacto,
 } from './carga'
 import { I } from './ui'
-import { pesos, fecha, numero } from './formato'
+import { pesos, pesosConSigno, fecha, numero } from './formato'
 import { Plano } from './Modelo'
 
 type Acciones = {
@@ -299,7 +299,6 @@ function Incidencias({ errores = [], avisos = [] }: { errores?: Incidencia[]; av
   )
 }
 
-const importe = (n: number) => (n > 0 ? '+' : '') + pesos(n)
 function efectoPlazo(n: number) {
   if (n === 0) return 'Sin cambio'
   return (n > 0 ? '+' : '−') + plural(Math.abs(n), 'día')
@@ -341,7 +340,7 @@ function ImpactoCierre({ impacto }: { impacto: Impacto }) {
               (impacto.utilidad > 0 ? ' ganancia' : impacto.utilidad === 0 ? ' neutra' : '')
             }
           >
-            {importe(impacto.utilidad)}
+            {pesosConSigno(impacto.utilidad)}
           </strong>
         </div>
         <div>
@@ -361,7 +360,7 @@ function ImpactoCierre({ impacto }: { impacto: Impacto }) {
         {costos.map(({ nombre, valor }) => (
           <div key={nombre}>
             {nombre}
-            <b>{importe(valor)}</b>
+            <b>{pesosConSigno(valor)}</b>
           </div>
         ))}
       </div>

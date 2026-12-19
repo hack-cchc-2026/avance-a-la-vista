@@ -19,6 +19,12 @@
 /* Amber Slate. Los tonos de acción mantienen contraste en las superficies claras y oscuras. */
 :root {
   --mono: 'Geist Mono', ui-monospace, monospace;
+  --texto-nota: 0.8125rem;
+  --texto-control: 0.875rem;
+  --texto-secundario: 0.9375rem;
+  --texto-cuerpo: 1rem;
+  --paso-plano: 24px;
+  --fondo-plano: linear-gradient(120deg, #203657, #2f507e);
   --paper: #f4f6f8;
   --surface: #fff;
   --light: #f7f9fc;
@@ -100,7 +106,7 @@
   --hatch: #f48f66;
   font-family: Outfit, system-ui, sans-serif;
   color: var(--ink);
-  font-weight: 425;
+  font-weight: 400;
   font-size: 100%;
   background: var(--paper);
   -webkit-font-smoothing: antialiased;
@@ -181,7 +187,7 @@ p {
 }
 .chart-info {
   margin-top: 10px;
-  font-size: 0.835rem;
+  font-size: var(--texto-nota);
   line-height: 1.25;
   gap: 12px;
   color: var(--muted);
@@ -235,7 +241,7 @@ p {
 .axis,
 .marker span {
   position: absolute;
-  font-size: 0.81rem;
+  font-size: var(--texto-nota);
   color: var(--muted);
   white-space: nowrap;
   line-height: 1;
@@ -272,7 +278,7 @@ p {
   border-radius: 5px;
   background: var(--wash);
   color: var(--navy);
-  font-weight: 560;
+  font-weight: 600;
   font-size: 0.78rem;
 }
 .point {
@@ -301,13 +307,13 @@ p {
 }
 .chart-foot span {
   display: block;
-  font-size: 0.85rem;
+  font-size: var(--texto-control);
   color: var(--muted);
 }
 .chart-foot small {
   font-size: 0.76rem;
   color: var(--mid);
-  font-weight: 550;
+  font-weight: 600;
   display: inline-block;
   margin-left: 3px;
 }
@@ -331,8 +337,8 @@ p {
   min-width: 0;
   min-height: 44px;
   color: var(--mid);
-  font-size: 0.94rem;
-  font-weight: 510;
+  font-size: var(--texto-secundario);
+  font-weight: 500;
   position: relative;
   border-radius: 7px;
 }
@@ -350,7 +356,7 @@ p {
 .selector button[aria-pressed='true'],
 .selector label:has(:checked) {
   color: var(--navy);
-  font-weight: 635;
+  font-weight: 600;
 }
 .selector .sled {
   position: absolute;
@@ -374,7 +380,7 @@ table {
   border-collapse: collapse;
   text-align: right;
   width: 100%;
-  font-size: 0.94rem;
+  font-size: var(--texto-secundario);
   white-space: nowrap;
 }
 table th,
@@ -386,17 +392,17 @@ table th:first-child {
   text-align: left;
 }
 table th {
-  font-weight: 550;
+  font-weight: 600;
 }
 table thead {
-  font-size: 0.865rem;
+  font-size: var(--texto-control);
   background: var(--light);
   color: var(--mid);
 }
 table .chosen {
   background: var(--wash);
   color: var(--navy);
-  font-weight: 565;
+  font-weight: 600;
 }
 dialog {
   overscroll-behavior: contain;
@@ -430,10 +436,10 @@ dialog::backdrop {
   letter-spacing: -0.023em;
 }
 .eyebrow {
-  font-size: 0.82rem;
+  font-size: var(--texto-nota);
   letter-spacing: 0.04em;
   color: var(--muted);
-  font-weight: 550;
+  font-weight: 600;
   margin-bottom: 6px;
 }
 .wide {
@@ -453,7 +459,7 @@ dialog::backdrop {
   inset: auto 18% 11% 18%;
 }
 .pairs {
-  font-size: 0.95rem;
+  font-size: var(--texto-secundario);
 }
 .pairs > div {
   display: flex;
@@ -470,7 +476,7 @@ dialog::backdrop {
 }
 .pairs dd {
   text-align: right;
-  font-weight: 550;
+  font-weight: 600;
 }
 .viewer {
   display: grid;
@@ -528,7 +534,7 @@ dialog::backdrop {
   background: var(--surface);
   border-radius: 7px;
   color: var(--mid);
-  font-size: 0.85rem;
+  font-size: var(--texto-control);
 }
 .viewer-controls,
 .zoom-box {
@@ -556,7 +562,7 @@ dialog::backdrop {
   min-width: 50px;
   text-align: center;
   color: var(--navy);
-  font-weight: 540;
+  font-weight: 500;
 }
 @media (max-width: 864px) {
   .viewer {
@@ -609,8 +615,8 @@ dialog::backdrop {
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: 0.92rem;
-  font-weight: 510;
+  font-size: var(--texto-secundario);
+  font-weight: 500;
   border-block: 1px solid var(--edge);
   padding: 8px 0;
 }
@@ -701,13 +707,13 @@ summary {
 }
 h1 {
   font-size: clamp(29px, 2.25vw, 36px);
-  font-weight: 610;
+  font-weight: 600;
 }
 h2 {
-  font-weight: 585;
+  font-weight: 600;
 }
 p {
-  font-size: 0.95rem;
+  font-size: var(--texto-secundario);
 }
 summary {
   display: flex;
@@ -715,8 +721,8 @@ summary {
   gap: 9px;
   list-style: none;
   color: var(--navy);
-  font-weight: 540;
-  font-size: 0.9rem;
+  font-weight: 500;
+  font-size: var(--texto-control);
 }
 summary::-webkit-details-marker {
   display: none;
@@ -782,8 +788,8 @@ nav button,
 }
 .marca {
   font-size: clamp(17px, 1.46vw, 22px);
-  letter-spacing: -0.045em;
-  font-weight: 610;
+  letter-spacing: -0.035em;
+  font-weight: 600;
   gap: 11px;
   white-space: nowrap;
 }
@@ -799,8 +805,8 @@ nav button {
   position: relative;
   padding: 0 clamp(9px, 1.1vw, 20px);
   gap: 8px;
-  font-weight: 485;
-  font-size: 0.97rem;
+  font-weight: 500;
+  font-size: var(--texto-cuerpo);
   color: var(--mid);
 }
 nav button:hover {
@@ -809,7 +815,7 @@ nav button:hover {
 }
 nav button[aria-current] {
   color: var(--navy);
-  font-weight: 620;
+  font-weight: 600;
 }
 nav i {
   background: var(--amber);
@@ -825,8 +831,8 @@ nav i {
   justify-content: center;
   border-radius: 10px;
   gap: 8px;
-  font-weight: 525;
-  font-size: 0.93rem;
+  font-weight: 500;
+  font-size: var(--texto-secundario);
   white-space: nowrap;
 }
 .vbtn,
@@ -881,7 +887,7 @@ nav i {
 .linkbtn {
   color: var(--navy);
   padding: 5px 0;
-  font-size: 0.9rem;
+  font-size: var(--texto-control);
   align-self: flex-start;
 }
 .linkbtn:hover {
@@ -890,7 +896,7 @@ nav i {
 .nuevo {
   min-height: 44px;
   padding-inline: 13px;
-  font-size: 0.86rem;
+  font-size: var(--texto-control);
 }
 .contexto {
   background: var(--surface);
@@ -898,7 +904,7 @@ nav i {
 }
 .contexto > .juntos {
   min-height: 46px;
-  font-size: 0.865rem;
+  font-size: var(--texto-control);
   color: var(--mid);
 }
 .obra span {
@@ -928,8 +934,8 @@ nav i {
   padding: 4px 10px;
   border-radius: 7px;
   background: var(--wash);
-  font-size: 0.81rem;
-  font-weight: 555;
+  font-size: var(--texto-nota);
+  font-weight: 600;
   white-space: nowrap;
 }
 .etiqueta.naranja {
@@ -948,12 +954,12 @@ main.marco {
 }
 .cabecera p {
   margin-top: 5px;
-  font-size: 1rem;
+  font-size: var(--texto-cuerpo);
 }
 footer.marco {
   margin-top: 23px;
   margin-bottom: 19px;
-  font-size: 0.82rem;
+  font-size: var(--texto-nota);
   color: var(--muted);
 }
 .sheet,
@@ -965,7 +971,7 @@ footer.marco {
 .aviso-motor {
   margin-bottom: 16px;
   color: var(--warning);
-  font-size: 0.92rem;
+  font-size: var(--texto-secundario);
 }
 .flotante {
   position: fixed;
@@ -977,7 +983,7 @@ footer.marco {
   background: var(--slate-dark);
   border-radius: 12px;
   box-shadow: 0 6px 20px #19345430;
-  font-size: 0.95rem;
+  font-size: var(--texto-secundario);
   z-index: 15;
   padding: 16px 21px;
   color: var(--surface);
@@ -994,7 +1000,7 @@ footer.marco {
 .plano-azul {
   position: relative;
   isolation: isolate;
-  background: linear-gradient(120deg, #203657, #2f507e);
+  background: var(--fondo-plano);
   overflow: hidden;
   color: var(--surface);
   border: 0;
@@ -1010,22 +1016,24 @@ footer.marco {
   opacity: 0.69;
   mask-image: linear-gradient(225deg, black 20%, transparent 76%);
 }
-.plano-azul:before {
-  position: absolute;
+.maqueta51::before,
+.plano-azul::before {
   content: '';
+  position: absolute;
   inset: 0;
-  z-index: -2;
+  pointer-events: none;
+  z-index: -1;
   background-image:
-    linear-gradient(#e0ecfb12 1px, transparent 1px),
-    linear-gradient(90deg, #e0ecfb12 1px, transparent 1px);
-  background-size: 23px 23px;
-  mask-image: linear-gradient(100deg, transparent 30%, black);
+    linear-gradient(var(--linea-plano, #e0ecfb12) 1px, transparent 1px),
+    linear-gradient(90deg, var(--linea-plano, #e0ecfb12) 1px, transparent 1px);
+  background-size: var(--paso-plano) var(--paso-plano);
+  mask-image: linear-gradient(to right, transparent, black);
 }
 .plano-azul p {
   color: var(--on-slate);
 }
 .microtitle {
-  font-weight: 505;
+  font-weight: 500;
   font-size: 0.77rem;
   letter-spacing: 0.09em;
   color: var(--on-slate);
@@ -1071,7 +1079,7 @@ footer.marco {
   border: 1px solid var(--field-edge);
   padding: 0 13px;
   color: var(--muted);
-  font-size: 0.93rem;
+  font-size: var(--texto-secundario);
 }
 .buscar {
   background: var(--light);
@@ -1122,7 +1130,7 @@ footer.marco {
   padding: 0 31px 0 37px;
   color: var(--mid);
   text-overflow: ellipsis;
-  font-size: 0.9rem;
+  font-size: var(--texto-control);
 }
 .zona:focus-within,
 .buscar:focus-within {
@@ -1138,12 +1146,12 @@ footer.marco {
   display: flex;
   align-items: center;
   gap: 7px;
-  font-size: 0.86rem;
+  font-size: var(--texto-control);
   line-height: 1.2;
   color: var(--mid);
   border-radius: 8px;
   padding: 7px 10px;
-  font-weight: 505;
+  font-weight: 500;
 }
 .estados span {
   color: var(--muted);
@@ -1167,7 +1175,7 @@ footer.marco {
 .lista,
 .comparar {
   width: 100%;
-  font-size: 0.92rem;
+  font-size: var(--texto-secundario);
   border-collapse: collapse;
 }
 .lista th,
@@ -1187,8 +1195,8 @@ footer.marco {
 .comparar thead th {
   background: var(--light);
   height: 40px;
-  font-weight: 505;
-  font-size: 0.825rem;
+  font-weight: 500;
+  font-size: var(--texto-nota);
   color: var(--muted);
   border-top: 1px solid var(--edge);
 }
@@ -1213,7 +1221,7 @@ footer.marco {
 }
 .lista td {
   height: 64px;
-  font-weight: 475;
+  font-weight: 500;
 }
 .lista td button {
   display: grid;
@@ -1231,14 +1239,14 @@ footer.marco {
   padding: 5px 7px;
   color: var(--mid);
   border-radius: 6px;
-  font-size: 0.8rem;
-  font-weight: 560;
+  font-size: var(--texto-nota);
+  font-weight: 600;
 }
 .lista td small {
   display: block;
   color: var(--muted);
   font-size: 0.775rem;
-  font-weight: 415;
+  font-weight: 400;
   margin-top: 3px;
   letter-spacing: 0;
 }
@@ -1255,7 +1263,7 @@ footer.marco {
 }
 .selected td:nth-child(4),
 .selected td button {
-  font-weight: 615;
+  font-weight: 600;
 }
 .selected td button strong {
   background: var(--navy);
@@ -1266,7 +1274,7 @@ footer.marco {
 }
 .cuota {
   color: var(--mid);
-  font-size: 0.84rem;
+  font-size: var(--texto-nota);
   gap: 9px;
   white-space: nowrap;
 }
@@ -1296,7 +1304,7 @@ footer.marco {
   padding: 11px 19px 11px 22px;
   justify-content: space-between;
   color: var(--muted);
-  font-size: 0.85rem;
+  font-size: var(--texto-control);
 }
 .paginar .iconBtn {
   border: 1px solid var(--edge);
@@ -1328,7 +1336,7 @@ footer.marco {
   letter-spacing: -0.028em;
 }
 .ficha-top .renglon {
-  font-size: 0.89rem;
+  font-size: var(--texto-control);
   color: var(--on-slate);
   gap: 7px;
 }
@@ -1348,7 +1356,7 @@ footer.marco {
   align-items: center;
   gap: 6px;
   margin-left: 5px;
-  font-size: 0.82rem;
+  font-size: var(--texto-nota);
 }
 .f-state:before {
   content: '';
@@ -1359,14 +1367,14 @@ footer.marco {
 }
 .ficha-contenido .juntos {
   color: var(--muted);
-  font-size: 0.92rem;
+  font-size: var(--texto-secundario);
 }
 .ficha-contenido .juntos strong {
   color: var(--ink);
 }
 .ficha .cuota {
   margin: 9px 0 17px;
-  font-weight: 550;
+  font-weight: 600;
   color: var(--navy);
 }
 .ficha .micro {
@@ -1374,7 +1382,7 @@ footer.marco {
   background: repeating-linear-gradient(-45deg, #fce0d1, #fce0d1 2px, #fff2ea 2px, #fff2ea 5px);
 }
 .costos {
-  font-size: 0.945rem;
+  font-size: var(--texto-secundario);
 }
 .costos > div {
   border-top: 1px solid var(--edge);
@@ -1385,7 +1393,7 @@ footer.marco {
   color: var(--mid);
 }
 .costos dd {
-  font-weight: 540;
+  font-weight: 500;
   text-align: right;
 }
 .costos abbr {
@@ -1395,7 +1403,7 @@ footer.marco {
   margin-left: 4px;
 }
 .costos > div:nth-child(2) dd {
-  font-weight: 625;
+  font-weight: 600;
   color: var(--navy);
   font-size: 1.1rem;
 }
@@ -1415,7 +1423,7 @@ footer.marco {
   margin: 9px 0;
   overflow-wrap: anywhere;
   color: var(--muted);
-  font-size: 0.84rem;
+  font-size: var(--texto-nota);
 }
 .ficha .vbtn {
   width: 100%;
@@ -1428,8 +1436,8 @@ footer.marco {
 }
 .edit-grid label {
   min-width: 0;
-  font-size: 0.93rem;
-  font-weight: 505;
+  font-size: var(--texto-secundario);
+  font-weight: 500;
 }
 .edit-grid input {
   margin-top: 6px;
@@ -1438,14 +1446,14 @@ footer.marco {
   padding: 10px 12px;
   border: 1px solid var(--field-edge);
   border-radius: 9px;
-  font-size: 1rem;
+  font-size: var(--texto-cuerpo);
 }
 .edit-grid small {
   display: block;
   margin-top: 4px;
   color: var(--muted);
-  font-size: 0.8rem;
-  font-weight: 410;
+  font-size: var(--texto-nota);
+  font-weight: 400;
 }
 .empty {
   padding: 65px 24px;
@@ -1480,21 +1488,17 @@ footer.marco {
   gap: 8px;
   min-height: 315px;
 }
-.dropzone:before {
-  mask-image: radial-gradient(ellipse, black, transparent 75%);
-  background-size: 20px 20px;
-}
 .dropzone > * {
   pointer-events: none;
 }
 .dropzone strong {
   font-size: 1.4rem;
-  font-weight: 590;
+  font-weight: 600;
   letter-spacing: -0.026em;
 }
 .dropzone > span:not(.vbtn) {
   color: var(--mid);
-  font-size: 0.94rem;
+  font-size: var(--texto-secundario);
 }
 .dropzone .vbtn {
   margin-top: 12px;
@@ -1513,7 +1517,7 @@ footer.marco {
 }
 .reglas {
   align-items: flex-start;
-  font-size: 0.89rem;
+  font-size: var(--texto-control);
   line-height: 1.65;
   color: var(--mid);
 }
@@ -1530,13 +1534,13 @@ footer.marco {
 }
 .guia .costos dd,
 .guia .costos > div:nth-child(2) dd {
-  font-size: 0.88rem;
-  font-weight: 465;
+  font-size: var(--texto-control);
+  font-weight: 500;
 }
 .carga-pie {
   border-top: 1px solid var(--edge);
   padding-top: 20px;
-  font-size: 0.87rem;
+  font-size: var(--texto-control);
   color: var(--muted);
 }
 .archivo {
@@ -1556,7 +1560,7 @@ footer.marco {
   font-weight: 500;
 }
 .archivo p {
-  font-size: 0.8rem;
+  font-size: var(--texto-nota);
 }
 .fileicon {
   width: 38px;
@@ -1600,7 +1604,7 @@ footer.marco {
   flex: none;
   display: grid;
   place-items: center;
-  font-weight: 570;
+  font-weight: 600;
   font-size: 0.79rem;
 }
 .ejemplos button:nth-of-type(1) > span {
@@ -1608,13 +1612,13 @@ footer.marco {
   background: var(--tint);
 }
 .ejemplos button b {
-  font-weight: 550;
+  font-weight: 600;
 }
 .ejemplos button small {
   display: block;
   color: var(--muted);
   margin-top: 2px;
-  font-size: 0.845rem;
+  font-size: var(--texto-control);
 }
 .ejemplos button .ico {
   margin-left: auto;
@@ -1640,26 +1644,15 @@ footer.marco {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 10px;
-  background: linear-gradient(105deg, #233c60, #2c4d79);
+  background: var(--fondo-plano);
   color: var(--on-slate);
   padding: 23px 25px;
   border-radius: 13px;
   position: relative;
   overflow: hidden;
   isolation: isolate;
-  font-size: 0.95rem;
+  font-size: var(--texto-secundario);
   margin: 20px 0;
-}
-.duo:before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  background-image:
-    linear-gradient(28deg, transparent 47%, #ffe0cd29 48%, transparent 49%),
-    linear-gradient(-28deg, transparent 47%, #dbe8ff40 48%, transparent 49%);
-  background-size: 46px 24px;
-  mask-image: linear-gradient(110deg, transparent 62%, black);
 }
 .duo > div + div {
   border-left: 1px solid #ffffff40;
@@ -1681,14 +1674,14 @@ footer.marco {
   justify-content: space-between;
   gap: 12px;
   margin: 0 0 21px;
-  font-size: 0.85rem;
+  font-size: var(--texto-control);
   color: var(--muted);
 }
 .desglose b {
   display: block;
   font-size: 1.05rem;
   color: var(--ink);
-  font-weight: 550;
+  font-weight: 600;
   margin-top: 3px;
 }
 .comparar td,
@@ -1697,17 +1690,17 @@ footer.marco {
   height: 41px;
 }
 .comparar td {
-  font-weight: 455;
+  font-weight: 500;
   color: var(--mid);
 }
 .comparar tbody th {
-  font-weight: 470;
+  font-weight: 500;
   color: var(--mid);
 }
 .comparar td:last-child {
   background: var(--light);
   color: var(--deep);
-  font-weight: 570;
+  font-weight: 600;
 }
 .comparar .fuerte th,
 .comparar .fuerte td {
@@ -1716,7 +1709,7 @@ footer.marco {
 }
 .nota-pie,
 .note {
-  font-size: 0.84rem;
+  font-size: var(--texto-nota);
   margin-top: 16px;
 }
 .detalle-lote .juntos {
@@ -1737,14 +1730,14 @@ footer.marco {
   padding-bottom: 0;
 }
 .filas-cambio summary {
-  font-weight: 425;
-  font-size: 0.84rem;
+  font-weight: 400;
+  font-size: var(--texto-nota);
   color: var(--muted);
 }
 .filas-cambio summary b {
-  font-size: 0.91rem;
+  font-size: var(--texto-secundario);
   color: var(--navy);
-  font-weight: 590;
+  font-weight: 600;
 }
 .cambio {
   margin-top: 8px;
@@ -1756,21 +1749,21 @@ footer.marco {
   flex-wrap: wrap;
 }
 .cambio small {
-  font-size: 0.8rem;
+  font-size: var(--texto-nota);
   color: var(--muted);
 }
 .cambio span {
-  font-size: 0.9rem;
+  font-size: var(--texto-control);
   gap: 7px;
 }
 .cambio b {
-  font-weight: 550;
+  font-weight: 600;
   color: var(--ink);
 }
 .nom-archivo {
   padding: 9px 0;
   color: var(--mid);
-  font-size: 0.9rem;
+  font-size: var(--texto-control);
 }
 .incidencias {
   border-radius: 10px;
@@ -1785,10 +1778,10 @@ footer.marco {
   padding-top: 11px;
   margin-top: 9px;
   border-top: 1px solid #85471d29;
-  font-size: 0.89rem;
+  font-size: var(--texto-control);
 }
 .incidencias p {
-  font-size: 0.86rem;
+  font-size: var(--texto-control);
   color: var(--mid);
   margin-top: 3px;
 }
@@ -1803,12 +1796,12 @@ footer.marco {
   gap: 11px;
 }
 .confirmar .juntos span {
-  font-size: 0.86rem;
+  font-size: var(--texto-control);
   color: var(--navy);
   gap: 5px;
 }
 .confirmar p {
-  font-size: 0.9rem;
+  font-size: var(--texto-control);
 }
 .confirma-row {
   margin-top: 6px;
@@ -1819,7 +1812,7 @@ footer.marco {
   padding-inline: 11px;
 }
 .alerta {
-  font-size: 0.92rem;
+  font-size: var(--texto-secundario);
   margin-bottom: 12px;
   padding: 12px 15px;
   background: var(--warning-bg);
@@ -1884,7 +1877,7 @@ footer.marco {
   margin-top: 4px;
 }
 .bitacora time {
-  font-size: 0.86rem;
+  font-size: var(--texto-control);
   color: var(--muted);
 }
 .bitacora summary {
@@ -1892,7 +1885,7 @@ footer.marco {
   width: fit-content;
 }
 .bitacora details p {
-  font-size: 0.88rem;
+  font-size: var(--texto-control);
 }
 @keyframes up {
   from {
@@ -1974,7 +1967,7 @@ footer.marco {
     margin-top: 16px;
   }
   .cabecera p {
-    font-size: 0.93rem;
+    font-size: var(--texto-secundario);
     margin-top: 3px;
   }
   h1 {
@@ -2088,7 +2081,7 @@ footer.marco {
     gap: 8px;
   }
   .lista td {
-    font-size: 0.86rem;
+    font-size: var(--texto-control);
   }
   .lista .micro {
     width: 42px;
@@ -2098,7 +2091,7 @@ footer.marco {
     padding-inline: 12px;
   }
   .estados button {
-    font-size: 0.82rem;
+    font-size: var(--texto-nota);
     padding-inline: 7px;
   }
   .filtros {
@@ -2112,7 +2105,7 @@ footer.marco {
   }
   nav button {
     padding-inline: 9px;
-    font-size: 0.91rem;
+    font-size: var(--texto-secundario);
   }
   .legend {
     gap: 10px;
@@ -2139,13 +2132,13 @@ footer.marco {
     margin: 6px 8px 16px;
   }
   .lista tbody td {
-    font-size: 0.92rem;
+    font-size: var(--texto-secundario);
   }
   .lista .micro {
     width: 60px;
   }
   .marca span {
-    font-size: 1rem;
+    font-size: var(--texto-cuerpo);
   }
   .marca {
     gap: 5px;
@@ -2162,7 +2155,7 @@ footer.marco {
     padding-inline: 8px;
   }
   .comparar {
-    font-size: 0.85rem;
+    font-size: var(--texto-control);
   }
 }
 @media (max-width: 960px) {
@@ -2213,7 +2206,7 @@ footer.marco {
     padding-inline: 12px;
   }
   .comparar {
-    font-size: 0.92rem;
+    font-size: var(--texto-secundario);
   }
   .cambio {
     gap: 7px;
@@ -2260,10 +2253,10 @@ footer.marco {
     padding-inline: 6px;
   }
   .lista tbody td {
-    font-size: 0.86rem;
+    font-size: var(--texto-control);
   }
   .contexto > .juntos {
-    font-size: 0.81rem;
+    font-size: var(--texto-nota);
   }
   .obra span:last-child {
     display: none;
@@ -2283,7 +2276,7 @@ footer.marco {
     grid-column: 2;
   }
   .cabecera p {
-    font-size: 0.94rem;
+    font-size: var(--texto-secundario);
   }
   .estados button {
     gap: 5px;
@@ -2292,7 +2285,7 @@ footer.marco {
     min-width: 18px;
   }
   .buscar {
-    font-size: 0.88rem;
+    font-size: var(--texto-control);
   }
 }
 @media (max-width: 625px) {
@@ -2347,7 +2340,7 @@ footer.marco {
   .obra,
   .actual {
     gap: 7px;
-    font-size: 0.795rem;
+    font-size: var(--texto-nota);
   }
   .obra span {
     margin: 0;
@@ -2392,7 +2385,7 @@ footer.marco {
   }
   .cabecera .vbtn {
     padding-inline: 8px;
-    font-size: 0.82rem;
+    font-size: var(--texto-nota);
     gap: 6px;
   }
   .cabecera .ico {
@@ -2402,7 +2395,7 @@ footer.marco {
     margin-top: 18px;
   }
   .vbtn {
-    font-size: 0.89rem;
+    font-size: var(--texto-control);
   }
   .filtros {
     flex-wrap: wrap;
@@ -2424,7 +2417,7 @@ footer.marco {
   .estados button {
     height: 37px;
     justify-content: space-between;
-    font-size: 0.85rem;
+    font-size: var(--texto-control);
     padding-inline: 10px;
   }
   .lista th:nth-child(3),
@@ -2434,7 +2427,7 @@ footer.marco {
   .lista th,
   .lista tbody td,
   .lista .cuota {
-    font-size: 0.8rem;
+    font-size: var(--texto-nota);
   }
   .lista th:first-child,
   .lista td:first-child {
@@ -2460,7 +2453,7 @@ footer.marco {
   .lista td button > span {
     display: block;
     width: 100%;
-    font-weight: 530;
+    font-weight: 500;
   }
   .lista td small {
     font-size: 0.71rem;
@@ -2475,7 +2468,7 @@ footer.marco {
   }
   .paginar {
     padding: 10px 12px;
-    font-size: 0.8rem;
+    font-size: var(--texto-nota);
   }
   .paginar .renglon {
     gap: 4px;
@@ -2488,7 +2481,7 @@ footer.marco {
     font-size: 1.12rem;
   }
   .dropzone > span:not(.vbtn) {
-    font-size: 0.85rem;
+    font-size: var(--texto-control);
   }
   .carga-pie {
     flex-wrap: wrap;
@@ -2499,7 +2492,7 @@ footer.marco {
     width: 100%;
   }
   .reglas {
-    font-size: 0.85rem;
+    font-size: var(--texto-control);
     line-height: 1.55;
   }
   .paquete .juntos {
@@ -2522,10 +2515,10 @@ footer.marco {
     width: 31px;
   }
   .archivo b {
-    font-size: 0.88rem;
+    font-size: var(--texto-control);
   }
   .guia .costos {
-    font-size: 0.84rem;
+    font-size: var(--texto-nota);
   }
   .impacto {
     padding-inline: 12px;
@@ -2534,7 +2527,7 @@ footer.marco {
     padding: 16px 11px;
     gap: 4px;
     border-radius: 10px;
-    font-size: 0.8rem;
+    font-size: var(--texto-nota);
     margin-block: 14px;
   }
   .duo > div + div {
@@ -2549,7 +2542,7 @@ footer.marco {
     margin-bottom: 14px;
   }
   .desglose b {
-    font-size: 0.86rem;
+    font-size: var(--texto-control);
   }
   .comparar th,
   .comparar td {
@@ -2573,7 +2566,7 @@ footer.marco {
     width: 34%;
   }
   .nota-pie {
-    font-size: 0.8rem;
+    font-size: var(--texto-nota);
     margin-top: 14px;
   }
   .filas-cambio {
@@ -2598,7 +2591,7 @@ footer.marco {
     gap: 16px 10px;
   }
   .edit-grid label {
-    font-size: 0.83rem;
+    font-size: var(--texto-nota);
   }
   .chart h2 {
     font-size: 1.1rem;
@@ -2644,7 +2637,7 @@ footer.marco {
     font-size: 0.74rem;
   }
   .chart-foot strong {
-    font-size: 0.92rem;
+    font-size: var(--texto-secundario);
   }
   .chart-foot .cut-key + button {
     flex: 1.35;
@@ -2657,7 +2650,7 @@ footer.marco {
   }
   .flotante {
     bottom: 15px;
-    font-size: 0.87rem;
+    font-size: var(--texto-control);
     padding: 13px 15px;
   }
   footer.marco {
@@ -2674,7 +2667,7 @@ footer.marco {
     width: calc(100% - 20px);
   }
   .marca span {
-    font-size: 0.93rem;
+    font-size: var(--texto-secundario);
   }
   .nuevo {
     font-size: 0.74rem;
@@ -2718,7 +2711,7 @@ footer.marco {
     font-size: 0.71rem;
   }
   .desglose b {
-    font-size: 0.8rem;
+    font-size: var(--texto-nota);
   }
   .edit-grid {
     grid-template-columns: 1fr;
@@ -2794,7 +2787,7 @@ footer.marco {
 }
 .measure-total span,
 .track-caption {
-  font-size: 0.88rem;
+  font-size: var(--texto-control);
   color: var(--muted);
 }
 .track-caption {

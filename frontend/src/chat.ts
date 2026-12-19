@@ -37,6 +37,7 @@ export type Comparativa = {
     refuerzo_adicional: number
   }[]
 }
+type Cita = { id: string; origen: string; texto: string }
 export type ResultadoChat = {
   nativo?: boolean
   cobertura?: number[]
@@ -51,7 +52,7 @@ export type ResultadoChat = {
   texto: string
   fuentes: string[]
   discrepancias?: string[]
-  citas?: { id: string; origen: string; texto: string }[]
+  citas?: Cita[]
   operacion?:
     | ({ extension: number; refuerzo: number; motor: number } & (
         { deepseek: number; neto?: never } | { neto: number; deepseek?: never }
@@ -78,7 +79,8 @@ export type Hilo = { id: string; ensayo: number; turnos: Turno[]; actualizado: n
 export const prefijoChat = (cuenta: number, ensayo: number) =>
   `p165.chat.v5.${cuenta}.demo.${ensayo}.`
 export const claveHilo = (cuenta: number, h: Hilo) => prefijoChat(cuenta, h.ensayo) + h.id
-const datosValidos = (v: unknown) => v !== null && typeof v === 'object' && !Array.isArray(v)
+const datosValidos = (v: unknown): v is Datos =>
+  v !== null && typeof v === 'object' && !Array.isArray(v)
 function pasoValido(e: Evento) {
   return (
     !!e &&
@@ -189,12 +191,24 @@ function evidencia({
   }
 }
 function resultadoVisible(r: ResultadoChat): ResultadoChat {
+  const citas = r.citas?.map(({ id, origen, texto }) => ({ id, origen, texto }))
+  const { tipo, version, ensayo, ms, fuentes, discrepancias } = r
   if (r.nativo) {
-    const { tipo, version, ensayo, ms, fuentes, cobertura, guardado, aclaracion, texto, pasos } = r
-    return { tipo, version, ensayo, ms, fuentes, cobertura, guardado, aclaracion, texto, pasos,
-      nativo: true, llamadas: r.llamadas.map(({ modelo, tokens }) => ({ modelo, tokens, id: null })) }
+    const { cobertura, guardado, aclaracion, texto } = r
+    return {
+      tipo, version, ensayo, ms, fuentes, cobertura, guardado, aclaracion, texto,
+      nativo: true,
+      // Dos páginas consultadas pueden compartir un fragmento ya validado.
+      citas: citas && [...new Map(citas.map(c => [c.id, c])).values()],
+      discrepancias,
+      pasos: r.pasos.map(({ ronda, solicitud, datos }) => {
+        const { partida, referencia, herramienta, argumentos } = solicitud
+        return { ronda, solicitud: { partida, referencia, herramienta, argumentos }, datos }
+      }),
+      llamadas: r.llamadas.map(({ modelo, tokens }) => ({ modelo, tokens, id: null })),
+    }
   }
-  const { tipo, version, ensayo, ms, fuentes, operacion: o, citas, discrepancias } = r
+  const o = r.operacion
   return {
     tipo,
     version,
@@ -244,17 +258,68 @@ export function exportarHilo(hilo: Hilo) {
   }
 }
 export class CambioCierre extends Error {}
+function referenciasValidas(r: ResultadoChat) {
+  const citas = new Set([...r.texto.matchAll(/\[(E\d+)\]/g)].map(m => m[1]))
+  if (r.aclaracion === true) return !citas.size && !r.fuentes.length
+  if (!citas.size) return false
+  // Cada referencia debe identificar un único paso del turno y su fuente.
+  const vistas = new Set<string>()
+  const fuentes = new Set<string>()
+  for (const { solicitud, datos } of r.pasos) {
+    const ref = solicitud.referencia
+    if (!ref || !citas.has(ref)) continue
+    const codigos = Object.keys(datos)
+    if (!/^E[1-9]\d*$/.test(ref) || vistas.has(ref) || codigos.length !== 1) return false
+    vistas.add(ref)
+    fuentes.add(codigos[0])
+  }
+  return vistas.size === citas.size && fuentes.size === r.fuentes.length &&
+    [...fuentes].every(k => r.fuentes.includes(k))
+}
+function adjuntoValido(r: ResultadoChat, requerido: boolean) {
+  const { citas, discrepancias } = r
+  if (citas !== undefined && (!Array.isArray(citas) || !citas.every(c =>
+    datosValidos(c) && typeof c.id === 'string' && typeof c.origen === 'string' && typeof c.texto === 'string'
+  ))) return false
+  if (!r.nativo) return true
+  if (r.aclaracion === true) return !r.fuentes.length && !citas?.length
+  // El historial anterior no guardaba las citas ni las discrepancias.
+  if (!requerido && !citas?.length && !discrepancias?.length) return true
+  if (!citas?.length || !discrepancias || !r.fuentes.includes('DOC') || r.fuentes.length < 2) return false
+
+  const fragmentos = new Map<string, Datos>()
+  for (const { solicitud, datos } of r.pasos) {
+    const ref = solicitud.referencia
+    const doc = datos.DOC
+    if (!doc || !ref || !/^E[1-9]\d*$/.test(ref) || !r.texto.includes('[' + ref + ']')) continue
+    const diferencias = doc.discrepancias
+    if (!Array.isArray(diferencias) || diferencias.length !== discrepancias.length ||
+        diferencias.some((d, i) => d !== discrepancias[i]) || !datosValidos(doc.fragmentos)) return false
+    for (const [id, f] of Object.entries(doc.fragmentos)) {
+      if (!/^F[1-9]\d*$/.test(id) || !datosValidos(f)) return false
+      const previo = fragmentos.get(id)
+      if (previo && (previo.origen !== f.origen || previo.texto !== f.texto)) return false
+      fragmentos.set(id, f)
+    }
+  }
+  return fragmentos.size === new Set(citas.map(c => c.id)).size && citas.every(c => {
+    const f = fragmentos.get(c.id)
+    return !!f && f.origen === c.origen && f.texto === c.texto
+  })
+}
 function valido(
   r: ResultadoChat,
   version: number,
   ensayo: number,
-  origen: 'motor' | 'historial' = 'motor'
+  origen: 'motor' | 'historial' = 'motor',
+  conAdjunto = false
 ) {
   const o = r.operacion
   // El motor debe enviar su contrato original. Solo el navegador guarda el nombre neutro.
   const informado = origen === 'historial' && o?.deepseek === undefined ? o?.neto : o?.deepseek
   return (
     r.tipo === 'resultado' &&
+    (r.nativo === undefined || typeof r.nativo === 'boolean') &&
     (r.respaldo_local === undefined || typeof r.respaldo_local === 'boolean') &&
     r.ensayo === ensayo &&
     r.version === version &&
@@ -265,8 +330,7 @@ function valido(
     (r.fuentes.length > 0 || (r.nativo === true && r.aclaracion === true)) &&
     r.fuentes.every((k) =>
       r.nativo === true
-        ? typeof k === 'string' && /^[A-Za-z0-9_.-]{1,64}$/.test(k) &&
-          Array.isArray(r.pasos) && r.pasos.some(p => p?.datos && Object.hasOwn(p.datos, k))
+        ? typeof k === 'string' && /^[A-Za-z0-9_.-]{1,64}$/.test(k)
         : ['DOC', 'C01', 'P02', 'R04', 'B03', 'T06', 'S05', 'GRAIL'].includes(k)
     ) &&
     Number.isFinite(r.ms) &&
@@ -274,12 +338,14 @@ function valido(
     r.pasos.every(
       (p) =>
         typeof p?.solicitud?.partida === 'string' &&
+        (p.solicitud.referencia === undefined || typeof p.solicitud.referencia === 'string') &&
         (p.solicitud.herramienta === undefined || typeof p.solicitud.herramienta === 'string') &&
         (p.solicitud.argumentos === undefined || datosValidos(p.solicitud.argumentos)) &&
         Number.isInteger(p.ronda) &&
         datosValidos(p.datos) &&
         Object.values(p.datos).every(datosValidos)
     ) &&
+    (r.nativo ? referenciasValidas(r) : origen === 'historial' || r.pasos.length > 0) &&
     (r.consultas === undefined || (Number.isSafeInteger(r.consultas) && r.consultas >= 0)) &&
     Array.isArray(r.llamadas) &&
     r.llamadas.every(
@@ -290,12 +356,7 @@ function valido(
     ) &&
     (r.discrepancias === undefined ||
       (Array.isArray(r.discrepancias) && r.discrepancias.every((d) => typeof d === 'string'))) &&
-    (r.citas === undefined ||
-      (Array.isArray(r.citas) &&
-        r.citas.every(
-          (c) =>
-            typeof c.id === 'string' && typeof c.origen === 'string' && typeof c.texto === 'string'
-        ))) &&
+    adjuntoValido(r, origen === 'motor' && (conAdjunto || r.fuentes.includes('DOC'))) &&
     (o == null ||
       ([o.motor, informado, o.extension, o.refuerzo].every(Number.isSafeInteger) &&
         o.motor === informado))
@@ -352,7 +413,7 @@ export async function conversar(
         )
           throw new CambioCierre('La respuesta pertenece a otro cierre.')
         if (e.tipo === 'resultado') {
-          if (e.respaldo_local || !valido(e, datos.version, ensayo))
+          if (e.respaldo_local || !valido(e, datos.version, ensayo, 'motor', !!datos.documento))
             throw new Error('La respuesta no supera la comprobación de cifras y fuentes.')
           return resultadoVisible(e)
         }

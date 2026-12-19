@@ -5,7 +5,6 @@ import { fetchPanel } from './sesion'
 import { Plano } from './Modelo'
 import logo from './assets/simbolo.svg'
 import { Revelado } from './Revelado'
-import lateral from './assets/lateral.webp'
 import { ImportarCChC } from './ImportarCChC'
 import { fecha, pesos, retraso } from './formato'
 import {
@@ -218,30 +217,17 @@ function Demo({
     return () => controller.abort()
   }, [habilitada])
   return (
-    <section className="ct-demo ct-pliego">
+    <section className="ct-demo">
+      <Plano />
       <div>
-        <div className="ct-linea">
-          <I name="FlaskConical" />
-          DEMO-01 <span>Datos simulados</span>
-        </div>
         <h2>{nombre || 'Centro de servicios'}</h2>
-        <p>
-          Compara 6, 8 y 12 personas en P165. Este comparador es exclusivo de la demo de 200
-          partidas y conserva tus obras por separado.
-        </p>
-        <button className="vbtn" disabled={ocupado} onClick={abrir}>
-          {habilitada ? 'Abrir demo' : ocupado ? 'Preparando demo…' : 'Cargar datos demo'}{' '}
-          <I name="ArrowRight" />
-        </button>
+        <p className="ct-linea">DEMO-01 <span>Datos simulados</span></p>
+        <p>Compara 6, 8 y 12 personas en P165 dentro de una obra de 200 partidas.</p>
       </div>
-      <div className="ct-estructura">
-        <img
-          src={lateral}
-          width="1400"
-          height="1000"
-          alt="Estructura metálica de la obra simulada"
-        />
-      </div>
+      <button className="vbtn dark" disabled={ocupado} onClick={abrir}>
+        {habilitada ? 'Abrir demo' : ocupado ? 'Preparando demo…' : 'Cargar datos demo'}
+        <I name="ArrowRight" size={17} />
+      </button>
     </section>
   )
 }
@@ -361,7 +347,6 @@ function MisObras({
           lista(activas)
         ) : (
           <div className="ct-vacia">
-            <Plano />
             <div>
               <h3>{admin ? 'Crea tu primera obra' : 'Sin obras activas'}</h3>
               <p>
@@ -372,7 +357,7 @@ function MisObras({
             </div>
             {admin && (
               <button className="vbtn" onClick={() => ir({ pagina: 'obra' })}>
-                Crear obra desde cero <I name="ArrowRight" size={16} />
+                Crear obra desde cero
               </button>
             )}
           </div>

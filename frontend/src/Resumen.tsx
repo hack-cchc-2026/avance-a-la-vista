@@ -5,7 +5,7 @@ import { Modelo } from './Modelo'
 import { Memoria } from './Odin'
 import frente from './assets/frente.webp'
 import { Curva, DetalleCurva } from './Curva'
-import { fecha, numero, pesos, retraso, textoLocal } from './formato'
+import { fecha, numero, pesos, pesosConSigno, retraso, textoLocal } from './formato'
 import { Cifra, ConMontos } from './Cifras'
 import { respectoAlPlazo } from './Comparador'
 import { mensajeController, revision, sinRefuerzo } from './propuesta'
@@ -132,7 +132,7 @@ function Controller({
         {impacto && (
           <strong className={impacto.utilidad < 0 ? 'costo-extra' : ''}>
             <Cifra
-              texto={(impacto.utilidad > 0 ? '+' : '') + pesos(impacto.utilidad)}
+              texto={pesosConSigno(impacto.utilidad)}
               escenario={p.activo.personas}
             />{' '}
           </strong>
@@ -165,24 +165,15 @@ function Controller({
           <dl>
             <div>
               <dt>Refuerzo</dt>
-              <dd>
-                {delta.refuerzo > 0 ? '+' : ''}
-                {pesos(delta.refuerzo)}
-              </dd>
+              <dd>{pesosConSigno(delta.refuerzo)}</dd>
             </div>
             <div>
               <dt>Gastos de extensión</dt>
-              <dd>
-                {delta.extension > 0 ? '+' : ''}
-                {pesos(delta.extension)}
-              </dd>
+              <dd>{pesosConSigno(delta.extension)}</dd>
             </div>
             <div>
               <dt>Cambio en utilidad</dt>
-              <dd>
-                {delta.utilidad > 0 ? '+' : ''}
-                {pesos(delta.utilidad)}
-              </dd>
+              <dd>{pesosConSigno(delta.utilidad)}</dd>
             </div>
           </dl>
           <small>
@@ -306,7 +297,7 @@ export function Resumen({ p, situarChat, ir, accion, ocupado, ficha, revisar, co
             </p>
           </div>
           <button className="analizar51" onClick={() => ir('Análisis')}>
-            <I name="ChartNoAxesCombined" size={17} /> Ver curva S <I name="ArrowRight" size={16} />
+            <I name="ChartNoAxesCombined" size={17} /> Ver curva S
           </button>
         </div>
         <div className={'proyeccion51' + (maqueta ? '' : ' sin-maqueta')}>

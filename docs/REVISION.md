@@ -2,18 +2,20 @@
 
 El [inicio de la raíz](../README.md) abre el panel React. El lanzador de `mvp/` sigue disponible para contrastar la implementación nativa en el puerto 8765 y usa una base independiente. No es necesario arrancar los dos servidores.
 
-## Recorrido de la versión 5.5
+## Recorrido de la versión 5.6
 
 Desde la raíz, ejecuta `python3 iniciar.py --solo-local` con Python 3.10 o superior, Node.js 22.12 o superior y npm. La primera compilación puede necesitar internet. Crea una cuenta de prueba. Usa exclusivamente ejemplos sintéticos. No se requieren credenciales de un proveedor.
 
 ### Chat de DEMO-01
 
 1. En **Mis obras**, pulsa **Cargar datos demo**. En **Hoy** comprueba la utilidad de $43.926.426 y la entrega el 4 de septiembre. Elige una sugerencia y edítala. La consulta se envía únicamente al pulsar **Enviar** o Enter. Mayús + Enter inserta un salto de línea.
-2. Abre **Chat IA** en la barra lateral o en la navegación inferior. El borrador se conserva. Con --solo-local verifica que Enviar esté deshabilitado. Para consultar, arranca con --habilitar-proveedor y marca Autorizar envío junto al nombre del modelo. Para incluir las tres alternativas escribe «Compara 6, 8 y 12 personas en P165». Revisa la disponibilidad de personal y suministro antes de elegir. El caso con 12 personas proyecta $44.726.426 y entrega el 31 de agosto. Vuelve a **Hoy** y revisa la última respuesta y su fuente.
+2. Abre **Chat IA** en la barra lateral o en la navegación inferior. El borrador se conserva. Con `--solo-local` verifica que **Enviar** esté deshabilitado y **Comparar sin IA** en **Hoy** lleve al comparador sin cambiar la dotación. Para consultar con un proveedor, arranca con `--habilitar-proveedor`, abre **Qué se envía** y marca **Autorizar envío** junto al nombre del modelo. Las llamadas pueden tener costo. Para incluir las tres alternativas escribe «Compara 6, 8 y 12 personas en P165». Revisa la disponibilidad de personal y suministro antes de elegir. El caso con 12 personas proyecta $44.726.426 y entrega el 31 de agosto. Vuelve a **Hoy** y revisa la última respuesta y su fuente.
 3. En un ensayo nuevo confirma el archivo 04 desde **Importar**. La pregunta de ruta debe referirse a P040. Con 8 y 12 personas la entrega permanece el 16 de septiembre. Para probar la carga múltiple, usa otro ensayo y confirma juntos 01, 02 y 03.
 4. Abre las referencias de la respuesta. Cada turno requiere autorización vigente y un hilo. El servidor recupera hasta 20 turnos del mismo usuario, ensayo, hilo y cierre. Si falla el proveedor, aparece un error. Los adjuntos requieren autorización adicional para el texto y quedan fuera de la memoria conversacional del servidor.
 
-Para reproducir la comparación con sobrecosto, restaura la base y pregunta en **Hoy** «¿Qué cambia de 8 a 12 trabajadores en P165 con un sobrecosto de materiales del 15 % en toda la obra?». El alza afecta ambas alternativas. La utilidad proyectada cambia de $12.778.961 a $13.578.961 y la entrega del 4 de septiembre al 31 de agosto. En **Chat IA**, pregunta «Compara 6 y 8 personas en P165 sin sobrecosto». Con 6 personas se proyectan $880.000 menos y entrega el 8 de septiembre. Consultar mantiene el cierre.
+Para reproducir la comparación con sobrecosto, restaura la base y pregunta en **Hoy** «¿Qué cambia de 8 a 12 trabajadores en P165 con un sobrecosto de materiales del 15 % en toda la obra?». El alza afecta ambas alternativas. La utilidad proyectada cambia de $12.778.961 a $13.578.961 y la entrega del 4 de septiembre al 31 de agosto. En **Chat IA**, pregunta «Compara 6 y 8 personas en P165 sin sobrecosto». Revisa las fuentes del mismo hilo. Con el alza en 0 %, las utilidades proyectadas son $43.046.426 con 6 personas y $43.926.426 con 8. La primera opción entrega el 8 de septiembre y pierde $880.000. Consultar mantiene el cierre.
+
+La tabla del chat reúne las simulaciones citadas con la misma dotación de referencia, alcance y porcentaje de alza. Si falta la cotización, la fila conserva el plazo y muestra **Sin cotización**. Si los supuestos son distintos, revisa cada cita. El servidor contrasta los porcentajes identificados por el clasificador con las simulaciones citadas. Comprueba que la interpretación de la pregunta y los supuestos coincidan con tu intención. Revisa **Estado del sistema** para consultar la versión, la memoria y el proveedor configurado.
 
 ### Cartera y seguimiento
 

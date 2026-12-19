@@ -332,7 +332,7 @@ async function probar() {
         if (width<768 && ['Análisis','Partidas','Importar','Promesas','Archivo','Bitácora','Gemelos'].includes(nombre)) await pulsar('Más')
         await pulsar(nombre)
         if(nombre==='Gemelos') await sel('.gm-evidencia').waitFor()
-        if(nombre==='Archivo') await sel('.ad-resumen').waitFor()
+        if(nombre==='Archivo') await sel('.ad-vacio').waitFor()
         await asentar()
         const medidas = await pagina.evaluate(() => ({
           ancho:document.documentElement.scrollWidth,

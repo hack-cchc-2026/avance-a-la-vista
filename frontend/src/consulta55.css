@@ -6,7 +6,7 @@
   min-width: 0;
 }
 .hoy55 {
-  background: linear-gradient(170deg, #f9fbfe, #fff 80%);
+  background: var(--surface);
   border-top: 1px solid var(--edge);
   padding: 18px clamp(22px, 3vw, 44px) 10px;
   min-width: 0;
@@ -16,7 +16,7 @@
   gap: 12px;
   align-items: center;
   background: white;
-  border: 1px solid #b8c8da;
+  border: 1px solid var(--control-edge);
   box-shadow:
     0 2px 4px #15284108,
     0 5px 18px #273f6208;
@@ -58,31 +58,6 @@
   color: var(--muted);
   opacity: 1;
 }
-.modo55 {
-  flex: none;
-}
-.modo55 span,
-.modo55 select {
-  display: flex;
-  gap: 6px;
-  align-items: center;
-  font:
-    480 13px Outfit,
-    sans-serif;
-  color: var(--mid);
-  background: transparent;
-  border: 0;
-  white-space: nowrap;
-  border-left: 1px solid var(--edge);
-  padding-inline: 16px 4px;
-}
-.modo55 b {
-  font-weight: inherit;
-}
-.modo55 select {
-  min-height: 44px;
-  cursor: pointer;
-}
 .hoy55 .envio55 {
   color: #fff;
   background: var(--cta);
@@ -112,7 +87,6 @@
   min-width: 0;
 }
 .debajo55 {
-  margin-top: 6px;
   justify-content: space-between;
 }
 .atajos55 {
@@ -127,8 +101,8 @@
   justify-content: center;
   gap: 7px;
   color: var(--navy);
-  font-size: 14px;
-  font-weight: 520;
+  font-size: var(--texto-control);
+  font-weight: 500;
   padding: 0 8px;
   border-radius: 9px;
   line-height: 1.25;
@@ -170,22 +144,27 @@
   background: var(--surface);
 }
 .comparar55 table {
-  font-size: 14px;
+  font-size: var(--texto-control);
   color: var(--ink);
 }
 .comparar55 :is(td, th) {
   padding: 9px 16px;
 }
+.comparar55 td:last-child {
+  font-family: var(--mono);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
 .comparar55 span {
   display: block;
   color: var(--muted);
   font:
-    480 13px/1.5 Outfit,
+    500 13px/1.5 Outfit,
     sans-serif;
 }
 .comparar55 td:last-child span {
   font-family: var(--mono);
-  font-weight: 550;
+  font-weight: 600;
 }
 .comparar55 .pendiente55 {
   color: var(--accent-text);
@@ -196,7 +175,7 @@
 .referencia55 {
   padding: 7px 16px;
   background: var(--light);
-  font-size: 13px;
+  font-size: var(--texto-nota);
   color: var(--mid);
 }
 .cuentas55 summary {
@@ -205,9 +184,9 @@
   justify-content: space-between;
   gap: 8px;
   min-height: 44px;
-  font-weight: 530;
+  font-weight: 500;
   cursor: pointer;
-  font-size: 14px;
+  font-size: var(--texto-control);
   color: var(--navy);
 }
 .cuentas55[open] summary .ico {
@@ -223,7 +202,7 @@
   display: grid;
   gap: 6px;
   color: var(--mid);
-  font-size: 14px;
+  font-size: var(--texto-control);
 }
 .riesgos55 li::marker {
   color: var(--cta);
@@ -235,7 +214,12 @@
     padding: 8px 6px;
     font-size: 12px;
   }
-  .comparar55 span {
+  .comparar55 td:last-child {
+  font-family: var(--mono);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+.comparar55 span {
     padding: 2px 0;
   }
   .comparar55 table {
@@ -260,11 +244,6 @@
 }
 .ultimo55 .ch-yo {
   max-width: 100%;
-}
-.limite55 {
-  font-size: 14px;
-  color: var(--accent-text);
-  padding-top: 10px;
 }
 .ideas-obra55 {
   align-items: stretch;
@@ -326,7 +305,7 @@
 }
 .ch-area .ch-ideas button small {
   display: block;
-  font-size: 14px;
+  font-size: var(--texto-control);
   line-height: 1.32;
   color: var(--mid);
 }
@@ -339,7 +318,7 @@
   color: var(--accent-text);
 }
 .ch-area .ch-compositor {
-  border-color: #adbed2;
+  border-color: var(--control-edge);
   box-shadow: 0 4px 14px #1c344e0d;
 }
 .ch-area .ch-compositor:focus-within {
@@ -349,9 +328,6 @@
 .ch-area .ch-compositor:has(textarea:focus-visible) {
   outline: 2px solid var(--navy);
   outline-offset: 1px;
-}
-.ch-area .ch-privacidad:has(select) {
-  margin-top: 7px;
 }
 .ch-area .ch-ultimo {
   right: 8px;
@@ -369,7 +345,7 @@
 .ch-pie .atajos55 button {
   white-space: nowrap;
   flex: none;
-  font-size: 13px;
+  font-size: var(--texto-nota);
 }
 .espacio51 main.marco .ch-area .ch-cab h1 {
   font-size: 21px;
@@ -381,9 +357,6 @@
 .ch-area .ch-inicio {
   max-width: 706px;
 }
-.ch-area .ch-privacidad select {
-  background: white;
-}
 .ch-area.ch-acoplado .ch-ideas button {
   padding: 12px 2px;
   gap: 10px;
@@ -393,19 +366,17 @@
   height: 38px;
 }
 .ch-area .ch-saludo h2 {
-  font-size: clamp(26px, 2.25vw, 38px);
+  font-size: clamp(24px, 2vw, 30px);
 }
 .ch-acoplado .ch-saludo h2 {
   font-size: 23px;
 }
 .ch-area .ch-modelo {
-  font-size: 13px;
+  font-size: var(--texto-nota);
+  overflow-wrap: anywhere;
 }
 .ch-area .ch-inicio .ch-ejemplo {
   color: var(--mid);
-}
-.ch-dialogo:has(.ch-inicio) {
-  background: linear-gradient(165deg, #f5f8fd, white 33%);
 }
 .espacio51 .proyeccion51:has(.hoy55) .valor51 {
   padding-block: 26px;
@@ -462,7 +433,7 @@
 }
 @container obra51 (width < 910px) {
   .atajos55 button {
-    font-size: 13px;
+    font-size: var(--texto-nota);
     padding: 0 5px;
   }
   .atajos55 {
@@ -472,7 +443,7 @@
     gap: 2px;
   }
   .hoy55 .abrir55 {
-    font-size: 13px;
+    font-size: var(--texto-nota);
   }
 }
 @media (max-width: 767px) {
@@ -483,7 +454,7 @@
     flex-wrap: nowrap;
     align-items: center;
     padding: 3px 12px;
-    font-size: 13px;
+    font-size: var(--texto-nota);
     gap: 8px;
   }
   #root .proyeccion51:has(.hoy55) .maqueta51 {
@@ -500,7 +471,6 @@
     gap: 6px;
     padding: 4px 4px 4px 9px;
     border-radius: 12px;
-    flex-wrap: wrap;
   }
   .preguntar55 img {
     width: 22px;
@@ -508,32 +478,19 @@
   .hoy55 .preguntar55 textarea {
     flex: 1;
   }
-  .modo55 span {
-    padding-inline: 5px;
-    border: 0;
-  }
-  .modo55 b {
-    font-size: 12px;
-  }
-  .modo55:has(select) {
-    order: 4;
-    flex-basis: 100%;
-    border-top: 1px solid var(--edge);
-  }
-  .modo55 select {
-    border: 0;
-    padding: 0;
-  }
   .hoy55 .envio55 {
     border-radius: 9px;
   }
   .debajo55 {
     display: grid;
-    grid-template-columns: 1fr auto;
-    gap: 2px;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 4px;
   }
   .hoy55 .atajos55 button:not(:first-child) {
     display: none;
+  }
+  .hoy55 .atajos55 button {
+    text-align: left;
   }
   .hoy55 .abrir55 {
     background: var(--light);
@@ -564,14 +521,11 @@
     flex-wrap: wrap;
     row-gap: 0;
   }
-  .ch-area .ch-privacidad:has(select) {
-    gap: 3px;
-  }
   .ch-area .ch-ideas button > span {
     display: none;
   }
   .ch-area .ch-ideas button small {
-    font-size: 13px;
+    font-size: var(--texto-nota);
   }
   .ch-area .ch-inicio {
     padding-block: 16px 0;
@@ -583,11 +537,6 @@
     overflow-y: auto;
   }
 }
-@media (max-width: 421px) {
-  .modo55 b {
-    display: none;
-  }
-}
 @media (max-width: 360px) {
   .ch-area .ch-modelo {
     display: none;
@@ -595,19 +544,9 @@
   .hoy55 .atajos55 button em {
     display: none;
   }
-  .modo55 span {
-    padding: 0;
-  }
 }
 @media (prefers-reduced-motion: reduce) {
   .ch-area .ch-ideas button:hover > .ico {
     transform: none;
   }
-}
-
-.autorizar-agente { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; overflow-wrap: anywhere; font-size: .85rem; color: var(--ink) }
-.autorizar-agente input { flex: none; width: 16px; height: 16px; accent-color: var(--navy) }
-@media (max-width: 660px) {
-  .modo55:has(.autorizar-agente) { grid-column: 1/-1; grid-row: 2; padding: 4px 8px }
-  .ch-privacidad:has(.autorizar-agente) { flex-wrap: wrap }
 }

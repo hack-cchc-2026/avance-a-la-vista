@@ -1,5 +1,5 @@
 import type { Escenario, Panel } from './motor'
-import { fecha, pesos, retraso } from './formato'
+import { fecha, pesos, pesosConSigno, retraso } from './formato'
 import { I } from './ui'
 import './comparador.css'
 
@@ -15,8 +15,6 @@ export const respectoAlPlazo = (dias: number) =>
     : Math.abs(dias) +
       (Math.abs(dias) === 1 ? ' día' : ' días') +
       (dias < 0 ? ' antes' : ' después')
-
-const firmado = (n: number) => (n > 0 ? '+' : '') + pesos(n)
 
 export function Comparador({ panel, vista, ver }: Consulta) {
   const { activo, escenarios, optima } = panel
@@ -61,7 +59,7 @@ export function Comparador({ panel, vista, ver }: Consulta) {
                   ? 'Referencia'
                   : ganancia == null
                     ? 'Sin comparativa'
-                    : firmado(ganancia) + ' frente a ' + activo.id}
+                    : pesosConSigno(ganancia) + ' frente a ' + activo.id}
               </span>
               <span className="cp-meta">
                 <span>
@@ -99,11 +97,11 @@ export function Comparador({ panel, vista, ver }: Consulta) {
             <I name={cambio.dias === 0 ? 'Route' : 'GitFork'} size={20} />
             <div>
               <b>
-                {activo.personas} → {vista.personas} personas · {firmado(cambio.utilidad)} de
+                {activo.personas} → {vista.personas} personas · {pesosConSigno(cambio.utilidad)} de
                 utilidad · {respectoAlPlazo(cambio.dias).toLowerCase()}
               </b>
               <span>
-                Refuerzo {firmado(cambio.refuerzo)} · Extensión {firmado(cambio.extension)}
+                Refuerzo {pesosConSigno(cambio.refuerzo)} · Extensión {pesosConSigno(cambio.extension)}
               </span>
               {cambio.dias === 0 &&
                 panel.investigacion.fase === 'Cambio de ruta' &&

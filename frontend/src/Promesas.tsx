@@ -1,7 +1,6 @@
 import React, { useState } from 'react'
 import { fecha, numero, pesos } from './formato'
 import { I } from './ui'
-import { Plano } from './Modelo'
 import type { Panel, Accion } from './motor'
 import type { Partida } from './tipos'
 import './promesas.css'
@@ -451,22 +450,21 @@ export function Promesas({ p, accion, ocupado }: Props) {
           )}
         </section>
         <section className="sheet pm-historia">
-          <div className="plano-azul pm-titulo">
-            <Plano />
+          <div className="pm-titulo">
             <h2 tabIndex={-1} id="pm-seguimiento">
               Seguimiento del ensayo
             </h2>
-            <p>La ficha conserva la proyección al emitir, aunque cambien los costos o la dotación.</p>
+            {!!p.promesas.length && (
+              <p>Cada ficha conserva la proyección del día en que se registró la promesa.</p>
+            )}
           </div>
           {p.promesas.length ? (
             p.promesas.map((t) => <Ficha key={t.id} promesa={t} accion={accion} ocupado={ocupado} />)
           ) : (
             <div className="pm-vacio">
-              <I name="ClipboardCheck" size={26} />
               <h3>Sin compromisos registrados</h3>
               <p>
-                Registra la primera promesa. Cuando el saldo se acepte, podrás verificar el plazo con la
-                referencia del acta.
+                Al registrar una promesa se guarda la meta original. Usa la fecha de aceptación y el acta para verificar el cumplimiento.
               </p>
             </div>
           )}

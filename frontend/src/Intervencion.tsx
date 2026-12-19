@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { type Obra, ErrorGestion, gestionar } from './carteraDatos'
-import { fecha, numero, pesos, retraso, textoLocal } from './formato'
+import { fecha, numero, pesos, pesosConSigno, retraso, textoLocal } from './formato'
 import { respectoAlPlazo } from './Comparador'
 import { I, Modal } from './ui'
 import { Plano } from './Modelo'
@@ -56,7 +56,6 @@ type Props = {
   investigar: (o: Obra, partida: string) => void
 }
 
-const firmado = (n: number) => (n > 0 ? '+' : '') + pesos(n)
 const dias = (n: number) => (n === 1 ? '1 día' : numero(n) + ' días')
 
 function Historia({ informe }: { informe: Informe }) {
@@ -71,7 +70,7 @@ function Historia({ informe }: { informe: Informe }) {
               {fecha(t.fecha, true)}
             </span>
             <span>
-              {firmado(x.utilidad)} de utilidad · {respectoAlPlazo(x.dias)}{' '}
+              {pesosConSigno(x.utilidad)} de utilidad · {respectoAlPlazo(x.dias)}{' '}
               <I name="ChevronDown" size={16} />
             </span>
           </summary>
@@ -97,7 +96,7 @@ function Historia({ informe }: { informe: Informe }) {
                   <th scope="row">{titulo}</th>
                   <td>{pesos(x.antes[k])}</td>
                   <td>{pesos(x.despues[k])}</td>
-                  <td>{firmado(d)}</td>
+                  <td>{pesosConSigno(d)}</td>
                 </tr>
               ))}
               <tr>
@@ -152,7 +151,7 @@ function Comparacion({ plan, a, r }: { plan: Informe; a: Principal; r?: Resultad
           <div>
             <span>{r ? 'Cambio en utilidad' : 'Utilidad vigente'}</span>
             <strong className={r && r.utilidad < 0 ? 'iv-menos' : ''}>
-              {r ? firmado(r.utilidad) : pesos(plan.utilidad)}
+              {r ? pesosConSigno(r.utilidad) : pesos(plan.utilidad)}
             </strong>
           </div>
         </div>
@@ -278,7 +277,7 @@ function Autorizar({
       <form onSubmit={enviar}>
         <fieldset className="b54" disabled={guardando}>
           <p>
-            Variación de costo {firmado(r.costo)} · Avance actual {r.avance} de {r.cantidad}{' '}
+            Variación de costo {pesosConSigno(r.costo)} · Avance actual {r.avance} de {r.cantidad}{' '}
             {r.unidad}
           </p>
           <label className="ct-campo">

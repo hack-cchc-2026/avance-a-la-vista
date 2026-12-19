@@ -46,7 +46,7 @@
   border-radius: 9px;
   justify-content: flex-start;
   font:
-    480 15px Outfit,
+    500 15px Outfit,
     sans-serif;
   color: #d5e0ed;
   transition:
@@ -65,7 +65,7 @@
 .rail51 button[aria-current] {
   color: white;
   background: #ffffff18;
-  font-weight: 590;
+  font-weight: 600;
 }
 .rail51 button[aria-current] .ico {
   color: #ffa472;
@@ -82,8 +82,8 @@
 #root .rail51 .marca51 {
   min-height: var(--barra);
   font-size: 24px;
-  font-weight: 620;
-  letter-spacing: -0.045em;
+  font-weight: 600;
+  letter-spacing: -0.035em;
   color: white;
   gap: 10px;
   border-bottom: 1px solid #ffffff17;
@@ -101,12 +101,10 @@
   gap: 3px;
 }
 .rail51 .nombre51 {
-  font-size: 11px;
+  font-size: var(--texto-nota);
   line-height: 20px;
-  font-weight: 560;
+  font-weight: 500;
   color: #afc1d7;
-  letter-spacing: 0.13em;
-  text-transform: uppercase;
   padding: 0 14px 5px;
 }
 .rail51 button i {
@@ -168,7 +166,7 @@
   align-items: center;
   gap: 9px;
   color: var(--mid);
-  font-size: 15px;
+  font-size: var(--texto-secundario);
   font-weight: 500;
   justify-content: center;
   border-radius: 9px;
@@ -181,9 +179,9 @@
   display: none;
 }
 .superior51 .obra51 span {
-  font-size: 16px;
+  font-size: var(--texto-cuerpo);
   color: var(--ink);
-  font-weight: 570;
+  font-weight: 600;
   text-overflow: ellipsis;
   overflow: hidden;
   white-space: nowrap;
@@ -200,7 +198,7 @@
   gap: 7px;
   align-items: center;
   color: var(--muted);
-  font-size: 13px;
+  font-size: var(--texto-nota);
   white-space: nowrap;
 }
 .espacio51 .actual i {
@@ -278,7 +276,7 @@
 .titular51 p {
   margin: 7px 0 0;
   color: var(--muted);
-  font-size: 15px;
+  font-size: var(--texto-secundario);
 }
 .titular51 p span {
   margin: 0 4px;
@@ -292,8 +290,8 @@
   align-items: center;
   justify-content: center;
   gap: 10px;
-  font-size: 15px;
-  font-weight: 540;
+  font-size: var(--texto-secundario);
+  font-weight: 500;
   color: var(--navy);
   padding: 0 6px;
   min-height: 44px;
@@ -334,8 +332,8 @@
   gap: 9px;
   align-items: center;
   color: var(--navy);
-  font-size: 14px;
-  font-weight: 550;
+  font-size: var(--texto-control);
+  font-weight: 600;
 }
 .cifras51,
 .meta51 {
@@ -348,12 +346,12 @@
 }
 .cifras51 > div > span {
   display: block;
-  font-size: 16px;
+  font-size: var(--texto-cuerpo);
   color: var(--mid);
 }
 .cifras51 strong {
   display: block;
-  font-weight: 570;
+  font-weight: 600;
   color: var(--ink);
   line-height: 1.15;
   margin: 9px 0 11px;
@@ -366,18 +364,18 @@
   letter-spacing: -0.04em;
 }
 .cifras51 .importe51 .cifra {
-  font: 570 clamp(28px, 3.15cqi, 44px)/1.4 var(--mono);
-  letter-spacing: -0.047em;
+  font: 600 clamp(28px, 3.15cqi, 44px)/1.4 var(--mono);
+  letter-spacing: -0.03em;
 }
 .cifras51 p {
   display: flex;
   align-items: center;
   gap: 6px;
-  font-size: 15px;
+  font-size: var(--texto-secundario);
   color: var(--mid);
 }
 .cifras51 b {
-  font: 550 14px var(--mono);
+  font: 600 14px var(--mono);
   color: var(--ink);
 }
 .cifras51 .atraso {
@@ -390,7 +388,7 @@
   margin-top: 26px;
   border-top: 1px solid var(--edge);
   padding-top: 17px;
-  font-size: 14px;
+  font-size: var(--texto-control);
   color: var(--muted);
 }
 #root .maqueta51 {
@@ -402,16 +400,8 @@
   place-items: center;
   overflow: hidden;
 }
-.maqueta51::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background:
-    linear-gradient(#b8cce64a 1px, transparent 1px),
-    linear-gradient(90deg, #b8cce64a 1px, transparent 1px);
-  background-size: 27px 27px;
-  mask-image: linear-gradient(to right, transparent, #000);
-  z-index: -1;
+.maqueta51 {
+  --linea-plano: #b8cce64a;
 }
 .maqueta51 img {
   display: block;
@@ -433,7 +423,7 @@
   position: absolute;
   bottom: 17px;
   color: var(--mid);
-  font-size: 13px;
+  font-size: var(--texto-nota);
 }
 .maqueta51:focus-visible {
   outline-offset: -5px;
@@ -443,7 +433,7 @@
   grid-template-columns: 1fr auto;
   gap: 10px 36px;
   padding: 30px clamp(28px, 3vw, 46px);
-  background: radial-gradient(ellipse at 0 0, #304d74, transparent 77%), #1d304c;
+  background: var(--fondo-plano);
   color: white;
   box-shadow:
     inset 0 1px #ffffff28,
@@ -455,7 +445,7 @@
 }
 .siguiente51 h2 {
   font-size: clamp(22px, 2.1cqi, 30px);
-  font-weight: 520;
+  font-weight: 500;
   letter-spacing: -0.024em;
   line-height: 1.28;
   color: white;
@@ -463,7 +453,7 @@
 }
 .siguiente51 strong {
   color: #97ebce;
-  font-weight: 560;
+  font-weight: 600;
 }
 .siguiente51 strong.costo-extra {
   color: var(--error-on-dark);
@@ -474,7 +464,7 @@
   max-width: 72ch;
   color: #d9e6f5;
   line-height: 1.55;
-  font-size: 16px;
+  font-size: var(--texto-cuerpo);
   text-wrap: pretty;
 }
 .siguiente51 p b {
@@ -490,7 +480,7 @@
 }
 .siguiente51 .paso51 .vbtn {
   min-height: 46px;
-  font-size: 15px;
+  font-size: var(--texto-secundario);
   justify-content: center;
 }
 .siguiente51 .paso51 .primary {
@@ -518,22 +508,22 @@
   align-items: center;
   gap: 14px;
   color: var(--navy);
-  font-size: 15px;
+  font-size: var(--texto-secundario);
 }
 .detalles51 summary b {
-  font-weight: 570;
+  font-weight: 600;
   color: var(--ink);
   font-size: 17px;
 }
 .detalles51 small {
   display: block;
   color: var(--muted);
-  font-size: 14px;
+  font-size: var(--texto-control);
   margin-top: 3px;
 }
 .detalles51 summary span + span {
   margin-left: auto;
-  font-weight: 550;
+  font-weight: 600;
 }
 .detalles51[open] summary {
   border-bottom: 1px solid var(--edge);
@@ -553,7 +543,7 @@
   gap: 8px;
 }
 .avance51 b {
-  font: 550 14px var(--mono);
+  font: 600 14px var(--mono);
 }
 .avance51 progress {
   accent-color: var(--navy);
@@ -562,7 +552,7 @@
 }
 .config51 .equipo {
   flex-wrap: wrap;
-  font-size: 15px;
+  font-size: var(--texto-secundario);
   gap: 8px;
 }
 .config51 .advertencia {
@@ -570,7 +560,7 @@
   align-items: center;
   gap: 6px;
   margin-top: 8px;
-  font-size: 14px;
+  font-size: var(--texto-control);
   color: var(--muted);
 }
 .config51 .estado-respaldos {
@@ -697,7 +687,7 @@
   }
   .espacio51 .contexto-movil {
     min-height: 44px;
-    font-size: 13px;
+    font-size: var(--texto-nota);
   }
   .espacio51 main.marco:not(.marco-chat) {
     margin-top: 20px;
@@ -708,7 +698,7 @@
     font-size: 25px;
   }
   .titular51 p {
-    font-size: 13px;
+    font-size: var(--texto-nota);
   }
   .inicio51 {
     gap: 16px;
@@ -748,10 +738,10 @@
   }
   .cifras51 p,
   .cifras51 b {
-    font-size: 13px;
+    font-size: var(--texto-nota);
   }
   .cifras51 > div > span {
-    font-size: 14px;
+    font-size: var(--texto-control);
   }
   .meta51,
   .inicio51 .titular51 p {
@@ -761,7 +751,7 @@
     gap: 0;
   }
   .inicio51 .analizar51 {
-    font-size: 14px;
+    font-size: var(--texto-control);
     padding: 0;
     gap: 4px;
   }
@@ -773,7 +763,7 @@
     gap: 12px;
   }
   .siguiente51 p {
-    font-size: 15px;
+    font-size: var(--texto-secundario);
   }
   .siguiente51 .paso51 {
     display: grid;
@@ -806,7 +796,7 @@
     gap: 4px;
   }
   .cifras51 > div > span {
-    font-size: 13px;
+    font-size: var(--texto-nota);
   }
   .espacio51 main.marco h1 {
     font-size: 22px;
@@ -846,7 +836,7 @@
   margin: 5px 0 0;
   border: 0;
   padding: 0;
-  font-size: 15px;
+  font-size: var(--texto-secundario);
 }
 .espacio51 .inv-grid .inv-informe {
   border-top: 1px solid #ffffff45;
@@ -938,8 +928,8 @@
   width: fit-content;
   list-style: none;
   color: #ebf4ff;
-  font-weight: 510;
-  font-size: 14px;
+  font-weight: 500;
+  font-size: var(--texto-control);
 }
 .calculo51 summary::-webkit-details-marker {
   display: none;
@@ -955,18 +945,18 @@
   padding-top: 16px;
 }
 .calculo51 dt {
-  font-size: 14px;
+  font-size: var(--texto-control);
   color: #d9e6f5;
 }
 .calculo51 dd {
-  font: 530 16px var(--mono);
+  font: 500 16px var(--mono);
   margin-top: 6px;
 }
 .calculo51 small {
   display: block;
   margin-top: 16px;
   color: #d9e6f5;
-  font-size: 13px;
+  font-size: var(--texto-nota);
 }
 .siguiente51:has(.calculo51) {
   padding-bottom: 16px;
@@ -1002,6 +992,6 @@
   }
   .calculo51 dd {
     margin: 0;
-    font-size: 14px;
+    font-size: var(--texto-control);
   }
 }

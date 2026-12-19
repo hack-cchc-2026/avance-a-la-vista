@@ -54,7 +54,9 @@ cita los resultados de este turno con sus referencias exactas [E1], [E2] junto a
 Redacta tú la respuesta, clara y directa. Usa cifras explícitas de lo consultado, fechas ISO e importes
 CLP enteros sin separadores de miles. Responde de forma concisa en texto plano con viñetas sin numerar.
 En seguimientos conserva los supuestos vigentes salvo cambio solicitado. Explicita los porcentajes
-aplicados y compara los importes bajo esos supuestos. Indica lo que falta y evita inventar cifras. No expongas razonamiento interno."""
+aplicados y compara los importes bajo esos supuestos. Indica lo que falta y evita inventar cifras.
+No repitas una consulta idéntica. Ante una corrección, reutiliza las referencias de este turno.
+Usa etiquetas legibles, no nombres de parámetros. No expongas razonamiento interno."""
 
 
 def serializar(obj):
@@ -126,17 +128,21 @@ def investigar(pregunta, historial, catalogo, vigente, *, proveedor="deepseek", 
     mensajes.append(dict(role="user", content=pregunta))
     tools = [h.esquema(k) for k,h in catalogo.items()]
     pasos, registro, evidencias, vistos = [], [], {}, set()
-    objetivos, permitidas = [], []
+    objetivos, permitidas, alza = [], [], None
     if "simular_dotacion" in catalogo:
         permitidas = catalogo["simular_dotacion"].parametros["personas"]["enum"]
         yield evento("consulta", ronda=0)
         try:
-            alcance = gateway.turno(proveedor, [dict(role="system", content=cobertura.ALCANCE),
-                                     *mensajes[1:]], [], registro=registro, timeout=min(25, control()))
+            alcance = gateway.turno(proveedor, cobertura.clasificar(mensajes[1:-1], pregunta),
+                                     [], registro=registro, timeout=min(25, control()))
         except gateway.NoDisponible:
             raise ValueError("El proveedor no pudo determinar el alcance de la consulta.") from None
         control()
-        objetivos = cobertura.interpretar(alcance.get("content"))
+        objetivos, alza = cobertura.interpretar(alcance.get("content"))
+        if alza is not None:
+            mensajes[0]["content"] += (
+                f" El usuario pide alza_materiales={alza} en cada simulación de este turno. "
+                "Indica el parámetro explícitamente aunque sea cero. No heredes el alza anterior.")
         yield evento("proveedor", ronda=0, tokens=registro[-1].get("tokens") if registro else None)
         if objetivos:
             yield evento("cobertura", escenarios=objetivos)
@@ -170,7 +176,7 @@ def investigar(pregunta, historial, catalogo, vigente, *, proveedor="deepseek", 
                     fuentes = {evidencias[i]["codigo"] for i in refs}
                     if "DOC" not in fuentes or not fuentes - {"DOC"}:
                         raise ValueError("Consulta y cita el adjunto y una fuente de obra en el mismo turno.")
-                cobertura.verificar_escenarios(objetivos, pasos, refs, texto, permitidas)
+                cobertura.verificar_escenarios(objetivos, pasos, refs, texto, permitidas, alza)
             except ValueError as e:
                 if ronda == rondas+2:
                     raise

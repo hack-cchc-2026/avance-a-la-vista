@@ -74,8 +74,8 @@
 .ct-ingreso h1,
 .ct-titulo h1 {
   font-size: clamp(2rem, 3.1vw, 2.75rem);
-  font-weight: 585;
-  letter-spacing: -0.045em;
+  font-weight: 600;
+  letter-spacing: -0.035em;
 }
 .ct-ingreso h1 + p {
   margin: 12px 0 30px;
@@ -87,7 +87,7 @@
   font-size: 1.025rem;
 }
 .ct-local {
-  font-size: 0.92rem;
+  font-size: var(--texto-secundario);
   color: var(--muted);
   gap: 7px;
 }
@@ -95,39 +95,7 @@
   position: relative;
   isolation: isolate;
   color: white;
-  background:
-    radial-gradient(ellipse at 65% 34%, var(--slate-high), transparent 78%), var(--slate-dark);
-}
-.ct-pliego::before {
-  content: '';
-  position: absolute;
-  z-index: -1;
-  inset: 0;
-  background-image:
-    linear-gradient(#dbeafe11 1px, transparent 1px),
-    linear-gradient(90deg, #dbeafe11 1px, transparent 1px);
-  background-size: 36px 36px;
-  background-position: center center;
-}
-.ct-linea {
-  font: 500 0.83rem var(--mono);
-  letter-spacing: 0.015em;
-  color: var(--on-slate);
-}
-.ct-linea span {
-  color: var(--glow);
-}
-.ct-linea .ico {
-  color: var(--glow);
-}
-.ct-estructura img {
-  position: absolute;
-  inset: 0;
-  margin: auto;
-  object-fit: contain;
-  width: 100%;
-  height: 100%;
-  filter: drop-shadow(0 28px 18px #08173350);
+  background: var(--fondo-plano);
 }
 .ct-pliego :focus-visible {
   outline-color: white;
@@ -148,7 +116,7 @@
 .ct-barra nav button {
   height: 76px;
   white-space: nowrap;
-  font-size: 1rem;
+  font-size: var(--texto-cuerpo);
 }
 .ct-barra nav button[aria-current] {
   box-shadow: inset 0 -3px var(--amber);
@@ -161,7 +129,7 @@
   text-align: right;
 }
 .ct-perfil b {
-  font-weight: 550;
+  font-weight: 600;
   max-width: 18ch;
   white-space: nowrap;
   text-overflow: ellipsis;
@@ -169,7 +137,7 @@
 }
 .ct-perfil span {
   color: var(--muted);
-  font-size: 0.845rem;
+  font-size: var(--texto-control);
 }
 .ct-rol {
   text-transform: capitalize;
@@ -193,55 +161,38 @@
   flex: none;
 }
 .ct-demo {
-  border-radius: 20px;
   display: grid;
-  grid-template-columns: 1.05fr 1fr;
-  overflow: hidden;
+  grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
-  min-height: clamp(292px, 27vw, 338px);
-  padding: clamp(26px, 3.5vw, 48px);
-  gap: 12px;
+  gap: 24px;
+  background: var(--surface);
+  border: 1px solid var(--edge);
+  border-radius: var(--radius);
+  padding: clamp(18px, 2.4vw, 32px);
 }
-.ct-demo::before {
-  mask-image: linear-gradient(90deg, transparent 15%, black 75%);
-}
-.ct-demo .ct-linea {
-  font: 560 0.92rem var(--mono);
-  color: var(--glow);
-}
-.ct-demo .ct-linea span {
-  padding-left: 13px;
-  border-left: 1px solid var(--glass-edge);
-  font:
-    450 0.93rem Outfit,
-    sans-serif;
-  color: var(--on-slate);
+.ct-demo .plano {
+  width: 104px;
+  color: var(--navy);
+  --glow: var(--amber);
 }
 .ct-demo h2 {
-  margin: 18px 0 10px;
-  font-size: clamp(1.9rem, 3.05vw, 2.7rem);
-  letter-spacing: -0.035em;
-  line-height: 1.13;
+  font-size: clamp(1.375rem, 2vw, 1.75rem);
+  letter-spacing: -0.025em;
 }
-.ct-demo p {
-  color: var(--on-slate);
-  font-size: 1.05rem;
-  max-width: 45ch;
+.ct-demo .ct-linea {
+  color: var(--navy);
+  font: 500 var(--texto-control) var(--mono);
+  margin-block: 6px;
+}
+.ct-demo .ct-linea span {
+  border-left: 1px solid var(--field-edge);
+  padding-left: 10px;
+  font: 500 var(--texto-control) Outfit, sans-serif;
+  color: var(--accent-text);
 }
 .ct-demo button {
-  margin-top: 24px;
-  gap: 14px;
+  gap: 12px;
   padding-inline: 20px;
-  font-size: 1rem;
-  font-weight: 570;
-}
-.ct-estructura {
-  position: relative;
-  align-self: stretch;
-  margin-block: -30px;
-}
-.ct-estructura img {
-  transition: transform 0.36s var(--ease);
 }
 .ct-grupo {
   margin-top: 32px;
@@ -272,12 +223,6 @@
 .ct-vacia {
   gap: clamp(16px, 2.2vw, 30px);
   padding: 20px clamp(18px, 2.4vw, 32px);
-}
-.ct-vacia .plano {
-  color: var(--navy);
-  --glow: var(--amber);
-  width: 84px;
-  flex-shrink: 0;
 }
 .ct-vacia h3,
 .ct-dato h3 {
@@ -311,7 +256,7 @@
 }
 .ct-dato small,
 .ct-cambio {
-  font-size: 0.875rem;
+  font-size: var(--texto-control);
   color: var(--muted);
 }
 .ct-atraso {
@@ -321,7 +266,7 @@
   color: var(--ok);
 }
 .ct-dato span {
-  font-size: 0.88rem;
+  font-size: var(--texto-control);
 }
 .ct-acciones {
   justify-content: flex-end;
@@ -349,8 +294,8 @@
 .ct-permisos legend {
   min-width: 0;
   gap: 8px;
-  font-size: 0.96rem;
-  font-weight: 535;
+  font-size: var(--texto-secundario);
+  font-weight: 500;
   color: var(--ink);
   align-content: start;
 }
@@ -362,8 +307,8 @@
   border: 1px solid var(--control-edge);
   border-radius: 9px;
   background: white;
-  font-weight: 420;
-  font-size: 1rem;
+  font-weight: 400;
+  font-size: var(--texto-cuerpo);
   color: var(--ink);
 }
 .ct-campo :disabled {
@@ -372,8 +317,8 @@
   -webkit-text-fill-color: var(--ink);
 }
 .ct-campo small {
-  font-size: 0.88rem;
-  font-weight: 425;
+  font-size: var(--texto-control);
+  font-weight: 400;
   color: var(--muted);
 }
 .ct-campo input:focus-visible,
@@ -393,7 +338,7 @@
   padding-inline: 12px;
   top: 0;
   color: var(--navy);
-  font-size: 0.875rem;
+  font-size: var(--texto-control);
 }
 .ct-secreto button:hover {
   text-decoration: underline;
@@ -415,7 +360,7 @@
   cursor: pointer;
 }
 .ct-permisos label {
-  font-size: 0.95rem;
+  font-size: var(--texto-secundario);
 }
 .ct input[type='checkbox'] {
   accent-color: var(--navy);
@@ -468,15 +413,15 @@
 }
 .ct-partida summary {
   padding-block: 10px;
-  font-size: 1rem;
+  font-size: var(--texto-cuerpo);
 }
 .ct-partida summary strong {
   flex: 1;
 }
 .ct-partida summary span {
   color: var(--muted);
-  font-size: 0.88rem;
-  font-weight: 450;
+  font-size: var(--texto-control);
+  font-weight: 500;
 }
 .ct-partida .ct-campos {
   margin-block: 16px;
@@ -490,11 +435,11 @@
 }
 .ct-resumen dt {
   color: var(--muted);
-  font-size: 0.93rem;
+  font-size: var(--texto-secundario);
 }
 .ct-resumen dd {
   font-size: clamp(1.15rem, 2vw, 1.42rem);
-  font-weight: 580;
+  font-weight: 600;
   margin-top: 4px;
   font-variant-numeric: tabular-nums;
 }
@@ -510,9 +455,6 @@
 }
 
 @media (hover: hover) and (prefers-reduced-motion: no-preference) {
-  .ct-demo:has(button:hover) img {
-    transform: scale(1.03);
-  }
   .ct .vbtn:not(:disabled):hover {
     transform: translateY(-1px);
   }
@@ -547,9 +489,6 @@
   .ct-campos {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-  .ct-vacia .plano {
-    width: 64px;
-  }
 }
 @media (max-width: 780px) {
   .ct-acceso {
@@ -563,20 +502,16 @@
   }
   .ct-ingreso h1 + p {
     margin: 8px 0 20px;
-    font-size: 1rem;
+    font-size: var(--texto-cuerpo);
   }
   .ct-ingreso .ct-pila {
     gap: 16px;
   }
   .ct-demo {
-    grid-template-columns: 1fr 0.85fr;
-    padding: 24px 16px 24px 24px;
+    grid-template-columns: minmax(0, 1fr) auto;
   }
-  .ct-demo p {
-    font-size: 0.96rem;
-  }
-  .ct-estructura {
-    margin-block: 0;
+  .ct-demo .plano {
+    display: none;
   }
   .ct-vacia {
     flex-wrap: wrap;
@@ -585,7 +520,7 @@
     flex: 1 1 60%;
   }
   .ct-vacia button {
-    margin-left: 80px;
+    margin-left: 0;
   }
   .ct-resumen dl {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -613,14 +548,14 @@
     font-size: 1.3rem;
   }
   .ct-barra nav button {
-    font-size: 0.94rem;
+    font-size: var(--texto-secundario);
   }
   .ct-perfil {
     gap: 10px;
   }
   .ct-perfil b {
     max-width: 26vw;
-    font-size: 0.92rem;
+    font-size: var(--texto-secundario);
   }
   .ct-perfil .vbtn {
     padding-inline: 12px;
@@ -640,33 +575,10 @@
   }
   .ct-demo {
     grid-template-columns: 1fr;
-    padding: 20px;
-    gap: 18px;
-  }
-  .ct-estructura {
-    grid-row: 1;
-    height: clamp(146px, 42vw, 190px);
-  }
-  .ct-demo h2 {
-    margin: 10px 0 6px;
-    font-size: 1.7rem;
-  }
-  .ct-demo button {
-    margin-top: 16px;
-    width: 100%;
-  }
-  .ct-demo::before {
-    mask-image: linear-gradient(0deg, transparent 38%, black 80%);
-  }
-  .ct-demo .ct-linea,
-  .ct-demo .ct-linea span {
-    font-size: 0.84rem;
+    gap: 16px;
   }
   .ct-vacia {
     gap: 14px;
-  }
-  .ct-vacia .plano {
-    width: 56px;
   }
   .ct-vacia button {
     width: 100%;
@@ -693,7 +605,7 @@
     bottom: 6px;
   }
   .ct-guardar p {
-    font-size: 0.86rem;
+    font-size: var(--texto-control);
   }
   .ct-guardar .ct-acciones {
     width: 100%;
@@ -703,7 +615,7 @@
   .ct-guardar .vbtn {
     flex: 1;
     padding-inline: 6px;
-    font-size: 0.9rem;
+    font-size: var(--texto-control);
   }
 }
 @media (max-width: 480px) {
@@ -715,14 +627,11 @@
   .ct-doble {
     grid-column: auto;
   }
-  .ct-vacia .plano {
-    display: none;
-  }
   .ct-ingreso h1 {
     font-size: 1.85rem;
   }
   .ct-ingreso .ct-marca span {
-    font-size: 0.95rem;
+    font-size: var(--texto-secundario);
   }
   .ct-ingreso {
     gap: 22px;
@@ -730,11 +639,11 @@
 }
 @media (max-width: 360px) {
   .ct-barra nav button {
-    font-size: 0.85rem;
+    font-size: var(--texto-control);
   }
   .ct-titulo .vbtn {
     padding-inline: 10px;
-    font-size: 0.87rem;
+    font-size: var(--texto-control);
   }
   .ct-titulo h1 {
     font-size: 1.6rem;

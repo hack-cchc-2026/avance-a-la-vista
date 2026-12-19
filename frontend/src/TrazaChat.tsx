@@ -1,5 +1,6 @@
 import React from 'react'
 import { I } from './ui'
+import { ConMontos } from './Cifras'
 import {
   avisoChat,
   sinDiagnostico,
@@ -9,7 +10,7 @@ import {
   type Datos,
   type Turno,
 } from './chat'
-import { fecha, numero, pesos, textoLocal } from './formato'
+import { fecha, numero, pesos, pesosConSigno, textoLocal } from './formato'
 import simbolo from './assets/simbolo.svg'
 
 const herramientas: Record<string, string> = {
@@ -25,7 +26,6 @@ const herramientas: Record<string, string> = {
 }
 const firma = (clave: string) => clave + ' · ' + (Object.hasOwn(herramientas, clave) ? herramientas[clave] : 'Fuente')
 const segundos = (ms: number) => numero(ms / 1000) + ' s'
-const cambio = (valor: number) => (valor > 0 ? '+' : '') + pesos(valor)
 function valor(k: string, v: unknown) {
   if (v === null || v === undefined) return 'Sin dato'
   if (typeof v === 'boolean') return v ? 'Sí' : 'No'
@@ -42,6 +42,93 @@ function valor(k: string, v: unknown) {
       : numero(v)
   return typeof v === 'string' ? textoLocal(v) : JSON.stringify(v)
 }
+type FilaDotacion = Pick<Comparativa['filas'][number], 'personas' | 'entrega' | 'atraso'> & {
+  disponible?: boolean
+  utilidad: number | null
+  neto: number | null
+}
+
+function TablaDotaciones({ base, filas, alza }: {
+  base: number
+  filas: FilaDotacion[]
+  alza: string | null
+}) {
+  return (
+    <div className="comparar55">
+      <table aria-label="Proyección por dotación">
+        <thead>
+          <tr>
+            <th scope="col">Dotación</th>
+            <th scope="col">Entrega</th>
+            <th scope="col">Utilidad{alza && <span>Con alza</span>}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {filas.map((f) => (
+            <tr key={f.personas}>
+              <th scope="row">
+                {f.personas} personas
+                {f.personas === base && <span>Actual</span>}
+                {f.disponible === false && <span className="pendiente55">Por confirmar</span>}
+              </th>
+              <td>
+                {fecha(f.entrega, true)}
+                <span className={f.atraso ? 'pendiente55' : 'favorable55'}>
+                  {f.atraso
+                    ? f.atraso + (f.atraso === 1 ? ' día tarde' : ' días tarde')
+                    : 'En plazo'}
+                </span>
+              </td>
+              <td>
+                {f.utilidad === null ? <span>Sin cotización</span> : <b>{pesos(f.utilidad)}</b>}
+                {f.personas !== base && f.neto !== null && (
+                  <span className={f.neto > 0 ? 'favorable55' : f.neto < 0 ? 'pendiente55' : ''}>
+                    {pesosConSigno(f.neto)}
+                  </span>
+                )}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <div className="referencia55">Neto frente a {base} personas · CLP sin IVA{alza !== null && <> · {alza || 'Sin alza de materiales'}</>}</div>
+    </div>
+  )
+}
+
+type Simulacion = FilaDotacion & {
+  base_personas: number
+  alcance: 'obra' | 'P165'
+  alza_materiales_pct: number
+}
+
+function esSimulacion(s: Datos): s is Datos & Simulacion {
+  if (!s) return false
+  const cotizada = Number.isSafeInteger(s.utilidad) && Number.isSafeInteger(s.neto) &&
+    typeof s.disponible === 'boolean'
+  const sinOferta = s.cotizacion_disponible === false && s.utilidad === null && s.neto === null
+  return (cotizada || sinOferta) && [s.personas, s.base_personas, s.atraso].every(Number.isSafeInteger) &&
+    typeof s.entrega === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(s.entrega) &&
+    s.moneda === 'CLP' &&
+    (s.alcance === 'obra' || s.alcance === 'P165') && Number.isFinite(s.alza_materiales_pct) &&
+    s.alza_aplicada !== false
+}
+
+// Solo las simulaciones citadas en la respuesta final. Ningún paso descartado del agente.
+function EscenariosCitados({ r }: { r: ResultadoChat }) {
+  const filas = r.pasos
+    .filter(p => p.solicitud.herramienta === 'simular_dotacion' &&
+      p.solicitud.referencia && r.texto.includes('[' + p.solicitud.referencia + ']'))
+    .map(p => p.datos.S05)
+  if (filas.length < 2 || !filas.every(esSimulacion)) return null
+  const { base_personas: base, alcance, alza_materiales_pct: tasa } = filas[0]
+  if (new Set(filas.map(f => f.personas)).size !== filas.length ||
+      filas.some(f => f.base_personas !== base || f.alcance !== alcance || f.alza_materiales_pct !== tasa))
+    return null
+  const alza = tasa ? 'Materiales ' + (alcance === 'obra' ? 'de la obra' : 'de P165') + ' +' + String(tasa).replace('.', ',') + ' %' : ''
+  return <TablaDotaciones base={base} filas={filas} alza={alza} />
+}
+
 function Comparar({ tabla, texto }: { tabla?: Comparativa; texto: string }) {
   // Las respuestas anteriores y los cierres sin tabla conservan el texto del motor.
   if (
@@ -77,45 +164,11 @@ function Comparar({ tabla, texto }: { tabla?: Comparativa; texto: string }) {
       {encabezado.slice(1).map((s, i) => (
         <p key={i}>{textoLocal(s)}</p>
       ))}
-      <div className="comparar55">
-        <table aria-label="Proyección por dotación">
-          <thead>
-            <tr>
-              <th scope="col">Dotación</th>
-              <th scope="col">Entrega</th>
-              <th scope="col">Utilidad{extra != null && <span>Con alza</span>}</th>
-            </tr>
-          </thead>
-          <tbody>
-            {filas.map((f) => (
-              <tr key={f.personas}>
-                <th scope="row">
-                  {f.personas} personas
-                  {f.personas === base && <span>Actual</span>}
-                  {!f.disponible && <span className="pendiente55">Por confirmar</span>}
-                </th>
-                <td>
-                  {fecha(f.entrega, true)}
-                  <span className={f.atraso ? 'pendiente55' : 'favorable55'}>
-                    {f.atraso
-                      ? f.atraso + (f.atraso === 1 ? ' día tarde' : ' días tarde')
-                      : 'En plazo'}
-                  </span>
-                </td>
-                <td>
-                  <b>{pesos(f.utilidad - (extra ?? 0))}</b>
-                  {f.personas !== base && (
-                    <span className={f.neto > 0 ? 'favorable55' : f.neto < 0 ? 'pendiente55' : ''}>
-                      {cambio(f.neto)}
-                    </span>
-                  )}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-        <div className="referencia55">Neto frente a {base} personas · CLP sin IVA</div>
-      </div>
+      <TablaDotaciones
+        base={base}
+        filas={filas.map(f => ({ ...f, utilidad: f.utilidad - (extra ?? 0) }))}
+        alza={extra != null ? 'Con alza' : null}
+      />
       {tabla.parciales?.map(f => (
         <p key={f.personas}>{f.personas} personas · Simulación · {fecha(f.entrega, true)} ·
           {f.atraso} días de atraso · Extensión {pesos(f.extension)} · Utilidad pendiente de cotización</p>
@@ -149,7 +202,7 @@ function Comparar({ tabla, texto }: { tabla?: Comparativa; texto: string }) {
               {f.personas !== base && (
                 <>
                   <span>Neto frente a {base}</span>
-                  <b>{cambio(f.neto)}</b>
+                  <b>{pesosConSigno(f.neto)}</b>
                   <small>
                     Extensión evitada {pesos(f.extension_evitada)} · Refuerzo adicional{' '}
                     {pesos(f.refuerzo_adicional)}
@@ -189,9 +242,20 @@ function Evidencia({ datos, nivel = 0 }: { datos: Datos; nivel?: number }) {
     </dl>
   )
 }
+// Solo en la presentación. El registro, las citas documentales y las fuentes quedan intactos.
+function textoDeObra(texto: string) {
+  const enteroCLP = /(?<![\w.,$+−-])(?:CLP[ \u00a0]+([+−-]?\d{1,15})|([+−-]?\d{1,15})[ \u00a0]+CLP|([+−-]?\$\d{1,15}))(?!\w|[.,]\d)/g
+  const local = texto.replace(/\balza_materiales(?:_pct)?\s*=\s*/g, 'alza de materiales del ').replace(enteroCLP, (_, prefijo, sufijo, pesosBrutos) => {
+    const valor = prefijo ?? sufijo ?? pesosBrutos
+    const monto = Number(valor.replace('$', '').replace('−', '-'))
+    return valor.startsWith('+') ? pesosConSigno(monto) : pesos(monto)
+  })
+  return textoLocal(local)
+}
+
 function Sintesis({ r, eventos }: { r: ResultadoChat; eventos: Evento[] }) {
   const [activa, elegir] = React.useState<string>()
-  const paso = r.pasos.find(p => p.solicitud.referencia === activa)
+  const paso = activa && r.texto.includes('[' + activa + ']') && r.pasos.find(p => p.solicitud.referencia === activa)
   const correcciones = eventos.filter(e => e.tipo === 'correccion').length
   const panel = React.useId()
   const detalle = React.useRef<HTMLElement>(null)
@@ -203,20 +267,27 @@ function Sintesis({ r, eventos }: { r: ResultadoChat; eventos: Evento[] }) {
     elegir(undefined)
     volver.current?.focus()
   }
+  function contenido(texto: string) {
+    return texto.split(/(\[E\d+\])/g).map((parte, i) => {
+      const ref = parte.slice(1, -1)
+      if (i % 2 === 0 || !r.pasos.some(p => p.solicitud.referencia === ref))
+        return r.fuentes.includes('DOC') ? parte : <ConMontos key={i} texto={textoDeObra(parte)} />
+      return <button key={i} type="button" className="ch-referencia"
+        aria-label={'Consultar evidencia ' + ref} aria-expanded={activa === ref}
+        aria-controls={activa === ref ? panel : undefined}
+        onClick={e => { volver.current = e.currentTarget; elegir(activa === ref ? undefined : ref) }}>
+        {parte}
+      </button>
+    })
+  }
   return (
     <>
-      <p className="ch-texto">{r.texto.split(/(\[E\d+\]|\*\*[^*\n]+\*\*)/g).map((parte, i) => {
-        if (parte.startsWith('**') && parte.endsWith('**')) return <strong key={i}>{parte.slice(2,-2)}</strong>
-        const ref = parte.slice(1, -1)
-        if (!/^\[E\d+\]$/.test(parte) || !r.pasos.some(p => p.solicitud.referencia === ref))
-          return parte
-        return <button key={i} type="button" className="ch-referencia"
-          aria-label={'Consultar evidencia ' + ref} aria-expanded={activa === ref}
-          aria-controls={activa === ref ? panel : undefined}
-          onClick={e => { volver.current = e.currentTarget; elegir(activa === ref ? undefined : ref) }}>
-          {parte}
-        </button>
-      })}</p>
+      <p className="ch-texto">
+        {r.texto.split(/(\*\*[^*\n]+\*\*)/g).map((parte, i) => i % 2
+          ? <strong key={i}>{contenido(parte.slice(2, -2))}</strong>
+          : <React.Fragment key={i}>{contenido(parte)}</React.Fragment>
+        )}
+      </p>
       {paso && activa && (
         <section className="ch-detalle" ref={detalle} id={panel} tabIndex={-1}
           aria-label={'Evidencia ' + activa}
@@ -236,6 +307,7 @@ function Sintesis({ r, eventos }: { r: ResultadoChat; eventos: Evento[] }) {
           ))}
         </section>
       )}
+      <EscenariosCitados r={r} />
       <div className="ch-balance">
         <span>{r.aclaracion ? 'Aclaración solicitada' : 'Cifras y referencias comprobadas'}</span>
         <span>{r.pasos.length} {r.pasos.length === 1 ? 'acción' : 'acciones'}</span>
@@ -409,7 +481,7 @@ export function Intercambio({
             <div className="ch-neto" data-negativo={imp.utilidad < 0}>
               <div>
                 <span>Impacto de la planilla</span>
-                <b>{cambio(imp.utilidad)}</b>
+                <b>{pesosConSigno(imp.utilidad)}</b>
               </div>
               <div>
                 <span>Entrega proyectada</span>
@@ -427,7 +499,7 @@ export function Intercambio({
             <div className="ch-neto" data-negativo={o.motor < 0}>
               <div>
                 <span>Beneficio neto {imp ? 'sobre la vista previa' : 'proyectado'}</span>
-                <b>{cambio(o.motor)}</b>
+                <b>{pesosConSigno(o.motor)}</b>
               </div>
               {sim && (
                 <div>
