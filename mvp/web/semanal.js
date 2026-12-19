@@ -40,6 +40,7 @@ async function verSemanas(o){
  <input type="hidden" name="ensayo" value="${o.id}"><input type="hidden" name="semana" value="${n}">
  <label>${s.escenario}-0${n}.example.csv<input type="file" name="archivo" accept=".csv" required></label>
  <button>Aplicar archivo y analizar</button></form>`:'<p>Vuelve a Mis obras para probar otra alternativa.</p>'}</section>
+ ${s.cortes.length?`<section class="card"><h2>Evolución por fecha de corte</h2>${evolucionCortes(s.cortes)}</section>`:''}
  ${s.historial.map((h,i)=>resumenCorte(h,i,s.historial[i-1]||s.base,i===n-2,o.id)).reverse().join('')}
  </div>`);
 }
@@ -52,4 +53,35 @@ async function subirSemana(fd){
  const f=fd.get('archivo');
  if(f.size>32000)throw Error('El archivo excede el tamaño de una plantilla semanal.');
  await aplicarSemana(datos.obras.find(x=>x.id===Number(fd.get('ensayo'))),Number(fd.get('semana')),await f.text());
+}
+
+function evolucionCortes(cortes){
+ if(!cortes.length)return '<p>Sin cortes registrados. Al guardar la obra puedes indicar su fecha de corte.</p>';
+ const num=n=>n.toLocaleString('es-CL',{maximumFractionDigits:2});
+ const pct=n=>n==null?'Sin base':num(n)+' %';
+ const importe=n=>n<0?'−'+moneda(-n):moneda(n);
+ const diferencia=(n,unidad='',formato=num)=>{
+  if(n==null)return '';
+  const signo=n>0?'+':n<0?'−':'';
+  return `<small>${signo}${formato(Math.abs(n))}${unidad}</small>`;
+ };
+ const filas=cortes.map(c=>{
+  const d=c.cambio||{};
+  const movimiento=[...(d.entran||[]).map(k=>'Entra '+k),...(d.salen||[]).map(k=>'Sale '+k)];
+  return `<tr><td><b>${fechaCorta(c.fecha)}</b><small>v${c.revision}</small></td>
+  <td>${pct(c.avance)}${diferencia(d.avance,' pp')}</td>
+  <td>${importe(c.costo)}${diferencia(d.costo,'',moneda)}</td>
+  <td>${importe(c.utilidad)}${diferencia(d.utilidad,'',moneda)}</td>
+  <td>${pct(c.margen)}${diferencia(d.margen,' pp')}</td>
+  <td>${fechaCorta(c.entrega)}${diferencia(d.dias,Math.abs(d.dias)===1?' día':' días')}</td>
+  <td>${esc(c.criticas.join(', ')||'—')}<small>${esc(movimiento.join(' · '))}</small></td></tr>`;
+ }).join('');
+ return `<div class="stack sp">
+ <div class="between"><b>${cortes.length} ${cortes.length===1?'corte':'cortes'} · ${esc(cortes[0].origen)}</b>
+ <small>Variación frente al corte anterior · pp = puntos porcentuales · CLP</small></div>
+ <div class="scroll serieObra" tabindex="0" role="region" aria-label="Evolución por fecha de corte">
+ <table><thead><tr><th>Corte</th><th>Avance</th><th>Costo proyectado</th><th>Utilidad</th><th>Margen</th><th>Entrega</th><th>Críticas</th></tr></thead>
+ <tbody>${filas}</tbody></table></div>
+ <details><summary>Fuentes por revisión</summary>${cortes.map(c=>`<div class="ledger"><b>${fechaCorta(c.fecha)} · v${c.revision}</b>
+ <p>${c.fuentes.map(f=>esc(f.partida||'Programa')+' #'+f.id+(f.grail?' · GRAIL verificada':' · Local')).join(' / ')||'Sin registros de memoria'}</p></div>`).join('')}</details></div>`;
 }

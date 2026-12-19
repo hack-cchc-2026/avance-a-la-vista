@@ -224,3 +224,9 @@ Las propuestas caducan a los 15 minutos. El servidor comprueba usuario, revision
 `POST /api/gestion/ejecutivo` admite `{}` para la consulta general o `{"pregunta":"¿Qué obras tienen sobrecostos?"}`. Solo editores y administradores pueden habilitar `"flash":true` junto con `"consentimiento":true`. El servidor calcula el alcance desde la sesión. Devuelve el foco, la prioridad por id de obra, el número de obras con pendientes, las llamadas y una ficha por obra con su hallazgo principal, partida, fuentes y siguiente acción. Si la cartera cambia durante la consulta externa responde 409 y se debe repetir la consulta.
 
 La respuesta incluye `historial` privado y `diarios` por fecha. Con una `pregunta` explícita se registra un turno. Para retomar la obra priorizada envía `{"pregunta":"¿Y sus plazos?","continuar":12}`, donde 12 es el id de un turno visible de la cuenta. Un turno ajeno, caducado o sin obra identificada devuelve 409. El cuerpo exclusivo `{"borrar":true}` elimina el historial de la sesión actual para esa cuenta en todos sus dispositivos. Los cortes de obra se mantienen.
+
+### Evolución por fecha declarada
+
+En `POST /api/gestion/obra`, la acción `guardar` admite `corte` opcional en formato AAAA-MM-DD junto a `obra`. Solo las obras con partidas ajenas a los ensayos permiten registrar fechas manualmente. La revisión y su fecha se confirman juntas. Los ensayos reciben fechas del CSV.
+
+`POST /api/gestion/evolucion` recibe `id` y `revision` vigente. Devuelve `cortes` ordenados por fecha, con indicadores, referencias de memoria por revisión y `cambio` desde el segundo corte. Las diferencias de margen y avance se expresan en puntos porcentuales y la entrega en días corridos. Los datos no calculables se devuelven como `null`. Se exige sesión, obra activa y permiso de consulta. Una revisión desactualizada devuelve 409.

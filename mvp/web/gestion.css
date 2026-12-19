@@ -50,3 +50,8 @@
 .burbuja{justify-self:end;padding:12px 16px;border-radius:14px 14px 2px;background:var(--mint)}
 #vista #autorizar label{font-weight:400}
 #vista .prioritaria{border-left:5px solid var(--green);background:linear-gradient(105deg,#effaf7,white 75%)}
+.serieObra table{white-space:nowrap}
+.serieObra tbody tr:last-child{background:var(--mint)}
+.serieObra td:first-child,.serieObra th:first-child{position:sticky;left:0;background:#f4f8f8}
+.serieObra th:first-child{z-index:1}
+.serieObra small{margin-top:4px}
