@@ -261,3 +261,9 @@ En `POST /api/gestion/ejecutivo`, cada obra incluye `impacto` entre cortes o nul
 ```
 
 Se requiere sesión y acceso a la obra. Los lectores pueden simular. El saldo se expresa en CLP enteros y la reducción en días completos. Se conserva al menos un día de trabajo pendiente y se excluyen días transcurridos hasta el último corte. La respuesta separa la utilidad proyectada (`proyeccion`) de la diferencia (`utilidad`). Un valor negativo de `dias` adelanta la entrega. `nuevas` identifica partidas que pierden la holgura. Ante un 409 actualizar el informe. Para reproducir las pruebas ejecutar `python -m unittest -v test_intervencion` desde mvp.
+
+### Decisiones de DEMO-01 y reintentos
+
+El panel nativo envía a `POST /api/accion` la `version` y el `propuesta_id` actuales, una clave `id_decision` única por decisión, `accion` (aprobar o rechazar), `motivo` y el rol simulado `jefatura`. Leer la propuesta del servidor después de cada cambio. Para reintentar, conservar exactamente los datos originales, incluida la versión.
+
+El servidor devuelve el panel vigente, `repetida` y el `recibo` original con `tarea_id` solo al aprobar. Un reenvío idéntico recupera el recibo incluso tras reiniciar, sin reabrir el ensayo. Reutilizar la clave con cambios o enviar una propuesta anterior devuelve 409. Los clientes anteriores que omiten ambos identificadores mantienen la comprobación de versión y no reciben el recibo de reintento. Ver [aceptación A5](../pruebas/charter-a5/README.md).
