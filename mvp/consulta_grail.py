@@ -44,7 +44,7 @@ def _cartera(con, sid, obra, revision):
         FROM memoria_obra WHERE obra=? ORDER BY id DESC""", (obra,)).fetchall()
 
 
-def _consultar(db, registros, etiqueta, entidad, categoria, limite, obra=None, observacion=None, consulta=None, modo="cascade"):
+def _consultar(db, registros, etiqueta, entidad, categoria, limite, obra=None, observacion=None, consulta=None, modo="cascade", *, version_consultada):
     indice_grail.validar(consulta, modo)
     db = Path(db).resolve()
     try:
@@ -59,15 +59,24 @@ def _consultar(db, registros, etiqueta, entidad, categoria, limite, obra=None, o
             if (not re.fullmatch("[a-f0-9]{32}", clave)
                     or any(f["proyecto"] != clave for f in filas)):
                 return _resultado("inconsistente")
-            pendientes = sum(not f["observacion"] for f in filas)
-            if pendientes:
-                return _resultado("pendiente", pendientes=pendientes)
+            # Solo es seguro recuperar el prefijo ya confirmado. Un salto en la
+            # cola podría omitir una corrección de los antecedentes posteriores.
+            confirmadas = [f for f in filas if f["observacion"]]
+            pendientes = len(filas) - len(confirmadas)
+            if confirmadas != filas[pendientes:]:
+                return _resultado("inconsistente")
+            vigencia = dict(pendientes=pendientes, parcial=True, vigencia="historica",
+                            version_consultada=version_consultada,
+                            ultima_version_verificada=confirmadas[0]["version"] if confirmadas else None,
+                            advertencia="Solo antecedentes históricos. No permiten confirmar el cierre vigente.")
+            if not confirmadas:
+                return _resultado("pendiente", **vigencia)
             if observacion is not None:
                 if not isinstance(observacion, str) or not observacion or len(observacion) > 120:
                     raise ValueError("Identificador de GRAIL inválido.")
-                coincide = next((f for f in filas if f["observacion"] == observacion), None)
+                coincide = next((f for f in confirmadas if f["observacion"] == observacion), None)
                 if not coincide or (categoria and categoria != coincide["categoria"]):
-                    return _resultado("sin_resultados")
+                    return _resultado("pendiente", **vigencia) if pendientes else _resultado("sin_resultados")
                 categoria = coincide["categoria"]
             raiz = db.parent / ".grail" / db.name
             ruta = raiz / clave
@@ -75,14 +84,16 @@ def _consultar(db, registros, etiqueta, entidad, categoria, limite, obra=None, o
                     or not (ruta/"output/final_docs.parquet").is_file()):
                 return _resultado("no_disponible")
             if (ruta/".escribiendo").exists():
-                return _resultado("pendiente")
+                return _resultado("pendiente", escribiendo=True, **vigencia)
             try:
-                resultado = _recuperar(ruta, filas, etiqueta, entidad, categoria, limite, obra, consulta, modo)
+                resultado = _recuperar(ruta, confirmadas, etiqueta, entidad, categoria, limite, obra, consulta, modo)
             except Exception:
                 # El SDK es opcional. No exponer errores de archivos ni usar SQLite como sustituto.
                 return _resultado("no_disponible")
             if (ruta/".escribiendo").exists() or registros(con) != filas:
                 return _resultado("desactualizada")
+            if pendientes and resultado["estado"] in ("verificada", "sin_resultados"):
+                resultado.update(vigencia, estado="parcial" if resultado["evidencias"] else "pendiente")
             return resultado
     except sqlite3.Error:
         return _resultado("no_disponible")
@@ -171,7 +182,7 @@ def buscar(db, *, ensayo, version, entidad=None, categoria=None, limite=8, obser
     """DEMO-01. El servidor proporciona la ruta, el ensayo y la versión del turno."""
     _validar(ensayo, version, entidad, categoria, limite)
     return _consultar(db, lambda con: _demo(con, ensayo, version), f"ensayo-{ensayo}",
-                      entidad.strip().upper() if entidad else None, categoria, limite, observacion=observacion, consulta=consulta, modo=modo)
+                      entidad.strip().upper() if entidad else None, categoria, limite, observacion=observacion, consulta=consulta, modo=modo, version_consultada=version)
 
 
 def buscar_obra(*, sid, obra, revision, entidad=None, categoria=None, limite=8, observacion=None, consulta=None, modo="cascade"):
@@ -183,4 +194,4 @@ def buscar_obra(*, sid, obra, revision, entidad=None, categoria=None, limite=8, 
         if not entidad.startswith(("OBRA_", "EVENTO_")):
             entidad = f"OBRA_{obra}_{entidad}"
     return _consultar(gestion.ruta_gestion(), lambda con: _cartera(con, sid, obra, revision),
-                      f"obra-{obra}", entidad, categoria, limite, obra, observacion, consulta, modo)
+                      f"obra-{obra}", entidad, categoria, limite, obra, observacion, consulta, modo, version_consultada=revision)

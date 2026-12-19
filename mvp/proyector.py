@@ -39,6 +39,10 @@ def observacion(version, ensayo, fecha, tipo, resumen):
             entidades.append(dict(name=otro, type="DOCUMENTO", description="Antecedente "+doc["corte"]))
             enlaces.append(dict(source=nombre, target=otro, relationship_type="DISCREPA_CON",
                                 description="Valores distintos al mismo corte. Requiere revisión."))
+    if "decision" in r.get("conocimiento", {}):
+        decision = f"DECISION_V{version}"
+        entidades.append(dict(name=decision, type="DECISION", description="Decisión del cierre"))
+        enlaces.append(dict(source=decision, target=evento, relationship_type="RESUELVE", description=tipo))
     if "investigacion" in r:
         ciclo = f"INVESTIGACION_H05_{ensayo}"
         entidades.append(dict(name=ciclo, type="INVESTIGACION", description="Seguimiento del hito H05"))
@@ -110,6 +114,8 @@ async def procesar(con, raiz):
             con.execute("UPDATE memoria SET observacion=?,categoria=? WHERE version=? AND proyecto=?",
                         (identidad, datos["category"], v, clave))
         marca.unlink()
+    import fuentes_demo
+    await fuentes_demo.proyectar(con, raiz)
     return len(filas)
 
 

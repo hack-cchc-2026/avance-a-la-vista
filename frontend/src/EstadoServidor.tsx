@@ -4,6 +4,7 @@ import { fetchPanel } from './sesion'
 import './estado-servidor.css'
 
 export type Servicios = {
+  recuperando?: boolean
   modelo?: string
   flash: boolean
   grail: boolean
@@ -31,7 +32,7 @@ async function actualizar() {
       signal: actual.signal,
     })
     if (!respuesta.ok) throw Error('Estado del servidor no disponible')
-    const { commit, flash, grail, modelo } = await respuesta.json()
+    const { commit, flash, grail, modelo, grail_estado } = await respuesta.json()
     if (
       typeof commit !== 'string' ||
       (commit !== '' && !/^(?:[0-9a-f]{40}|[0-9a-f]{64})$/i.test(commit)) ||
@@ -39,7 +40,7 @@ async function actualizar() {
       typeof grail !== 'boolean'
     )
       throw Error('Respuesta de versión incompleta')
-    siguiente = { commit, flash, grail, modelo: typeof modelo === 'string' ? modelo : '', estado: 'listo' }
+    siguiente = { commit, flash, grail, recuperando: grail_estado === 'recuperando', modelo: typeof modelo === 'string' ? modelo : '', estado: 'listo' }
   } catch {
     // Conserva el identificador conocido y evita ofrecer servicios sin confirmación.
     siguiente = { ...inicial, commit: datos.commit, estado: 'error' }
@@ -52,6 +53,7 @@ async function actualizar() {
     datos.commit === siguiente.commit &&
     datos.modelo === siguiente.modelo &&
     datos.flash === siguiente.flash &&
+    datos.recuperando === siguiente.recuperando &&
     datos.grail === siguiente.grail &&
     datos.estado === siguiente.estado
   )
@@ -133,7 +135,7 @@ export function VersionServidor() {
 }
 
 export function EstadoServidor() {
-  const { estado, grail, flash } = useEstadoServidor()
+  const { estado, grail, flash, recuperando } = useEstadoServidor()
   return (
     <div className="estado52" role="status" aria-label="Estado del servidor">
       <div className="estado52-interior">
@@ -144,7 +146,7 @@ export function EstadoServidor() {
               data-activo={grail}
               title="La verificación de los respaldos se comprueba en cada investigación."
             >
-              GRAIL {grail ? 'activo' : 'inactivo'}
+              GRAIL {recuperando ? 'reiniciando' : grail ? 'activo' : 'inactivo'}
             </span>
             <span
               className="estado52-servicio"

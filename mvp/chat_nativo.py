@@ -6,7 +6,7 @@ import sqlite3
 
 import gemelos
 from agente_obra_nativo import indice
-import consulta_grail
+import fuentes_demo
 import controller
 import documentos
 import archivo
@@ -135,7 +135,7 @@ def capacidades(db, panel, recuerdos, anterior):
             "moneda":"CLP", "version":panel["version"],
             "condiciones_pendientes":[v for k,v in panel["condiciones"].items() if k not in estado["checks"]]}
     def grail(**filtros):
-        return consulta_grail.buscar(db, ensayo=estado["ronda"], version=panel["version"], **filtros)
+        return fuentes_demo.consultar(db, ensayo=estado["ronda"], version=panel["version"], **filtros)
     def pronostico(partida):
         p = next((x for x in panel["promesas"] if x["partida"] == partida and not x["resultado"]), {})
         return indice(p, "plazo", True, dict(obra=c["obra"], partida=partida,
@@ -146,7 +146,7 @@ def capacidades(db, panel, recuerdos, anterior):
             dict(partida=dict(type="string",maxLength=32)), ("partida",), pronostico, "I07"),
         "cierre": Herramienta("Cierre vigente de obra, contrato, costos, plazo y restricciones pendientes.",
                              {}, (), cierre, "C01"),
-        "buscar_grail": Herramienta("Evidencia histórica verificada del ensayo. Filtra por entidad exacta, "
+        "buscar_grail": Herramienta("Antecedentes verificados y línea base original del ensayo. La línea base puede haber cambiado por rectificaciones. Filtra por entidad exacta, "
             "categoría o ID de observación. Usa consulta para texto libre sobre hechos de la obra. "
             "local busca coincidencias, cascade amplía por relaciones, document prioriza documentos "
             "y global agrupa antecedentes. Sin filtros devuelve antecedentes recientes.",

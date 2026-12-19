@@ -139,7 +139,7 @@ Este plan sustituye las asignaciones de documentos y ramas anteriores. WhatsApp 
 El MVP local usa Python y SQLite. El jurado puede rectificar una partida, previsualizar un lote CSV/XLSX y confirmar o descartar el cambio. La referencia sintética DEMO-01 con ocho personas proyecta una utilidad de $43.926.426 CLP y entrega el 4 de septiembre de 2030.
 
 - El motor calcula costos, ruta crítica y escenarios. La aplicación conserva las rectificaciones y decisiones por versión. La jefatura autoriza cada acción.
-- GRAIL registra los eventos del ensayo y sus partidas críticas o rectificadas por versión. Será la capa central de conocimiento para agentes y gemelos digitales.
+- GRAIL vincula las fuentes de origen de la demo con los eventos de cada ensayo. El agente contrasta esos antecedentes con el cierre vigente y cita las herramientas que consultó.
 - El [Controller](mvp/README.md#controller-de-obra-y-proveedores-compatibles-con-openai) admite proveedores compatibles con OpenAI `/v1`. El [agente](docs/AG8.md) elige herramientas de lectura y simulación. El servidor comprueba permisos, cifras y citas. Sin proveedor siguen disponibles los indicadores y los filtros.
 - El despliegue previsto es un VPS Ubuntu con respaldo local. El servidor de demostración debe permanecer en localhost.
 
@@ -156,6 +156,10 @@ La demo usa compromisos y resultados sintéticos para probar el entrenamiento y 
 ## Ejecutar el MVP con GRAIL
 
 Sigue la [guía local del MVP](mvp/README.md) para iniciar con `python3 iniciar.py --grail` y activar la demo desde la cartera. En **Bitácora** puedes consultar las observaciones verificadas del ensayo actual. La [arquitectura](docs/ARQUITECTURA.md) describe las siguientes etapas de integración.
+
+En **Archivo → Explorar GRAIL** elige una partida y pulsa **Consultar evidencias**. La demo incorpora seis fuentes sintéticas al activar la sincronización y cargar la demo. El contador de documentos archivados incluye las actas guardadas y las planillas aplicadas. Las fuentes de origen y los eventos tienen contadores propios.
+
+Si quedan eventos pendientes, la consulta puede recuperar antecedentes históricos con la última versión verificada. Mientras se escribe el índice se protege la lectura. En la cronología del chat puedes distinguir una búsqueda sin coincidencias de una verificación pendiente y comprobar si la respuesta citó esa consulta. Consulta el [ensayo antes y después de archivar un acta](docs/AG9-validacion.md).
 
 ### Registro de promesas
 

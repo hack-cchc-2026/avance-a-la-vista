@@ -175,44 +175,31 @@ def main():
     if not args.habilitar_proveedor:
         gateway.HABILITADO = False
     gestion.COOKIE = f"odinia_p165_{args.puerto}"
-    procesos = []
+    from supervisor_grail import Supervisor
+    supervisor = Supervisor(args.grail)
 
     def estado_servicios():
         # Un proceso activo no garantiza que las fuentes de un corte se hayan verificado.
-        grail = bool(procesos) and all(p.poll() is None for p in procesos)
+        estado = supervisor.estado()
         modelo = next((p["modelo"] for p in gateway.opciones() if p["id"] == "deepseek"), "")
-        return dict(flash=gestion.flash_configurado(), modelo=modelo, grail=grail)
+        return dict(flash=gestion.flash_configurado(), modelo=modelo, grail=estado == 'activo', grail_estado=estado)
 
     nativo.atender = servir_con_panel(gestion.atender, estado_servicios)
-
-    def abrir_grail(script="proyector.py"):
-        if args.grail:
-            entorno = os.environ.copy()
-            for clave in ("DEEPSEEK_KEY", "OPENAI_API_KEY"):
-                entorno.pop(clave, None)
-            procesos.append(subprocess.Popen([sys.executable, "-B", script], cwd=MVP, env=entorno))
 
     url = f"http://127.0.0.1:{args.puerto}/"
     signal.signal(signal.SIGTERM, signal.default_int_handler)
     try:
         with nativo.ThreadingHTTPServer(("127.0.0.1", args.puerto), nativo.Local) as servidor:
-            gestion.preparar(abrir_grail)
+            gestion.preparar(supervisor.abrir)
             seguimiento.iniciar()
-            abrir_grail("grail_obras.py")
+            supervisor.abrir("grail_obras.py")
             print(url, flush=True)
             if not args.sin_navegador:
                 threading.Timer(0.4, webbrowser.open, args=(url,)).start()
             with contextlib.suppress(KeyboardInterrupt):
                 servidor.serve_forever()
     finally:
-        for memoria in procesos:
-            if memoria.poll() is None:
-                memoria.terminate()
-                try:
-                    memoria.wait(timeout=8)
-                except subprocess.TimeoutExpired:
-                    memoria.kill()
-                    memoria.wait()
+        supervisor.cerrar()
 
 
 if __name__ == "__main__":

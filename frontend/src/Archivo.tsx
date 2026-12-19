@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react'
 import { type Panel, solicitarApi } from './motor'
 import { cuentaId } from './sesion'
 import { fecha } from './formato'
+import { Explorador, type Inventario } from './Grail'
 import { Plano } from './Modelo'
 import { I } from './ui'
 import {
@@ -22,6 +23,7 @@ type Props = {
 type ArchivoEnsayo = {
   version: number
   ensayo: number
+  grail: Inventario
   documentos: Original[]
 }
 
@@ -31,6 +33,7 @@ export function Archivo(props: Props) {
 }
 
 function ArchivoActual({ p, irChat, actualizar, lector }: Props) {
+  const [inventario, guardar] = useState<Inventario>()
   const [documentos, mostrar] = useState<Original[] | null>(null)
   const [error, fallar] = useState('')
   const [intento, recargar] = useState(0)
@@ -54,10 +57,11 @@ function ArchivoActual({ p, irChat, actualizar, lector }: Props) {
           return
         }
         for (const d of r.documentos) comprobarPropuesta(d, d.fragmentos)
+        guardar(r.grail)
         mostrar(r.documentos)
         fallar('')
         // Un minuto de sincronización automática. Después se puede volver a consultar con Actualizar.
-        if (vez < 15 && r.documentos.some((d) => !d.verificado))
+        if (vez < 15 && (r.grail.pendientes || r.grail.fuentes.some(f => !f.verificado)))
           timer = window.setTimeout(() => void consultar(vez + 1), 4000)
       } catch (e) {
         if (vigente) {
@@ -76,7 +80,7 @@ function ArchivoActual({ p, irChat, actualizar, lector }: Props) {
     }
   }, [p.version, ensayo, intento])
   const docs = documentos ?? []
-  const pendientes = docs.filter((d) => !d.verificado).length
+  const pendientes = inventario?.pendientes ?? 0
   const diferencias = docs.reduce((suma, d) => suma + d.contrastes.length, 0)
   const originales = new Map(docs.map((d) => [d.version, d]))
   function investigar(partida: string) {
@@ -119,23 +123,19 @@ function ArchivoActual({ p, irChat, actualizar, lector }: Props) {
             <Plano />
             <div>
               <h2>
-                {cantidad(docs.length, 'documento')} · {cantidad(diferencias, 'diferencia')}
+                {cantidad(inventario?.fuentes.length ?? 0, 'fuente de origen', 'fuentes de origen')} · {cantidad(docs.length, 'documento archivado', 'documentos archivados')}
               </h2>
               <p>
-                Se compara la misma medida por partida y fecha. Jefatura debe revisar las
-                diferencias.
+                {cantidad(diferencias, 'diferencia')} entre actas y planillas de la misma partida y fecha.
               </p>
             </div>
             <span role="status">
-              <I name={!docs.length ? 'FileStack' : pendientes ? 'Clock3' : 'ShieldCheck'} />
+              <I name={pendientes ? 'Clock3' : 'ShieldCheck'} />
               GRAIL ·{' '}
-              {!docs.length
-                ? 'Sin documentos'
-                : pendientes
-                  ? pendientes + ' por sincronizar'
-                  : 'Verificada'}
+              {pendientes ? cantidad(pendientes, 'evento pendiente', 'eventos pendientes') : 'Eventos verificados'}
             </span>
           </div>
+          {inventario && <Explorador key={intento} inventario={inventario} version={p.version} ensayo={ensayo} />}
           <div className="ad-columnas" data-diferencias={!!diferencias}>
             {!!diferencias && (
               <section className="ad-discrepancias" aria-label="Posibles contradicciones">
@@ -159,7 +159,7 @@ function ArchivoActual({ p, irChat, actualizar, lector }: Props) {
               </h2>
               {!docs.length && (
                 <div className="ad-vacio">
-                  <h3>Aún no hay documentos en este ensayo</h3>
+                  <h3>Aún no hay actas ni planillas archivadas</h3>
                   <p>
                     El archivo reúne las actas guardadas desde el chat y las planillas aplicadas al
                     cierre.

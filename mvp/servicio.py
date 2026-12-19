@@ -306,11 +306,31 @@ def responder(method,target,body=b''):
                 except controller.Conflicto:
                     raise Falla(409,'El cierre cambió. Repite la consulta con la versión vigente.')
             return jsonresp(guardar(path,b))
+        if path=='/api/archivo/grail':
+            import fuentes_demo
+            parametros = parse_qs(url.query, keep_blank_values=True)
+            requiere(set(parametros) <= {"version","ensayo","entidad"} and
+                     all(len(valores)==1 for valores in parametros.values()), "Filtro inválido.")
+            with closing(sqlite3.connect(DB)) as con:
+                v,s = ultimo(con)
+            requiere(parametros.get("version")==[str(v)] and parametros.get("ensayo")==[str(s["ronda"])],
+                     "El cierre cambió. Actualiza el archivo.",409)
+            entidad = parametros.get("entidad",[None])[0]
+            requiere(entidad is None or entidad in m.base, "Partida inválida.")
+            resultado = fuentes_demo.consultar(DB, ensayo=s["ronda"], version=v, entidad=entidad, limite=8, explorar=True)
+            with closing(sqlite3.connect(DB)) as con:
+                requiere(ultimo(con)[0]==v, "El cierre cambió. Actualiza el archivo.",409)
+            return jsonresp(dict(version=v, ensayo=s["ronda"], resultado=resultado))
         if path=='/api/archivo':
+            import fuentes_demo
             with closing(sqlite3.connect(DB)) as con:
                 con.execute("BEGIN")
                 v,s=ultimo(con)
+                total, verificadas = con.execute("SELECT count(*),count(observacion) FROM memoria WHERE ensayo=?",
+                                                (s["ronda"],)).fetchone()
                 return jsonresp(dict(version=v,ensayo=s["ronda"],campos=archivo_doc.CAMPOS,
+                                     grail=dict(eventos=total, pendientes=total-verificadas,
+                                                fuentes=fuentes_demo.listar(con,s["ronda"])),
                                      documentos=archivo_doc.listar(con,s["ronda"],originales=True)))
         if path=='/api/gemelos':
             params=parse_qs(url.query,keep_blank_values=True)

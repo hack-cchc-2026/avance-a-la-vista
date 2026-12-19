@@ -46,6 +46,31 @@ class Lectura(TestCase):
         self.assertFalse((self.db.parent/"ausente").exists())
 
     @skipUnless(importlib.util.find_spec("grail"), "Requiere graphgrail")
+    def test_recuperar_historia_sin_atribuir_vigencia(self):
+        self.proyectar()
+        self.app.accion("dotacion", personas=12)
+        self.app.accion("dotacion", personas=8)
+        parcial = self.buscar(entidad="P165")
+        self.assertEqual(parcial["estado"], "parcial")
+        self.assertEqual(parcial["vigencia"], "historica")
+        self.assertEqual(parcial["pendientes"], 2)
+        self.assertEqual(parcial["version_consultada"], 3)
+        self.assertEqual(parcial["ultima_version_verificada"], 1)
+        self.assertEqual([e["version"] for e in parcial["evidencias"]], [1])
+        self.assertEqual(self.buscar(entidad="P000")["estado"], "pendiente")
+        clave = self.con.execute("SELECT proyecto FROM memoria").fetchone()[0]
+        marca = raiz(self.db)/clave/".escribiendo"
+        marca.touch()
+        self.assertEqual(self.buscar()["evidencias"], [])
+        marca.unlink()
+        self.proyectar()
+        self.assertEqual(self.buscar()["estado"], "verificada")
+        self.assertEqual(self.buscar(entidad="P000")["estado"], "sin_resultados")
+        with self.con:
+            self.con.execute("UPDATE memoria SET observacion=NULL WHERE version=2")
+        self.assertEqual(self.buscar()["estado"], "inconsistente")
+
+    @skipUnless(importlib.util.find_spec("grail"), "Requiere graphgrail")
     def test_antecedente_antiguo_y_ensayo(self):
         self.app.aplicar("04_ruta.xlsx")
         for n in [12,8]*15:
@@ -115,6 +140,14 @@ class Cartera(TestCase):
             self.assertIn(f'"valor": {n}', e["contenido"])
             self.assertNotIn("reservado",str(r))
             self.assertTrue(e["categoria"].startswith(f"obra-{oid}/"))
+        # En una misma revisión pueden coexistir actas verificadas y pendientes.
+        app.acta(9)
+        parcial = leer(2)
+        self.assertEqual(parcial["estado"], "parcial")
+        self.assertEqual(parcial["pendientes"], 1)
+        self.assertEqual(parcial["vigencia"], "historica")
+        self.assertEqual(len(parcial["evidencias"]), 1)
+        self.assertEqual(leer(1)["estado"], "verificada")
         u = dict(usuario="visita",nombre="Visita",rol="lector",clave="prueba privada",activa=True,obras=[1])
         app.api("usuario",u)
         app.api("entrar",u)

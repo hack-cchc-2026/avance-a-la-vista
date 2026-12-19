@@ -7,6 +7,8 @@ import motor
 
 
 def preparar(con):
+    import fuentes_demo
+    fuentes_demo.preparar(con)
     con.execute("""CREATE TABLE IF NOT EXISTS memoria (
         version INTEGER PRIMARY KEY REFERENCES eventos(version),
         ensayo INTEGER NOT NULL, proyecto TEXT NOT NULL,
@@ -45,6 +47,8 @@ def encolar(con, version, estado, detalle):
                   "aceptacion", "plazo", "atraso", "equipo_plan", "equipo_confirmado",
                   "necesidad", "presupuesto_clp", "rendimiento_previo", "pedido_confirmado", "bloqueo")
         resumen["promesa"] = {k:p[k] for k in campos if k in p}
+    import conocimiento
+    resumen["conocimiento"] = conocimiento.extraer(version, estado, detalle)
     con.execute("INSERT INTO memoria(version,ensayo,proyecto,resumen) VALUES(?,?,?,?)",
                 (version, ensayo, proyecto, json.dumps(resumen)))
 
