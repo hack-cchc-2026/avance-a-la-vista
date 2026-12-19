@@ -11,7 +11,8 @@ mensaje de herramienta asociado a su llamada. Las referencias [E1], [E2] se
 reinician en cada turno. En **Ver ejecución y fuentes** se puede contrastar
 la respuesta con los resultados. El agente puede pedir una aclaración.
 
-El ciclo admite cinco rondas y doce acciones. Comprueba el presupuesto de 115
+El ciclo admite cinco rondas y doce acciones. Reserva hasta dos rondas adicionales
+para corregir la respuesta sin ejecutar más herramientas. Comprueba el presupuesto de 115
 segundos entre operaciones y limita cada solicitud al proveedor a 25 segundos.
 Una operación local en curso puede superar el presupuesto. Se rechazan acciones
 idénticas en el mismo turno, parámetros fuera del catálogo, cambios de cierre y

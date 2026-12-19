@@ -49,7 +49,7 @@ class Ciclo(unittest.TestCase):
                          [llamadas(peticion("a","consulta",valor=True))],
                          [llamadas(peticion("a","consulta",valor=1,obra=8))],
                          [self.una, llamadas(peticion("b","consulta",valor=3))],
-                         [self.una, fin("Confirmado [E9]"),fin("Confirmado [E9]")],
+                         [self.una, *([fin("Confirmado [E9]")]*4)],
                          [gateway.NoDisponible()]):
             with self.assertRaises(ValueError):
                 self.ejecutar(acciones,rondas=3)
@@ -69,6 +69,11 @@ class Ciclo(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, r"\[E2\]"):
             harness.verificar("12 personas [E1]", fuentes)
         self.assertEqual(harness.verificar("12 personas [E2]", fuentes), ["2"])
+
+    def test_revision_final_sin_mas_herramientas(self):
+        eventos, modelo = self.ejecutar([self.una, fin("3219 [E1]"), fin("3000 [E1]")], rondas=2)
+        self.assertEqual(modelo.call_args.args[2], [])
+        self.assertEqual(eventos[-1]["texto"], "3000 [E1]")
 
     def test_aclaracion(self):
         eventos,_ = self.ejecutar([fin("¿Cuál es el frente que deseas revisar?")])

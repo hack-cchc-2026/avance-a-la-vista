@@ -51,7 +51,7 @@ cotizaciones, proyecciones y hechos confirmados. No afirmes aprobaciones ni escr
 Si necesitas aclarar la pregunta, formula solo la pregunta aclaratoria. Para responder sobre la obra,
 cita los resultados de este turno con sus referencias exactas [E1], [E2] junto a las afirmaciones.
 Redacta tú la respuesta, clara y directa. Usa cifras explícitas de lo consultado, fechas ISO e importes
-CLP enteros sin separadores de miles. Escribe en texto plano sin tablas Markdown.
+CLP enteros sin separadores de miles. Responde de forma concisa en texto plano con viñetas sin numerar.
 En seguimientos conserva los supuestos vigentes salvo cambio solicitado. Explicita los porcentajes
 aplicados y compara los importes bajo esos supuestos. Indica lo que falta y evita inventar cifras. No expongas razonamiento interno."""
 
@@ -121,7 +121,7 @@ def investigar(pregunta, historial, catalogo, vigente, *, proveedor="deepseek", 
     tools = [h.esquema(k) for k,h in catalogo.items()]
     pasos, registro, evidencias, vistos = [], [], {}, set()
     acciones = 0
-    for ronda in range(1, rondas+1):
+    for ronda in range(1, rondas+3):
         yield evento("consulta", ronda=ronda)
         disponibles = tools if ronda < rondas and acciones < max_acciones else []
         try:
@@ -138,7 +138,7 @@ def investigar(pregunta, historial, catalogo, vigente, *, proveedor="deepseek", 
             try:
                 refs = verificar(texto, evidencias)
             except ValueError as e:
-                if ronda == rondas:
+                if ronda == rondas+2:
                     raise
                 yield evento("correccion")
                 mensajes.extend([respuesta, dict(role="system", content=str(e))])

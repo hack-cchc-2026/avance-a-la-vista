@@ -28,6 +28,8 @@ def escenario(panel, personas, alza_materiales=0, alcance="obra"):
                  ahorro_extension=c["extension"]-datos["extension"], partida="P165",
                  alza_materiales_pct=alza_materiales, alcance=alcance, moneda="CLP",
                  vigencia=panel["estado"]["reloj"], supuestos="Sin variación de suministro ni productividad")
+    if c["personas"]:
+        datos["variacion_dotacion_pct"] = round(100 * (personas - c["personas"]) / c["personas"], 2)
     if alza_materiales:
         ids = ["P165"] if alcance == "P165" else list(motor.costos)
         if any(panel["estado"]["cambios"].get(k, {}).keys() & {"etc","avance"} for k in ids):
@@ -131,6 +133,8 @@ def ejecutar(db, panel_fn, b, usuario, autorizar):
             supuestos, referencias = [], []
             for paso in e["pasos"]:
                 sol = paso["solicitud"]
+                if sol["referencia"] not in e["referencias"]:
+                    continue
                 referencias.append(sol["referencia"]+" "+sol["herramienta"])
                 if sol["herramienta"] == "simular_dotacion":
                     datos = paso["datos"]["S05"]
