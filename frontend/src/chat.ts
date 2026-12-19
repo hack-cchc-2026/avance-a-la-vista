@@ -19,6 +19,7 @@ export type Evento = {
   cantidad?: number
 }
 export type Comparativa = {
+  parciales?: { personas: number; entrega: string; atraso: number; extension: number; dias: number }[]
   encabezado: string[]
   riesgos: string[]
   extra: number | null

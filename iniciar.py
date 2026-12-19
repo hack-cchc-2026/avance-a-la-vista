@@ -173,14 +173,15 @@ def main():
     import seguimiento
 
     if not args.habilitar_proveedor:
-        gateway.configuracion = dict
+        gateway.HABILITADO = False
     gestion.COOKIE = f"odinia_p165_{args.puerto}"
     procesos = []
 
     def estado_servicios():
         # Un proceso activo no garantiza que las fuentes de un corte se hayan verificado.
         grail = bool(procesos) and all(p.poll() is None for p in procesos)
-        return dict(flash=gestion.flash_configurado(), grail=grail)
+        modelo = next((p["modelo"] for p in gateway.opciones() if p["id"] == "deepseek"), "")
+        return dict(flash=gestion.flash_configurado(), modelo=modelo, grail=grail)
 
     nativo.atender = servir_con_panel(gestion.atender, estado_servicios)
 

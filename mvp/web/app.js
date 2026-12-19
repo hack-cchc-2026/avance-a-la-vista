@@ -645,7 +645,7 @@ async function prepararAutonomia(){
  try{
   const r=await api('proveedores');
   if(!salida.isConnected)return;
-  disponible=r.proveedores.some(p=>p.id==='deepseek'&&p.modelo==='deepseek-flash');
+  disponible=r.proveedores.some(p=>p.id==='deepseek'&&p.modelo);
  }catch{ /* La revisión local sigue disponible. */ }
  if(!disponible){flash.textContent='Servicio externo sin configurar';return}
  flash.dataset.disponible='si';

@@ -63,7 +63,7 @@ class Comparacion(unittest.TestCase):
         with patch.object(gateway,"solicitar") as llamada:
             r = self.app.req("controller",pregunta="Compara 10 personas con alza del 12 % en mano de obra")
             llamada.assert_not_called()
-        self.assertIn("Sin oferta simulable para 10",r["bloques"][0]["texto"])
+        self.assertIn("Con 10 personas",r["bloques"][0]["texto"])
         self.assertIn("No se aplicó el porcentaje",r["bloques"][0]["texto"])
 
     def test_fuentes_cruzadas(self):
@@ -81,8 +81,36 @@ class Comparacion(unittest.TestCase):
         q = "Compara dotación de 8 a 10 con sobrecosto de materiales del 15 %"
         tabla = self.app.req("controller", pregunta=q)["bloques"][0]["comparativa"]
         self.assertEqual([f["personas"] for f in tabla["filas"]], [8])
-        self.assertIn("Sin oferta simulable para 10 personas", " ".join(tabla["encabezado"]))
+        self.assertIn("Con 10 personas", " ".join(tabla["encabezado"]))
         self.assertFalse(comparacion.detectar("¿Qué alternativas de suministro tiene Bodega?"))
+
+    def test_seguimiento_local(self):
+        q = "y si aumento solo a 10"
+        with patch.object(gateway, "solicitar") as llamada:
+            r = self.app.req("controller", pregunta=q, previas=[PREGUNTA])
+            llamada.assert_not_called()
+        b = r["bloques"][0]
+        for v in ("2030-09-02", "2 días después", "$900.000", "$31.147.465", "Falta cotizar"):
+            self.assertIn(v, b["texto"])
+        self.assertIsNone(b["comparativa"]["parciales"][0]["cotizacion"])
+        self.assertEqual(comparacion.continuar(q, []), q)
+        self.assertEqual(comparacion.continuar(q, [PREGUNTA, "Revisa la bodega"]), q)
+
+    def test_seguimiento_flash(self):
+        q = "¿Y si aumento solo a 10?"
+        valido = dict(netos={"8": 0}, mejor_en_plazo=None, fuentes=list(comparacion.FUENTES),
+                      ahorro_extension_sin_cotizar=900000)
+        with patch.object(gateway, "solicitar", side_effect=[ORDEN, valido]):
+            r = self.chat(q, previas=[PREGUNTA])
+            self.assertFalse(r["respaldo_local"])
+            self.assertIn("2030-09-02", r["texto"])
+            self.assertIsNone(r["operacion"])
+        self.app.aplicar("04_ruta.xlsx")
+        with patch.object(gateway, "solicitar", side_effect=[ORDEN, valido, valido]):
+            r = self.chat(q, previas=[PREGUNTA])
+            self.assertTrue(r["respaldo_local"])
+            self.assertIn("2030-09-16", r["texto"])
+            self.assertIn("ahorro en extensión es $0", r["texto"])
 
     def test_cambio_version(self):
         def cambio(*args, **kwargs):

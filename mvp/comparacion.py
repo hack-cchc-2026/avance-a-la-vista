@@ -23,6 +23,44 @@ def detectar(pregunta):
                           r"dotacion (?:de )?\d+|compar|alternativas|escenarios|utilidad|costo|plazo|entrega|riesgo|abastec|material|margen", t))
 
 
+def continuar(pregunta, previas):
+    """Solo heredar una comparación inmediatamente anterior del mismo hilo."""
+    if not isinstance(previas, list) or len(previas) > 6 or any(
+            not isinstance(q, str) or len(q) > 800 for q in previas):
+        raise ValueError("Revisa el historial de preguntas.")
+    patron = (r"(?:y\s+)?(?:si\s+)?(?:(?:aumento|aumentamos|subo|bajo|reduzco|dejo|pongo|uso)\s+)?"
+              r"(?:solo\s+)?(?:a\s+|con\s+|en\s+)?(\d{1,3})(?:\s+(?:personas|trabajadores|operarios))?")
+    def cantidad(q):
+        return re.fullmatch(patron, normalizar(q).strip(" ¿?!."))
+    turno = cantidad(pregunta)
+    if not turno:
+        return pregunta
+    for anterior in reversed(previas):
+        if cantidad(anterior):
+            continue
+        if not detectar(anterior):
+            break
+        # Solo trasladamos la sensibilidad de materiales. Nunca heredamos cifras de otra dotación.
+        t = normalizar(anterior)
+        tasas = re.findall(r"([+-]?\d+(?:[.,]\d+)?)\s*(?:%|por ciento)", t)
+        nueva = f"Compara {turno[1]} personas"
+        if len(tasas) == 1 and re.search(r"material|insumo", t) and re.search(r"sobrecosto|alza", t):
+            alcance = " de P165" if re.search(r"\bp\s*165\b", t) and "toda la obra" not in t else ""
+            nueva += f" con sobrecosto de materiales{alcance} del {tasas[0]} %"
+        return nueva
+    return pregunta
+
+
+def plazo_sin_oferta(panel, n):
+    estado = panel["estado"]
+    filas = motor.items(estado)
+    _, fin, _, duracion, _ = motor.red(filas, n, estado["horas"])
+    atraso = max(0, (fin["RECEP"] - motor.META).days)
+    dias = duracion["P165"] if filas["P165"]["avance"] < filas["P165"]["total"] else 0
+    return dict(personas=n, dias=dias, entrega=str(fin["RECEP"]), atraso=atraso,
+                extension=atraso * motor.DIA_COST, cotizacion=None)
+
+
 def dinero(n):
     return ("−" if n < 0 else "") + gemelos.clp(abs(n))
 
@@ -64,13 +102,16 @@ def calcular(panel, pregunta):
     if re.search(r"todas las (?:alternativas|opciones)|todos los escenarios", t):
         pedidos.update(equipos)
     fuera = sorted(pedidos - equipos.keys())
-    opciones = sorted((pedidos & equipos.keys()) or equipos.keys())
+    opciones = sorted(pedidos & equipos.keys() if pedidos else equipos.keys())
+    parciales = [plazo_sin_oferta(panel, n) for n in fuera if 6 < n < 12 and n % 2 == 0]
     if opciones == [c["personas"]] and not fuera:
         opciones = sorted(equipos)
     extra, nota = sensibilidad(t, panel)
     lineas, filas = [], []
-    if fuera:
-        lineas.append("Sin oferta simulable para "+", ".join(map(str, fuera))+" personas. Solo se comparan referencias disponibles.")
+    sin_datos = set(fuera) - {f["personas"] for f in parciales}
+    if sin_datos:
+        lineas.append("Fuera del rango de cuadrillas de P165 (6 a 12, en pares). Sin simulación para "
+                      + ", ".join(map(str, sorted(sin_datos))) + " personas.")
     otras = sorted(set(re.findall(r"\bp\s*(\d{1,3})\b", t)) - {"165"})
     if otras:
         lineas.append("Solo se puede variar la dotación de P165. No se simula refuerzo en "+
@@ -89,8 +130,6 @@ def calcular(panel, pregunta):
                           extension_evitada=ahorro, refuerzo_adicional=prima, neto=delta))
     if not fuera and c["personas"] not in opciones and len(opciones) == 1:
         opciones.append(c["personas"])
-    if fuera and not pedidos.intersection(equipos):
-        opciones = []
     viables = [f for f in filas if f["personas"] in opciones and not f["atraso"]]
     mejor = max(viables, key=lambda x: x["utilidad"], default=None)
     if not opciones:
@@ -109,6 +148,17 @@ def calcular(panel, pregunta):
         rentable = max((f for f in filas if f["personas"] in opciones), key=lambda f:f["utilidad"])
         if not mejor or mejor != rentable:
             resumen += f" Sin exigir el plazo, la mayor utilidad corresponde a {rentable['personas']} personas."
+    if parciales:
+        if opciones:
+            lineas.insert(0, "Entre las opciones cotizadas, " + resumen[0].lower() + resumen[1:])
+        f = parciales[0]
+        plazo = f"{f['atraso']} días después del contrato" if f["atraso"] else "dentro del plazo contractual"
+        resumen = (f"Con {f['personas']} personas en P165, la entrega se proyecta para el {f['entrega']}, "
+                   f"{plazo}. Quedan {f['dias']} días de trabajo en P165.")
+        ahorro = c["extension"] - f["extension"]
+        lineas.insert(0, f"Frente a {c['personas']} personas, el ahorro en extensión es {dinero(ahorro)}. "
+                      f"Falta cotizar la movilización y la prima de la cuadrilla de {f['personas']}. "
+                      "La utilidad neta queda pendiente.")
     lineas.insert(0, resumen)
     encabezado = list(lineas)
     for f in filas:
@@ -122,7 +172,7 @@ def calcular(panel, pregunta):
         if extra is not None:
             linea += f" Con alza: utilidad {dinero(f['utilidad']-extra)} y costo {dinero(f['costo']+extra)}."
         lineas.append(linea)
-    tabla = dict(encabezado=encabezado, filas=filas, base=c["personas"], extra=extra)
+    tabla = dict(parciales=parciales, encabezado=encabezado, filas=filas, base=c["personas"], extra=extra)
     return filas, opciones, mejor and mejor["personas"], lineas, tabla
 
 
@@ -186,7 +236,7 @@ def ejecutar(panel, memoria, pregunta, vigente, consultar, evento, proveedor="de
     if asistido:
         yield evento("consulta", ronda=1)
         try:
-            propuesta = pedir(PLAN, dict(pregunta=pregunta, preguntas_anteriores=previas, dotaciones=opciones))
+            propuesta = pedir(PLAN, dict(pregunta=pregunta, preguntas_anteriores=previas, dotaciones=opciones, sin_cotizar=tabla["parciales"]))
             yield evento("proveedor", ronda=1, tokens=registro[-1]["tokens"] if registro else None)
             claves = propuesta.get("orden") if isinstance(propuesta,dict) else None
             if (isinstance(claves,list) and all(isinstance(k,str) for k in claves)
@@ -210,20 +260,35 @@ def ejecutar(panel, memoria, pregunta, vigente, consultar, evento, proveedor="de
             yield evento("herramienta", codigo=clave, partida="P165", datos=valor)
     tabla["riesgos"] = restricciones(panel, datos)
     lineas.extend(tabla["riesgos"])
+    parciales = tabla["parciales"]
+    for f in parciales:
+        pasos.append(dict(ronda=1, solicitud=dict(consultar=["S05"], partida="P165", personas=f["personas"]),
+                          datos={"S05": f}))
+        yield evento("herramienta", codigo="S05", partida="P165", datos=f)
     contexto = dict(opciones=opciones, herramientas=orden,
                     filas=[{k:v for k,v in f.items() if k!="neto"} for f in filas],
                     estados={k:v.get("estado") for k,v in datos.items() if "estado" in v})
+    guia = CONCLUSION
+    if parciales:
+        contexto.update(sin_cotizar=parciales, extension_base=panel["calculo"]["extension"])
+        guia += (" Añade la clave ahorro_extension_sin_cotizar, entero CLP igual a extension_base menos "
+                 "extension de sin_cotizar[0]. No incluyas ese equipo en netos ni en mejor_en_plazo. "
+                 "Si opciones está vacío, mejor_en_plazo es null.")
     validada = None
     if asistido:
         for ronda in (2,3):
             yield evento("consulta", ronda=ronda)
             try:
-                resultado = pedir(CONCLUSION, contexto)
+                resultado = pedir(guia, contexto)
             except gateway.NoDisponible:
                 break
             yield evento("proveedor", ronda=ronda, tokens=registro[-1]["tokens"] if registro else None)
             yield evento("verificacion")
-            if valida(resultado, filas, mejor):
+            copia = resultado.copy() if isinstance(resultado, dict) else {}
+            ahorro = copia.pop("ahorro_extension_sin_cotizar", None) if parciales else None
+            correcto = not parciales or (type(ahorro) is int and
+                        ahorro == contexto["extension_base"] - parciales[0]["extension"])
+            if correcto and valida(copia, filas, mejor):
                 validada = resultado
                 break
             if ronda == 2:
@@ -231,7 +296,8 @@ def ejecutar(panel, memoria, pregunta, vigente, consultar, evento, proveedor="de
                 contexto["correccion"] = "Comprueba cada resta, incluye la base, las siete fuentes y respeta atraso cero."
     operacion = None
     if validada:
-        tabla["riesgos"].append("Netos y selección dentro del plazo contrastados con el motor de obra.")
+        tabla["riesgos"].append("DeepSeek verificó el ahorro por plazo. Falta la cotización para calcular el neto."
+                                if parciales else "Netos y selección dentro del plazo contrastados con el motor de obra.")
         lineas.append(tabla["riesgos"][-1])
         cambios = [f for f in filas if f["personas"] != panel["calculo"]["personas"]]
         if len(cambios)==1:

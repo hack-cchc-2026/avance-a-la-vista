@@ -256,7 +256,8 @@ async function ensayo() {
     await servidor.getByText('cdcdcdcd').waitFor()
     await pie.getByText('GRAIL activo').waitFor()
     console.log('✓ Versión, servicios, pérdida de conexión y recuperación al volver a la pestaña')
-    await p.getByLabel('Motor del chat').selectOption('flash')
+    if (await boton('Usar DeepSeek Flash').isVisible()) await click('Usar DeepSeek Flash')
+    await boton('Usar solo motor local').waitFor()
     const lote = await adjuntar(ruta, 'previsualizar')
     assert.deepEqual(lote.errores, [])
     assert.deepEqual(
@@ -370,7 +371,8 @@ async function ensayo() {
     )
 
     const ejemploLibre = path.resolve(__dirname, '../../mvp/demo-documental/acta-libre.txt')
-    await p.getByLabel('Motor del chat').selectOption('flash')
+    if (await boton('Usar DeepSeek Flash').isVisible()) await click('Usar DeepSeek Flash')
+    await boton('Usar solo motor local').waitFor()
     const libre = await adjuntar(ejemploLibre, 'chat/documentos')
     const propuesta = {
       ...libre.propuesta,
@@ -477,7 +479,8 @@ async function ensayo() {
         return normal.call(this, k, v)
       }
     })
-    await p.getByLabel('Motor del chat').selectOption('flash')
+    if (await boton('Usar DeepSeek Flash').isVisible()) await click('Usar DeepSeek Flash')
+    await boton('Usar solo motor local').waitFor()
     await enviar('corte', 'Sin espacio para guardar', [primera, segunda])
     await ver(/Sin espacio en el navegador/)
     await otra.getByRole('button', { name: 'Eliminar conversación', exact: true }).click()
@@ -487,7 +490,8 @@ async function ensayo() {
     await p.reload()
     await campo.waitFor()
     await otra.close()
-    await p.getByLabel('Motor del chat').selectOption('flash')
+    if (await boton('Usar DeepSeek Flash').isVisible()) await click('Usar DeepSeek Flash')
+    await boton('Usar solo motor local').waitFor()
     await enviar('corte', 'Tras eliminar el historial', [])
     await ver('La conexión terminó sin una respuesta verificada.')
     assert.equal(consultas.length, 7)
@@ -525,7 +529,8 @@ async function ensayo() {
     console.log(
       '✓ Corte, versión divergente, conflicto 409 y eliminación sin escrituras ni llamadas externas'
     )
-    await p.getByLabel('Motor del chat').selectOption('flash')
+    if (await boton('Usar DeepSeek Flash').isVisible()) await click('Usar DeepSeek Flash')
+    await boton('Usar solo motor local').waitFor()
     await enviar('acta', 'Pregunta exclusiva del cierre original', [])
     await ver(respuestaActa)
     const cambio = await p.request.post(origen + '/api/accion', {
@@ -536,7 +541,8 @@ async function ensayo() {
     assert.notEqual(nuevo.version, inicio.version)
     await p.reload()
     await ver(respuestaActa)
-    await p.getByLabel('Motor del chat').selectOption('flash')
+    if (await boton('Usar DeepSeek Flash').isVisible()) await click('Usar DeepSeek Flash')
+    await boton('Usar solo motor local').waitFor()
     await campo.fill('¿Cuál es el nuevo plazo?')
     siguiente = {caso: 'acta', flujo: eventos(nuevo, 'acta')}
     await Promise.all([p.waitForResponse(origen + '/api/chat/eventos'), click('Enviar')])

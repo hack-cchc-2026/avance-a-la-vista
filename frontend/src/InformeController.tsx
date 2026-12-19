@@ -235,7 +235,7 @@ function Ciclo({
     let vigente = true
     solicitarApi<Proveedores>('/api/proveedores')
       .then(({ proveedores }) => {
-        const disponible = proveedores.some((p) => p.id === 'deepseek' && p.modelo === 'deepseek-flash')
+        const disponible = proveedores.some((p) => p.id === 'deepseek' && !!p.modelo)
         if (vigente) configurar(disponible ? 'disponible' : 'ausente')
       })
       .catch(() => {

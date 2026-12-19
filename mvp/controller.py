@@ -150,6 +150,8 @@ def consultar(db, panel_fn, b, *, en_vivo=False, adjunto=None):
     pregunta = b.get("pregunta")
     if not isinstance(pregunta, str) or not 3 <= len(pregunta.strip()) <= 500:
         raise ValueError("Escribe una consulta de 3 a 500 caracteres.")
+    if proveedor == "reglas":
+        pregunta = comparacion.continuar(pregunta, b.get("previas", []))
     if comparacion.detectar(pregunta):
         eventos = comparacion.ejecutar(panel, recuerdos, pregunta, vigente, agente_chat.consultar,
                                        lambda tipo, **campos: dict(tipo=tipo, **campos),

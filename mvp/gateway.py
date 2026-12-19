@@ -1,7 +1,8 @@
 """Gateway de solo lectura. La URL, el modelo y la clave los controla el servidor."""
 import http.client
 import json
-import os
+import sqlite3
+import perfil_ia
 from pathlib import Path
 import re
 import ssl
@@ -14,7 +15,23 @@ class NoDisponible(Exception):
     pass
 
 
+HABILITADO = True
+
+
 def configuracion():
+    if not HABILITADO:
+        return {}
+    perfiles = archivo().copy()
+    try:
+        _, activo = perfil_ia.leer()
+        if activo:
+            perfiles["deepseek"] = activo
+        return perfiles
+    except (sqlite3.Error, OSError, ValueError):
+        raise NoDisponible("Configuración de IA inaccesible.") from None
+
+
+def archivo():
     if not CONFIG.exists():
         return {}
     try:
@@ -44,6 +61,11 @@ def local(url):
     return url.hostname in ("127.0.0.1", "localhost", "::1")
 
 
+def nombre_modelo(llamadas):
+    modelo = llamadas[-1].get("modelo") if llamadas else None
+    return "DeepSeek Flash" if modelo == "deepseek-flash" else modelo or "Servicio externo"
+
+
 def opciones():
     try:
         return [dict(id=k, modelo=p["modelo"], externo=not local(urlsplit(p["base"])))
@@ -56,13 +78,51 @@ def solicitar(nombre, instrucciones, pregunta, esquema, *, registro=None):
     p = configuracion().get(nombre)
     if not p:
         raise NoDisponible("Servicio sin configurar.")
-    url = urlsplit(p["base"])
+    try:
+        clave = perfil_ia.clave(p)
+    except ValueError:
+        raise NoDisponible("No se pudo leer la credencial del proveedor.") from None
+    return completar(p, clave, instrucciones, pregunta, esquema, registro=registro)
+
+
+def cabeceras(clave):
     headers = {"Content-Type": "application/json"}
-    if "clave_env" in p:
-        clave = os.environ.get(p["clave_env"])
-        if not clave:
-            raise NoDisponible("Falta la credencial del proveedor.")
+    if clave:
         headers["Authorization"] = "Bearer " + clave
+    return headers
+
+
+def modelos(p, clave):
+    url = urlsplit(p["base"])
+    try:
+        args = dict(host=url.hostname, port=url.port, timeout=12)
+        conexion = (http.client.HTTPSConnection(**args, context=ssl.create_default_context())
+                    if url.scheme == "https" else http.client.HTTPConnection(**args))
+        try:
+            conexion.request("GET", url.path.rstrip("/")+"/models", headers=cabeceras(clave))
+            res = conexion.getresponse()
+            if res.status != 200:
+                raise NoDisponible(f"No se pudo listar modelos (HTTP {res.status}). Puedes escribir el ID.")
+            raw = res.read(2097153)
+        finally:
+            conexion.close()
+        if len(raw)>2097152:
+            raise ValueError
+        ids = sorted({x["id"] for x in json.loads(raw)["data"] if isinstance(x,dict)
+                      and isinstance(x.get("id"),str) and x["id"] != clave
+                      and re.fullmatch(r"[a-zA-Z0-9._:/@+-]{1,180}", x["id"])})
+        if not ids:
+            raise ValueError
+        return ids
+    except (OSError, http.client.HTTPException, ValueError, KeyError, TypeError, RecursionError):
+        raise NoDisponible("Catálogo no disponible. Puedes escribir el ID del modelo.") from None
+
+
+def completar(p, clave, instrucciones, pregunta, esquema, *, registro=None):
+    url = urlsplit(p["base"])
+    if ("clave_env" in p or "cifrado" in p) and not clave:
+        raise NoDisponible("Falta la credencial del proveedor.")
+    headers = cabeceras(clave)
     cuerpo = dict(model=p["modelo"], stream=False, messages=[
         dict(role="system", content=instrucciones), dict(role="user", content=pregunta)])
     if p.get("esquema", False):

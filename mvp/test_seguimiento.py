@@ -97,7 +97,7 @@ class Seguimiento(unittest.TestCase):
         with patch("gateway.solicitar",return_value=dict(primero=0)) as modelo:
             seguimiento.ciclo(1,"2030-01-10")
             self.assertNotIn("Equipo terreno",str(modelo.call_args))
-            self.assertEqual(self.ver()["seguimiento"]["casos"][0]["detalle"]["planificador"],"DeepSeek Flash")
+            self.assertEqual(self.ver()["seguimiento"]["casos"][0]["detalle"]["planificador"],"Servicio externo")
             self.t.acta(8)
             seguimiento.ciclo(1,"2030-01-10")
             self.assertEqual(modelo.call_count,1)
