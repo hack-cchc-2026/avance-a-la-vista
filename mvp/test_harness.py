@@ -1,0 +1,119 @@
+import json
+import unittest
+from unittest.mock import patch
+from uuid import uuid4
+
+import gateway
+import gestion
+import harness
+import memoria_chat
+import servicio
+import test_gestion
+
+
+def peticion(identidad, nombre, **datos):
+    return dict(id=identidad, type="function", function=dict(name=nombre, arguments=json.dumps(datos)))
+
+
+def llamadas(*acciones):
+    return dict(role="assistant", content=None, tool_calls=list(acciones))
+
+
+def fin(texto):
+    return dict(role="assistant",content=texto)
+
+
+class Ciclo(unittest.TestCase):
+    def setUp(self):
+        self.catalogo = {"consulta":harness.Herramienta("Consultar",
+            {"valor":dict(type="integer",minimum=1,maximum=8)}, ("valor",),
+            lambda valor: dict(cantidad=valor*1000), "C01")}
+        self.una = llamadas(peticion("a","consulta",valor=3))
+
+    def ejecutar(self, respuestas, **kw):
+        with patch.object(gateway,"turno",side_effect=respuestas) as proveedor:
+            eventos = list(harness.investigar("Pregunta original", [], self.catalogo, lambda:None, **kw))
+        return eventos,proveedor
+
+    def test_varias_y_correccion(self):
+        otras = llamadas(peticion("b","consulta",valor=2),peticion("c","consulta",valor=4))
+        eventos,p = self.ejecutar([self.una,otras,fin("3219 [E3]"),fin("4.000 [E3]")])
+        mensajes = p.call_args_list[2].args[1]
+        self.assertEqual([m["tool_call_id"] for m in mensajes if m["role"]=="tool"],["a","b","c"])
+        self.assertEqual(mensajes[1]["content"],"Pregunta original")
+        self.assertEqual(eventos[-1]["texto"],"4.000 [E3]")
+        self.assertEqual(sum(e["tipo"]=="correccion" for e in eventos),1)
+
+    def test_rechazo(self):
+        for acciones in ([llamadas(peticion("a","modificar"))],
+                         [llamadas(peticion("a","consulta",valor=True))],
+                         [llamadas(peticion("a","consulta",valor=1,obra=8))],
+                         [self.una, llamadas(peticion("b","consulta",valor=3))],
+                         [self.una, fin("Confirmado [E9]"),fin("Confirmado [E9]")],
+                         [gateway.NoDisponible()]):
+            with self.assertRaises(ValueError):
+                self.ejecutar(acciones,rondas=3)
+        with self.assertRaises(ValueError):
+            self.ejecutar([self.una],max_acciones=0)
+        with self.assertRaises(ValueError):
+            self.ejecutar([],segundos=0)
+
+    def test_no_combinar_dias_y_meses_de_fechas_distintas(self):
+        fuentes = {"1": {"datos": {"objetivo": "2030-08-31", "entrega": "2030-09-02"}}}
+        with self.assertRaises(ValueError):
+            harness.verificar("Entrega 2030-08-02 [E1]", fuentes)
+        self.assertEqual(harness.verificar("Entrega 2030-09-02 [E1]", fuentes), ["1"])
+
+    def test_aclaracion(self):
+        eventos,_ = self.ejecutar([fin("¿Cuál es el frente que deseas revisar?")])
+        self.assertTrue(eventos[-1]["aclaracion"])
+
+
+class ChatIntegrado(unittest.TestCase):
+    def setUp(self):
+        self.app = test_gestion.Gestion()
+        self.app.setUp()
+        self.addCleanup(self.app.doCleanups)
+        parche = patch.object(servicio,"DB",str(self.app.db))
+        parche.start()
+        self.addCleanup(parche.stop)
+        self.app.api("demo",{})
+        self.datos = dict(hilo=str(uuid4()),version=1,modo="chat")
+        self.ambito = dict(usuario=1,obra=0,ensayo=1,version=1,hilo=self.datos["hilo"])
+
+    def enviar(self,pregunta):
+        cuerpo = json.dumps(dict(self.datos,pregunta=pregunta,usuario=999,previas=["inyectado"])).encode()
+        r = gestion.atender("POST","/api/chat/eventos",cuerpo,self.app.cookie)
+        self.assertEqual(r[0],200)
+        return [json.loads(l) for l in r[2]][-1]
+
+    def test_dialogo_y_borrado(self):
+        pregunta = "¿Y con dos personas más que en la base?"
+        with patch.object(gateway,"turno",side_effect=[
+            llamadas(peticion("uno","simular_dotacion",personas=12,alza_materiales=15)),
+            fin("Utilidad de $13.578.961 [E1]"),
+            llamadas(peticion("dos","simular_dotacion",personas=10,alza_materiales=15)),
+            fin("Ahorro de $900.000 [E1]. Falta cotización.")]) as modelo:
+            self.assertTrue(self.enviar("Compara con doce y un alza de 15 %")["guardado"])
+            self.assertTrue(self.enviar(pregunta)["guardado"])
+            contexto = modelo.call_args_list[2].args[1]
+            self.assertEqual(contexto[-1]["content"],pregunta)
+            self.assertIn("13.578.961",contexto[-2]["content"])
+            self.assertNotIn("inyectado",str(contexto))
+        self.assertTrue(memoria_chat.leer(self.app.db,**self.ambito))
+        self.assertEqual(self.app.api("/api/chat/borrar",dict(self.datos,ensayo=1))["eliminados"],2)
+        self.assertFalse(memoria_chat.leer(self.app.db,**self.ambito))
+
+    def test_conflicto(self):
+        def cambiar(*a,**kw):
+            servicio.guardar("/api/accion",dict(version=1,accion="dotacion",personas=12))
+            return fin("¿Quieres consultar el avance?")
+        with patch.object(gateway,"turno",side_effect=cambiar):
+            self.assertEqual(self.enviar("Comparar")["codigo"],409)
+        self.assertFalse(memoria_chat.leer(self.app.db,**self.ambito))
+
+    def test_fallo_sin_sustitucion(self):
+        with patch.object(gateway,"turno",side_effect=gateway.NoDisponible):
+            r=self.enviar("Compara alternativas de dotación de P165")
+        self.assertEqual(r["tipo"],"error")
+        self.assertNotIn("texto",r)

@@ -357,7 +357,24 @@ def atender(metodo,target,cuerpo=b"",cabecera=""):
                 permitir(actual(con,sid), "Inicia sesión.", 401)
             return (*instalacion.respuesta(dict(commit=despliegue.COMMIT)),None)
         u = autorizar(sid,metodo)
+        if metodo=="POST" and ruta=="/api/chat/borrar":
+            import memoria_chat
+            import servicio
+            b = json.loads(cuerpo)
+            if not isinstance(b,dict):
+                raise ValueError("Solicitud inválida.")
+            n = memoria_chat.borrar(servicio.DB, usuario=u["id"], obra=0, ensayo=b.get("ensayo"),
+                                    version=b.get("version"), hilo=b.get("hilo"))
+            return (*instalacion.respuesta(dict(eliminados=n)),None)
         if metodo=="POST" and ruta=="/api/chat/eventos":
+            b = json.loads(cuerpo)
+            if isinstance(b,dict) and "hilo" in b and not b.get("documento"):
+                import chat_nativo
+                import servicio
+                def vigente():
+                    permitir(autorizar(sid, "POST")["id"] == u["id"])
+                eventos = chat_nativo.transmitir(servicio.DB, servicio.panel, b, u["id"], vigente)
+                return 200,"application/x-ndjson; charset=utf-8",eventos,None,None
             return 200,"application/x-ndjson; charset=utf-8",instalacion.transmitir(cuerpo),None,None
         if metodo=="GET" and ruta in ("/demo","/index.html"):
             import gateway

@@ -278,13 +278,22 @@ function ChatActual({
     window.addEventListener('storage', alCambiar)
     return () => window.removeEventListener('storage', alCambiar)
   }, [cuenta, ensayo, hilo, hilos])
-  function eliminar() {
+  async function eliminar() {
     if (!hilo || ocupado || cuenta !== cuentaId()) return
     if (!vigente(hilo)) return sincronizar()
     try {
+      const versiones = new Set(hilo.turnos.filter(t => t.respuesta?.nativo).map(t => t.version))
+      for (const version of versiones) {
+        const r = await fetchPanel('/api/chat/borrar', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ hilo: hilo.id, ensayo, version }),
+        })
+        if (!r.ok) throw Error()
+      }
+      if (cuenta !== cuentaId() || !vigente(hilo)) return sincronizar()
       localStorage.removeItem(claveHilo(cuenta, hilo))
     } catch {
-      avisar('No se pudo eliminar del navegador.')
+      avisar('No se pudo completar el borrado del hilo. Vuelve a intentarlo.')
       abrir(null)
       return
     }
@@ -367,7 +376,7 @@ function ChatActual({
         registro.bloques = datos.bloques
       } else {
         const r = await conversar(
-          { pregunta, version, previas, documento: adjunto?.token, compartir_texto },
+          { pregunta, version, previas, hilo: actual.id, documento: adjunto?.token, compartir_texto },
           ensayo,
           control.signal,
           (e) => {
@@ -914,7 +923,7 @@ function ChatActual({
         >
           <div className="stack">
             <p>
-              Se borrarán las preguntas y respuestas de este hilo en este navegador. La bitácora y
+              Se borrarán los turnos de este hilo en este navegador y su memoria privada del servidor. La bitácora y
               el cierre se conservarán.
             </p>
             <div className="end">
@@ -937,7 +946,7 @@ function ChatActual({
           <div className="stack">
             <p>
               Las preguntas del motor local se quedan en este equipo. El servicio externo recibe la pregunta
-              completa, hasta seis preguntas autorizadas de este mismo cierre, el contexto del cierre y
+              completa, hasta 20 turnos asistidos de este hilo y cierre guardados en el servidor, y
               datos seleccionados de las herramientas.
             </p>
             <p>

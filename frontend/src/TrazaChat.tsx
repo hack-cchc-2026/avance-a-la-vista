@@ -324,7 +324,9 @@ export function Intercambio({
             ))}
           </div>
           <small className="ch-criterio">
-            El motor comprueba cifras. La interpretación requiere revisión humana.
+            {r.nativo ? 'Consulta las referencias en Ver ejecución y fuentes. Revisa la interpretación antes de decidir.' :
+              'El motor comprueba cifras. La interpretación requiere revisión humana.'}
+            {r.guardado === false && ' Este turno no se guardó en la memoria del servidor.'}
           </small>
         </>
       )}
@@ -340,6 +342,7 @@ export function Intercambio({
           {r.pasos.map((p, i) => (
             <div key={i}>
               <b>
+                {typeof p.solicitud.referencia === 'string' && '[' + p.solicitud.referencia + '] '}
                 Ronda {p.ronda} · {p.solicitud.partida}
               </b>
               {Object.entries(p.datos).map(([k, d]) => (
@@ -353,7 +356,7 @@ export function Intercambio({
               ))}
             </div>
           ))}
-          {!r.respaldo_local && <details>
+          {!r.nativo && !r.respaldo_local && <details>
             <summary>
               Salida estructurada del servicio externo
               <I name="ChevronDown" size={15} />
