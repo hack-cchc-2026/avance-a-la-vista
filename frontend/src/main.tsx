@@ -5,7 +5,6 @@ import { I, Modal, ErrorDeAccion } from './ui'
 import logo from './assets/simbolo.svg'
 import { Gemelos } from './Gemelos'
 import { Investigacion } from './Investigacion'
-import { Consulta } from './Odin'
 import { ChatObra } from './ChatObra'
 import { InformeController } from './InformeController'
 import { type Rol, rolPorClave } from './motor'
@@ -242,7 +241,6 @@ function PanelObra({
     return () => window.removeEventListener('hashchange', volver)
   }, [vista, p.version])
   const [gemelo, verGemelo] = useState<{ partida: string; rol?: Rol }>({ partida: 'P165' })
-  const [consulta, consultar] = useState(false)
   const [rolSolicitud, abrirSolicitud] = useState<Rol>()
   const verPartida = (id: string) => saltar({ tipo: 'partida', id })
   function abrirGemelo(partida: string, rol: Rol) {
@@ -693,14 +691,6 @@ function PanelObra({
                 cerrar={() => informar(false)}
               />
             )}
-            {!lector && consulta && (
-              <Consulta
-                key={p.version}
-                p={p}
-                recargar={actualizarCierre}
-                cerrar={() => consultar(false)}
-              />
-            )}
             <div className="pagina51" hidden={vista === 'Chat'}>
               {pagina === 'Archivo' && (
                 <Archivo
@@ -714,7 +704,7 @@ function PanelObra({
                 />
               )}
               {pagina === 'Análisis' && (
-                <Analisis p={p} lector={lector} consultar={() => consultar(true)} />
+                <Analisis p={p} lector={lector} consultar={() => ir('Chat')} />
               )}
               {p.decision !== 'pendiente' && (pagina === 'Importar' || pagina === 'Partidas') && (
                 <p className="aviso-motor">
@@ -794,7 +784,7 @@ function PanelObra({
                   verPartida={verPartida}
                   rolInicial={rolSolicitud}
                   informe={() => informar(true)}
-                  consultar={() => consultar(true)}
+                  consultar={() => ir('Chat')}
                   decision={() => ir('Decisión')}
                 />
               )}

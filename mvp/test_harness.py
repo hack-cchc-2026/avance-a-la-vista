@@ -174,6 +174,31 @@ class ChatIntegrado(unittest.TestCase):
             self.assertEqual(r[0],422)
             modelo.assert_not_called()
 
+    def test_informe_autenticado_revocado(self):
+        solicitud = dict(modo="investigar",version=1,proveedor="deepseek",consentimiento=True)
+        def revocar(*args,**kwargs):
+            self.app.api("salir",{})
+            return llamadas(peticion("a","consultar_evidencia",clave="ruta"))
+        with patch.object(gateway,"turno",side_effect=revocar) as modelo:
+            self.app.api("/api/controller",dict(version=1,pregunta="¿Cómo va la obra?"),422)
+            self.app.api("/api/controller",dict(solicitud,consentimiento=False),422)
+            modelo.assert_not_called()
+            self.app.api("/api/controller",solicitud,401)
+            self.assertEqual(modelo.call_count,1)
+
+    def test_terminal_solo_acepta_resultado_nativo(self):
+        import conversar
+        with patch("conversar.http.client.HTTPConnection") as cliente:
+            r = cliente.return_value.getresponse.return_value
+            r.status = 200
+            for evento in (dict(tipo="error",error="Interrumpido"),dict(tipo="resultado",respaldo_local=True)):
+                r.__iter__.return_value = [json.dumps(evento).encode()]
+                with self.assertRaises(ValueError):
+                    conversar.pedir("sesion",self.datos)
+            r.__iter__.return_value = [b'{"tipo":"consulta"}',b'{"tipo":"resultado","nativo":true}']
+            self.assertTrue(conversar.pedir("sesion",self.datos)["nativo"])
+            self.assertEqual(cliente.return_value.request.call_args.args[1],"/api/chat/eventos")
+
     def test_acta_con_cantidad_imprevista(self):
         import secrets
         monto = 10000 + secrets.randbelow(90000)

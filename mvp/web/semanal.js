@@ -146,6 +146,7 @@ function informeCausa(r){
  <div><h3>Hipótesis por verificar · ${esc(r.roles[r.prioridad])}</h3><p>${esc(r.indicio)} ${esc(r.hipotesis)}</p>
  ${r.incertidumbres.map(t=>`<small>${esc(t)}</small>`).join('')}</div>
  <div><div class="over">${modoConsulta(r.modo)} · ${r.llamadas.length} llamadas · ${verificadas}/${citas.length} respaldos en GRAIL</div>
+ ${fuentesInforme(r)}
  <p><b>Plan</b> · ${plan}</p>
  ${r.propuesta.length?`<small>Selección asistida · ${r.propuesta.map(k=>esc(r.roles[k])).join(' → ')}</small>`:''}
  </div>
@@ -153,7 +154,7 @@ function informeCausa(r){
  ${r.plan.map(k=>`<p><b>${esc(r.roles[k])}</b> · ${esc(p.fichas[k])}</p>`).join('')}
  ${p.citas.map(c=>`<small>${esc(c.tipo)} #${c.evento} ${esc(c.referencias.join(' '))} · ${c.grail?'GRAIL '+esc(c.grail):'Local'}</small>`).join('')}</div>`).join('')}</div>
  <div class="line">${boton('causa:local','Contrastar con GRAIL','small')}</div>
- ${datos.yo.rol==='lector'?'':!datos.flash?'<small>Servicio externo no disponible · Revisión local disponible</small>':`<div class="between"><label><input type="checkbox"> Autorizar el envío externo por esta investigación · alerta, fechas e indicadores de los gemelos</label>
+ ${datos.yo.rol==='lector'?'':!datos.flash?'<small>Servicio externo no disponible · Revisión local disponible</small>':`<div class="between"><label><input type="checkbox"> Autorizar el envío externo por esta investigación · alerta, fechas e indicadores de los gemelos en hasta cinco llamadas</label>
  ${boton('causa:flash','Investigar con asistencia externa','small primary')}</div>`}
  </section>`;
 }

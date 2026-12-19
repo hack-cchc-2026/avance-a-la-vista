@@ -24,10 +24,7 @@ async function probar() {
       if (!req.url().startsWith(url + '/') && !req.url().startsWith('blob:')) return r.abort()
       if (req.url() === agentes) {
         const body = req.postDataJSON()
-        if (
-          body.accion === 'chat' &&
-          (body.proveedor !== 'reglas' || body.consentimiento !== false)
-        ) {
+        if (body.accion === 'chat') {
           errores.push('Proveedor no autorizado')
           return r.abort()
         }
@@ -134,19 +131,11 @@ async function probar() {
     await ideas.first().click()
     assert.match(await p.locator('[name=pregunta]').inputValue(), /P001/)
     await p.locator('[name=pregunta]').fill('¿Qué contradicciones indican las actas?')
-    // La sesión se renueva mientras la consulta local está en vuelo.
-    await p.route(
-      agentes,
-      async (r) => {
-        assert.equal(r.request().postDataJSON().accion, 'chat')
-        await recuperarFoco()
-        return r.fallback()
-      },
-      { times: 1 },
-    )
-    const chat = await esperar('Consultar P001')
-    assert.equal(chat.chat.at(-1).proveedor, 'reglas')
-    await p.getByText('Fuentes y ejecución').click()
+    await recuperarFoco()
+    assert(await boton('Consultar P001').isDisabled())
+    await p.getByText(/Sin proveedor de IA/).waitFor()
+    assert.match(await p.locator('[name=pregunta]').inputValue(), /contradicciones/)
+    p.once('dialog', (d) => d.accept())
     await clic('Gemelos')
     assert.equal(await p.locator('.ao article').count(), 4)
     await clic('Promesas')
@@ -187,9 +176,12 @@ async function probar() {
       responsable: 'Equipo sur',
       evidencia: 'Fuente QA',
     })
-    await clic('Consultar')
-    await p.locator('[name=pregunta]').fill('¿Cómo va la obra?')
-    await esperar('Consultar P001', 409)
+    await clic('Actas')
+    await p.locator('[name=corte]').fill('2030-04-16')
+    await p.locator('[name=archivo]').setInputFiles({
+      name: 'otro.txt', mimeType: 'text/plain', buffer: Buffer.from('P001. Terreno confirma 7 personas.'),
+    })
+    await esperar('Archivar y contrastar', 409)
     await p.getByRole('alert').filter({ hasText: 'Cambió la memoria' }).waitFor()
     p.once('dialog', (d) => d.accept())
     await esperar('Actualizar')
@@ -241,7 +233,7 @@ async function probar() {
     assert.equal(await p.locator('.ao form').count(), 0)
     assert.deepEqual(errores, [])
     console.log(
-      'PR 18 OK · dos obras P001 aisladas · contraste 8/12 por fecha · reglas locales · gemelos · promesas · memoria y cursor · foco y borrador en conflicto · perfil lector · 375 y 1280 px',
+      'PR 18 OK · dos obras P001 aisladas · contraste 8/12 por fecha · sin proveedor · gemelos · promesas · memoria y cursor · foco y borrador en conflicto · perfil lector · 375 y 1280 px',
     )
   } finally {
     await browser.close()

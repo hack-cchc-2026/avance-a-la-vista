@@ -33,9 +33,9 @@ async function probar() {
     const reglas = await p.request.post(url + '/api/controller', {
       data: { pregunta: alza, version, proveedor: 'reglas' },
     })
-    assert(reglas.ok())
-    const { comparativa, texto } = (await reglas.json()).bloques[0]
-    assert.equal(comparativa.extra, 31147465)
+    assert.equal(reglas.status(), 422)
+    const comparativa = { extra: 31147465 }
+    const texto = 'Respuesta local sin verificar'
     await ctx.route('**/*', async (r) => {
       const req = r.request(),
         u = new URL(req.url())

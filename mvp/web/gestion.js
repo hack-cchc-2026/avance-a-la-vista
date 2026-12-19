@@ -214,8 +214,11 @@ async function enviar(form){
  if(form.matches('.aprobarDecision'))return aprobarDecision(form);
  if(form.matches('.simularFrente'))return simularFrente(form);
  if(form.id==='consultaEjecutiva'){
-  const flash=!!form.elements.flash?.checked;
-  return consultarCartera({pregunta:form.elements.pregunta.value,flash,consentimiento:flash,continuar:Number(form.dataset.continuar)||null});
+  const pregunta=form.elements.pregunta?.value.trim();
+  const filtro={foco:form.elements.foco.value,continuar:Number(form.dataset.continuar)||null};
+  if(!pregunta)return consultarCartera(filtro);
+  if(!form.elements.flash.checked)throw Error('Autoriza la consulta al agente para enviar tu pregunta.');
+  return consultarCartera({...filtro,pregunta,flash:true,consentimiento:true});
  }
  if(form.dataset.agente)return enviarAgente(form);
  const fd=new FormData(form),b=Object.fromEntries(fd);
@@ -254,6 +257,7 @@ ejecutar(async () => {
 });
 
 function modoConsulta(modo){
+ if(modo==='Indicadores')return modo;
  if(modo==='Reglas locales')return 'Análisis local';
  return modo?.includes('reglas locales')?'Sin respuesta válida · análisis local':'Consulta asistida';
 }

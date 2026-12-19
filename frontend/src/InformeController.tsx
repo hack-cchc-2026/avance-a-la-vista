@@ -16,7 +16,7 @@ const iconos: Record<Rol, IconName> = {
   terreno: 'HardHat',
   bodega: 'Box',
 }
-const motores = { reglas: 'Reglas locales', deepseek: 'Consulta asistida' }
+const motores = { reglas: 'Indicadores del motor', deepseek: 'Consulta asistida' }
 type Motor = keyof typeof motores
 type Fuente = {
   rol: Rol
@@ -35,6 +35,7 @@ type Informe = {
   aviso: string
   memoria: 'Verificada' | 'Pendiente' | 'Inconsistente'
   conclusion: string
+  analisis?: { evidencias?: Record<string, { clave: string; simulacion: string }> }
   prueba: keyof typeof pruebas
   simulacion: string
   consultas: Fuente[]
@@ -46,7 +47,7 @@ type Proveedores = { proveedores: { id: string; modelo: string }[] }
 function completo(r: Informe, proveedor: Motor) {
   const texto = (s: unknown) => typeof s === 'string' && !!s.trim()
   return (
-    (r.origen === proveedor || (r.origen === 'reglas' && texto(r.aviso))) &&
+    r.origen === proveedor &&
     typeof r.aviso === 'string' &&
     ['Verificada', 'Pendiente', 'Inconsistente'].includes(r.memoria) &&
     Object.keys(pruebas).includes(r.prueba) &&
@@ -108,7 +109,7 @@ function Resultado({ r }: { r: Informe }) {
       )}
       <div className="ic-conclusion plano-azul">
         <div className="juntos">
-          <h3>Recomendación del motor</h3>
+          <h3>{r.origen === 'reglas' ? 'Recomendación del motor' : 'Análisis del agente'}</h3>
           <span data-memoria={r.memoria}>
             <I name={r.memoria === 'Verificada' ? 'CircleCheck' : 'CircleAlert'} size={16} />
             GRAIL · {r.memoria}
@@ -117,6 +118,9 @@ function Resultado({ r }: { r: Informe }) {
         <p>
           <ConMontos texto={textoLocal(r.conclusion)} />
         </p>
+        {Object.entries(r.analisis?.evidencias ?? {}).map(([ref, fuente]) => (
+          <details key={ref}><summary>[{ref}] {fuente.clave}</summary>{fuente.simulacion}</details>
+        ))}
         <div className="ic-prueba">
           <strong>
             <I name="FlaskConical" size={16} /> Simulación del motor · {pruebas[r.prueba]}
@@ -128,8 +132,8 @@ function Resultado({ r }: { r: Informe }) {
       </div>
       <div className="ic-columnas">
         <section>
-          <h3>Gemelos por prioridad</h3>
-          <p>Selección de evidencia · {motores[r.origen]}</p>
+          <h3>Gemelos del cierre</h3>
+          <p>{motores[r.origen]}</p>
           {r.consultas.map((f, i) => (
             <Evidencia key={f.rol} f={f} prioridad={i + 1} />
           ))}
@@ -176,10 +180,10 @@ function Resultado({ r }: { r: Informe }) {
 const estadoFlash = {
   comprobando: 'Comprobando la disponibilidad del servicio externo…',
   ausente:
-    'Consulta asistida sin configurar. Cada ciclo puede generar hasta dos llamadas externas de pago.',
-  error: 'No se pudo comprobar la disponibilidad del servicio externo. Puedes usar las reglas locales.',
+    'Consulta asistida sin configurar. Cada ciclo puede generar hasta cinco llamadas externas de pago.',
+  error: 'No se pudo comprobar la disponibilidad del servicio externo.',
   disponible:
-    'El servicio externo puede recibir alertas, indicadores y estados de los cuatro gemelos. Hasta dos llamadas externas con costo por ciclo.',
+    'El servicio externo puede recibir alertas, indicadores y estados de los cuatro gemelos. Hasta cinco llamadas externas con costo por ciclo.',
 }
 
 function Ciclo({
@@ -213,6 +217,7 @@ function Ciclo({
         const r = await solicitarApi<Informe>('/api/controller', {
           modo: 'investigar',
           proveedor,
+          consentimiento: proveedor !== 'reglas',
           version,
         })
         if (r?.version !== version || r.ensayo !== ensayo || r.partida !== partida)
@@ -288,7 +293,7 @@ function Ciclo({
         <p className="alerta" role="alert">
           {vencida
             ? 'El cierre cambió. Actualiza el panel antes de investigar otra vez.'
-            : error + ' Puedes reintentar con las reglas locales.'}
+            : error}
         </p>
       )}
       {vencida && (

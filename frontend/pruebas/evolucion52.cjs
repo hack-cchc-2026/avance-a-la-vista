@@ -163,12 +163,13 @@ async function prueba() {
         const datos = ruta.request().postDataJSON()
         if (datos.accion !== 'flash') return ruta.fallback()
         envios.push(datos)
-        const exito = envios.length === 1
+        if (envios.length > 1) return ruta.fulfill({status:422,json:{error:'Sin respuesta del agente.'}})
         return ruta.fulfill({
           json: {
             ...informe,
-            modo: exito ? 'DeepSeek Flash' : 'Flash sin respuesta válida · reglas locales',
-            llamadas: exito ? [{ modelo: 'Flash simulado', tokens: 42, id: null }] : [],
+            modo: 'DeepSeek Flash',
+            evidencias: { E1: { clave: informe.prioridad } },
+            llamadas: [{ modelo: 'Flash simulado', tokens: 42, id: null }],
           },
         })
       }
@@ -186,11 +187,11 @@ async function prueba() {
         await permiso.uncheck()
         assert(await enviar.isDisabled())
         assert.equal(envios.length, 0)
-        for (const modo of ['Consulta asistida', 'Sin respuesta válida · reglas locales']) {
+        for (const modo of ['Consulta asistida', 'Sin respuesta del agente.']) {
           const previas = envios.length
           await permiso.check()
           assert.equal(envios.length, previas)
-          await solicitar('investigar', 'flash', 'Investigar con asistencia externa')
+          await solicitar('investigar', 'flash', 'Investigar con asistencia externa', previas ? 422 : 200)
           await dialogo.getByText(modo, { exact: true }).waitFor()
           assert.doesNotMatch(await dialogo.innerText(), /deepseek|flash/i)
           assert.equal(envios.length, previas + 1)
@@ -205,8 +206,8 @@ async function prueba() {
           assert.equal(await permiso.isChecked(), false)
           assert(await enviar.isDisabled())
           assert.equal(await dialogo.locator('.ic-hechos').innerText(), hechos)
-          if (previas === 0) await dialogo.getByText(/Consulta asistida · 42 tokens/).waitFor()
-          else await dialogo.getByText('0 llamadas registradas', { exact: true }).waitFor()
+          await dialogo.getByText(/Consulta asistida · 42 tokens/).waitFor()
+          await dialogo.getByText(/\[E1\]/).waitFor()
         }
       } finally {
         await p.unroute(endpoint, simularConsulta)
@@ -215,7 +216,7 @@ async function prueba() {
       }
       await dialogo.getByText('Servicio externo desactivado', { exact: true }).waitFor()
       console.log(
-        '✓ Servicio externo simulado en A3 · permiso por consulta y recuperación local sin proveedor real'
+        '✓ Servicio externo simulado en A3 · permiso por consulta y conservación del informe ante falla'
       )
     }
     async function investigar(caso, id) {

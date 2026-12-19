@@ -148,6 +148,11 @@ def investigar(pregunta, historial, catalogo, vigente, *, proveedor="deepseek", 
     for ronda in range(1, rondas+3):
         yield evento("consulta", ronda=ronda)
         disponibles = tools if ronda < rondas and acciones < max_acciones else []
+        if not disponibles and evidencias and "consultar_evidencia" in catalogo:
+            mensajes.append(dict(role="system",content=(
+                "Finaliza el informe. Las herramientas ya se ejecutaron en este turno. "
+                "Usa los resultados de este turno y respeta sus límites de verificación. "
+                "Responde con los datos obtenidos y sus citas sin solicitar más herramientas.")))
         try:
             respuesta = gateway.turno(proveedor, list(mensajes), disponibles,
                                        registro=registro, timeout=min(25, control()))

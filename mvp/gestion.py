@@ -372,8 +372,17 @@ def atender(metodo,target,cuerpo=b"",cabecera=""):
             return (*instalacion.respuesta(dict(eliminados=n)),None)
         if metodo=="POST" and ruta=="/api/controller":
             solicitud = json.loads(cuerpo)
-            if isinstance(solicitud, dict) and solicitud.get("modo") == "chat":
+            if not isinstance(solicitud,dict) or solicitud.get("modo")!="investigar":
                 raise ValueError("Usa el chat autenticado con hilo y autorización de envío.")
+            import controller
+            import servicio
+            def comprobar():
+                permitir(autorizar(sid,"POST")["id"]==u["id"])
+            try:
+                informe = controller.consultar(servicio.DB,servicio.panel,solicitud,autorizar=comprobar)
+            except controller.Conflicto:
+                raise Acceso("El cierre cambió.",409)
+            return (*instalacion.respuesta(informe),None)
         if metodo=="POST" and ruta=="/api/chat/eventos":
             b = json.loads(cuerpo)
             if isinstance(b,dict) and b.get("modo") == "chat" and "hilo" in b and b.get("consentimiento") is True:

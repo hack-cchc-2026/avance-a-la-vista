@@ -6,9 +6,7 @@ import gateway
 import test_mvp
 
 
-ORDEN = ["terreno", "direccion", "administracion", "bodega"]
-PLAN = dict(orden=ORDEN, prueba="ritmo")
-DATOS = dict.fromkeys(ORDEN, 1)
+from test_harness import fin, llamadas, peticion
 
 
 class Autonomia(unittest.TestCase):
@@ -18,42 +16,46 @@ class Autonomia(unittest.TestCase):
         self.addCleanup(self.app.doCleanups)
 
     def ciclo(self, proveedor="deepseek", **kw):
+        kw.setdefault("consentimiento",proveedor!="reglas")
         return self.app.req("controller", modo="investigar", proveedor=proveedor, **kw)
 
     def test_dos_rondas(self):
         self.app.accion("responder_gemelo", gemelo="bodega", clave="material", partida="P165",
                         respuesta="no", referencia="Folio-confidencial")
         antes = self.app.req("estado")
-        with patch.object(gateway, "solicitar", side_effect=[PLAN, dict(DATOS, prioridad=1)]) as llamar:
+        consulta = llamadas(peticion("a","consultar_evidencia",clave="ritmo"))
+        with patch.object(gateway,"turno",side_effect=[consulta,fin("Revisar bloqueo [E1].")]) as llamar:
             r = self.ciclo()
         self.assertEqual(r["origen"], "deepseek")
-        self.assertEqual([f["rol"] for f in r["consultas"]], ORDEN)
+        self.assertEqual(r["conclusion"],"Revisar bloqueo [E1].")
+        self.assertEqual(r["analisis"]["evidencias"]["E1"]["clave"],"ritmo")
         self.assertIn("h/m²", r["simulacion"])
-        self.assertIn("Bodega", r["contrastes"][0]["roles"])
-        self.assertEqual(r["consultas"][-1]["estado"], "Bloqueado")
+        self.assertTrue(any("Bodega" in c["roles"] for c in r["contrastes"]))
+        estados = {f["rol"]:f["estado"] for f in r["consultas"]}
+        self.assertEqual(len(estados),4)
+        self.assertEqual(estados["bodega"], "Bloqueado")
         self.assertEqual(antes, self.app.req("estado"))
         self.assertEqual(llamar.call_count, 2)
         self.assertNotIn("Folio-confidencial", str(llamar.call_args_list))
-        self.assertNotIn("historial", json.loads(llamar.call_args.args[2]))
-        self.assertNotIn("referencia", llamar.call_args.args[2])
+        evidencia = json.loads(llamar.call_args.args[1][-1]["content"])["datos"]
+        self.assertNotIn("historial", str(evidencia))
+        self.assertNotIn("referencia", str(evidencia))
 
     def test_rechazo_de_planes(self):
-        for plan in [dict(PLAN, orden=["terreno"]*4), dict(PLAN, aprobar=True),
-                     dict(PLAN, prueba="ejecutar"), gateway.NoDisponible()]:
-            with patch.object(gateway, "solicitar", side_effect=[plan]) as llamar:
-                r = self.ciclo()
+        for error in [llamadas(peticion("a","aprobar")),
+                      llamadas(peticion("a","consultar_evidencia",clave="ejecutar")),
+                      gateway.NoDisponible(),fin("¿Qué obra?")]:
+            with patch.object(gateway,"turno",side_effect=[error]) as llamar:
+                self.ciclo(code=422,consentimiento=False)
+                llamar.assert_not_called()
+                self.ciclo(code=422)
                 self.assertEqual(llamar.call_count, 1)
-                self.assertEqual(r["origen"], "reglas")
-                self.assertTrue(r["aviso"])
-        for dato in [False, -1, 99, "autorizar"]:
-            with patch.object(gateway, "solicitar", side_effect=[PLAN, dict(DATOS, prioridad=dato)]):
-                self.assertEqual(self.ciclo()["origen"], "reglas")
 
     def test_concurrencia(self):
-        def cambiar(*args):
+        def cambiar(*args,**kwargs):
             self.app.accion("dotacion", personas=12)
-            return PLAN
-        with patch.object(gateway, "solicitar", side_effect=cambiar) as llamar:
+            return llamadas(peticion("a","consultar_evidencia",clave="ruta"))
+        with patch.object(gateway,"turno",side_effect=cambiar) as llamar:
             self.ciclo(version=0, code=409)
             llamar.assert_not_called()
             self.ciclo(code=409)
@@ -61,7 +63,7 @@ class Autonomia(unittest.TestCase):
 
     def test_cambio_de_ruta(self):
         self.app.aplicar("04_ruta.xlsx")
-        with patch.object(gateway, "solicitar") as llamar:
+        with patch.object(gateway, "turno") as llamar:
             r = self.ciclo("reglas")
             llamar.assert_not_called()
         self.assertEqual(r["partida"], "P040")

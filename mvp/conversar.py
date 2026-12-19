@@ -3,6 +3,7 @@ import http.client
 import json
 from getpass import getpass
 import sys
+from uuid import uuid4
 
 
 def pedir(cookie,datos=None,ruta=None):
@@ -11,9 +12,17 @@ def pedir(cookie,datos=None,ruta=None):
         if datos is None:
             con.request("GET", "/api/estado", headers={"Cookie":cookie})
         else:
-            con.request("POST", ruta or "/api/controller", json.dumps(datos),
+            con.request("POST", ruta or "/api/chat/eventos", json.dumps(datos),
                         {"Content-Type":"application/json","Cookie":cookie})
         res = con.getresponse()
+        if datos is not None and ruta is None and res.status==200:
+            for linea in res:
+                evento = json.loads(linea)
+                if evento["tipo"]=="error":
+                    raise ValueError(evento["error"])
+                if evento["tipo"]=="resultado" and evento.get("nativo"):
+                    return evento
+            raise ValueError("La conexión terminó sin un resultado del agente.")
         objeto = json.loads(res.read())
         if res.status != 200:
             raise ValueError(objeto["error"])
@@ -25,7 +34,7 @@ def pedir(cookie,datos=None,ruta=None):
 
 
 def conversar(cookie):
-    previas, ensayo = [], None
+    hilo = str(uuid4())
     print("OdinIA · El servicio externo recibe las preguntas y datos sintéticos. Escribe /salir para terminar.")
     while True:
         try:
@@ -35,15 +44,13 @@ def conversar(cookie):
             if not pregunta:
                 continue
             panel = pedir(cookie)
-            if ensayo != panel["estado"]["ronda"]:
-                previas = []
-                ensayo = panel["estado"]["ronda"]
-            r = pedir(cookie,dict(modo="chat", pregunta=pregunta, previas=previas[-6:], version=panel["version"]))
-            previas.append(pregunta)
+            if input("¿Autorizar el envío de la pregunta, contexto y datos del cierre al modelo? [s/N] ").strip().lower() != "s":
+                continue
+            r = pedir(cookie,dict(modo="chat", pregunta=pregunta, hilo=hilo, consentimiento=True, version=panel["version"]))
             for paso in r["pasos"]:
                 print("Herramientas", json.dumps(paso, ensure_ascii=False))
             print("OdinIA >", r["texto"])
-            print("Cálculo", (r["operacion"] or {}).get("motor"), "· Cierre", r["version"])
+            print("Cierre", r["version"])
             print("Consultas", len(r["llamadas"]))
         except (KeyboardInterrupt, EOFError):
             return

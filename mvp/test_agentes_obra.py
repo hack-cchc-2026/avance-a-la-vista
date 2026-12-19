@@ -6,6 +6,8 @@ import json
 import unittest
 from unittest.mock import patch
 
+from test_harness import fin, llamadas, peticion
+import gateway
 import gestion
 import grail_obras
 import test_gestion
@@ -33,6 +35,11 @@ class Agentes(unittest.TestCase):
         archivo = dict(nombre="reservado.txt",base64=base64.b64encode(texto.encode()).decode())
         return self.escribir("acta",code,archivo=archivo,corte=corte)
 
+    def preguntar(self,pregunta):
+        with patch("gateway.opciones",return_value=[dict(id="deepseek")]), patch(
+            "gateway.turno",side_effect=[llamadas(peticion("a","memoria_partida")),fin("Acta revisada [E1].")]):
+            return self.escribir("chat",pregunta=pregunta,proveedor="deepseek",consentimiento=True)
+
     def test_aislamiento(self):
         self.acta(8)
         self.acta(8,code=422)
@@ -40,7 +47,7 @@ class Agentes(unittest.TestCase):
         v = self.acta(12)
         self.assertEqual(len(v["alertas"]),1)
         self.assertEqual(len(v["registros"][0]["datos"]["hechos"]),1)
-        self.escribir("chat",pregunta="¿Qué indica el acta?")
+        self.preguntar("¿Qué indica el acta?")
         gestion.preparar()
         self.assertEqual(len(self.ver()["chat"]),1)
         for vista in (self.ver(id=2),self.ver(partida="B")):
@@ -50,7 +57,7 @@ class Agentes(unittest.TestCase):
 
     def test_permisos(self):
         self.acta(8)
-        self.escribir("chat",pregunta="consulta privada")
+        self.preguntar("consulta privada")
         lector = dict(usuario="visita",nombre="Visita",rol="lector",clave="un texto de prueba",activa=True,obras=[1])
         self.api("usuario",lector)
         self.api("entrar",lector)
@@ -87,27 +94,33 @@ class Agentes(unittest.TestCase):
         self.acta(8)
         self.acta(12)
         consulta=dict(pregunta="¿Hay contradicción de dotación y riesgo de plazo?",proveedor="deepseek")
-        with patch("gateway.solicitar",side_effect=[dict(consultar=["memoria"]),dict(primero="terreno")]) as modelo:
+        with patch("gateway.turno",side_effect=[llamadas(peticion("a","memoria_partida")),
+                fin("El acta indica 12 personas [E1].")]) as modelo:
             self.escribir("chat",422,**consulta)
+            self.escribir("chat",422,pregunta="Pregunta",proveedor="reglas",consentimiento=True)
             modelo.assert_not_called()
             r = self.escribir("chat",consentimiento=True,**consulta)
             self.assertNotIn("reservado",str(modelo.call_args_list))
         turno = r["chat"][0]
-        self.assertEqual(turno["pasos"][0]["rol"],"terreno")
-        self.assertEqual(set(turno["complementos"]),{"direccion","terreno"})
+        self.assertEqual(turno["pasos"][0]["rol"],"memoria_partida")
+        self.assertEqual(turno["referencias"],["E1"])
         self.assertIn("indica 12",turno["conclusion"])
-        with patch("gateway.solicitar",return_value=dict(consultar=["otra_obra"])):
+        with patch("gateway.turno",return_value=llamadas(peticion("a","otra_obra"))) as modelo:
+            self.escribir("chat",422,consentimiento=True,**dict(consulta,pregunta="¿Y ahora?"))
+            self.assertIn(turno["conclusion"],str(modelo.call_args.args[1]))
+        self.assertEqual(len(self.ver()["chat"]),1)
+        self.acta(9)
+        with patch("gateway.turno",side_effect=gateway.NoDisponible()) as modelo:
             self.escribir("chat",422,consentimiento=True,**consulta)
+            self.assertNotIn(turno["conclusion"],str(modelo.call_args.args[1]))
         self.assertEqual(len(self.ver()["chat"]),1)
 
     @patch("gateway.opciones",return_value=[dict(id="deepseek")])
     def test_concurrencia(self,_):
         def cambio(*args,**kw):
-            if "consultar" in args[1]:
-                return dict(consultar=["memoria"])
             self.acta(8)
-            return dict(primero="memoria")
-        with patch("gateway.solicitar",side_effect=cambio):
+            return llamadas(peticion("a","memoria_partida"))
+        with patch("gateway.turno",side_effect=cambio):
             self.escribir("chat",409,pregunta="Revisar actas",proveedor="deepseek",consentimiento=True)
         self.assertFalse(self.ver()["chat"])
 
@@ -115,8 +128,8 @@ class Agentes(unittest.TestCase):
     def test_revocacion_antes_de_enviar_indicadores(self,_):
         def salir(*args,**kw):
             self.api("salir",{})
-            return dict(consultar=["administracion"])
-        with patch("gateway.solicitar",side_effect=salir) as enviar:
+            return llamadas(peticion("a","cierre"))
+        with patch("gateway.turno",side_effect=salir) as enviar:
             self.escribir("chat",401,pregunta="Consultar costos",proveedor="deepseek",consentimiento=True)
         self.assertEqual(enviar.call_count,1)
 

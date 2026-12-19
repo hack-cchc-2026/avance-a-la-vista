@@ -50,7 +50,7 @@ function burbuja(turno){
  <div class="actions sp">${r.fuentes.map(k=>tag(esc(k+' · '+herramientas[k]))).join('')}</div>
  ${actividad(turno.eventos)}
  <details class="traza"><summary>Ver ejecución y fuentes</summary>
- ${r.pasos.map(t=>`<div class="sp"><b>Ronda ${t.ronda} · ${esc(t.solicitud.partida)}</b>
+ ${r.pasos.map(t=>`<div class="sp"><b>${t.solicitud.referencia?'['+esc(t.solicitud.referencia)+'] ':''}Ronda ${t.ronda} · ${esc(t.solicitud.partida)}</b>
  ${Object.entries(t.datos).map(([k,v])=>`<details><summary>${esc(k+' · '+herramientas[k])}</summary>
  ${Object.entries(v).map(([a,b])=>row(esc(a.replaceAll('_',' ')),esc(b))).join('')}</details>`).join('')}</div>`).join('')}
  </details></article>`;
@@ -72,7 +72,7 @@ function chat(){
  <div class="versionServidor">${versionServidor()}</div>
  </aside><section class="conversacion">
  <div class="between cabChat"><div><h2>OdinIA · Chat de obra</h2><small>DEMO-01 · v${data.version}</small></div>
- <div class="actions">${flashConfigurado?`<label><input type="checkbox" id="motorChat" ${localChat?'':'checked'} ${espera?'disabled':''}> Autorizar consultas externas en esta pestaña</label>`:''}
+ <div class="actions">${flashConfigurado?`<label><input type="checkbox" id="motorChat" ${localChat?'':'checked'} ${espera?'disabled':''}> Autorizar el envío de esta consulta y el contexto del hilo</label>`:''}
  ${turnos.length?`<button id="exportarChat" class="small">Descargar JSON</button><button class="small" id="borrarChat">Eliminar</button>`:''}</div></div>
  <div id="mensajes" role="log" aria-live="polite">
  ${!turnos.length&&!trabajando?`<div class="bienvenida"><img src="/marca.svg" alt="" width="50">
@@ -89,7 +89,7 @@ function chat(){
  <button type="button" id="adjuntar" title="CSV, XLSX, PDF, DOCX o TXT" aria-label="Adjuntar documentos">＋ <span>Adjuntar</span></button>
  <textarea aria-label="Mensaje para OdinIA" placeholder="Pregunta o arrastra un documento…" rows="2" maxlength="800" required></textarea>
  <button class="primary" type="submit" ${espera?'disabled':''}>Enviar ↑</button></form>
- <small class="pieChat">${localChat?'Sin conexión externa · Cada pregunta se consulta por separado. Para cargar planillas usa Importar datos.':'Solo datos sintéticos. El servicio externo recibe tu pregunta, hasta seis preguntas previas autorizadas del mismo cierre y datos de herramientas.'}</small>
+ <small class="pieChat">${localChat?'Se necesita un proveedor y autorización para consultar.':'Solo datos sintéticos. El servicio externo recibe tu pregunta, el historial autorizado del mismo hilo y cierre y datos de herramientas.'}</small>
  </section></div>`;
 }
 function prepararChat(){
@@ -126,25 +126,21 @@ function prepararChat(){
  form.onsubmit=async e=>{
   e.preventDefault();
   const adjunto=adjuntos.get(actual);
-  if(localChat&&adjunto){aviso('Revisa o quita el adjunto antes de consultar el cierre local.',true);return}
+  if(localChat||!flashConfigurado)return;
   if(adjunto && (adjunto.error||!adjunto.token||adjunto.version!==data.version||adjunto.tipo==='texto'&&!$('#aceptarTexto')?.checked)){
    aviso('Revisa el adjunto antes de enviarlo.',true);return;
   }
   const pregunta=campo.value.trim()||(adjunto?preguntaDoc:'');
   if(!pregunta||espera)return;
-  if(localChat&&pregunta.length>500){aviso('Acorta la pregunta a 500 caracteres.',true);return}
   const hilo=actual||{ensayo:s.ronda,turnos:[]};
   actual=hilo;espera={hilo,pregunta,version:data.version,eventos:[],adjunto};
   hilos=[hilo,...hilos.filter(h=>h!==hilo)];
-  const previas=hilo.turnos.filter(t=>t.respuesta?.version===data.version&&t.respuesta.origen!=='reglas').slice(-6).map(t=>t.pregunta);
+  hilo.id ||= Array.from(crypto.getRandomValues(new Uint8Array(16)),x=>x.toString(16).padStart(2,'0')).join('');
+  localChat=true;
   render();
   const turno={pregunta,eventos:espera.eventos,documento:adjunto?.nombre,impacto:adjunto?.impacto};
   try{
-   if(localChat){
-    const r=await api('controller',{pregunta,proveedor:'reglas',version:espera.version});
-    if(r.origen!=='reglas'||r.version!==data.version||r.ensayo!==hilo.ensayo)throw Error('El cierre cambió. Vuelve a consultar.');
-    turno.respuesta=r;
-   }else turno.respuesta=await recibirEventos(espera,previas);
+   turno.respuesta=await recibirEventos(espera);
    if(adjunto)adjunto.analizado=true;
   }
   catch{turno.error=falloChat}
@@ -186,7 +182,7 @@ function actividad(eventos,abierta=false){
    correccion:'Respuesta descartada · se pide una corrección',
    fin:'Respuesta verificada'
   };
-  const texto=esc(nombres[e.tipo]);
+  const texto=esc(nombres[e.tipo]||e.tipo);
   const contenido=e.datos?`<details><summary>${texto} <small>${esc(destacado(e))}</small></summary>
    ${Object.entries(e.datos).map(([k,v])=>row(esc(k.replaceAll('_',' ')),esc(v))).join('')}</details>`:texto;
   return `<li><div>${contenido}</div><time>+${num(e.ms/1000,2)} s</time></li>`;
@@ -195,10 +191,10 @@ function actividad(eventos,abierta=false){
  <ol>${items.join('')}</ol></details>`;
 }
 
-async function recibirEventos(solicitud,previas){
+async function recibirEventos(solicitud){
  const {pregunta,version,eventos}=solicitud;
  const res=await fetch('/api/chat/eventos',{method:'POST',headers:{'Content-Type':'application/json'},
-  body:JSON.stringify({modo:'chat',version,pregunta,previas,documento:solicitud.adjunto?.token,
+  body:JSON.stringify({modo:'chat',version,pregunta,hilo:solicitud.hilo.id,consentimiento:true,documento:solicitud.adjunto?.token,
     compartir_texto:solicitud.adjunto?.tipo==='texto'})});
  if(!res.ok||!res.body)throw Error('No se pudo iniciar la consulta. Revisa el servidor.');
  const lector=res.body.getReader(),decoder=new TextDecoder();
@@ -221,7 +217,7 @@ async function recibirEventos(solicitud,previas){
     }
     if(data.version!==version)throw Error('El cierre cambió. Vuelve a consultar.');
     if(e.tipo==='resultado'){
-     if(e.version!==version||e.ensayo!==solicitud.hilo.ensayo)throw Error('La respuesta pertenece a otro cierre.');
+     if(!e.nativo||e.respaldo_local||e.version!==version||e.ensayo!==solicitud.hilo.ensayo)throw Error('La respuesta pertenece a otro cierre.');
      eventos.push({tipo:'fin',ms:e.ms});
      return e;
     }
@@ -248,7 +244,7 @@ function prepararAdjunto(form,campo){
  const panel=$('#adjuntoChat'),archivo=$('#archivoChat'),zona=$('.conversacion');
  const enviar=form.querySelector('[type=submit]');
  const adjunto=adjuntos.get(actual);
- campo.maxLength=localChat?500:800;
+ campo.maxLength=800;
  $('#adjuntar').disabled=!!espera;
  $('#adjuntar').onclick=()=>archivo.click();
  archivo.onchange=()=>cargarAdjunto([...archivo.files],form,campo);
@@ -260,7 +256,7 @@ function prepararAdjunto(form,campo){
  };
  campo.required=!adjunto?.token;
  campo.placeholder=adjunto?.token?'Pregunta por el archivo o envía para analizar…':'Pregunta o arrastra un documento…';
- enviar.disabled=!!espera;
+ enviar.disabled=localChat||!!espera;
  panel.innerHTML='';
  if(!adjunto||espera?.hilo===actual)return;
  const a=adjunto,vencido=a.version!==data.version;

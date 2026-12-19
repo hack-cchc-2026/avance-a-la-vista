@@ -8,6 +8,7 @@ import threading
 import time
 
 import gateway
+import informe_agente
 import memoria_ejecutiva
 from obras import cadena, exigir, numero, validar
 
@@ -17,6 +18,8 @@ def preparar(con):
         CREATE TABLE IF NOT EXISTS vigilancia(
           obra INTEGER PRIMARY KEY, autoriza INTEGER, ultima_llamada TEXT,
           procesado INTEGER, dia TEXT, actualizado TEXT, estado TEXT);
+        CREATE TABLE IF NOT EXISTS permisos_vigilancia(
+          obra INTEGER PRIMARY KEY, cuenta INTEGER, permiso TEXT NOT NULL);
         CREATE TABLE IF NOT EXISTS casos(
           id INTEGER PRIMARY KEY, obra INTEGER, partida TEXT, huella TEXT,
           revision INTEGER, fuente INTEGER, estado TEXT, detalle TEXT,
@@ -31,9 +34,18 @@ def estado(con,oid,codigo):
         ORDER BY id DESC LIMIT 8""",(oid,codigo))]
     for r in casos:
         r["detalle"] = json.loads(r["detalle"])
-    return dict(casos=casos,flash=bool(config and config["autoriza"]),
+    return dict(casos=casos,flash=bool(config and permiso(con,oid,config["autoriza"])),
                 actualizado=config["actualizado"] if config else None,
                 estado=config["estado"] if config else None)
+
+
+def permiso(con,oid,uid):
+    fila = con.execute("""SELECT p.permiso FROM permisos_vigilancia p
+        JOIN vigilancia v ON v.obra=p.obra AND v.autoriza=p.cuenta
+        JOIN cuentas c ON c.id=p.cuenta JOIN proyectos o ON o.id=p.obra
+        WHERE p.obra=? AND p.cuenta=? AND c.activa=1 AND c.rol='administrador'
+        AND o.archivada=0""",(oid,uid)).fetchone()
+    return fila[0] if fila else None
 
 
 def configurar(con,b,u):
@@ -44,6 +56,10 @@ def configurar(con,b,u):
     if flash:
         exigir(b.get("consentimiento") is True and any(p["id"]=="deepseek" for p in gateway.opciones()),
                "Configura el servicio externo y autoriza el envío de indicadores.")
+    con.execute("DELETE FROM permisos_vigilancia WHERE obra=?",(b["id"],))
+    if flash:
+        exigir(b.get("ciclo_agente") is True,"Autoriza hasta cinco llamadas por ciclo diario.")
+        con.execute("INSERT INTO permisos_vigilancia VALUES(?,?,hex(randomblob(16)))",(b["id"],u["id"]))
     con.execute("""INSERT INTO vigilancia(obra,autoriza) VALUES(?,?)
         ON CONFLICT(obra) DO UPDATE SET autoriza=excluded.autoriza,procesado=NULL""",
         (b["id"],u["id"] if flash else None))
@@ -107,25 +123,20 @@ def analizar(con,oid,obra,hoy):
     return informes
 
 
-def priorizar(informes):
-    # Un único lote acotado. El proveedor solo ordena señales ya calculadas.
-    opciones = [(k,i,a) for k,(_,_,d) in informes.items() for i,a in enumerate(d["alertas"])][:16]
-    llamadas = []
+def priorizar(informes,revisar):
+    alertas = [(k,i,a) for k,(_,_,d) in informes.items() for i,a in enumerate(d["alertas"])][:16]
+    opciones = {"alerta_"+str(n):fila for n,fila in enumerate(alertas,1)}
+    fuentes = {clave:dict(rol=a["rol"],hallazgo=a["detalle"]) for clave,(_,_,a) in opciones.items()}
     try:
-        r = gateway.solicitar("deepseek",
-            'Ordena riesgos de ejecución. Elige el más urgente de los índices dados. '
-            'Devuelve solo JSON {"primero":0}.',
-            json.dumps([dict(indice=i,rol=a["rol"],hallazgo=a["detalle"])
-                        for i,(_,_,a) in enumerate(opciones)],ensure_ascii=False),
-            {"type":"object"},registro=llamadas)
-        n = r.get("primero") if isinstance(r,dict) else None
-        if type(n) is int and 0<=n<len(opciones):
-            k,i,_ = opciones[n]
-            informes[k][2].update(prioridad=i,planificador=gateway.nombre_modelo(llamadas),llamadas=llamadas)
-            return "Se priorizó "+k
-    except gateway.NoDisponible:
-        pass
-    return "Sin prioridad válida del servicio externo. Se usaron las comprobaciones locales."
+        resultado = informe_agente.analizar("Contrasta las alertas de ejecución y prioriza la más urgente.",
+                                            fuentes,revisar)
+    except ValueError:
+        return "No se obtuvo una prioridad verificada del agente."
+    k,i,_ = opciones[resultado["orden"][0]]
+    llamadas = resultado["llamadas"]
+    informes[k][2].update(prioridad=i,planificador=gateway.nombre_modelo(llamadas),
+                          llamadas=llamadas,analisis=resultado)
+    return "Se priorizó "+k
 
 
 def anteriores_obra(con,oid):
@@ -166,12 +177,19 @@ def ciclo(oid,hoy=None):
         if cfg and cfg["procesado"]==base and cfg["dia"]==hoy:
             return
         autorizado = cfg["autoriza"] if cfg else None
+        permiso_inicial = permiso(con,oid,autorizado)
         informes = analizar(con,oid,validar(json.loads(r["contenido"])),hoy)
         anteriores = anteriores_obra(con,oid)
     pendientes = {k:x for k,x in informes.items() if x[2]["alertas"] and
                   (k not in anteriores or anteriores[k]["huella"]!=x[1] or anteriores[k]["estado"]!="revisado")}
     modo = "Comprobación local"
-    if autorizado and pendientes:
+    if permiso_inicial and pendientes:
+        def vigente():
+            with closing(gestion.conectar()) as lectura:
+                lectura.execute("BEGIN")
+                exigir(permiso(lectura,oid,autorizado)==permiso_inicial and fuente(lectura,oid)==base,
+                       "Cambió la autorización o la obra.")
+
         with closing(gestion.conectar()) as con,con:
             con.execute("BEGIN IMMEDIATE")
             if fuente(con,oid)!=base:
@@ -181,10 +199,12 @@ def ciclo(oid,hoy=None):
                 AND EXISTS(SELECT 1 FROM cuentas WHERE id=? AND activa=1 AND rol='administrador')""",
                 (hoy,oid,autorizado,hoy,autorizado))
         if reserva.rowcount:
-            modo = priorizar(pendientes)
+            modo = priorizar(pendientes,vigente)
     with closing(gestion.conectar()) as con,con:
         con.execute("BEGIN IMMEDIATE")
         cfg = con.execute("SELECT * FROM vigilancia WHERE obra=?",(oid,)).fetchone()
+        if permiso(con,oid,autorizado)!=permiso_inicial:
+            return
         if fuente(con,oid)!=base or (cfg and (cfg["autoriza"]!=autorizado or
                 (cfg["procesado"]==base and cfg["dia"]==hoy))):
             return

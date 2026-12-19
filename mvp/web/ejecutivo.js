@@ -37,12 +37,14 @@ async function consultarCartera(b){
  <div class="stack">
  <form class="card stack" id="consultaEjecutiva" data-continuar="${r.continuar||''}">
  <div id="alcanceEjecutivo" ${r.continuar?'':'hidden'}><div class="between"><strong>${r.continuar?'Consulta #'+r.continuar+' · '+esc(r.obras[0].nombre):''}</strong>${boton('todaCartera','Preguntar por toda la cartera','small')}</div></div>
- ${campo('pregunta','Pregunta por intervenciones, plazos, costos, suministros o terreno',r.pregunta,'text','required minlength="3" maxlength="400"')}
- <div class="between">${r.flash?'<label><input name="flash" type="checkbox"> Autorizar el envío externo por esta consulta · pregunta, alertas e indicadores de hasta 16 obras</label>':'<small>Análisis local de obras activas</small>'}
+ <label>Filtrar por<select name="foco">${Object.entries(r.filtros).map(([k,v])=>`<option value="${esc(k)}" ${r.foco===v?'selected':''}>${esc(v)}</option>`).join('')}</select></label>
+ ${r.flash?campo('pregunta','Pregunta opcional para el agente',r.analisis.texto?r.pregunta:'','text','minlength="3" maxlength="400"'):''}
+ <div class="between">${r.flash?'<label><input name="flash" type="checkbox"> Autorizo enviar mi pregunta e indicadores de hasta 16 obras al agente en hasta cinco llamadas. Sin pregunta se aplica solo el filtro.</label>':'<small>Indicadores de obras activas</small>'}
  <button class="primary">Investigar</button></div></form>
  ${memoriaEjecutiva(r)}
  <div class="card"><div class="over">${esc(r.foco)} · ${modoConsulta(r.modo)}</div>
- <h2>${!r.obras.length?'Sin obras activas asignadas':primera?'Comienza por '+esc(primera.nombre):'Sin intervenciones pendientes en este foco'}</h2>
+ ${r.analisis.texto?`<p>${esc(r.analisis.texto)}</p>${fuentesInforme(r.analisis)}`:''}
+ <h2>${!r.obras.length?'Sin obras activas asignadas':primera?'Comienza por '+esc(primera.nombre):r.pendientes?'Intervenciones pendientes':'Sin intervenciones pendientes en este foco'}</h2>
  <p>${r.pendientes} de ${r.obras.length} obras con alertas pendientes. ${sinPrograma?sinPrograma+' sin programa para evaluar.':''}</p>
  <details><summary>Ejecución · ${r.obras.reduce((s,o)=>s+o.partidas,0)} partidas · ${r.llamadas.length} llamadas externas</summary>
  <p>Se comparan promesas vencidas, plazos críticos, sobrecostos y otras alertas. Se excluyen casos ya revisados sin cambios. Se muestra una intervención por obra. El servicio externo puede elegir entre las primeras 16.</p>
@@ -75,6 +77,7 @@ function memoriaEjecutiva(r){
  <small>#${t.id} · ${esc(t.fecha)} UTC · ${esc(t.foco)}${t.origen?' · Sigue a #'+t.origen:''}</small>
  <b>${esc(t.pregunta)}</b>
  <p>${t.nombre?esc(t.nombre)+' · ':''}${esc(t.respuesta)}</p>
+ ${fuentesInforme(t.analisis)}
  ${t.paso?`<p>${esc(t.paso)}</p>`:''}
  <div class="between"><small>${modoConsulta(t.modo)}${t.fuente?' · '+esc(t.partida)+' · Entrada #'+t.fuente:''}</small>
  ${t.obra?`<button class="small" data-accion="retomar:${t.id}" data-obra="${esc(t.nombre)}">Continuar en esta obra</button>`:''}</div>
@@ -104,9 +107,9 @@ function retomarConsulta(id,nombre){
  f.dataset.continuar=id||'';
  $('#alcanceEjecutivo').hidden=!id;
  $('#alcanceEjecutivo strong').textContent=id?'Consulta #'+id+' · '+nombre:'';
- f.elements.pregunta.value='';
+ if(f.elements.pregunta)f.elements.pregunta.value='';
  if(f.elements.flash)f.elements.flash.checked=false;
- f.elements.pregunta.focus();
+ (f.elements.pregunta||f.elements.foco).focus();
 }
 
 function montoImpacto(n){
@@ -219,4 +222,10 @@ function tareaObra(t,o,solo){
  <label>Acta de control<select name="acta" required>${t.actas.map(a=>`<option value="${a.acta}">#${a.acta} · ${fechaCorta(a.fecha)} · ${a.avance} ${esc(d.unidad)} · ${moneda(a.real)}</option>`).join('')}</select></label>
  <small>Se comprobarán la meta, el plazo y el tope de costo. El resultado quedará registrado.</small>
  <div><button class="primary">Validar y cerrar tarea</button></div></form>`}</section>`;
+}
+
+function fuentesInforme(analisis){
+ if(!analisis?.evidencias)return '';
+ return `<details><summary>Fuentes del agente</summary>${Object.entries(analisis.evidencias).map(([ref,e])=>
+   `<p><b>[${esc(ref)}] ${esc(e.clave)}</b> · ${esc(JSON.stringify(e))}</p>`).join('')}</details>`;
 }
