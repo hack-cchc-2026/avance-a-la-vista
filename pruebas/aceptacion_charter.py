@@ -22,9 +22,9 @@ ROLES = dict(terreno="personal", administracion="fabrica", direccion="facultad",
 @contextmanager
 def servidor(base):
     env = dict(os.environ, OBRA_DB=str(base/"a5.sqlite3"))
-    with subprocess.Popen([sys.executable, "iniciar.py", "--sin-navegador", "--puerto", "0"],
+    with (base/"http.log").open("a") as log, subprocess.Popen([sys.executable, "iniciar.py", "--sin-navegador", "--puerto", "0"],
                           cwd=base/"mvp", env=env, stdout=subprocess.PIPE,
-                          stderr=base.joinpath("http.log").open("a"), text=True) as proceso:
+                          stderr=log, text=True) as proceso:
         try:
             linea = proceso.stdout.readline()
             puerto = re.search(r"127\.0\.0\.1:(\d+)", linea)
@@ -89,6 +89,14 @@ def ejecutar(base, browser, salida, responsable, sha):
         cierres.write_bytes(b"".join(original.splitlines(keepends=True)[:-1]))
         fallo = pedir("/api/gestion/demo",{},422)
         assert "cierres_directos" in fallo["error"] and not pedir("/api/gestion")["demo"]
+        comprobacion = subprocess.run([sys.executable,"-c","""
+from base import Datos, Incidencia
+try:
+    Datos().costos('P165')
+except Incidencia as error:
+    print(error.codigo, error)
+"""],cwd=base/"mvp",text=True,capture_output=True,check=True)
+        assert "DATOS_INCOMPLETOS Cierre sin conciliar" in comprobacion.stdout
         cierres.write_bytes(original)
         pedir("/api/gestion/demo",{})
         assert pedir("/api/version")["commit"]==sha
@@ -104,7 +112,7 @@ def ejecutar(base, browser, salida, responsable, sha):
             assert {r["partida_id"] for r in registros if r["estado"]=="conciliado" and r["fecha"]==dia}==ids
         assert c["cv"]==c["ev"]-c["ac"]==-30836084 and c["corte"]=="2030-04-15"
         abrir("resumen")
-        registrar(1,"Conciliación","4 cierres de 200 partidas. CV −$30.836.084. Copia incompleta bloqueada al activar (HTTP 422).")
+        registrar(1,"Conciliación","4 cierres de 200 partidas. CV −$30.836.084. Copia incompleta bloqueada al activar (422) y al conciliar (DATOS_INCOMPLETOS).")
 
         x = accion("dotacion",personas=12)
         c = x["calculo"]
@@ -140,6 +148,8 @@ def ejecutar(base, browser, salida, responsable, sha):
         assert x["promesas"] and len(x["estado"]["reportes"])==4
         pedir("/api/accion",decision("sin-placa"),409)
         abrir("escenarios")
+        p.locator("#rol").select_option("jefatura")
+        p.locator("#motivo").fill("Falta respaldo de Bodega")
         assert "comprobante de recepción" in p.locator("#content").inner_text()
         assert p.locator('[data-action="aprobar"]').is_disabled()
         registrar(5,"Evidencia","Promesa y cuatro respuestas. Falta comprobante de Bodega. Aprobación bloqueada en pantalla y API (409).")
@@ -160,13 +170,26 @@ def ejecutar(base, browser, salida, responsable, sha):
         registrar(6,"Cambio de dotación",f"12 → 8 excluye A2. ID {antigua['propuesta_id']} rechazado con 409. Al volver a 12 se emite {x['propuesta_id']}.")
 
         b = decision("permisos")
+        visita = dict(nombre="Solo lectura",usuario="visita",rol="lector",obras=[0],
+                      clave=secrets.token_hex(16),activa=True)
+        pedir("/api/gestion/usuario",visita)
+        lector = browser.new_context()
+        try:
+            assert lector.request.post(url+"/api/gestion/entrar",data=visita).status==200
+            assert lector.request.get(url+"/api/estado").status==200
+            assert lector.request.post(url+"/api/accion",data=b).status==403
+        finally:
+            lector.close()
         pedir("/api/accion",dict(b,rol="consulta"),403)
         pedir("/api/accion",dict(b,version=b["version"]-1),409)
+        with (datos/"soporte/ofertas_refuerzo.csv").open() as f:
+            assert {r["vigencia_hasta_local"] for r in csv.DictReader(f)}=={"2030-04-16T06:45:00"}
         accion("vencer")
         pedir("/api/accion",decision("vencida"),409)
         assert estado()["estado"]["decision"] is None
+        assert estado()["estado"]["reloj"]=="vencida"
         abrir("escenarios")
-        registrar(7,"Autorización","Aprobación bloqueada por rol simulado de consulta (403), versión antigua (409) y vencimiento simulado del 16/04 a las 06:45 (409).")
+        registrar(7,"Autorización","Aprobación bloqueada por cuenta lectora y rol simulado de consulta (403), versión antigua (409) y vencimiento simulado del 16/04 a las 06:45 (409).")
 
         r = pedir("/api/accion",dict(decision("rechazo"),accion="rechazar"))
         assert "responsable" not in r["recibo"] and "tarea_id" not in r["recibo"] and not r["investigacion"]["tareas"]
