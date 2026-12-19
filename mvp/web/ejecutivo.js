@@ -7,10 +7,14 @@ function fichaEjecutiva(o,primera){
  <div class="line"><small>${o.entrega?'Entrega '+o.entrega+' · '+o.atraso+' días de atraso':'Faltan partidas'}</small>
  <small>Desvío de costo · ${o.desvio>0?'+':''}${moneda(o.desvio)}</small>
  <small>Plazo · ${o.verificadas?o.cumplidas+' de '+o.verificadas+' cumplidas':'Sin resultados verificados'}</small></div>
+ ${impactoEjecutivo(o)}
  ${o.tendencia?`<details class="resumenTendencia"><summary>Último corte · ${fechaCorta(o.tendencia.fecha)} · ${esc(o.tendencia.alertas.map(x=>x.titulo).join(' · ')|| (o.tendencia.faltantes.length?'Datos insuficientes':'Sin variaciones detectadas'))}</summary>
  ${diagnosticoCorte(o.tendencia,o)}</details>`:''}
  ${a?`<div><b>${esc(a.partida)} · ${esc(a.actividad)}</b><p>${esc(a.detalle)}</p></div>
- <div class="ledger"><b>Siguiente acción</b><p>${esc(a.paso)}</p></div>
+ <div class="accionDueno"><div class="over">Intervención recomendada · ${esc(a.partida)}</div>
+ <b>${esc(a.paso)}</b>
+ ${a.verificar.map(t=>`<p>${esc(t)}</p>`).join('')}
+ ${alternativaEjecutiva(o,a)}</div>
  <details><summary>Evidencia · ${Object.keys(a.gemelos).length} gemelos · ${a.caso?'Caso #'+a.caso:'Detección al consultar'}</summary>
  ${Object.entries(a.gemelos).map(([k,v])=>`<p><b>${esc(k)}</b> · ${esc(v)}</p>`).join('')}
  <small>Última entrada #${a.fuente} · ${a.grail?'Verificada en GRAIL':'Pendiente en GRAIL'}</small></details>
@@ -102,4 +106,68 @@ function retomarConsulta(id,nombre){
  f.elements.pregunta.value='';
  if(f.elements.flash)f.elements.flash.checked=false;
  f.elements.pregunta.focus();
+}
+
+function montoImpacto(n){
+ return (n<0?'−':n>0?'+':'')+moneda(Math.abs(n));
+}
+function plazoImpacto(n){
+ if(!n)return 'Sin cambio de fecha';
+ return Math.abs(n)+(Math.abs(n)===1?' día':' días')+(n<0?' antes':' después');
+}
+function impactoEjecutivo(o){
+ if(!o.partidas)return '';
+ const t=o.tendencia,x=o.impacto;
+ if(!x)return `<small>Utilidad proyectada · ${moneda(o.utilidad)}. Se necesitan dos cortes para medir el cambio.</small>`;
+ const a=x.antes,b=x.despues;
+ return `<div class="impactoDueno">
+ <div class="over">Cambio calculado en la obra · ${fechaCorta(t.desde)} → ${fechaCorta(t.fecha)}</div>
+ <div class="cols">
+ <div><strong>${montoImpacto(x.utilidad)}</strong> de utilidad proyectada<small>${moneda(a.utilidad)} → ${moneda(b.utilidad)}</small></div>
+ <div><strong>${plazoImpacto(x.dias)}</strong><small>Entrega · ${fechaCorta(a.entrega)} → ${fechaCorta(b.entrega)}</small></div></div>
+ <small>Variación de venta ${montoImpacto(x.venta)} · variación de costo ${montoImpacto(x.costo)}. El cambio corresponde a toda la obra.</small>
+ ${a.termino!==b.termino?`<p>Cambió la meta contractual de ${fechaCorta(a.termino)} a ${fechaCorta(b.termino)}. El cambio de atraso por sí solo no acredita una recuperación.</p>`:''}
+ ${o.revision!==t.revision?`<p>El último corte es v${t.revision}. La ficha vigente v${o.revision} tiene cambios posteriores.</p>`:''}</div>`;
+}
+
+function alternativaEjecutiva(o,a){
+ const p=a.alternativa;
+ if(!p.saldo)return '<p>Partida terminada. Verifica el costo real y el acta de recepción antes de cerrar el caso.</p>';
+ return `<details class="alternativasDueno"><summary>Comparar alternativas · ${a.caso?'Caso #'+a.caso:'Entrada #'+a.fuente} · ${esc(a.partida)}</summary>
+ <p><b>Mantener el plan · v${o.revision}</b></p>
+ <p>Utilidad ${moneda(o.utilidad)} · entrega ${fechaCorta(o.entrega)} · ${o.atraso} días de atraso.</p>
+ <small>Saldo de costo ${moneda(p.pendiente)} · holgura de la partida ${p.holgura} días.</small>
+ <form class="simularFrente stack" data-obra="${o.id}" data-revision="${o.revision}" data-partida="${esc(a.partida)}" data-fuente="${a.fuente}" data-caso="${a.caso||''}">
+ <b>Simular una intervención</b>
+ <div class="cols">${campo('reducir','Días a recortar en '+esc(a.partida),0,'number','required min="0" max="'+p.maximo+'" step="1" '+(p.maximo?'':'readonly'))}
+ ${campo('pendiente','Nuevo costo pendiente total (CLP)',p.pendiente,'number','required min="0" max="1000000000000" step="1"')}</div>
+ <small>Supuestos · hasta ${p.maximo} días de reducción. Incluye el costo del refuerzo en el saldo. Se mantienen venta, gastos generales, costos reales y demás partidas.</small>
+ <div><button class="primary">Simular impacto</button></div>
+ <div class="resultadoImpacto" aria-live="polite"></div>
+ </form></details>
+ <small>La decisión requiere autorización humana. Simular no modifica la obra ni cierra el caso.</small>`;
+}
+
+document.addEventListener('input',e=>{
+ const form=e.target.closest('.simularFrente');
+ if(form)form.querySelector('.resultadoImpacto').replaceChildren();
+});
+async function simularFrente(form){
+ const d=form.dataset,destino=form.querySelector('.resultadoImpacto');
+ const supuestos=()=>({reducir:form.elements.reducir.valueAsNumber,pendiente:form.elements.pendiente.valueAsNumber});
+ const valores=supuestos();
+ destino.textContent='Recalculando el programa…';
+ try{
+  const r=await api('/simular',{id:Number(d.obra),revision:Number(d.revision),partida:d.partida,fuente:Number(d.fuente),caso:Number(d.caso)||null,...valores});
+  const hoy=supuestos();
+  if(hoy.reducir!==r.reducir||hoy.pendiente!==r.pendiente)return;
+  destino.innerHTML=`<div class="impactoDueno">
+   <div class="over">Simulación · ${esc(r.partida)} · v${r.revision}</div>
+   <div class="cols"><div><strong>${montoImpacto(r.utilidad)}</strong> de utilidad<small>Proyección ${moneda(r.proyeccion)}</small></div>
+   <div><strong>${plazoImpacto(r.dias)}</strong><small>Entrega ${fechaCorta(r.entrega)} · ${r.atraso} días de atraso</small></div></div>
+   ${r.nuevas.length?`<p>Partidas que quedan sin holgura · ${esc(r.nuevas.join(', '))}.</p>`:''}
+   ${r.reducir> -r.dias&&r.dias<0?`<p>Recortar ${r.reducir} días en ${esc(r.partida)} adelantaría la obra solo ${-r.dias} día${r.dias===-1?'':'s'}. Revisa los frentes paralelos antes de autorizar el refuerzo.</p>`:''}
+   ${r.reducir&&r.dias===0?'<p>Acortar esta partida no adelanta la entrega. Revisa los demás frentes críticos antes de comprometer recursos.</p>':''}
+   <small>Resultado hipotético. No acredita ahorros ni incluye beneficios indirectos por adelantar la entrega.</small></div>`;
+ }catch(e){destino.textContent=e.message}
 }

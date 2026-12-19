@@ -7,6 +7,7 @@ import re
 import agentes_obra
 import gateway
 import indice_obra
+import intervencion
 import seguimiento
 import tendencias
 import memoria_ejecutiva
@@ -63,12 +64,17 @@ def revisar(con,r,hoy,foco,informes=None):
                 exceso=max(0,exceso),**a))
     hallazgos.sort(key=lambda x:(x["nivel"],-x["exceso"],x["partida"]))
     principal = hallazgos[0] if hallazgos else None
+    tendencia = tendencias.ultimo(con,oid)
     if principal:
+        principal["verificar"] = [a["detalle"] for a in informes[principal["partida"]][2]["alertas"]
+                                  if a["detalle"]!=principal["detalle"] and a["rol"] in ("bodega","terreno")][:2]
+        principal["alternativa"] = intervencion.parametros(
+            obra,principal["partida"],tendencia["fecha"] if tendencia else None)
         principal["gemelos"] = {agentes_obra.ROLES[k]:v for k,v in principal["gemelos"].items()}
         principal["grail"] = bool(con.execute(
             "SELECT observacion FROM memoria_obra WHERE obra=? AND id=?",(oid,principal["fuente"])).fetchone()[0])
     return dict(id=oid,nombre=obra["nombre"],revision=r["revision"],partidas=len(informes),
-                tendencia=tendencias.ultimo(con,oid),
+                tendencia=tendencia,impacto=intervencion.impacto(con,oid,tendencia),
                 atraso=obra["atraso"],entrega=obra["entrega"],desvio=obra["costo"]-obra["presupuesto"],
                 utilidad=obra["utilidad"],cumplidas=sum(x[3] for x in historial),verificadas=len(historial),
                 alertas=len(hallazgos),revisadas=revisadas,principal=principal)

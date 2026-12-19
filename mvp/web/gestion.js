@@ -206,6 +206,7 @@ async function accion(a,el){
  }
 }
 async function enviar(form){
+ if(form.matches('.simularFrente'))return simularFrente(form);
  if(form.id==='consultaEjecutiva'){
   const flash=!!form.elements.flash?.checked;
   return consultarCartera({pregunta:form.elements.pregunta.value,flash,consentimiento:flash,continuar:Number(form.dataset.continuar)||null});

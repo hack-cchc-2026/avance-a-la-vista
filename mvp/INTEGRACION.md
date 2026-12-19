@@ -249,3 +249,15 @@ Con sesión activa, enviar a `POST /api/gestion/investigar` la obra, su revisió
 - `ver` recupera la última investigación. `local` vuelve a consultar GRAIL. `flash` requiere permiso de edición y `"consentimiento":true` en esa solicitud.
 - La respuesta incluye plan, pasos por corte, citas, hechos, hipótesis, incertidumbres, modo y llamadas. Una cita con `grail: null` carece de confirmación externa al registro local. Una revisión desactualizada devuelve 409.
 - Para reproducir la validación desde mvp ejecuta `python -m unittest -v test_causas_corte`. La prueba de lectura real requiere GRAIL. Las pruebas del proveedor usan respuestas simuladas y no requieren claves.
+
+### Intervención ejecutiva (A4)
+
+En `POST /api/gestion/ejecutivo`, cada obra incluye `impacto` entre cortes o null si falta historia. La comparación usa las revisiones de `tendencia`. El caso vigente expone los límites en `principal.alternativa`.
+
+`POST /api/gestion/simular` consulta sin persistir. Usar los identificadores de la tarjeta vigente, incluido `caso` cuando esté disponible. Ejemplo ilustrativo
+
+```json
+{"id":1,"revision":3,"partida":"ELE","fuente":11,"caso":5,"reducir":7,"pendiente":8019000}
+```
+
+Se requiere sesión y acceso a la obra. Los lectores pueden simular. El saldo se expresa en CLP enteros y la reducción en días completos. Se conserva al menos un día de trabajo pendiente y se excluyen días transcurridos hasta el último corte. La respuesta separa la utilidad proyectada (`proyeccion`) de la diferencia (`utilidad`). Un valor negativo de `dias` adelanta la entrega. `nuevas` identifica partidas que pierden la holgura. Ante un 409 actualizar el informe. Para reproducir las pruebas ejecutar `python -m unittest -v test_intervencion` desde mvp.

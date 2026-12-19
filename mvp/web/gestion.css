@@ -67,3 +67,11 @@
 .causaCorte button[hidden]{display:none}
 .causaCorte .card{background:white}
 .causaCorte .ledger small{margin-top:9px}
+.impactoDueno,.accionDueno{border:1px solid var(--line);border-radius:12px;padding:16px;min-width:0}
+.impactoDueno{background:#f2f7f7}
+.impactoDueno strong{display:block;font-size:21px;color:var(--ink)}
+.impactoDueno .cols,.accionDueno .over,.alternativasDueno,.simularFrente{margin:10px 0}
+.accionDueno{border-left:4px solid var(--green)}
+.accionDueno small,.impactoDueno small{display:block;margin-top:5px}
+.simularFrente{padding-top:14px;border-top:1px solid var(--line)}
+.resultadoImpacto:empty{display:none}
