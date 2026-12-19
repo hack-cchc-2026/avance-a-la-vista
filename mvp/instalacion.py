@@ -123,7 +123,3 @@ def responder(method, target, body=b""):
     if _servicio is not None:
         return _servicio.responder(method, target, body)
     return respuesta(dict(error="Carga la demo desde Obras."),503)
-
-
-def transmitir(body):
-    yield from _servicio.transmitir(body)

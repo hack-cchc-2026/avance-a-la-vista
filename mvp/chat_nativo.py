@@ -4,9 +4,8 @@ from decimal import Decimal, ROUND_HALF_UP
 import json
 import sqlite3
 
-import agente_chat
+import gemelos
 from agente_obra_nativo import indice
-import comparacion
 import consulta_grail
 import controller
 import documentos
@@ -18,6 +17,59 @@ import memoria_chat
 import motor
 
 
+ROLES = {"R04":"terreno", "P02":"direccion", "B03":"bodega", "T06":"administracion"}
+DESCRIPCIONES = {
+    "R04": "Terreno, avance, saldo y productividad",
+    "P02": "Dirección, ruta crítica, holgura y fecha de la partida",
+    "B03": "Bodega, saldo de materiales y faltantes",
+    "T06": "Administración, decisión, respaldos y seguimiento de H05",
+}
+
+
+def documentos_verificados(panel, memoria, partida):
+    if not verificador.comprobar_memoria(panel, memoria) or memoria["pendientes"]:
+        return dict(estado="Sin memoria verificada disponible")
+    eventos = [e["gemelo"] for e in memoria["antecedentes"]
+               if e.get("gemelo", {}).get("partida") == partida]
+    docs = memoria.get("documentos", [])
+    hechos = archivo.resumen(docs, partida)
+    diferencias = archivo.diferencias(docs, partida)
+    revisiones = [f"v{d['version']} · {i['campo']} · {i['siguiente']}"
+                  for d in docs if d["verificado"] for i in d.get("investigaciones",[])
+                  if i["partida"]==partida]
+    return dict(estado="Verificada", investigaciones=" | ".join(revisiones[:6]) or "Sin investigaciones",
+                documentos=" | ".join(hechos) or "Sin datos comparables",
+                contradicciones=" | ".join(diferencias) or "Sin diferencias registradas", reportes=" · ".join(
+        f"{e['rol']} v{e['version']} {e['respuesta']}" for e in eventos[:6]) or "Sin reportes")
+
+
+def ficha_gemelo(codigo, panel, memoria, partida):
+    c, caso = panel["calculo"], panel["investigacion"]
+    fila = next((f for f in c["partidas"] if f["id"] == partida), None)
+    if not fila:
+        return dict(estado="Partida ausente en el cierre")
+    ficha = gemelos.proyectar(panel, memoria, partida, ROLES[codigo])["fichas"][0]
+    datos = dict(rol=ficha["nombre"], estado=ficha["estado"], fuente=ficha["fuente"])
+    for i, (nombre, valor) in enumerate(ficha["datos"]):
+        if nombre not in ("OC", "Cuadrilla"):
+            datos[f"d{i}"] = f"{nombre} · {valor}"
+    if codigo == "P02":
+        datos.update(criticas=", ".join(c["criticas"]), fin=fila["proyectado"], holgura=fila["holgura"])
+    if codigo == "T06":
+        datos.update(fase=caso["fase"], pendientes=", ".join(t["rol"] for t in caso["tareas"]) or "Ninguno")
+    return datos
+
+
+def plazo_sin_oferta(panel, n):
+    estado = panel["estado"]
+    filas = motor.items(estado)
+    _, fin, _, duracion, _ = motor.red(filas, n, estado["horas"])
+    atraso = max(0, (fin["RECEP"] - motor.META).days)
+    dias = duracion["P165"] if filas["P165"]["avance"] < filas["P165"]["total"] else 0
+    return dict(personas=n, dias=dias, entrega=str(fin["RECEP"]), atraso=atraso,
+                extension=atraso * motor.DIA_COST, cotizacion=None)
+
+
 def escenario(panel, personas, alza_materiales=0, alcance="obra"):
     """Datos de simulación, sin seleccionar una alternativa ni redactar una conclusión."""
     c = panel["calculo"]
@@ -26,7 +78,7 @@ def escenario(panel, personas, alza_materiales=0, alcance="obra"):
         datos = {k: oferta[k] for k in ("entrega","atraso","extension","utilidad","refuerzo","costo","disponible")}
         datos.update(neto=oferta["utilidad"]-c["utilidad"], refuerzo_adicional=oferta["refuerzo"]-c["refuerzo"])
     else:
-        datos = comparacion.plazo_sin_oferta(panel, personas)
+        datos = plazo_sin_oferta(panel, personas)
         datos.update(neto=None, utilidad=None, falta="Cotización de movilización y prima del refuerzo")
     datos.update(personas=personas, base_personas=c["personas"], objetivo=c["objetivo"],
                  ahorro_extension=c["extension"]-datos["extension"], partida="P165",
@@ -113,14 +165,26 @@ def capacidades(db, panel, recuerdos, anterior):
                  alcance=dict(type="string",enum=["obra","P165"])),
             ("personas",), simular, "S05")
     }
-    def gemelo(codigo, partida):
-        if not any(f["id"] == partida for f in c["partidas"]):
-            return dict(estado="Partida ausente en el cierre")
-        return agente_chat.consultar(codigo, panel, recuerdos, partida, estado["personas"])
-    for codigo, rol in agente_chat.ROLES.items():
-        catalogo["consultar_"+rol] = Herramienta(agente_chat.CATALOGO[codigo],
-            dict(partida=dict(type="string",maxLength=32)), ("partida",),
-            lambda partida, k=codigo: gemelo(k, partida), codigo)
+    def promesas(partida):
+        filas = []
+        for p in panel["promesas"]:
+            if p["partida"] != partida:
+                continue
+            resultado = p["resultado"] or {}
+            filas.append(dict(meta=p["meta"], version=p["version_emision"], indice=p["indice"],
+                              aceptacion=resultado.get("aceptacion"), atraso=resultado.get("atraso")))
+        return dict(partida=partida, total=len(filas), ultimas=filas[:5])
+
+    codigo_partida = dict(partida=dict(type="string",maxLength=32))
+    catalogo["consultar_promesas"] = Herramienta(
+        "Metas, aceptación y atraso de las últimas cinco promesas de la partida.",
+        codigo_partida, ("partida",), promesas, "PROMESAS")
+    catalogo["contrastar_documentos"] = Herramienta(
+        "Contradicciones entre actas y reportes verificados de la partida en GRAIL.",
+        codigo_partida, ("partida",), lambda partida: documentos_verificados(panel,recuerdos,partida), "ACTAS")
+    for codigo, rol in ROLES.items():
+        catalogo["consultar_"+rol] = Herramienta(DESCRIPCIONES[codigo], codigo_partida, ("partida",),
+            lambda partida, k=codigo: ficha_gemelo(k,panel,recuerdos,partida), codigo)
     return catalogo
 
 

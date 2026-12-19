@@ -42,6 +42,16 @@ type Props = {
 }
 const preguntaDoc =
   'Analiza el adjunto, contrasta con los gemelos e identifica riesgos y próximos pasos.'
+// La traza con modelo y consumo solo se muestra en la sesión que la recibió.
+function serializarHilo(hilo: Hilo) {
+  const turnos = hilo.turnos.map(t => {
+    const r = t.respuesta
+    if (!r?.nativo) return t
+    return { ...t, respuesta: { ...r, llamadas: [], consultas: r.consultas ?? r.llamadas.length } }
+  })
+  return JSON.stringify({ ...hilo, turnos })
+}
+
 export function ChatObra(props: Props) {
   const cuenta = cuentaId()
   return (
@@ -202,10 +212,10 @@ function ChatActual({
   function vigente(h: Hilo) {
     const base = soloSesion.current.get(h.id)
     try {
-      return (
-        localStorage.getItem(claveHilo(cuenta, h)) ===
-        (base === undefined ? JSON.stringify(h) : base)
-      )
+      const guardado = localStorage.getItem(claveHilo(cuenta, h))
+      if (base !== undefined) return guardado === base
+      // Los hilos anteriores conservaban también los datos de consumo.
+      return guardado === serializarHilo(h) || guardado === JSON.stringify(h)
     } catch {
       return base === null
     }
@@ -359,11 +369,11 @@ function ChatActual({
     activar(nuevo.id)
     cambiar(null)
     try {
-      localStorage.setItem(claveHilo(cuenta, nuevo), JSON.stringify(nuevo))
+      localStorage.setItem(claveHilo(cuenta, nuevo), serializarHilo(nuevo))
       soloSesion.current.delete(nuevo.id)
     } catch {
       if (!soloSesion.current.has(nuevo.id))
-        soloSesion.current.set(nuevo.id, hilo ? JSON.stringify(hilo) : null)
+        soloSesion.current.set(nuevo.id, hilo ? serializarHilo(hilo) : null)
       avisar('Sin espacio en el navegador. Descarga el registro antes de salir.')
     }
   }

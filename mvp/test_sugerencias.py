@@ -1,6 +1,7 @@
 import unittest
 from unittest.mock import patch
-from test_harness import fin, llamadas, peticion
+from test_chat import enviar
+from test_harness import alcance, fin, llamadas, peticion
 
 import sugerencias
 import test_gestion
@@ -22,15 +23,16 @@ class Sugerencias(unittest.TestCase):
             self.assertEqual(len(set(preguntas)), len(preguntas))
             self.assertLessEqual(len(preguntas), 3)
             for q in preguntas:
-                r = app.req("controller", pregunta=q)
-                self.assertEqual(r["version"], version)
-                self.assertTrue(r["bloques"])
-                if "supera el costo" in q:
-                    self.assertIn("supera el presupuesto", str(r["bloques"]))
+                with patch("gateway.turno",side_effect=[alcance(),llamadas(peticion("a","cierre")),
+                        fin("Revisar el cierre [E1].")]) as proveedor:
+                    r = enviar(app,q)
+                    self.assertEqual(proveedor.call_args.args[1][1]["content"],q)
+                    self.assertEqual(r["version"], version)
+                    self.assertEqual(r["fuentes"],["C01"])
             if version == 1:
                 self.assertIn("personas", str(preguntas))
                 app.aplicar("04_ruta.xlsx")
-                app.req("controller", 409, pregunta=preguntas[0], version=1)
+                enviar(app,preguntas[0],code=409,version=1)
             else:
                 self.assertNotIn("P165", str(preguntas))
                 self.assertIn("supera el costo", str(preguntas))

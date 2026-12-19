@@ -9,9 +9,12 @@ import gateway
 import servicio
 import test_mvp
 
-PLAN = dict(consultar=["P02"], partida="P040")
-FINAL = dict(texto="Entrega prevista {DOC.entrega}, variación {DOC.variacion_clp}.",
-             fuentes=["P02"], neto=None, citas=["F1"])
+from test_chat import enviar
+from test_harness import alcance, fin, llamadas, peticion
+
+
+def consulta(nombre="cierre",**kw):
+    return llamadas(peticion("a",nombre,**kw),peticion("b","leer_adjunto"))
 
 
 class Documentos(unittest.TestCase):
@@ -22,12 +25,12 @@ class Documentos(unittest.TestCase):
         self.addCleanup(servicio.PREV.clear)
 
     def enviar(self, token, **kw):
-        return self.app.req("controller", modo="chat", pregunta="¿Qué cambia?", documento=token, **kw)
+        return enviar(self.app,"¿Qué cambia?",documento=token,**kw)
 
     def test_planilla_en_memoria(self):
         antes = self.app.req("estado")
         lote = self.app.lote("04_ruta.xlsx")
-        with patch.object(gateway, "solicitar", side_effect=[PLAN, FINAL]) as flash:
+        with patch.object(gateway, "turno", side_effect=[alcance(),consulta("consultar_direccion",partida="P040"),fin("Entrega 2030-09-16 [E1], variación −$5.400.000 [E2]")]) as flash:
             r = self.enviar(lote["token"])
             self.assertNotIn("04_ruta.xlsx", str(flash.call_args_list))
             self.assertIn("P040", r["citas"][0]["texto"])
@@ -41,10 +44,10 @@ class Documentos(unittest.TestCase):
 
     def test_lote_y_privacidad(self):
         lote = self.app.lote("01_avance.csv","02_costo.xlsx","03_plazo.csv")
-        with patch.object(gateway, "solicitar",side_effect=[dict(consultar=["C01"]),dict(FINAL,fuentes=["C01"],citas=["F1","F3"])]) as flash:
+        with patch.object(gateway, "turno",side_effect=[alcance(),consulta(),fin("Variación −$2.550.000 [E1] [E2]")]) as flash:
             r = self.enviar(lote["token"])
         self.assertNotIn("recinto sur", str(flash.call_args_list))
-        self.assertIn("planilla 3", r["citas"][1]["origen"])
+        self.assertTrue(any("planilla 3" in f["origen"] for f in r["citas"]))
         self.assertIn("−$2.550.000", r["texto"])
         self.assertNotIn("token",self.app.lote("99_errores.csv"))
 
@@ -53,21 +56,21 @@ class Documentos(unittest.TestCase):
         doc = self.app.req("chat/documentos",archivo=archivo)
         token = doc["token"]
         self.app.req("aplicar",token=token,code=422)
-        with patch.object(gateway,"solicitar") as flash:
+        with patch.object(gateway,"turno") as flash:
             self.enviar(token,code=422)
             flash.assert_not_called()
-        plan = dict(consultar=["B03"],partida="P165")
-        final = dict(texto="Revisar disponibilidad.",neto=None,citas=["F2"],fuentes=["B03"])
-        with patch.object(gateway,"solicitar",side_effect=[plan,dict(final,citas=["F9"]),dict(final,texto="Cuenta con diez personas."),final]):
+        final = "Revisar disponibilidad [E1] [E2]."
+        with patch.object(gateway,"turno",side_effect=[alcance(),consulta("consultar_bodega",partida="P165"),
+                fin("Revisar [E9]."),fin("Revisar [E1]."),fin(final)]):
             r = self.enviar(token,compartir_texto=True)
-            self.assertEqual(r["texto"], final["texto"])
-            self.assertEqual(r["citas"],[dict(id="F2",texto="Falta material en P165",origen="línea 2")])
+            self.assertEqual(r["texto"],final)
+            self.assertIn(dict(id="F2",texto="Falta material en P165",origen="línea 2"),r["citas"])
             self.assertNotIn(token,json.dumps(r))
         self.assertEqual(self.app.req("estado")["version"],1)
 
     def test_vencimiento_y_citas(self):
         token=self.app.lote("04_ruta.xlsx")["token"]
-        with patch.object(gateway,"solicitar",side_effect=[PLAN]+[dict(FINAL,citas=["F999"])]*4):
+        with patch.object(gateway,"turno",side_effect=[alcance(),consulta()]+[fin("Adjunto [E999]")]*6):
             self.enviar(token,code=422)
         with patch("servicio.time.monotonic",return_value=servicio.PREV[token][0]+901):
             self.enviar(token,code=409)

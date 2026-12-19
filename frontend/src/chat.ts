@@ -191,7 +191,10 @@ function evidencia({
 function resultadoVisible(r: ResultadoChat): ResultadoChat {
   if (r.nativo) {
     const { tipo, version, ensayo, ms, fuentes, cobertura, guardado, aclaracion, texto, pasos } = r
-    return { tipo, version, ensayo, ms, fuentes, cobertura, guardado, aclaracion, texto, pasos,
+    return { tipo, version, ensayo, ms, fuentes, cobertura, guardado, aclaracion, texto,
+      citas: r.citas, discrepancias: r.discrepancias, consultas: r.consultas ?? r.llamadas.length,
+      pasos: pasos.map(({ ronda, solicitud: { partida, herramienta, argumentos, referencia }, datos }) =>
+        ({ ronda, solicitud: { partida, herramienta, argumentos, referencia }, datos })),
       nativo: true, llamadas: r.llamadas.map(({ modelo, tokens }) => ({ modelo, tokens, id: null })) }
   }
   const { tipo, version, ensayo, ms, fuentes, operacion: o, citas, discrepancias } = r
@@ -352,7 +355,7 @@ export async function conversar(
         )
           throw new CambioCierre('La respuesta pertenece a otro cierre.')
         if (e.tipo === 'resultado') {
-          if (e.respaldo_local || !valido(e, datos.version, ensayo))
+          if (e.nativo !== true || e.respaldo_local || !valido(e, datos.version, ensayo))
             throw new Error('La respuesta no supera la comprobación de cifras y fuentes.')
           return resultadoVisible(e)
         }

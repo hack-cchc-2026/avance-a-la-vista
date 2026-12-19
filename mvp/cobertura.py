@@ -3,20 +3,25 @@ import json
 import re
 
 
-ALCANCE = """Identifica las alternativas de dotación solicitadas en el último mensaje.
-Devuelve exclusivamente un array JSON de cantidades enteras de personas, sin Markdown.
-Incluye ambos extremos de cada cambio solicitado, aun cuando no estén disponibles.
-Resuelve referencias y cantidades escritas con palabras usando el historial. En un
-seguimiento incluye solo opciones que el usuario sigue pidiendo. No confundas fechas,
-códigos, porcentajes o dinero con cantidades de personas. Si no solicita evaluar una
-dotación concreta o falta información, devuelve []. No respondas a la consulta."""
+ALCANCE = """Llama una vez a delimitar_escenarios para registrar las dotaciones pedidas en
+el último mensaje. Incluye ambos extremos de un cambio aunque no haya oferta. Resuelve
+referencias y números escritos con palabras usando el historial. En un seguimiento
+incluye solo opciones aún solicitadas. Excluye fechas, códigos, porcentajes e importes.
+Si no hay una cantidad concreta de personas, usa una lista vacía. No respondas al usuario."""
+
+HERRAMIENTA = dict(type="function", function=dict(
+    name="delimitar_escenarios", description="Registra las dotaciones que debe cubrir la investigación.",
+    parameters=dict(type="object", additionalProperties=False, required=["personas"],
+                    properties=dict(personas=dict(type="array",maxItems=12,
+                        items=dict(type="integer",minimum=0,maximum=100000))))))
 
 
-def interpretar(texto):
-    try:
-        opciones = json.loads(texto)
-    except (ValueError, TypeError):
-        opciones = None
+def interpretar(respuesta):
+    llamadas = respuesta.get("tool_calls") or []
+    if len(llamadas) != 1 or llamadas[0]["function"]["name"] != "delimitar_escenarios":
+        raise ValueError("Falta delimitar los escenarios de la consulta.")
+    argumentos = json.loads(llamadas[0]["function"]["arguments"])
+    opciones = argumentos.get("personas") if isinstance(argumentos,dict) and set(argumentos)=={"personas"} else None
     if (not isinstance(opciones, list) or len(opciones) > 12 or
             any(type(n) is not int or not 0 <= n <= 100000 for n in opciones)):
         raise ValueError("El modelo no identificó un alcance válido para la investigación.")

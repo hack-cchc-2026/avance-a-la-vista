@@ -49,7 +49,7 @@ function fragmentarRespuesta() {
   }
 }
 
-// Mismo formato que agente_chat.ejecutar. Los datos de la obra vienen del motor de pruebas.
+// Eventos nativos de chat_nativo. Los datos de la obra vienen del motor de pruebas.
 function eventos(panel, caso, adjunto) {
   const { version, estado, calculo } = panel
   const ensayo = estado.ronda
@@ -87,7 +87,7 @@ function eventos(panel, caso, adjunto) {
     { tipo: 'proveedor', ms: 300, ronda: 2, tokens: 120 },
     { tipo: 'verificacion', ms: 301 },
     {
-      tipo: 'resultado',
+      tipo: 'resultado', nativo: true,
       ms: 302,
       ensayo,
       version: caso === 'divergente' ? version + 1 : version,
@@ -97,7 +97,7 @@ function eventos(panel, caso, adjunto) {
       discrepancias: caso === 'acta' ? ['Diferencia simulada · v2 F1 frente a adjunto F1'] : [],
       citas: referencia ? [{ id: 'F1', ...referencia }] : [],
       salida_modelo: { texto, fuentes: [codigo], neto: null, ...(referencia && { citas: ['F1'] }) },
-      pasos: [{ ronda: 1, propuesta: solicitud, solicitud, datos: { [codigo]: datos } }],
+      pasos: [{ ronda: 1, propuesta: solicitud, solicitud, datos: { [codigo]: datos, ...(planilla ? { DOC: { aplicado: false } } : {}) } }],
       llamadas: [100, 120].map((tokens, i) => ({ modelo: 'simulado', tokens, id: 'prueba-' + i })),
     }
   )
@@ -155,7 +155,7 @@ async function ensayo() {
         const lectura = req.method() === 'GET' && !destino.pathname.startsWith('/api/chat/')
         const previa =
           req.method() === 'POST' &&
-          ['/api/previsualizar', '/api/chat/documentos', '/api/controller'].includes(
+          ['/api/previsualizar', '/api/chat/documentos', '/api/chat/borrar'].includes(
             destino.pathname
           )
         if (lectura || previa) return route.continue()
