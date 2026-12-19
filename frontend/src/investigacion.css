@@ -62,9 +62,8 @@
   font-weight: 600;
 }
 .inv-informe .microtitle {
-  font-family: var(--mono);
-  text-transform: uppercase;
-  letter-spacing: 0.035em;
+  font-size: 0.875rem;
+  letter-spacing: normal;
 }
 .inv-informe h2 {
   margin: 12px 0 8px;
@@ -98,7 +97,7 @@
   font-weight: 555;
   letter-spacing: -0.03em;
   line-height: 1.25;
-  font-variant-numeric: proportional-nums;
+  font-variant-numeric: tabular-nums;
   margin-top: 4px;
 }
 

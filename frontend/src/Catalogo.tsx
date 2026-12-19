@@ -3,7 +3,6 @@ import type { Partida } from './tipos'
 import { I, Modal } from './ui'
 import { campos, csv } from './motor'
 import { numero, pesos } from './formato'
-import { Plano } from './Modelo'
 export type Descarga = (id: string) => void
 export type Filtros = { busca: string; estado: string; zona: string; pagina: number; orden: number }
 export const filtrosInicio: Filtros = {
@@ -138,8 +137,7 @@ function Ficha({
 }) {
   return (
     <section className="sheet ficha" aria-label={'Ficha ' + p.id}>
-      <div className="ficha-top plano-azul">
-        <Plano />
+      <div className="ficha-top">
         <div className="texto-ficha" key={p.id}>
           <div className="renglon">
             <strong className="p-code">{p.id}</strong>

@@ -148,9 +148,14 @@ function opciones(panel: Panel) {
   return lista
 }
 function sugeridas(lista: Opcion[], panel: Panel) {
-  const prioridades = ['P165', 'P019'].map((id) =>
-    lista.find((o) => o.destino.tipo === 'partida' && o.destino.id === id),
-  )
+  // El frente que investiga el Controller tiene prioridad sobre el refuerzo de P165.
+  const frentes = new Set([panel.investigacion.partida, 'P165', ...panel.criticas])
+  const prioridades: (Opcion | undefined)[] = []
+  for (const id of frentes) {
+    const opcion = lista.find((o) => o.destino.tipo === 'partida' && o.destino.id === id)
+    if (opcion) prioridades.push(opcion)
+    if (prioridades.length === 2) break
+  }
   prioridades.push(
     lista.find((o) => o.destino.tipo === 'vista' && o.destino.vista === 'Decisión'),
     lista.find((o) => o.destino.tipo === 'respaldo' && !panel.respaldos[o.destino.clave]),
@@ -236,7 +241,7 @@ export function Buscador({
           aria-expanded="true"
           aria-controls={id}
           aria-activedescendant={total ? id + '-' + actual : undefined}
-          placeholder="P165, Bloque D, Terreno…"
+          placeholder="Partida, zona o responsable"
           autoComplete="off"
           spellCheck={false}
           enterKeyHint="go"

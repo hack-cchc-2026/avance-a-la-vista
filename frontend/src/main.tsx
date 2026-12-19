@@ -80,7 +80,7 @@ function Navegacion({
                   aria-current={vista === v ? 'page' : undefined}
                   onClick={() => ir(v)}
                 >
-                  <I name={v === 'Chat' ? 'MessageSquareText' : vistas[v]} size={19} />
+                  <I name={v === 'Chat' ? 'MessageSquareText' : vistas[v]} size={18} />
                   <span>{nombre}</span>
                   {v === 'Importar' && conCarga && <i aria-label="Carga en borrador" />}
                 </button>
@@ -97,7 +97,7 @@ function Navegacion({
             disabled={bloqueado}
             onClick={nuevo}
           >
-            <I name="RotateCcw" size={17} />
+            <I name="RotateCcw" size={18} />
             <span>Nuevo ensayo</span>
           </button>
         )}
@@ -595,7 +595,7 @@ function PanelObra({
                 ref={botonChat}
                 className="conversar51"
                 aria-label={vista === 'Chat' ? volverChat : 'Chat'}
-                title={vista === 'Chat' ? volverChat : 'Chat de obra'}
+                title={vista === 'Chat' ? volverChat : lateral ? 'Cerrar chat lateral' : 'Abrir chat de obra'}
                 aria-expanded={vista === 'Chat' || lateral}
                 onClick={() =>
                   vista === 'Chat'

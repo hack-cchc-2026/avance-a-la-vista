@@ -284,6 +284,7 @@ export function Resumen({ p, situarChat, ir, accion, ocupado, ficha, revisar, co
     m = p.partidas.find((t) => t.id === 'P165')!
   // La maqueta local representa únicamente la medición original de P165.
   const maqueta = m.avance === 234 && m.total === 325
+  const destacarMaqueta = maqueta && p.investigacion.partida === m.id
   const r = revision(p)
   return (
     <>
@@ -300,9 +301,9 @@ export function Resumen({ p, situarChat, ir, accion, ocupado, ficha, revisar, co
             <I name="ChartNoAxesCombined" size={17} /> Ver curva S
           </button>
         </div>
-        <div className={'proyeccion51' + (maqueta ? '' : ' sin-maqueta')}>
+        <div className={'proyeccion51' + (destacarMaqueta ? '' : ' sin-maqueta')}>
           <Indicadores p={p} />
-          {maqueta && (
+          {destacarMaqueta && (
             <button
               className="maqueta51"
               aria-label="Ampliar maqueta ilustrativa P165"
@@ -337,6 +338,11 @@ export function Resumen({ p, situarChat, ir, accion, ocupado, ficha, revisar, co
                 {numero(m.avance)} de {numero(m.total)} {m.unidad}
               </b>
               {m.total > 0 && <progress aria-label="Avance P165" value={m.avance} max={m.total} />}
+              {maqueta && !destacarMaqueta && (
+                <button className="linkbtn" onClick={() => ver('modelo')} aria-haspopup="dialog">
+                  Ver maqueta ilustrativa P165 <I name="Maximize2" size={16} />
+                </button>
+              )}
             </div>
             {!lector && (
               <div>
@@ -481,8 +487,8 @@ export function Analisis({
         </div>
         {!lector && (
           <button className="vbtn" onClick={consultar}>
-            <I name="Scan" />
-            Consultar al Controller
+            <I name="MessageSquareText" />
+            Preguntar en Chat IA
           </button>
         )}
       </div>

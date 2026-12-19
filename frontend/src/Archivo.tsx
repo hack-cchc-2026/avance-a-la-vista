@@ -78,6 +78,9 @@ function ArchivoActual({ p, irChat, actualizar, lector }: Props) {
   const pendientes = docs.filter((d) => !d.verificado).length
   const diferencias = docs.reduce((suma, d) => suma + d.contrastes.length, 0)
   const originales = new Map(docs.map((d) => [d.version, d]))
+  const faltaVerificar = !lector && docs.some((doc) =>
+    doc.contrastes.some((par) => !doc.verificado || !originales.get(par.anterior)?.verificado)
+  )
   function investigar(partida: string) {
     if (lector || !/^P\d{3}$/.test(partida)) return
     irChat(
@@ -137,6 +140,12 @@ function ArchivoActual({ p, irChat, actualizar, lector }: Props) {
                 <h2>
                   <I name="TriangleAlert" size={20} /> Posibles contradicciones
                 </h2>
+                {faltaVerificar && (
+                  <p id="ad-verificacion" className="ad-verificacion">
+                    Cada diferencia se puede investigar cuando se verifican ambas fuentes.
+                    Pulsa «Actualizar» para consultar el estado.
+                  </p>
+                )}
                 {docs.map((doc) => (
                   <Diferencias
                     key={doc.version}

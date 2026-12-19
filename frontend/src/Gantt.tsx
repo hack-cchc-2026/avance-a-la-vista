@@ -56,9 +56,15 @@ export function Gantt({
       role="region"
     >
       <div className="dc-flex">
-        <h2>Ruta a la recepción</h2>
+        <div>
+          <h2>Ruta a la recepción</h2>
+          <p className="dc-note" id="gt-consulta">
+            Solo consulta. La dotación activa es de {activo.personas} personas.
+          </p>
+        </div>
         <Selector
           aria="Consultar ruta por dotación"
+          descripcion="gt-consulta"
           current={vista.personas}
           labels={escenarios.map((e) => e.personas + ' pers.')}
           values={escenarios.map((e) => e.personas)}

@@ -310,15 +310,10 @@ export function Diferencias({
               className="linkbtn"
               data-contraste={x.partida}
               disabled={!verificada}
+              aria-describedby={verificada ? undefined : 'ad-verificacion'}
               onClick={() => investigar(x.partida)}
             >
-              {verificada ? (
-                <>
-                  Investigar en el chat <I name="ArrowRight" size={16} />
-                </>
-              ) : (
-                'Esperando verificación de GRAIL'
-              )}
+              Investigar en el chat <I name="MessageSquareText" size={16} />
             </button>
           )}
         </article>

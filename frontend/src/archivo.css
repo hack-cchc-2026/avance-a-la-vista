@@ -132,14 +132,19 @@
 }
 .ad-discrepancias {
   display: grid;
-  gap: 14px;
+  gap: 16px;
+}
+.ad-verificacion {
+  color: var(--mid);
+  font-size: var(--texto-control);
+  line-height: 1.5;
 }
 .ad-discrepancias > h2 .ico {
   color: var(--accent-text);
 }
 .ad-diferencia {
   display: grid;
-  gap: 10px;
+  gap: 12px;
   color: var(--mid);
 }
 .ad-diferencia > .ad-linea small,

@@ -1321,7 +1321,6 @@ footer.marco {
 .ficha-contenido,
 .paquete,
 .ejemplos,
-.azulficha,
 .impacto,
 .detalle-lote,
 .confirmar {
@@ -1339,12 +1338,6 @@ footer.marco {
   font-size: var(--texto-control);
   color: var(--on-slate);
   gap: 7px;
-}
-.ficha-top .plano {
-  width: 185px;
-  right: -32px;
-  top: -9px;
-  opacity: 0.85;
 }
 .p-code {
   background: #ffffff1e;
@@ -1623,15 +1616,6 @@ footer.marco {
 .ejemplos button .ico {
   margin-left: auto;
   color: var(--muted);
-}
-.azulficha {
-  border-radius: var(--radio);
-}
-.azulficha strong {
-  display: block;
-  font-size: 1.95rem;
-  margin: 7px 0 2px;
-  letter-spacing: -0.04em;
 }
 .carga-layout aside > .linkbtn {
   align-self: center;
@@ -2176,13 +2160,13 @@ footer.marco {
   .marca img {
     width: 36px;
   }
-  nav {
+  :where(.ct-barra) nav {
     order: 3;
     width: 100%;
     justify-content: space-between;
     border-top: 1px solid var(--edge);
   }
-  nav button {
+  :where(.ct-barra) nav button {
     flex: 1;
     justify-content: center;
     height: 48px;

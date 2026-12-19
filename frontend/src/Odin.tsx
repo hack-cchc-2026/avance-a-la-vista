@@ -102,8 +102,9 @@ export function Memoria({ p }: { p: Panel }) {
       ) : (
         <div className="juntos">
           <p>
-            {error ||
-              'Registro en SQLite. La memoria opcional debe verificar los eventos de este ensayo.'}
+            {error || (actual
+              ? 'Los cambios se guardaron en este equipo. Falta verificar los antecedentes del ensayo.'
+              : 'Consultando los antecedentes del ensayo…')}
           </p>
           <button className="linkbtn" onClick={() => reintentar((x) => x + 1)}>
             Actualizar

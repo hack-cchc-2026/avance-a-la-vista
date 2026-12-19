@@ -12,7 +12,6 @@ import {
 } from './carga'
 import { I } from './ui'
 import { pesos, pesosConSigno, fecha, numero } from './formato'
-import { Plano } from './Modelo'
 
 type Acciones = {
   p: Panel
@@ -252,13 +251,16 @@ function Carga({ p, archivos, ocupado, subir, revisar, descargar, seleccion }: A
               </button>
             ))}
           </section>
-          <section className="azulficha plano-azul">
-            <Plano />
-            <div className="microtitle">CIERRE ACTUAL · V{p.version}</div>
-            <strong className="importe-carga">{pesos(p.activo.utilidad)}</strong>
-            <p>
-              Entrega {fecha(p.activo.entrega, true)} · {p.activo.id}
-            </p>
+          <section className="sheet cierre-carga">
+            <h2>Cierre v{p.version} · {fecha(p.calculo.corte, true)}</h2>
+            <dl>
+              <dt>Escenario</dt>
+              <dd>{p.activo.id}</dd>
+              <dt>Utilidad prevista</dt>
+              <dd className="importe-carga">{pesos(p.activo.utilidad)}</dd>
+              <dt>Entrega</dt>
+              <dd>{fecha(p.activo.entrega, true)}</dd>
+            </dl>
           </section>
           <button className="linkbtn" onClick={() => descargar(seleccion)}>
             <I name="FileSpreadsheet" size={17} />
@@ -389,7 +391,7 @@ function ImpactoCierre({ impacto }: { impacto: Impacto }) {
           ))}
         </tbody>
       </table>
-      <p className="nota-pie">Proyección del motor 0.2 · Los cambios se guardan al aplicar el lote.</p>
+      <p className="nota-pie">El cierre se actualiza al aplicar el lote.</p>
     </div>
   )
 }

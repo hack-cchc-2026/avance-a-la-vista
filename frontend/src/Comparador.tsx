@@ -89,19 +89,23 @@ export function Comparador({ panel, vista, ver }: Consulta) {
           <b>
             {vista.id} · {vista.personas} personas
           </b>{' '}
-          · Costo final {pesos(vista.costo)}
-          {vista.margen != null && ' · Margen ' + vista.margen.toFixed(2).replace('.', ',') + ' %'}
+          · Costo final <bdi className="numero">{pesos(vista.costo)}</bdi>
+          {vista.margen != null && (
+            <> · Margen <bdi className="numero">{vista.margen.toFixed(2).replace('.', ',')} %</bdi></>
+          )}
         </span>
         {cambio && (
           <div className="cp-efecto" data-costo={cambio.utilidad < 0}>
             <I name={cambio.dias === 0 ? 'Route' : 'GitFork'} size={20} />
             <div>
               <b>
-                {activo.personas} → {vista.personas} personas · {pesosConSigno(cambio.utilidad)} de
-                utilidad · {respectoAlPlazo(cambio.dias).toLowerCase()}
+                De {activo.personas} a {vista.personas} personas ·{' '}
+                <bdi className="numero">{pesosConSigno(cambio.utilidad)}</bdi> de utilidad ·{' '}
+                {respectoAlPlazo(cambio.dias).toLowerCase()}
               </b>
-              <span>
-                Refuerzo {pesosConSigno(cambio.refuerzo)} · Extensión {pesosConSigno(cambio.extension)}
+              <span className="cp-costes">
+                <span>Refuerzo <bdi className="numero">{pesosConSigno(cambio.refuerzo)}</bdi></span>
+                <span>Extensión <bdi className="numero">{pesosConSigno(cambio.extension)}</bdi></span>
               </span>
               {cambio.dias === 0 &&
                 panel.investigacion.fase === 'Cambio de ruta' &&

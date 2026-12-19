@@ -3,7 +3,6 @@ import { type CarteraActiva, type Obra, gestionar, ErrorGestion } from './carter
 import { type Corte, type Serie, porcentaje } from './cortes'
 import { fecha, pesos, retraso } from './formato'
 import { I } from './ui'
-import { Plano } from './Modelo'
 import { GraficoCortes } from './GraficoCortes'
 import { AlertasCorte } from './AlertasCorte'
 import { EstadoServidor } from './EstadoServidor'
@@ -321,19 +320,14 @@ function Lectura({
         </>
       ) : (
         <section className="ev-inicio">
-          <div className="ev-plano">
-            <Plano />
-          </div>
-          <div>
-            <h2>Aún no hay cortes</h2>
-            <p>
-              {siguiente
-                ? 'Carga el primer CSV para establecer el punto de partida. Desde el segundo corte podrás investigar cada cambio.'
-                : editor
-                  ? 'En Editar obra agrega una partida e indica la fecha de corte antes de guardar.'
-                  : 'La evolución se mostrará al registrar el primer corte de esta obra.'}
-            </p>
-          </div>
+          <h2>Aún no hay cortes</h2>
+          <p>
+            {siguiente
+              ? 'Carga el primer CSV como referencia. Desde el segundo corte podrás investigar cada cambio.'
+              : editor
+                ? 'En «Editar obra», agrega una partida e indica la fecha de corte antes de guardar.'
+                : 'La evolución se mostrará al registrar el primer corte de esta obra.'}
+          </p>
         </section>
       )}
       {!actual && intervencion}
@@ -376,31 +370,22 @@ export function Evolucion({ id, datos, abrir, ficha, investigar, actualizado }: 
       ) : (
         <section className="ev-bienvenida">
           <div>
-            <span className="ev-sobretitulo">
-              <I name="Layers" size={17} />
-              Seguimiento de obras
-            </span>
             <h1>Evolución por corte</h1>
             <p>
-              Compara utilidad, margen y entrega entre dos fechas. Abre una alerta para revisar qué
+              Compara la utilidad, el margen y la entrega entre dos fechas. Las alertas muestran qué
               cambió en terreno y qué queda por verificar.
             </p>
             {admin ? (
-              <>
-                <button className="vbtn primary" onClick={() => mostrar(true)}>
-                  Nuevo ensayo <I name="ArrowRight" />
-                </button>
-                <small>
-                  Cuatro semanas de prueba con datos simulados. DEMO-01 conserva su propio cierre.
-                </small>
-              </>
+              <small>El ensayo usa cuatro semanas de datos simulados. DEMO-01 conserva su cierre.</small>
             ) : (
               <p>Necesitas una obra activa asignada a tu cuenta.</p>
             )}
           </div>
-          <div className="ev-plano ct-pliego">
-            <Plano />
-          </div>
+          {admin && (
+            <button className="vbtn primary" onClick={() => mostrar(true)}>
+              Nuevo ensayo
+            </button>
+          )}
         </section>
       )}
       {pendiente && admin && obra && obra.id === pendiente.obra.id && (

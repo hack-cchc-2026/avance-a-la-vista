@@ -6,9 +6,10 @@
   min-width: 0;
 }
 .hoy55 {
+  container-type: inline-size;
   background: var(--surface);
   border-top: 1px solid var(--edge);
-  padding: 18px clamp(22px, 3vw, 44px) 10px;
+  padding: 16px clamp(20px, 3vw, 44px) 8px;
   min-width: 0;
 }
 .hoy55 .preguntar55 {
@@ -17,11 +18,8 @@
   align-items: center;
   background: white;
   border: 1px solid var(--control-edge);
-  box-shadow:
-    0 2px 4px #15284108,
-    0 5px 18px #273f6208;
-  padding: 6px 7px 6px 16px;
-  border-radius: 15px;
+  padding: 6px 8px 6px 16px;
+  border-radius: 12px;
   transition:
     border-color 0.18s,
     box-shadow 0.18s;
@@ -90,7 +88,7 @@
   justify-content: space-between;
 }
 .atajos55 {
-  gap: 0 9px;
+  gap: 0 8px;
 }
 .atajos55 button,
 .hoy55 :is(.abrir55, .plegar55, .volver55),
@@ -132,8 +130,43 @@
   color: var(--accent-text);
   background: var(--tint);
 }
-.hoy55 .abrir55 {
+.hoy55 .plegar55,
+.hoy55 .abrir55:only-of-type {
   margin-left: auto;
+}
+.preguntas55,
+.corto55 {
+  display: none;
+}
+.preguntas55 {
+  align-items: center;
+  min-height: 44px;
+  gap: 8px;
+  font-size: var(--texto-control);
+  font-weight: 500;
+  color: var(--navy);
+}
+.preguntas55:hover {
+  color: var(--accent-text);
+}
+.lista-preguntas55 .ch-ideas {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0;
+  margin: 12px 0 0;
+}
+.lista-preguntas55 .ch-ideas button {
+  display: block;
+  border: 0;
+  border-top: 1px solid var(--edge);
+  border-radius: 0;
+  padding: 16px 8px;
+}
+.lista-preguntas55 .ch-ideas button:hover {
+  background: var(--light);
+  transform: none;
+}
+.lista-preguntas55 .ch-ideas button > :is(span, .ico) {
+  display: none;
 }
 .comparar55 {
   container-type: inline-size;
@@ -214,12 +247,7 @@
     padding: 8px 6px;
     font-size: 12px;
   }
-  .comparar55 td:last-child {
-  font-family: var(--mono);
-  font-variant-numeric: tabular-nums;
-  text-align: right;
-}
-.comparar55 span {
+  .comparar55 span {
     padding: 2px 0;
   }
   .comparar55 table {
@@ -230,11 +258,11 @@
     white-space: nowrap;
   }
 }
-.ultimo55 {
+.ultimo55:has(.ch-turno) {
   border-top: 1px solid var(--edge);
-  margin-top: 6px;
+  margin-top: 4px;
 }
-.ultimo55 .plegar55[aria-expanded='true'] .ico:last-child {
+.plegar55[aria-expanded='true'] .ico:last-child {
   transform: rotate(180deg);
 }
 .ultimo55 .ch-turno {
@@ -337,15 +365,33 @@
 .ch-area .ch-log {
   position: relative;
 }
-.ch-area .ch-pie .atajos55 {
-  flex-wrap: nowrap;
-  overflow: auto;
-  scrollbar-width: thin;
-}
 .ch-pie .atajos55 button {
-  white-space: nowrap;
-  flex: none;
   font-size: var(--texto-nota);
+}
+/* Un solo acceso al listado completo cuando los atajos restarían sitio a la respuesta. */
+@container (width < 600px) {
+  .ch-adjuntos > .atajos55 {
+    display: none;
+  }
+  .ch-adjuntos > .preguntas55 {
+    display: inline-flex;
+  }
+}
+@container (width < 940px) {
+  .debajo55:has(.plegar55) > .atajos55 {
+    display: none;
+  }
+  .debajo55:has(.plegar55) > .preguntas55 {
+    display: inline-flex;
+  }
+}
+@container (width < 745px) {
+  .debajo55 > .atajos55 {
+    display: none;
+  }
+  .debajo55 > .preguntas55 {
+    display: inline-flex;
+  }
 }
 .espacio51 main.marco .ch-area .ch-cab h1 {
   font-size: 21px;
@@ -484,13 +530,18 @@
   .debajo55 {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
-    gap: 4px;
+    gap: 0 4px;
   }
-  .hoy55 .atajos55 button:not(:first-child) {
-    display: none;
-  }
-  .hoy55 .atajos55 button {
+  .hoy55 .preguntas55 {
+    font-size: var(--texto-nota);
     text-align: left;
+  }
+  .hoy55 .plegar55 {
+    grid-area: 2 / 1 / 3 / -1;
+    margin: 0;
+    justify-self: start;
+    padding: 0;
+    font-size: var(--texto-nota);
   }
   .hoy55 .abrir55 {
     background: var(--light);
@@ -537,12 +588,15 @@
     overflow-y: auto;
   }
 }
-@media (max-width: 360px) {
+@media (max-width: 379px) {
   .ch-area .ch-modelo {
     display: none;
   }
-  .hoy55 .atajos55 button em {
+  .ch-area .titulo55 {
     display: none;
+  }
+  .ch-area .corto55 {
+    display: inline;
   }
 }
 @media (prefers-reduced-motion: reduce) {

@@ -92,7 +92,7 @@ function ChatActual({
   const [permiso, autorizar] = useState(false)
   const [expirado, vencer] = useState(false)
   const [arrastre, resaltar] = useState(false)
-  const [modal, abrir] = useState<'historial' | 'eliminar' | 'datos' | null>(null)
+  const [modal, abrir] = useState<'historial' | 'eliminar' | 'datos' | 'preguntas' | null>(null)
   const [pendiente, bajar] = useState(false)
   const servicios = useEstadoServidor(visible)
   const perfil = servicios.estado === 'cargando' ? null : servicios.flash
@@ -459,6 +459,35 @@ function ChatActual({
       ) : null}
     </div>
   )
+  const atajos = (
+    <>
+      <Preguntas p={p} elegir={elegir} breve />
+      {p.sugerencias.length > 0 && (
+        <button
+          type="button"
+          className="preguntas55"
+          aria-haspopup="dialog"
+          onClick={() => abrir('preguntas')}
+        >
+          <I name="ListChecks" size={16} /> Preguntas del corte
+        </button>
+      )}
+      {modal === 'preguntas' && (
+        <Modal title="Preguntas del corte" sub={fecha(p.calculo.corte, true)} close={() => abrir(null)}>
+          <div className="lista-preguntas55">
+            <Preguntas
+              p={p}
+              elegir={(texto) => {
+                abrir(null)
+                elegir(texto)
+                requestAnimationFrame(() => campo.current?.focus())
+              }}
+            />
+          </div>
+        </Modal>
+      )}
+    </>
+  )
   const problema = aviso && (
     <div className="ch-error" role="alert">
       <span>{aviso}</span>
@@ -499,13 +528,8 @@ function ChatActual({
             {avisoIA}
             {informacionIA}
             <div className="debajo55">
-              <Preguntas p={p} elegir={elegir} breve />
-              <button className="abrir55" onClick={ampliar}>
-                <I name="Maximize2" size={15} /> Abrir chat
-              </button>
-            </div>
-            {ultimo && (
-              <div className="ultimo55">
+              {atajos}
+              {ultimo && (
                 <button
                   className="plegar55"
                   aria-expanded={desplegar}
@@ -520,6 +544,13 @@ function ChatActual({
                   {ultimo.version !== p.version && ' · Cierre anterior'}
                   <I name="ChevronDown" size={16} />
                 </button>
+              )}
+              <button className="abrir55" onClick={ampliar}>
+                <I name="Maximize2" size={16} /> Abrir chat
+              </button>
+            </div>
+            {ultimo && (
+              <div className="ultimo55">
                 {desplegar && (
                   <Intercambio
                     t={ultimo}
@@ -673,7 +704,9 @@ function ChatActual({
           >
             <I name={lateral ? 'History' : 'PanelLeft'} />
           </button>
-          {lateral ? <h2>Chat de obra</h2> : <h1>Chat con OdinIA</h1>}
+          {lateral ? <h2>Chat de obra</h2> : (
+            <h1>Chat <span className="titulo55">con OdinIA</span><span className="corto55">IA</span></h1>
+          )}
           <span className="ch-modelo">
             {lector ? 'Solo lectura' : p.calculo.obra + ' · ' + fecha(p.calculo.corte, true)}
           </span>
@@ -843,9 +876,7 @@ function ChatActual({
         {!lector && (
           <div className="ch-pie">
             <div className="ch-adjuntos">
-              {hilo && !turno && !adjunto && !leyendo && Boolean(p.sugerencias.length) && (
-                <Preguntas p={p} elegir={elegir} breve />
-              )}
+              {hilo && !turno && !adjunto && !leyendo && p.sugerencias.length > 0 && atajos}
               {leyendo && (
                 <div className="ch-leyendo" role="status">
                   Validando en el servidor local…

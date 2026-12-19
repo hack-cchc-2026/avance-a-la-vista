@@ -2,7 +2,6 @@ import { useRef, useEffect, useState, type CSSProperties, type FormEvent, type K
 import { solicitarApi, type Accion, type Panel, type Respaldo, type Rol } from './motor'
 import { sinRefuerzo } from './propuesta'
 import { textoLocal } from './formato'
-import { Plano } from './Modelo'
 import { I, type IconName } from './ui'
 import { OpcionesRespuesta } from './OpcionesRespuesta'
 import './gemelos.css'
@@ -138,11 +137,8 @@ function Evidencia({ ficha, verSolicitud }: { ficha: Ficha; verSolicitud?: () =>
   const { inventario, notas, decimales } = clasificar(ficha)
   return (
     <section className="sheet gm-evidencia">
-      <div className="plano-azul gm-tarea">
-        <Plano />
-        <h2>
-          <I name={iconos[ficha.rol]} size={22} /> {ficha.nombre}
-        </h2>
+      <div className="gm-tarea">
+        <h2>{ficha.nombre}</h2>
         <p>{textoLocal(ficha.tarea)}</p>
       </div>
       <div className="gm-datos">
@@ -412,7 +408,7 @@ function Fichas({
             : !error &&
               vista && (
                 <>
-                  Memoria GRAIL · <b>{vista.memoria}</b> · v{vista.version}
+                  Memoria del cierre v{vista.version} · <b>{vista.memoria}</b>
                 </>
               )}
         </p>

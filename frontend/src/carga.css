@@ -195,7 +195,24 @@
 .carga-layout .desglose b {
   font-family: var(--mono);
   font-variant-numeric: tabular-nums;
-  letter-spacing: -0.03em;
+  letter-spacing: normal;
+}
+.cierre-carga {
+  padding: var(--pad);
+}
+.cierre-carga dl {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 8px 12px;
+  margin-top: 16px;
+  font-size: var(--texto-secundario);
+}
+.cierre-carga dt {
+  color: var(--muted);
+}
+.cierre-carga dd {
+  text-align: right;
+  font-weight: 500;
 }
 @media (max-width: 625px) {
   .carga-layout .comparar tr > :last-child {
@@ -214,7 +231,7 @@
 }
 .carga-layout .duo,
 .carga-layout .comparar td,
-.carga-layout .azulficha strong,
+.carga-layout .cierre-carga dd,
 .carga-layout .paquete .alerta {
   overflow-wrap: anywhere;
   white-space: normal;

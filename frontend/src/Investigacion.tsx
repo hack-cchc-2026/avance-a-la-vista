@@ -545,14 +545,9 @@ export function Investigacion(props: Props) {
           <p>Entrega de obra · H05</p>
         </div>
         <div className="acciones-controller">
-          <button
-            className="vbtn"
-            disabled={props.lector}
-            aria-haspopup="dialog"
-            onClick={consultar}
-          >
-            <I name="ClipboardCheck" size={17} />
-            Consultar al Controller
+          <button className="vbtn" disabled={props.lector} onClick={consultar}>
+            <I name="MessageSquareText" size={16} />
+            Preguntar en Chat IA
           </button>
           <button
             className="vbtn"

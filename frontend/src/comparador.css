@@ -43,7 +43,7 @@
 .cp-meta b {
   font-family: var(--mono);
   font-variant-numeric: tabular-nums;
-  letter-spacing: -0.035em;
+  letter-spacing: normal;
 }
 .cp-title,
 .cp-meta > span,
@@ -61,7 +61,7 @@
 .cp-title b,
 .cp-meta b,
 .cp-readout b {
-  font-weight: 565;
+  font-weight: 600;
 }
 .cp-code {
   font-size: 14px;
@@ -69,7 +69,7 @@
 }
 .cp-state {
   color: var(--mid);
-  font-weight: 525;
+  font-weight: 500;
   font-size: 13px;
 }
 .cp-active {
@@ -80,7 +80,7 @@
 }
 .cp-money {
   color: var(--ink);
-  font-weight: 610;
+  font-weight: 600;
   font-size: clamp(18px, 3.14cqi, 29px);
   margin-top: 7px;
   overflow-wrap: anywhere;
@@ -88,7 +88,7 @@
 }
 .cp-net {
   font-size: clamp(13px, 1.95cqi, 14px);
-  font-weight: 510;
+  font-weight: 500;
 }
 .cp-meta {
   border-top: 1px dashed var(--edge-hover);
@@ -116,7 +116,7 @@
 .cp-view {
   margin-top: auto;
   padding-top: 7px;
-  font-weight: 570;
+  font-weight: 500;
   align-items: center;
   color: var(--navy);
 }
@@ -143,8 +143,16 @@
 }
 .cp-efecto div {
   display: grid;
-  gap: 3px;
+  gap: 4px;
   font-variant-numeric: tabular-nums;
+}
+.cp-costes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+}
+.cp-readout .numero {
+  letter-spacing: normal;
 }
 .cp-efecto b {
   font-size: 15px;
@@ -211,6 +219,14 @@
   }
 }
 @container (max-width: 390px) {
+  .cp-costes,
+  .cp-costes > span {
+    display: flex;
+    justify-content: space-between;
+  }
+  .cp-costes {
+    flex-direction: column;
+  }
   .cp-title {
     font-size: 15px;
     gap: 5px;

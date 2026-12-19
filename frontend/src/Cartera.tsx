@@ -346,21 +346,11 @@ function MisObras({
         {activas.length ? (
           lista(activas)
         ) : (
-          <div className="ct-vacia">
-            <div>
-              <h3>{admin ? 'Crea tu primera obra' : 'Sin obras activas'}</h3>
-              <p>
-                {admin
-                  ? 'Registra el contrato y agrega partidas para calcular el presupuesto y la fecha de entrega.'
-                  : 'El administrador puede asignarte obras desde Usuarios.'}
-              </p>
-            </div>
-            {admin && (
-              <button className="vbtn" onClick={() => ir({ pagina: 'obra' })}>
-                Crear obra desde cero
-              </button>
-            )}
-          </div>
+          <p className="ct-vacia">
+            {admin
+              ? 'En «Nueva obra», registra el contrato y las partidas para calcular el presupuesto y la fecha de entrega.'
+              : 'El administrador puede asignarte obras desde Usuarios.'}
+          </p>
         )}
       </section>
       {!!historicas.length && (

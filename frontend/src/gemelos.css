@@ -148,17 +148,14 @@
 .gm-form {
   padding: var(--gm-pad);
 }
-.gm-evidencia .gm-tarea .plano {
-  opacity: 0.25;
-}
-.gm-tarea h2 {
-  display: flex;
-  align-items: center;
-  gap: 10px;
+.gm-tarea {
+  background: var(--wash);
+  color: var(--ink);
 }
 .gm-tarea p {
-  margin-top: 7px;
-  max-width: min(86%, 68ch);
+  margin-top: 8px;
+  max-width: 68ch;
+  color: var(--mid);
 }
 .gm-datos {
   container-type: inline-size;
@@ -367,9 +364,6 @@
   }
   .gm-datos dd {
     font-size: 0.83rem;
-  }
-  .gm-tarea p {
-    max-width: 100%;
   }
   .gm-pie .vbtn {
     width: 100%;

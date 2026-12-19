@@ -2,7 +2,6 @@ import React, { useEffect, useRef, useState } from 'react'
 import { I, Modal, Selector } from './ui'
 import { fecha, numero, pesos, retraso } from './formato'
 import { ConMontos } from './Cifras'
-import { Plano } from './Modelo'
 import { Comparador, respectoAlPlazo, type Consulta } from './Comparador'
 import { Gantt } from './Gantt'
 import { requisitos, revision, sinRefuerzo } from './propuesta'
@@ -193,6 +192,11 @@ function PruebaRendimiento({
 
 function Escenarios({ panel, vista, ver }: Consulta) {
   const [tension, probar] = useState<number | null>(null)
+  function enfocar(id: string, block: ScrollLogicalPosition) {
+    const destino = document.getElementById(id)
+    destino?.focus({ preventScroll: true })
+    destino?.scrollIntoView({ block })
+  }
   return (
     <section
       id="comparador"
@@ -208,15 +212,19 @@ function Escenarios({ panel, vista, ver }: Consulta) {
           <button
             className="linkbtn"
             type="button"
-            onClick={() => {
-              const ruta = document.getElementById('ruta-consultada')
-              ruta?.focus({ preventScroll: true })
-              ruta?.scrollIntoView({ block: 'center' })
-            }}
+            onClick={() => enfocar('ruta-consultada', 'center')}
           >
             <I name="ArrowDown" size={16} /> Ir a la ruta de {vista.id}
           </button>
         )}
+        <button
+          className="linkbtn dc-salto"
+          type="button"
+          onClick={() => enfocar('propuesta-actual', 'start')}
+        >
+          <I name="ArrowDown" size={16} />
+          {panel.decision === 'pendiente' ? 'Ver propuesta' : 'Ver decisión'} {panel.activo.id}
+        </button>
         <button className="vbtn" onClick={() => probar(panel.version)}>
           <I name="FlaskConical" size={17} />
           Probar 8,5 h/m²
@@ -441,7 +449,6 @@ function Respaldos({
       aria-label="Control de la propuesta"
     >
       <div className="dc-top">
-        <Plano />
         <span>
           {cerrada ? 'Decisión registrada' : sinEfecto ? investigacion.fase : 'Propuesta activa'} ·{' '}
           <bdi className="numero">{propuesta || activo.id}</bdi>
@@ -726,11 +733,11 @@ export function Decision(props: Props) {
         ) : (
           <div className="dc-team">
             <div>
-              <b>Personas disponibles</b>
+              <b>Dotación activa</b>
               <p id="dc-consecuencia" className="dc-note">
                 {sinRefuerzo(panel)
                   ? 'La dotación no cambia la entrega'
-                  : motivoBloqueo || 'Cambiar reinicia los respaldos'}
+                  : motivoBloqueo || 'Cambiarla reinicia los respaldos'}
               </p>
             </div>
             <Selector
@@ -738,7 +745,7 @@ export function Decision(props: Props) {
               descripcion="dc-consecuencia"
               values={[6, 8, 12]}
               labels={['6', '8', '12']}
-              aria="Personas disponibles en P165"
+              aria="Dotación activa en P165"
               current={personas}
               disabled={!habilitada}
               busy={ocupado}

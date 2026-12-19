@@ -26,7 +26,6 @@
 .ct-perfil,
 .ct-titulo,
 .ct-acciones,
-.ct-vacia,
 .ct-juntos,
 .ct-check,
 .ct-permisos label,
@@ -209,7 +208,6 @@
   font: 500 0.93rem var(--mono);
 }
 .ct-tarjeta,
-.ct-vacia,
 .ct-lista,
 .ct-guardar {
   background: var(--surface);
@@ -221,20 +219,12 @@
   padding: clamp(18px, 2.4vw, 32px);
 }
 .ct-vacia {
-  gap: clamp(16px, 2.2vw, 30px);
-  padding: 20px clamp(18px, 2.4vw, 32px);
+  border-top: 1px solid var(--edge);
+  padding-top: 16px;
+  max-width: 70ch;
 }
-.ct-vacia h3,
 .ct-dato h3 {
   font-size: 1.2rem;
-}
-.ct-vacia p {
-  max-width: 56ch;
-  margin-top: 5px;
-}
-.ct-vacia button {
-  margin-left: auto;
-  flex: none;
 }
 .ct-fila,
 .ct-cambio {
@@ -320,6 +310,11 @@
   font-size: var(--texto-control);
   font-weight: 400;
   color: var(--muted);
+}
+.ct-campo input[type='number'],
+.ct-campo .ct-importe {
+  font-family: var(--mono);
+  font-variant-numeric: tabular-nums;
 }
 .ct-campo input:focus-visible,
 .ct-campo select:focus-visible {
@@ -513,14 +508,8 @@
   .ct-demo .plano {
     display: none;
   }
-  .ct-vacia {
-    flex-wrap: wrap;
-  }
-  .ct-vacia > div {
-    flex: 1 1 60%;
-  }
-  .ct-vacia button {
-    margin-left: 0;
+  .ct-titulo .ct-acciones {
+    justify-content: flex-start;
   }
   .ct-resumen dl {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -577,13 +566,6 @@
     grid-template-columns: 1fr;
     gap: 16px;
   }
-  .ct-vacia {
-    gap: 14px;
-  }
-  .ct-vacia button {
-    width: 100%;
-    margin: 0;
-  }
   .ct-fila {
     gap: 14px 12px;
   }
@@ -600,9 +582,12 @@
     grid-row: 1 / 3;
   }
   .ct-guardar {
-    padding: 10px;
+    padding: 12px;
     gap: 8px;
-    bottom: 6px;
+    bottom: 8px;
+  }
+  .ct-pila:has(input:focus, select:focus) .ct-guardar {
+    position: static;
   }
   .ct-guardar p {
     font-size: var(--texto-control);
