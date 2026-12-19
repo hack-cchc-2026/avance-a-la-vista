@@ -27,6 +27,8 @@ def observacion(r):
     if "promesa" in datos:
         previos.add(datos["promesa"])
     relaciones = {id_:"DISCREPA_CON" for id_ in previos}
+    if r["tipo"]=="suministro":
+        relaciones[datos["promesa"]] = "VERIFICA" if datos["hito"]=="disponible" else "DOCUMENTA"
     if "sustituye" in datos:
         relaciones[datos["sustituye"]] = "SUSTITUYE"
     if r["tipo"] in ("solicitud","resolucion"):

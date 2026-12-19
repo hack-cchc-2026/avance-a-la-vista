@@ -1,4 +1,6 @@
-"""Evaluación B6 y B7 en obras sintéticas independientes. Sin uso operativo."""
+"""Evaluación B6 y B7 en obras independientes. Sin uso operativo."""
+import argparse
+from pathlib import Path
 from collections import Counter, defaultdict
 from datetime import date
 import json
@@ -9,6 +11,7 @@ from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import brier_score_loss
 
 from datos import SEMILLA, simular
+from plazo_costo import calibracion, leer_reales, particiones
 
 GRUPOS = ("entrenamiento", "calibracion", "prueba")
 DIMENSIONES = ("productividad", "abastecimiento")
@@ -75,7 +78,7 @@ def cierre(p, r, dimension):
     return disponible, int(disponible <= fecha(p["necesidad"])), None
 
 
-def evaluar_tipo(filas, dimension, limites):
+def evaluar_tipo(filas, dimension, limites, *, terreno=False):
     grupos = {g: [] for g in GRUPOS}
     descartes = Counter()
     for p, r, grupo in filas:
@@ -84,7 +87,17 @@ def evaluar_tipo(filas, dimension, limites):
             continue
         try:
             x = entradas(p, dimension)
+            if terreno:
+                r = r or {}
+                if any(fecha(r[k]) <= fecha(p["emision"])
+                       for k in ("despacho", "recepcion_parcial", "disponible") if r.get(k)):
+                    raise ValueError("Hito anterior o simultáneo a la emisión")
             conocida, y, error = cierre(p, r, dimension)
+            if terreno:
+                verificada = fecha(r["verificado_abastecimiento"])
+                if verificada < conocida or not (r.get("evidencia_abastecimiento") or "").strip():
+                    raise ValueError("Falta respaldo de disponibilidad")
+                conocida = verificada
             if conocida < fecha(p["emision"]):
                 raise ValueError("Fecha inconsistente")
         except MaterialPendiente as fallo:
@@ -101,6 +114,8 @@ def evaluar_tipo(filas, dimension, limites):
     resumen = dict(operativo=False, descartes=dict(descartes),
                    muestras={g: len(v) for g, v in grupos.items()},
                    promesas_prueba=sum(g == "prueba" for _, _, g in filas))
+    total = resumen["promesas_prueba"]
+    resumen["cobertura_resultados"] = len(grupos["prueba"]) / total if total else None
     if any(len(grupos[g]) < minimo or len({y for _, y, _ in grupos[g]}) < 2
            for g, minimo in zip(GRUPOS, (30, 10, 10))):
         return dict(resumen, abstencion="Faltan muestras o variedad de resultados por grupo.")
@@ -117,6 +132,11 @@ def evaluar_tipo(filas, dimension, limites):
                    cumplimiento=mean(yt), probabilidad_media=float(pred.mean()))
     if dimension == "productividad":
         resumen["error_absoluto_medio_meta_m2_hh"] = mean(errores)
+    if dimension == "abastecimiento":
+        bandas = calibracion(yt, pred.tolist())
+        resumen["calibracion"] = bandas
+        resumen["error_calibracion"] = sum(
+            b["casos"] * abs(b["prevista"] - b["observada"]) for b in bandas) / len(yt)
     if brier >= referencia:
         resumen["abstencion"] = "No mejora la frecuencia histórica."
     return resumen
@@ -146,5 +166,26 @@ def evaluar(filas):
         for tipo, datos in tipos.items()})
 
 
+def evaluar_terreno(directorio):
+    """Evalúa CSV privados y devuelve únicamente métricas agregadas por tipo."""
+    filas = leer_reales(directorio)
+    limites = particiones(filas, sintetico=False)
+    tipos = defaultdict(list)
+    for p, r, grupo in filas:
+        tipo = (p.get("tipo_partida") or "").strip()
+        if not tipo or p["obra_id"].upper().startswith("DEMO"):
+            raise ValueError("Revisa tipo de partida y origen de la obra.")
+        tipos[tipo].append((p, r, grupo))
+    if not filas:
+        raise ValueError("Faltan promesas.")
+    return dict(sintetico=False, operativo=False, por_tipo={
+        tipo: dict(abastecimiento=evaluar_tipo(datos, "abastecimiento", limites, terreno=True))
+        for tipo, datos in tipos.items()})
+
+
 if __name__ == "__main__":
-    print(json.dumps(dict(semilla=SEMILLA, **evaluar(simular())), indent=2, ensure_ascii=False))
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--reales", type=Path, help="Directorio privado de abastecimiento")
+    args = parser.parse_args()
+    informe = evaluar_terreno(args.reales) if args.reales else dict(semilla=SEMILLA, **evaluar(simular()))
+    print(json.dumps(informe, indent=2, ensure_ascii=False))

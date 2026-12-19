@@ -15,6 +15,7 @@ import extraccion_obra
 import indice_obra
 import indice_costo
 import productividad
+import abastecimiento
 import muestras_obra
 import validacion_plazo
 import efectividad
@@ -193,6 +194,9 @@ def guardar(con,b,u,p,registros,doc=None):
         muestras_obra.emitir(con,b,u,p,datos,local)
         indice_costo.emitir(con,oid,p,datos)
         productividad.emitir(con,b,p,datos)
+        abastecimiento.emitir(b,datos,local)
+    elif accion=="suministro":
+        datos,local = abastecimiento.registrar(b,registros,muestras_obra.fecha_corte(con,oid,rev))
     elif accion=="productividad":
         datos,local = productividad.medir(con,b,p,registros)
     elif accion=="costo_final":
@@ -302,6 +306,12 @@ def investigar(o,p,registros):
                   if ultimo else "Sin respaldo documental de suministro para esta partida."),
         "memoria":" | ".join(memoria) or "Sin observaciones verificadas en GRAIL.",
     }
+    for f in abastecimiento.estado(registros):
+        detalle = f"Promesa #{f['promesa']} · necesidad {f['necesidad']} · {f['estado']}."
+        if f["cumple"] is None:
+            detalle += " Disponibilidad total pendiente de acreditar."
+            alertas.append(("bodega",detalle))
+        fichas["bodega"] += " "+detalle
     medicion = next((r for r in registros if r["tipo"]=="productividad"),None)
     if medicion:
         m = medicion["datos"]
@@ -317,6 +327,7 @@ def vista(con,b,u,o,p,registros):
     fichas,alertas = investigar(o,p,registros)
     indice = indice_obra.estado(con,b["id"],abierta(registros))
     muestras = muestras_obra.resumen(con,b["id"])
+    indice["abastecimiento"] = abastecimiento.estado(registros)
     indice["productividad"] = productividad.estado(con,b["id"],p,registros)
     indice["costo"] = indice_costo.estado(con,b["id"])
     indice["validacion"] = validacion_plazo.evaluar(muestras)
@@ -343,7 +354,7 @@ def consultar(b,v,revisar):
     temas = {"direccion":r"plazo|\bfin\b|fecha|promesa|atraso|programa|termino|entrega|ruta|holgura",
              "terreno":"productividad|rendimiento|avance|saldo|terreno|personal|dotacion|trabajad|operari",
              "administracion":"presupuesto|costo|utilidad|dinero|margen",
-             "bodega":"suministro|material|despacho|bodega|stock",
+             "bodega":"suministro|material|despacho|bodega|stock|abastecimiento|recepcion|disponibilidad",
              "memoria":"documento|memoria|grail|acta|contradic|discrepan"}
     obligatorios = [r for r,patron in temas.items() if re.search(patron,buscar)]
     if "memoria" in obligatorios:
