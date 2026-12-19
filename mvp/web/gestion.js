@@ -49,12 +49,13 @@ function tarjeta(o){
  <h2>${esc(o.nombre)}</h2><p>${esc(o.ubicacion||'Sin ubicación')} · ${o.partidas.length} partidas</p></div>
  <div>${cifra('Presupuesto',moneda(o.presupuesto))}<small>Término programado · ${o.entrega||'Pendiente'}</small></div>
  <div><b>${o.abiertos.length} investigaciones abiertas</b><small>Plazo · ${o.verificadas?o.cumplidas+' de '+o.verificadas+' promesas cumplidas':'Sin resultados verificados'}</small></div>
+ ${admin&&o.semanal&&!o.archivada?boton('semanas:'+o.id,'Ver semanas','primary'):''}
  <div class="between">${boton('obra:'+o.id,'Abrir obra →','small primary')}${o.partidas.length?boton('agentes:'+o.id,'Controller','small'):''}${admin?boton((o.archivada?'restaurar':'archivar')+':'+o.id,o.archivada?'Restaurar':'Archivar','small'):''}</div></section>`;
 }
 function cartera(){
  const activas=datos.obras.filter(o=>!o.archivada),historicas=datos.obras.filter(o=>o.archivada);
  pantalla(`<div class="between title"><div><div class="over">Cartera · ${activas.length} activas</div><h1>Mis obras</h1></div>${admin?boton('nueva','+ Nueva obra','primary'):''}</div>
- <div class="stack">${activas.length?`<div class="three">${activas.map(tarjeta).join('')}</div>`:`<section class="card vacia"><h2>${admin?'Crea tu primera obra':'Sin obras activas'}</h2>
+ <div class="stack">${admin?opcionesSemanales():''}${activas.length?`<div class="three">${activas.map(tarjeta).join('')}</div>`:`<section class="card vacia"><h2>${admin?'Crea tu primera obra':'Sin obras activas'}</h2>
  <p class="muted">${admin?'Define el contrato, crea las partidas y conecta las actividades del programa.':'El administrador puede asignarte obras desde Usuarios.'}</p>${admin?boton('nueva','Crear obra desde cero'):''}</section>`}
  ${admin||datos.demo?`<section class="card between demo"><div><div class="over">Entorno de prueba · DEMO-01</div><h2>Centro de servicios</h2>
  <p>200 partidas sintéticas · Chat, Controller, gemelos y GRAIL</p><small>Los ensayos de la demo se mantienen separados de tus obras.</small></div>
@@ -162,6 +163,12 @@ async function accion(a,el){
   if($('#estado')?.textContent==='Cambios sin guardar')throw Error('Guarda la obra antes de consultar al Controller.');
   await abrirAgentes(o,o.abiertos.find(k=>o.partidas.some(p=>p.codigo===k)));
  }
+ if(k==='iniciarSemana'){
+  const r=await api('/semanal',{accion:'crear',escenario:n});
+  await cargar();await verSemanas(datos.obras.find(x=>x.id===r.id));
+ }
+ if(k==='frenteSemana')await abrirAgentes(o,a.split(':')[2]);
+ if(k==='semanas')await verSemanas(o);
  if(k==='nueva')editar();
  if(k==='obra')editar(o);
  if(k==='archivar'||k==='restaurar'){
@@ -188,6 +195,7 @@ async function accion(a,el){
 async function enviar(form){
  if(form.dataset.agente)return enviarAgente(form);
  const fd=new FormData(form),b=Object.fromEntries(fd);
+ if(form.id==='corteSemanal')return subirSemana(fd);
  if(form.id==='obra'){
   const x=await api('/obra',{id:obra.id,revision:obra.revision,accion:'guardar',obra:leerObra()});
   await cargar();editar(datos.obras.find(o=>o.id===x.id));$('#estado').textContent='Obra guardada · v'+obra.revision;

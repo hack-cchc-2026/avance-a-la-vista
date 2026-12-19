@@ -216,6 +216,14 @@ def investigar(o,p,registros):
         alertas.append(("administracion",f"Proyección superior al presupuesto en {pesos(costo-presupuesto)}."))
     if ultimo and ultimo[3] in ("pendiente","sin confirmar"):
         alertas.append(("bodega",f"Documento #{ultimo[1]} {ultimo[2]} con suministro pendiente."))
+    semanal = next((a["datos"] for a in actas if "dotacion_plan" in a["datos"]),None)
+    personal = ""
+    if semanal:
+        cantidad = next(h["valor"] for h in semanal["hechos"] if h["campo"]=="personal")
+        plan = semanal["dotacion_plan"]
+        personal = f" Dotación al {semanal['corte']} · {cantidad} de {plan} personas previstas."
+        if saldo and cantidad<plan:
+            alertas.append(("terreno",personal.strip()+" Verificar rendimiento y asistencia."))
     for acta in actas:
         for x in acta["datos"]["diferencias"]:
             campo = x["campo"]
@@ -238,7 +246,7 @@ def investigar(o,p,registros):
         memoria.append(f"#{r['id']} v{r['revision']} {r['tipo']} · {detalle}")
     fichas = {
         "direccion":f"Fin de partida {p['fin']} · Holgura {p['holgura']} días · Entrega de obra {o['entrega']} · Atraso {o['atraso']} días.",
-        "terreno":f"Avance {p['avance']} de {p['cantidad']} {p['unidad']} · Saldo {saldo} {p['unidad']} · Predecesoras {', '.join(p['pre']) or 'ninguna'}.",
+        "terreno":f"Avance {p['avance']} de {p['cantidad']} {p['unidad']} · Saldo {saldo} {p['unidad']} · Predecesoras {', '.join(p['pre']) or 'ninguna'}."+personal,
         "administracion":f"Presupuesto de partida {pesos(presupuesto)} · Real {pesos(p['real'])} · Pendiente {pesos(p['pendiente'])} · Proyectado {pesos(costo)} · Utilidad de obra {pesos(o['utilidad'])}.",
         "bodega":(f"Última declaración de suministro · {ultimo[3]} · {ultimo[0]} · #{ultimo[1]} {ultimo[2]}."
                   if ultimo else "Sin respaldo documental de suministro para esta partida."),

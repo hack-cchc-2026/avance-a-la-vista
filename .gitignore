@@ -56,3 +56,5 @@ datos/
 ejemplos/
 *.zip
 *.csv
+
+!/pruebas/cortes-semanales/*.example.csv

@@ -1,0 +1,4 @@
+escenario;fecha;partida;avance_acumulado;costo_real_clp;costo_pendiente_clp;dias_restantes;personas;suministro
+ruta;2030-01-27;EST;80;16720000;4180000;5;9;confirmado
+ruta;2030-01-27;ELE;46;5888000;6912000;17;2;pendiente
+ruta;2030-01-27;SAN;100;8000000;0;0;3;confirmado

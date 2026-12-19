@@ -1,0 +1,4 @@
+escenario;fecha;partida;avance_acumulado;costo_real_clp;costo_pendiente_clp;dias_restantes;personas;suministro
+recuperacion;2030-01-27;EST;75;15450000;5150000;7;8;confirmado
+recuperacion;2030-01-27;ELE;80;9840000;2460000;5;4;confirmado
+recuperacion;2030-01-27;SAN;89;7120000;880000;3;3;confirmado
