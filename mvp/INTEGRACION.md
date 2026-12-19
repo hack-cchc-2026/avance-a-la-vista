@@ -236,3 +236,16 @@ En `POST /api/gestion/obra`, la acción `guardar` admite `corte` opcional en for
 Cada elemento de `cortes` de `/api/gestion/evolucion` y de la consulta semanal incluye `analisis`. La tarjeta de `/api/gestion/ejecutivo` incluye el último análisis en `tendencia`, o `null` si aún no hay cortes. La consulta ejecutiva aplica los permisos y el alcance de la sesión.
 
 El análisis contiene `id`, `fecha`, `revision`, `alertas` y `faltantes`. Cuando hay un corte anterior también indica `desde` y `revision_anterior`. Cada alerta conserva tipo, estado, motivo, valores anterior y actual, inicio, base y número de cambios consecutivos. El margen se expresa en porcentaje, el atraso en días, la meta en fecha ISO y la ruta como lista de códigos. La clave única de SQLite es el par de obra y revisión final. Los casos del seguimiento por partida mantienen su propia identidad.
+
+### Investigación entre cortes (A3)
+
+Con sesión activa, enviar a `POST /api/gestion/investigar` la obra, su revisión vigente y el identificador del análisis que devuelve `/api/gestion/evolucion`. Ejemplo para una alerta existente
+
+```json
+{"id":1,"revision":5,"analisis":4,"tipo":"margen","accion":"ver"}
+```
+
+- `tipo` admite margen, plazo, ruta y contrato. El análisis debe pertenecer a la obra y contener esa alerta.
+- `ver` recupera la última investigación. `local` vuelve a consultar GRAIL. `flash` requiere permiso de edición y `"consentimiento":true` en esa solicitud.
+- La respuesta incluye plan, pasos por corte, citas, hechos, hipótesis, incertidumbres, modo y llamadas. Una cita con `grail: null` carece de confirmación externa al registro local. Una revisión desactualizada devuelve 409.
+- Para reproducir la validación desde mvp ejecuta `python -m unittest -v test_causas_corte`. La prueba de lectura real requiere GRAIL. Las pruebas del proveedor usan respuestas simuladas y no requieren claves.

@@ -56,7 +56,16 @@ Cada corte confirmado genera automáticamente un análisis local. En **Controlle
 - Con la misma fecha contractual, el descenso del atraso indica recuperación parcial y llegar a cero indica plazo recuperado. El aumento del atraso indica deterioro. Una modificación de la meta se registra por separado.
 - El cambio de ruta identifica los frentes que entran o salen del conjunto sin holgura. En los ensayos se excluye el hito común de recepción.
 
-Los análisis tienen una identidad por obra y revisión. Se reconstruyen al actualizar instalaciones con cortes anteriores. Consultar, reintentar o reiniciar conserva los análisis y evita crear casos repetidos. Las reglas detectan variaciones y dejan la investigación de causas para una etapa posterior. Este cálculo no envía datos a proveedores ni interviene en la prioridad de los casos de partida.
+Los análisis tienen una identidad por obra y revisión. Se reconstruyen al actualizar instalaciones con cortes anteriores. Consultar, reintentar o reiniciar conserva los análisis y evita crear casos repetidos. Este cálculo no envía datos a proveedores ni interviene en la prioridad de los casos de partida.
+
+### Investigación de alertas con gemelos y GRAIL
+
+Pulsa **Ver investigación** en una alerta. Al confirmar el corte, el Controller guarda un informe local con las dos versiones de la obra, la partida investigada, el plan de consulta y las fuentes. Para margen identifica la mayor variación absoluta de costo y desglosa el cambio de utilidad. Para ruta revisa una partida que entra o sale del camino crítico. Para plazo y contrato prioriza cambios de duración en frentes críticos. Las coincidencias entre fechas, dotación, costos e insumos orientan preguntas que aún requieren verificación.
+
+**Contrastar con GRAIL** consulta las observaciones del proyecto por categoría e identificador. Las fichas de Dirección, Terreno, Administración y Bodega se reconstruyen con el programa y las actas locales de esas revisiones. Si falta un acta o GRAIL aún está indexando, el informe declara la limitación. El lector puede consultar sin modificar el informe compartido.
+
+Un editor o administrador puede autorizar **Investigar con Flash** para esa alerta. DeepSeek recibe la alerta, indicios, fechas y fichas de los gemelos seleccionados. Primero propone gemelos y luego prioriza una pregunta entre las respaldadas por indicios. El Controller agrega los roles mínimos, calcula las cifras y registra modelo, llamadas y consumo informado. Si falla el proveedor se conserva el análisis local. Abrir un informe guardado no consume tokens.
+
 
 ### Memoria ejecutiva e informes diarios
 
@@ -351,3 +360,9 @@ El resultado esperado para P165 es una dotación de doce operarios y un despacho
 Flash propone hasta doce hechos sobre los seis campos descritos arriba. El servidor comprueba la referencia, la partida y la correspondencia con el texto. Reconoce enteros en palabras de cero a veinte. Puede omitir datos o interpretar mal el contexto. La lectura local sigue disponible sin enviar texto.
 
 Cada diferencia activa una consulta local a dos gemelos según el campo. El informe muestra indicadores del cierre disponible y su versión, que pueden corresponder a otra fecha que la del acta. Si hay varias diferencias, la operación con Flash solicita además una prioridad con valores e indicadores estructurados. Si ese paso falla se mantienen las investigaciones sin prioridad. La revisión queda registrada al archivar y GRAIL vincula los roles con el documento mediante `CONTRASTA`. Jefatura resuelve las diferencias. Archivar un acta mantiene intactos los cálculos de obra.
+
+### Versión del servidor
+
+El pie lateral del chat muestra los primeros ocho caracteres del commit. Al pasar el cursor por el código se ve el SHA completo. El servidor lo fija al arrancar. El chat lo consulta cada minuto mientras está visible y al volver a la pestaña.
+
+En un clon de Git, reinicia el servidor después de cambiar de commit. Para desplegar sin `.git`, usa `git archive HEAD` desde la raíz o configura `ODINIA_COMMIT` con el SHA completo del código empaquetado. El identificador incluido en el archivo exportado tiene prioridad. Sin una referencia válida aparece «Versión no disponible». Los cambios locales sin commit no se reflejan en el SHA.

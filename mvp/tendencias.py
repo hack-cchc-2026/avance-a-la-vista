@@ -1,5 +1,6 @@
 """Diagnóstico local de variaciones entre cortes confirmados de una obra."""
 import json
+import causas_corte
 
 
 def preparar(con,serie):
@@ -15,6 +16,9 @@ def preparar(con,serie):
                 WHERE e.revision>1 AND NOT EXISTS (SELECT 1 FROM analisis_cortes a
                                   WHERE a.obra=e.obra AND a.revision=e.revision)""").fetchall():
             sincronizar(con,oid,serie(con,oid))
+        for fila in con.execute("""SELECT a.* FROM analisis_cortes a WHERE NOT EXISTS
+                (SELECT 1 FROM investigaciones_corte i WHERE i.analisis=a.id)""").fetchall():
+            causas_corte.automaticas(con,fila["obra"],fila["id"],json.loads(fila["datos"])["alertas"])
 
 
 def diagnosticar(previo,actual,ultimo=None):
@@ -80,8 +84,10 @@ def sincronizar(con,oid,cortes):
             ultimo = c["analisis"]
         else:
             ultimo = diagnosticar(previo,c,ultimo)
-            con.execute("""INSERT INTO analisis_cortes(obra,revision,datos) VALUES(?,?,?)
+            registro = con.execute("""INSERT INTO analisis_cortes(obra,revision,datos) VALUES(?,?,?)
                 ON CONFLICT(obra,revision) DO NOTHING""",(oid,c["revision"],json.dumps(ultimo)))
+            if registro.rowcount:
+                causas_corte.automaticas(con,oid,registro.lastrowid,ultimo["alertas"])
         previo = c
 
 

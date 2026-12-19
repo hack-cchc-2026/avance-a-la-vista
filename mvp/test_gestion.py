@@ -93,6 +93,11 @@ class Gestion(unittest.TestCase):
             self.api("demo",{})
             iniciar.assert_called_once()
             self.assertTrue(self.api()["demo"])
+            with patch("despliegue.COMMIT","ab"*20):
+                self.assertEqual(self.api("/api/version"),{"commit":"ab"*20})
+                for url in ("/demo","/index.html"):
+                    html=gestion.atender("GET",url,b"",self.cookie)[2]
+                    self.assertIn(b'data-commit="'+b'ab'*20+b'"',html)
             self.api("usuario",dict(self.alta,usuario="visita",rol="lector",obras=[0],activa=True))
             self.api("entrar",dict(self.alta,usuario="visita"))
             for ruta in ("accion","ficha","chat/eventos","controller","aplicar"):

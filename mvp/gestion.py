@@ -9,8 +9,10 @@ import sqlite3
 import time
 
 import instalacion
+import despliegue
 import agentes_obra
 import evolucion
+import causas_corte
 from obras import exigir, cadena, numero, validar
 
 ROLES = ("administrador","editor","lector")
@@ -57,6 +59,7 @@ def preparar(al_abrir=None):
         agentes_obra.preparar(con)
         import semanal
         semanal.preparar(con)
+        causas_corte.preparar(con)
         evolucion.preparar(con)
         import memoria_ejecutiva
         memoria_ejecutiva.preparar(con)
@@ -212,6 +215,8 @@ def panel(con,u):
 
 
 def operar(metodo,ruta,cuerpo,sid):
+    if ruta=="/api/gestion/investigar" and metodo=="POST":
+        return causas_corte.operar(json.loads(cuerpo),sid),None
     if ruta=="/api/gestion/ejecutivo" and metodo=="POST":
         import ejecutivo
         return ejecutivo.operar(json.loads(cuerpo),sid),None
@@ -298,11 +303,13 @@ def atender(metodo,target,cuerpo=b"",cabecera=""):
         if metodo=="GET" and ruta=="/ejecutivo.js":
             return 200,"text/javascript",(instalacion.ROOT/"web/ejecutivo.js").read_bytes(),None,None
         u = autorizar(sid,metodo)
+        if metodo=="GET" and ruta=="/api/version":
+            return (*instalacion.respuesta(dict(commit=despliegue.COMMIT)),None)
         if metodo=="POST" and ruta=="/api/chat/eventos":
             return 200,"application/x-ndjson; charset=utf-8",instalacion.transmitir(cuerpo),None,None
         if metodo=="GET" and ruta in ("/demo","/index.html"):
             html = (instalacion.ROOT/"web/index.html").read_text()
-            html = html.replace("data-usuario",f'data-usuario="{u["id"]}" data-rol="{u["rol"]}"')
+            html = html.replace("data-usuario",f'data-commit="{despliegue.COMMIT}" data-usuario="{u["id"]}" data-rol="{u["rol"]}"')
             return 200,"text/html; charset=utf-8",html.encode(),None,None
         return (*instalacion.responder(metodo,target,cuerpo),None)
     except Acceso as e:

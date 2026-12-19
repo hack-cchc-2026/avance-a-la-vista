@@ -160,6 +160,7 @@ async function accion(a,el){
  if(k==='retomar')retomarConsulta(id,el.dataset.obra);
  if(k==='todaCartera')retomarConsulta(null);
  if(k==='borrarConsultas'&&confirm('¿Borrar todas tus consultas ejecutivas, incluidas las que ya no ves?'))await consultarCartera({borrar:true});
+ if(k==='causa')return investigarCorte(el,n);
  if(k==='ejecutivo')await consultarCartera({});
  if(k==='frente'){
   datos=await api();

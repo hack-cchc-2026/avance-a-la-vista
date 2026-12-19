@@ -63,3 +63,7 @@
 .senalCorte.mejora{background:var(--mint);border-color:var(--green)}
 .senalCorte.mejora strong{color:var(--green)}
 .senalCorte small{margin-top:5px}
+.causaCorte{margin-top:12px}
+.causaCorte button[hidden]{display:none}
+.causaCorte .card{background:white}
+.causaCorte .ledger small{margin-top:9px}
