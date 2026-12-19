@@ -36,7 +36,15 @@ El Controller recalcula las alertas por partida con los gemelos y la memoria loc
 
 Abre **Evidencia** para ver las fichas utilizadas y el estado de la última entrada en GRAIL. **Investigar** abre el Controller en la partida correspondiente. El informe se calcula al consultar, incluso si el ciclo automático aún no ha creado un caso.
 
-La pregunta selecciona un foco entre intervenciones generales, plazo, costos, suministros y terreno. El modo local usa palabras clave. Editores y administradores pueden autorizar Flash por consulta si está configurado. Primero recibe la pregunta para elegir el foco. Si hay candidatos, recibe la pregunta y hasta 16 hallazgos con atraso y desvío para escoger la primera intervención. Evita escribir datos sensibles en la pregunta. **Ejecución** muestra las llamadas. Si falla el proveedor, se recupera la prioridad local. El informe no modifica las obras ni conserva una conversación entre consultas.
+La pregunta selecciona un foco entre intervenciones generales, plazo, costos, suministros y terreno. El modo local usa palabras clave. Editores y administradores pueden autorizar Flash por consulta si está configurado. Primero recibe la pregunta para elegir el foco. Si hay candidatos, recibe la pregunta y hasta 16 hallazgos con atraso y desvío para escoger la primera intervención. Evita escribir datos sensibles en la pregunta. **Ejecución** muestra las llamadas. Si falla el proveedor, se recupera la prioridad local. Las consultas no modifican el programa ni los resultados de las obras.
+
+### Memoria ejecutiva e informes diarios
+
+**Historial privado** conserva las últimas 20 preguntas explícitas de cada cuenta y un resumen de la respuesta. Abrir o actualizar la cartera no agrega preguntas. **Continuar en esta obra** toma la obra destacada en una respuesta anterior y vuelve a calcular sus indicadores para la nueva pregunta. Por ejemplo, consulta «¿Qué obras tienen sobrecostos?», elige continuar en la obra priorizada y pregunta «¿Y sus plazos?». **Preguntar por toda la cartera** amplía el alcance de la próxima consulta. Flash solo recibe la pregunta actual y, si corresponde, los indicadores de esta consulta. No se envía el historial.
+
+Los turnos se ocultan cuando alguna obra de su consulta deja de estar activa o asignada. **Borrar mi historial** elimina todos los turnos de la cuenta, incluso los ocultos. Las conversaciones privadas se guardan en SQLite, separadas de los registros compartidos de GRAIL.
+
+**Informes diarios** muestra los últimos 30 días calendario. Con el servidor encendido, el ciclo automático registra un corte por obra activa y día del servidor. Actualiza el corte vigente si cambian los datos o se revisa un caso. Muestra alertas, atraso, desvío de costo, intervención principal y variaciones frente al último corte disponible de cada obra. Los días sin ejecución quedan sin registro. Los informes son locales, sin llamadas adicionales a Flash. Se comparten con quienes tienen acceso actual a la obra. Pulsa **Actualizar cartera** para ver el último ciclo.
 
 ## Controller multiobra
 

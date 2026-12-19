@@ -8,6 +8,7 @@ import threading
 import time
 
 import gateway
+import memoria_ejecutiva
 from obras import cadena, exigir, numero, validar
 
 
@@ -61,6 +62,7 @@ def cerrar(con,b,u):
         WHERE id=? AND obra=? AND partida=? AND estado='abierto' AND fuente=?""",
         (u["usuario"],motivo,caso,b["id"],b["partida"],b["cursor"]))
     gestion.permitir(fila.rowcount==1,"Actualiza la investigación antes de cerrarla.",409)
+    con.execute("UPDATE vigilancia SET procesado=NULL WHERE obra=?",(b["id"],))
     anotar(con,b["id"],b["revision"],b["partida"],caso,"revisado",u["usuario"],dict(evidencia=motivo))
 
 
@@ -182,6 +184,7 @@ def ciclo(oid,hoy=None):
                 (cfg["procesado"]==base and cfg["dia"]==hoy))):
             return
         registrar_informes(con,oid,r["revision"],informes,anteriores)
+        memoria_ejecutiva.registrar_corte(con,r,hoy,informes)
         con.execute("""INSERT INTO vigilancia(obra,procesado,dia,actualizado,estado)
             VALUES(?,?,?,CURRENT_TIMESTAMP,?) ON CONFLICT(obra) DO UPDATE SET procesado=excluded.procesado,
             dia=excluded.dia,actualizado=excluded.actualizado,estado=excluded.estado""",(oid,base,hoy,modo))

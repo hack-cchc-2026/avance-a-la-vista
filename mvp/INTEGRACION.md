@@ -222,3 +222,5 @@ Las propuestas caducan a los 15 minutos. El servidor comprueba usuario, revision
 ### Controller ejecutivo
 
 `POST /api/gestion/ejecutivo` admite `{}` para la consulta general o `{"pregunta":"¿Qué obras tienen sobrecostos?"}`. Solo editores y administradores pueden habilitar `"flash":true` junto con `"consentimiento":true`. El servidor calcula el alcance desde la sesión. Devuelve el foco, la prioridad por id de obra, el número de obras con pendientes, las llamadas y una ficha por obra con su hallazgo principal, partida, fuentes y siguiente acción. Si la cartera cambia durante la consulta externa responde 409 y se debe repetir la consulta.
+
+La respuesta incluye `historial` privado y `diarios` por fecha. Con una `pregunta` explícita se registra un turno. Para retomar la obra priorizada envía `{"pregunta":"¿Y sus plazos?","continuar":12}`, donde 12 es el id de un turno visible de la cuenta. Un turno ajeno, caducado o sin obra identificada devuelve 409. El cuerpo exclusivo `{"borrar":true}` elimina el historial de la sesión actual para esa cuenta en todos sus dispositivos. Los cortes de obra se mantienen.

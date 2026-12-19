@@ -156,6 +156,9 @@ async function accion(a,el){
  ${campo('actual','Contraseña actual','','password')}${clave('Contraseña nueva · mínimo 12 caracteres')}
  <button class="primary">Cambiar contraseña y cerrar sesiones</button></form>`,'perfil');
  if(k==='obras')await cargar();
+ if(k==='retomar')retomarConsulta(id,el.dataset.obra);
+ if(k==='todaCartera')retomarConsulta(null);
+ if(k==='borrarConsultas'&&confirm('¿Borrar todas tus consultas ejecutivas, incluidas las que ya no ves?'))await consultarCartera({borrar:true});
  if(k==='ejecutivo')await consultarCartera({});
  if(k==='frente'){
   datos=await api();
@@ -203,7 +206,7 @@ async function accion(a,el){
 async function enviar(form){
  if(form.id==='consultaEjecutiva'){
   const flash=!!form.elements.flash?.checked;
-  return consultarCartera({pregunta:form.elements.pregunta.value,flash,consentimiento:flash});
+  return consultarCartera({pregunta:form.elements.pregunta.value,flash,consentimiento:flash,continuar:Number(form.dataset.continuar)||null});
  }
  if(form.dataset.agente)return enviarAgente(form);
  const fd=new FormData(form),b=Object.fromEntries(fd);

@@ -17,7 +17,7 @@ function fichaEjecutiva(o,primera){
  </article>`;
 }
 async function consultarCartera(b){
- const btn=$('#consultaEjecutiva button');
+ const btn=$('#consultaEjecutiva button.primary');
  if(btn){btn.disabled=true;btn.textContent='Contrastando obras…'}
  let r;
  try{r=await api('/ejecutivo',b)}
@@ -28,10 +28,12 @@ async function consultarCartera(b){
  pantalla(`<div class="between title"><div><div class="over">Cartera · ${r.fecha}</div><h1>Controller ejecutivo</h1></div>
  ${boton('ejecutivo','Actualizar cartera')}</div>
  <div class="stack">
- <form class="card stack" id="consultaEjecutiva">
+ <form class="card stack" id="consultaEjecutiva" data-continuar="${r.continuar||''}">
+ <div id="alcanceEjecutivo" ${r.continuar?'':'hidden'}><div class="between"><strong>${r.continuar?'Consulta #'+r.continuar+' · '+esc(r.obras[0].nombre):''}</strong>${boton('todaCartera','Preguntar por toda la cartera','small')}</div></div>
  ${campo('pregunta','Pregunta por intervenciones, plazos, costos, suministros o terreno',r.pregunta,'text','required minlength="3" maxlength="400"')}
  <div class="between">${r.flash?'<label><input name="flash" type="checkbox"> Autorizar a Flash por esta consulta · pregunta, alertas e indicadores de hasta 16 obras</label>':'<small>Análisis local de obras activas</small>'}
  <button class="primary">Investigar</button></div></form>
+ ${memoriaEjecutiva(r)}
  <div class="card"><div class="over">${esc(r.foco)} · ${esc(r.modo)}</div>
  <h2>${!r.obras.length?'Sin obras activas asignadas':primera?'Comienza por '+esc(primera.nombre):'Sin intervenciones pendientes en este foco'}</h2>
  <p>${r.pendientes} de ${r.obras.length} obras con alertas pendientes. ${sinPrograma?sinPrograma+' sin programa para evaluar.':''}</p>
@@ -41,4 +43,42 @@ async function consultarCartera(b){
  ${primera?fichaEjecutiva(primera,true):''}
  ${resto.length?`<div class="cols">${resto.map(o=>fichaEjecutiva(o,false)).join('')}</div>`:''}
  </div>`,'ejecutivo');
+ const dia=$('#diaCartera');
+ if(dia)dia.onchange=()=>{$('#detalleDia').innerHTML=mostrarDia(r.diarios[Number(dia.value)])};
+}
+
+function memoriaEjecutiva(r){
+ const turnos=r.historial.map(t=>`<article class="ledger">
+ <small>#${t.id} · ${esc(t.fecha)} UTC · ${esc(t.foco)}${t.origen?' · Sigue a #'+t.origen:''}</small>
+ <b>${esc(t.pregunta)}</b>
+ <p>${t.nombre?esc(t.nombre)+' · ':''}${esc(t.respuesta)}</p>
+ ${t.paso?`<p>${esc(t.paso)}</p>`:''}
+ <div class="between"><small>${esc(t.modo)}${t.fuente?' · '+esc(t.partida)+' · Entrada #'+t.fuente:''}</small>
+ ${t.obra?`<button class="small" data-accion="retomar:${t.id}" data-obra="${esc(t.nombre)}">Continuar en esta obra</button>`:''}</div>
+ </article>`).join('');
+ return `<div class="stack">
+ <details class="card" id="memoriaCartera"><summary>Historial privado · ${r.historial.length} de 20 consultas</summary>
+ ${turnos?`<div class="stack sp">${turnos}${boton('borrarConsultas','Borrar mi historial','small')}</div>`:'<p>Al investigar se guardará tu pregunta y un resumen de la respuesta.</p>'}</details>
+ <details class="card" id="informesCartera"><summary>Informes diarios · ${r.diarios.length} ${r.diarios.length===1?'día disponible':'días disponibles'}</summary>
+ <p>Resumen general de las obras de esta vista. Cada cierre se compara con el último día registrado de la misma obra.</p>
+ ${r.diarios.length?`<label>Fecha del informe<select id="diaCartera">${r.diarios.map((d,i)=>`<option value="${i}">${d.dia} · ${d.pendientes} de ${d.obras.length} con alertas</option>`).join('')}</select></label>
+ <div id="detalleDia" aria-live="polite">${mostrarDia(r.diarios[0])}</div>`:'<p>Sin cortes disponibles. Actualiza la cartera después del ciclo automático.</p>'}</details></div>`;
+}
+function mostrarDia(d){
+ const delta=(n,importe=false)=>(n>0?'+':'')+(importe?moneda(n):n);
+ return d.obras.map(o=>`<div class="ledger">
+ <div class="between"><b>${esc(o.nombre)} · v${o.revision}</b><small>${esc(o.actualizado)} UTC</small></div>
+ <p>${o.alertas} ${o.alertas===1?'alerta':'alertas'} · ${o.atraso} días de atraso · Desvío ${moneda(o.desvio)}</p>
+ ${o.cambio?`<small>Desde ${o.desde} · Alertas ${delta(o.cambio.alertas)} · Atraso ${delta(o.cambio.atraso)} días · Desvío ${delta(o.cambio.desvio,true)}</small>`:'<small>Primer corte disponible</small>'}
+ ${o.principal?`<p><b>${esc(o.principal.partida)} · ${esc(o.principal.motivo)}</b> · Entrada #${o.principal.fuente}</p><p>${esc(o.principal.detalle)} ${esc(o.principal.paso)}</p>`:!o.partidas?'<p>Sin programa</p>':''}
+ </div>`).join('');
+}
+function retomarConsulta(id,nombre){
+ const f=$('#consultaEjecutiva');
+ f.dataset.continuar=id||'';
+ $('#alcanceEjecutivo').hidden=!id;
+ $('#alcanceEjecutivo strong').textContent=id?'Consulta #'+id+' · '+nombre:'';
+ f.elements.pregunta.value='';
+ if(f.elements.flash)f.elements.flash.checked=false;
+ f.elements.pregunta.focus();
 }

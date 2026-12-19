@@ -56,6 +56,8 @@ def preparar(al_abrir=None):
         agentes_obra.preparar(con)
         import semanal
         semanal.preparar(con)
+        import memoria_ejecutiva
+        memoria_ejecutiva.preparar(con)
 
 
 def derivar(clave,sal):
