@@ -36,7 +36,8 @@ function registroAgente(r){
  }else if(r.tipo==='investigacion'){
   desc=`Investigación #${r.datos.caso} · ${esc(r.datos.estado)}<p>${esc(r.evidencia)}</p>`;
  }else if(r.tipo==='promesa'){
-  desc=`<b>${esc(r.responsable)} · meta ${r.datos.meta}</b><p>${esc(r.evidencia)}</p>`;
+  desc=`<b>${esc(r.responsable)} · meta ${r.datos.meta}</b><p>${esc(r.evidencia)}</p>
+  ${r.humano_plazo!=null?`<small>Pronóstico humano · ${r.humano_plazo} % · ${esc(r.fecha)} UTC</small>`:''}`;
   const d=r.datos.decision;
   if(d)desc+=`<p>Tarea #${r.id} · ${esc(d.tipo)} · ${moneda(d.costo_base)} → ${moneda(d.costo_previsto)} · ${d.fin_base} → ${d.fin_previsto}</p><small>${esc(r.recomendacion)}</small>`;
  }else if(r.tipo==='resultado'){
@@ -124,6 +125,9 @@ function promesaAgente(v){
  <label>Resultado<select name="estado"><option value="cumplida">Cumplida</option><option value="incumplida">Incumplida</option></select></label>
  ${campo('fecha','Fecha de verificación','','date')}`:`
  ${campo('responsable','Responsable')}${campo('meta','Fecha comprometida','','date')}`}
+ ${!p&&v.corte?`${campo('humano_plazo','Probabilidad de cumplir el plazo (%)','','number','min="0" max="100" step="1" placeholder="Opcional · 0 a 100"')}
+ <small>Registra tu estimación antes de recibir la del modelo. Quedará fija al emitir. Déjala vacía si no hay pronóstico.</small>`:''}
+ ${p?.humano_plazo!=null?`<small>Pronóstico humano al emitir · ${p.humano_plazo} % · ${esc(p.autor)} · ${esc(p.fecha)} UTC</small>`:''}
  ${decisionAgente(v)}
  ${campo('evidencia','Respaldo','','text','required minlength="3" maxlength="300"')}
  <button class="primary">${p?'Registrar resultado':'Guardar compromiso'}</button></form></details>`;
@@ -153,7 +157,7 @@ function mostrarAgentes(){
  <button class="primary">Investigar</button></div>
  <div id="autorizar" hidden><label><input name="consentimiento" type="checkbox"> Autorizo enviar mi pregunta y los indicadores seleccionados a este proveedor en dos llamadas. Evitaré incluir información privada.</label></div>
  </form>`}</section></div>
- <aside class="stack">${indiceAgente(v.indice)}${coberturaAgente(v.muestras)}<section class="card stack"><h2>Gemelos digitales</h2>
+ <aside class="stack">${indiceAgente(v.indice)}${validacionPlazo(v.indice.validacion)}${coberturaAgente(v.muestras)}<section class="card stack"><h2>Gemelos digitales</h2>
  ${Object.entries(v.gemelos).map(([k,d])=>`<div><b>${esc(v.roles[k])}</b><p>${esc(d)}</p></div>`).join('')}</section>
  ${solo?'':documentosAgente(v)+promesaAgente(v)}
  ${historialIntervenciones(v.intervenciones)}
@@ -214,6 +218,9 @@ async function enviarAgente(form,extraer=false){
  }
  if(accion==='chat')b.consentimiento=b.consentimiento==='on';
  if(extraer)b.consentimiento=b.autorizaActa==='on';
+ if(accion==='promesa'&&'humano_plazo' in b){
+  if(b.humano_plazo==='')delete b.humano_plazo;else b.humano_plazo=Number(b.humano_plazo);
+ }
  if(accion==='promesa'&&b.tipo){
   b.decision={tipo:b.tipo,costo_previsto:Number(b.costo_previsto),recomendacion:b.recomendacion,aprobada:b.aprobada==='on'};
  }
@@ -246,12 +253,27 @@ async function enviarAgente(form,extraer=false){
  }
 }
 
+function validacionPlazo(v){
+ const nombres={modelo:'Índice',frecuencia:'Frecuencia histórica',humano:'Pronóstico humano'};
+ const cobertura=n=>v.cierres?`${n} de ${v.cierres} · ${Math.round(100*n/v.cierres)} %`:'Sin cierres';
+ const filas=Object.entries(nombres).map(([k,nombre])=>`<div class="between"><b>${nombre}</b><span>${cobertura(v.cobertura[k])}</span></div>`).join('');
+ const resultados=Object.entries(v.comparacion||{}).map(([k,r])=>`<details class="ledger">
+ <summary>${nombres[k]} · Brier ${r.brier.toLocaleString('es-CL',{maximumFractionDigits:5})}</summary>
+ ${r.bandas.map(b=>`<p>${b.desde}–${b.desde+20} % · ${b.casos} casos · previsto ${b.prevista} % · observado ${b.observada} %</p>`).join('')}</details>`).join('');
+ return `<section class="card stack" id="validacionPlazo">
+ <div class="between"><h2>Validación de plazo</h2><span class="tag warn">Experimental</span></div>
+ <p>${esc(v.origen)} · ${v.cierres} ${v.cierres===1?'cierre':'cierres'} con respaldo entre cortes</p>
+ <small>Cobertura al emitir · ${esc(v.modelo)}</small>${filas}
+ <div class="notice"><b>${v.comunes} ${v.comunes===1?'cierre comparable':'cierres comparables'}</b><p>${esc(v.aviso)}</p></div>
+ ${resultados?'<small>Menor Brier indica menor error. Abre cada fuente para comparar las probabilidades con el cumplimiento observado en los mismos casos.</small>'+resultados:''}
+ </section>`;
+}
 function indiceAgente(i){
  const e=i.emision;
  return `<section class="card stack"><h2>Confiabilidad del plazo</h2>
  <div class="between"><div><small>Cumplimiento histórico de la obra</small><strong class="big">${i.historico==null?'Sin historial':i.historico+' %'}</strong></div>
  <span>${i.cumplidas} de ${i.verificadas} verificadas</span></div>
- <div><b>Índice supervisado · ${e?.indice!=null?e.indice+'/100':'Sin estimación'}</b>
+ <div><b>Índice supervisado experimental · ${e?.indice!=null?e.indice+'/100':'Sin estimación'}</b>
  <p>${e?.indice!=null?'Estimación experimental fijada al emitir la promesa.':esc(e?.aviso||i.aviso)}</p></div>
  <details><summary>Historial de entrenamiento</summary>
  <p>${i.elegibles} compromisos con variables de emisión · ${esc(i.modelo)}</p>

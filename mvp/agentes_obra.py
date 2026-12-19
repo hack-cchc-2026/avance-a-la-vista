@@ -14,6 +14,7 @@ import gateway
 import extraccion_obra
 import indice_obra
 import muestras_obra
+import validacion_plazo
 import efectividad
 import seguimiento
 from obras import cadena, exigir, numero, validar
@@ -299,6 +300,7 @@ def vista(con,b,u,o,p,registros):
     fichas,alertas = investigar(o,p,registros)
     indice = indice_obra.estado(con,b["id"],abierta(registros))
     muestras = muestras_obra.resumen(con,b["id"])
+    indice["validacion"] = validacion_plazo.evaluar(muestras)
     chat = [json.loads(r[0]) for r in con.execute("""SELECT turno FROM dialogos
         WHERE obra=? AND cuenta=? AND partida=? ORDER BY id DESC LIMIT 20""",(b["id"],u["id"],p["codigo"]))]
     return dict(id=b["id"],revision=b["revision"],partida=p["codigo"],cursor=entrada(registros),
