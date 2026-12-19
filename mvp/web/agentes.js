@@ -43,6 +43,8 @@ function registroAgente(r){
   if(costo)desc+=`<p>Presupuesto ${moneda(costo.presupuesto)} · costo previsto ${moneda(costo.previsto)} · ${costo.indice==null?'sin estimación':costo.indice+' % de probabilidad de cumplir'}</p>`;
   const d=r.datos.decision;
   if(d)desc+=`<p>Tarea #${r.id} · ${esc(d.tipo)} · ${moneda(d.costo_base)} → ${moneda(d.costo_previsto)} · ${d.fin_base} → ${d.fin_previsto}</p><small>${esc(r.recomendacion)}</small>`;
+ }else if(r.tipo==='suministro'){
+  desc=`<b>Suministro · promesa #${r.datos.promesa}</b><p>${esc(r.datos.estado)} · ${r.datos.fecha} · ${esc(r.evidencia)}</p>`;
  }else if(r.tipo==='productividad'){
   desc=`<b>Rendimiento · promesa #${r.datos.promesa} · ${esc(r.datos.tipo)}</b><p>${r.datos.real.toLocaleString('es-CL',{maximumFractionDigits:4})} ${esc(r.datos.unidad)}/HH · ${esc(r.datos.estado)} · ${esc(r.evidencia)}</p>`;
  }else if(r.tipo==='costo_final'){
@@ -167,6 +169,28 @@ function productividadAgente(v,p,solo){
  ${g.grupos.length?`<details><summary>Especialidades de la obra · ${g.grupos.length}</summary>${g.grupos.map(grupo).join('')}</details>`:''}
  </section>`;
 }
+function abastecimientoAgente(v,solo){
+ const filas=v.indice.abastecimiento;
+ if(!filas.length)return '';
+ const nombres={despacho:'Despacho',recepcion_parcial:'Recepción parcial',disponible:'Disponible para uso'};
+ function tarjeta(f){
+  const ultimo=f.hitos.at(-1);
+  return `<div class="ledger stack"><b>${esc(f.material)} · promesa #${f.promesa}</b>
+  <small>Necesario el ${f.necesidad} · pedido ${f.pedido_confirmado?'confirmado':'sin confirmar'} al ${f.emision}</small>
+  ${f.hitos.map(h=>`<small>${h.fecha} · ${nombres[h.hito]}</small>`).join('')}
+  <strong>${f.cumple===null?'Disponibilidad total pendiente':esc(f.estado)}</strong>
+  ${f.cumple!==null||solo?'':v.corte>f.emision?`<form data-agente="suministro" data-promesa="${f.promesa}" class="stack">
+  <label>Hito<select name="hito" required><option value="">Selecciona un hito</option>
+  ${f.siguientes.map(k=>`<option value="${k}">${nombres[k]}</option>`).join('')}</select></label>
+  ${campo('fecha_hito','Fecha del hito','','date',`required max="${v.corte}" min="${ultimo?.fecha||f.emision}"`)}
+  ${campo('folio','Respaldo del hito','','text','required minlength="3" maxlength="300"')}
+  <label style="display:none"><input type="checkbox" name="total"> Confirmo que todo el material requerido está disponible para uso.</label>
+  <button class="primary">Registrar hito</button></form>`:'<small>Avanza a un corte posterior para registrar hitos.</small>'}</div>`;
+ }
+ return `<section id="abastecimiento" class="card stack"><h2>Abastecimiento</h2>
+ <p>Disponibilidad acreditada en ${filas.filter(f=>f.cumple!==null).length} de ${filas.length} compromisos de esta partida.</p>
+ ${filas.map(tarjeta).join('')}<small>Índice deshabilitado hasta la validación independiente en terreno.</small></section>`;
+}
 function promesaAgente(v){
  const p=v.abierta;
  return `<details class="card"><summary>${p?'Verificar promesa #'+p.id:'Registrar promesa de término'}</summary>
@@ -179,6 +203,10 @@ function promesaAgente(v){
  <small>Registra tu estimación antes de consultar el índice. Quedará fija al emitir. Déjala vacía si no hay pronóstico.</small>`:''}
  ${p?.humano_plazo!=null?`<small>Pronóstico humano al emitir · ${p.humano_plazo} % · ${esc(p.autor)} · ${esc(p.fecha)} UTC</small>`:''}
  ${!p&&v.corte?compromisoRendimiento(v):''}
+ ${!p&&v.corte?`<fieldset class="stack"><legend>Material crítico · opcional</legend>
+ ${campo('material','Material y cantidad requerida','','text','maxlength="120"')}
+ ${campo('necesidad','Fecha necesaria en obra','','date','')}
+ <label><input type="checkbox" name="pedido_confirmado"> Pedido confirmado al emitir</label></fieldset>`:''}
  ${decisionAgente(v)}
  ${campo('evidencia','Respaldo','','text','required minlength="3" maxlength="300"')}
  <button class="primary">${p?'Registrar resultado':'Guardar compromiso'}</button></form></details>`;
@@ -209,7 +237,7 @@ function mostrarAgentes(){
  ${v.proveedores.length?`<label><input name="consentimiento" type="checkbox"> Autorizo enviar esta pregunta y los indicadores seleccionados a un servicio externo en dos llamadas. Evitaré incluir información privada.</label>`:''}
  <button class="primary">Investigar</button>
  </form>`}</section></div>
- <aside class="stack">${indiceAgente(v.indice)}${costoAgente(v,p,solo)}${productividadAgente(v,p,solo)}${validacionPlazo(v.indice.validacion)}${coberturaAgente(v.muestras)}<section class="card stack"><h2>Gemelos digitales</h2>
+ <aside class="stack">${indiceAgente(v.indice)}${costoAgente(v,p,solo)}${abastecimientoAgente(v,solo)}${productividadAgente(v,p,solo)}${validacionPlazo(v.indice.validacion)}${coberturaAgente(v.muestras)}<section class="card stack"><h2>Gemelos digitales</h2>
  ${Object.entries(v.gemelos).map(([k,d])=>`<div><b>${esc(v.roles[k])}</b><p>${esc(d)}</p></div>`).join('')}</section>
  ${solo?'':documentosAgente(v)+promesaAgente(v)}
  ${historialIntervenciones(v.intervenciones)}
@@ -239,6 +267,12 @@ function mostrarAgentes(){
   };
   $('#extraerObra').onclick=()=>{if(acta.reportValidity())ejecutar(()=>enviarAgente(acta,true))};
  }
+ document.querySelectorAll("#abastecimiento select").forEach(s=>s.onchange=()=>{
+  const check=s.form.elements.total;
+  check.checked=false;
+  check.required=s.value==="disponible";
+  check.parentElement.style.display=check.required?"":"none";
+ });
  const selector=$('#frente');
  selector.onchange=()=>ejecutar(async()=>{
   const elegido=selector.value;selector.value=p.codigo;
@@ -285,6 +319,10 @@ async function enviarAgente(form,extraer=false){
  if(accion==='promesa'&&'humano_plazo' in b){
   if(b.humano_plazo==='')delete b.humano_plazo;else b.humano_plazo=Number(b.humano_plazo);
  }
+ if(accion==='promesa'&&(b.material||b.necesidad||b.pedido_confirmado)){
+  b.abastecimiento={material:b.material,necesidad:b.necesidad,pedido_confirmado:b.pedido_confirmado==='on'};
+ }
+ if(accion==='suministro'){b.promesa=Number(form.dataset.promesa);b.total=b.total==='on'}
  if(accion==='promesa'&&b.especialidad){
   b.productividad={tipo:b.especialidad,meta:b.objetivo,previo:b.previo};
  }
@@ -313,6 +351,7 @@ async function enviarAgente(form,extraer=false){
   expediente.v=resultado;
   mostrarAgentes();
   if(['acta','solicitud','resolucion'].includes(accion))$('#solicitudes')?.scrollIntoView({block:'center'});
+  if(accion==='suministro')$('#abastecimiento').scrollIntoView({block:'center'});
   if(accion==='productividad')$('#indiceProductividad').scrollIntoView({block:'center'});
   if(accion==='costo_final')$('#indiceCosto').scrollIntoView({block:'center'});
   if(accion==='control')document.querySelector('[data-tarea="'+b.decision+'"]')?.scrollIntoView({block:'center'});
