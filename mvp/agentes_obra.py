@@ -238,7 +238,7 @@ def investigar(o,p,registros):
     verificados = [r for r in registros if r["verificada"] and r["id"] not in retiradas]
     alertas = []
     if o["atraso"] and not p["holgura"]:
-        alertas.append(("direccion",f"La obra termina {o['atraso']} días después del contrato y esta partida es crítica."))
+        alertas.append(("direccion",f"La obra termina {o['atraso']} días después del contrato y esta partida es crítica. Entrega prevista el {o['entrega']}."))
     if vigente and vigente["datos"]["meta"]<p["fin"] and saldo:
         alertas.append(("direccion",f"Promesa #{vigente['id']} para {vigente['datos']['meta']} en riesgo. Fin programado {p['fin']}."))
     if costo>presupuesto:

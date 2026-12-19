@@ -129,7 +129,7 @@ function promesaAgente(v){
  ${campo('fecha','Fecha de verificación','','date')}`:`
  ${campo('responsable','Responsable')}${campo('meta','Fecha comprometida','','date')}`}
  ${!p&&v.corte?`${campo('humano_plazo','Probabilidad de cumplir el plazo (%)','','number','min="0" max="100" step="1" placeholder="Opcional · 0 a 100"')}
- <small>Registra tu estimación antes de recibir la del modelo. Quedará fija al emitir. Déjala vacía si no hay pronóstico.</small>`:''}
+ <small>Registra tu estimación antes de consultar el índice. Quedará fija al emitir. Déjala vacía si no hay pronóstico.</small>`:''}
  ${p?.humano_plazo!=null?`<small>Pronóstico humano al emitir · ${p.humano_plazo} % · ${esc(p.autor)} · ${esc(p.fecha)} UTC</small>`:''}
  ${decisionAgente(v)}
  ${campo('evidencia','Respaldo','','text','required minlength="3" maxlength="300"')}
@@ -155,7 +155,7 @@ function mostrarAgentes(){
  <section class="card stack"><h2>Chat de la partida</h2><small>Historial privado · últimos 20 turnos de esta partida</small>
  <div id="turnos">${v.chat.map(t=>turnoAgente(t,v.roles)).join('')||'<p class="muted">Consulta el plazo, el avance, los costos o los respaldos de suministro.</p>'}</div>
  ${solo?'<small>Solo lectura</small>':`<form class="stack" data-agente="chat">
- <small>Preguntas del corte ${esc(v.corte)} · v${v.revision}</small>
+ <small>Preguntas ${v.corte?`del corte ${esc(v.corte)}`:'de la partida'} · v${v.revision}</small>
  ${v.sugerencias.map(q=>`<button type="button" class="preguntaPartida">${esc(q)}</button>`).join('')||'<small>Agrega avance, costos o fechas para obtener sugerencias.</small>'}
  <label>Pregunta al Controller<textarea name="pregunta" rows="2" minlength="2" maxlength="500" required placeholder="¿Qué pone en riesgo el término de esta partida?"></textarea></label>
  ${v.proveedores.length?`<label><input name="consentimiento" type="checkbox"> Autorizo enviar esta pregunta y los indicadores seleccionados a un servicio externo en dos llamadas. Evitaré incluir información privada.</label>`:''}
@@ -304,7 +304,7 @@ function validacionPlazo(v){
  return `<section class="card stack" id="validacionPlazo">
  <div class="between"><h2>Validación de plazo</h2><span class="tag warn">Experimental</span></div>
  <p>${esc(v.origen)} · ${v.cierres} ${v.cierres===1?'cierre':'cierres'} con respaldo entre cortes</p>
- <small>Cobertura al emitir · ${esc(v.modelo)}</small>${filas}
+ <small>Cobertura al emitir</small>${filas}
  <div class="notice"><b>${v.comunes} ${v.comunes===1?'cierre comparable':'cierres comparables'}</b><p>${esc(v.aviso)}</p></div>
  ${resultados?'<small>Menor Brier indica menor error. Abre cada fuente para comparar las probabilidades con el cumplimiento observado en los mismos casos.</small>'+resultados:''}
  </section>`;
@@ -315,7 +315,7 @@ function indiceAgente(i){
  <div class="between"><div><small>Cumplimiento histórico de la obra</small><strong class="big">${i.historico==null?'Sin historial':i.historico+' %'}</strong></div>
  <span>${i.cumplidas} de ${i.verificadas} verificadas</span></div>
  <div><b>Índice supervisado experimental · ${e?.indice!=null?e.indice+'/100':'Sin estimación'}</b>
- <p>${e?.indice!=null?'Estimación experimental fijada al emitir la promesa.':esc(e?.aviso||i.aviso)}</p></div>
+ <p>${e?.indice!=null?'Estimación experimental fijada al emitir la promesa.':esc((e?.aviso||i.aviso).replace(/modelo/i,'índice'))}</p></div>
  <details><summary>Historial de entrenamiento</summary>
  <p>${i.elegibles} compromisos con variables de emisión</p>
  <small>${esc(i.aviso)}</small>

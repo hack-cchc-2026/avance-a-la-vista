@@ -382,7 +382,7 @@ function fichaPromesa(p){
  <p>${esc(p.responsable)} · ${esc(p.rol)} · v${p.version_emision}</p>
  ${row('Fecha prometida',p.meta)}${row('Fin según motor al emitir',p.fin_motor)}
  ${row('Índice experimental de plazo',p.indice==null?'No disponible':num(p.indice,1)+' / 100')}
- <small>${esc(p.aviso||'Índice experimental')} · Simulación</small>
+ <small>${esc(p.aviso?.replace(/modelo/i,'Índice')||'Índice experimental')} · Simulación</small>
  <details class="sp"><summary>Condiciones originales</summary>
  ${row('Inicio',p.necesidad)}${row('Dotación confirmada',p.equipo_confirmado+' de '+p.equipo_plan)}
  ${row('Rendimiento previo',num(p.rendimiento_previo,4)+' '+esc(p.unidad)+'/HH')}

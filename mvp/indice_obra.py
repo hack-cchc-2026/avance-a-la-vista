@@ -77,5 +77,5 @@ def estado(con,oid,abierta):
     r = evaluar(muestras)
     if abierta:
         original = abierta["datos"].get("pronostico")
-        r["emision"] = original or dict(indice=None,aviso="Promesa anterior al modelo.")
+        r["emision"] = original or dict(indice=None,aviso="Promesa anterior al índice.")
     return r

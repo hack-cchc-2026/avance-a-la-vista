@@ -44,6 +44,8 @@ def responder_tema(tema, panel, recuerdos, partida):
         texto = (f"{partida} · {r['nombre']}. Avance aceptado de {r['avance']} de {r['total']} "
                  f"{r['unidad']}. Quedan {r['total']-r['avance']} {r['unidad']} y {dinero(r['etc'])} "
                  f"de costo pendiente. Fin de la partida el {r['proyectado']}, con {r['holgura']} días de holgura.")
+        if r["desvio"] > 0:
+            texto += f" El costo proyectado supera el presupuesto en {dinero(r['desvio'])}."
     elif tema == "alternativas":
         mejor = next(e for e in c["escenarios"] if e["id"] == c["optima"] and e["disponible"])
         texto = (f"Con la dotación disponible, {mejor['id']} ({mejor['personas']} personas) "
@@ -163,7 +165,7 @@ def consultar(db, panel_fn, b, *, en_vivo=False, adjunto=None):
         except gateway.NoDisponible:
             aviso = "Servicio no disponible. Se usaron reglas locales."
         except ValueError:
-            aviso = "El verificador descartó la propuesta del modelo. Se usaron reglas locales."
+            aviso = "El verificador descartó la propuesta recibida. Se usaron reglas locales."
     if not temas:
         raise ValueError("Consulta por utilidad, entrega, ruta, dotación, una partida, promesas, decisiones o memoria.")
     if partida and partida != "P165" and "alternativas" in temas and "partida" not in temas:

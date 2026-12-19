@@ -53,8 +53,6 @@ function burbuja(turno){
  ${r.pasos.map(t=>`<div class="sp"><b>Ronda ${t.ronda} · ${esc(t.solicitud.partida)}</b>
  ${Object.entries(t.datos).map(([k,v])=>`<details><summary>${esc(k+' · '+herramientas[k])}</summary>
  ${Object.entries(v).map(([a,b])=>row(esc(a.replaceAll('_',' ')),esc(b))).join('')}</details>`).join('')}</div>`).join('')}
-
-
  </details></article>`;
 }
 function chat(){
@@ -76,7 +74,7 @@ function chat(){
  <div class="between cabChat"><div><h2>OdinIA · Chat de obra</h2><small>DEMO-01 · v${data.version}</small></div>
  <div class="actions">${flashConfigurado?`<label><input type="checkbox" id="motorChat" ${localChat?'':'checked'} ${espera?'disabled':''}> Autorizar consultas externas en esta pestaña</label>`:''}
 
-${turnos.length?`<button id="exportarChat" class="small">Descargar JSON</button><button class="small" id="borrarChat">Eliminar</button>`:''}</div></div>
+ ${turnos.length?`<button id="exportarChat" class="small">Descargar JSON</button><button class="small" id="borrarChat">Eliminar</button>`:''}</div></div>
  <div id="mensajes" role="log" aria-live="polite">
  ${!turnos.length&&!trabajando?`<div class="bienvenida"><img src="/marca.svg" alt="" width="50">
  <h1>¿Qué investigamos en la obra?</h1>
@@ -138,6 +136,7 @@ function prepararChat(){
   }
   const pregunta=campo.value.trim()||(adjunto?preguntaDoc:'');
   if(!pregunta||espera)return;
+  if(localChat&&pregunta.length>500){aviso('Acorta la pregunta a 500 caracteres.',true);return}
   const hilo=actual||{ensayo:s.ronda,turnos:[]};
   actual=hilo;espera={hilo,pregunta,version:data.version,eventos:[],adjunto};
   hilos=[hilo,...hilos.filter(h=>h!==hilo)];
@@ -152,7 +151,7 @@ function prepararChat(){
    }else turno.respuesta=await recibirEventos(espera,previas);
    if(adjunto)adjunto.analizado=true;
   }
-  catch(e){turno.error=e.message}
+  catch{turno.error=falloChat}
   hilo.turnos.push(turno);espera=null;guardarChat();
   if(tab==='chat'){
    if(actual===hilo){
@@ -222,7 +221,7 @@ async function recibirEventos(solicitud,previas){
       if(solicitud.adjunto)solicitud.adjunto.error='Vista previa vencida. Vuelve a adjuntar el documento.';
       await cargar();
      }
-     throw Error(e.error);
+     throw Error(falloChat);
     }
     if(data.version!==version)throw Error('El cierre cambió. Vuelve a consultar.');
     if(e.tipo==='resultado'){
@@ -437,8 +436,6 @@ async function leerArchivo(panel,intentos=0){
   if(pendientes&&intentos<8)setTimeout(()=>{if(panel.isConnected&&!panel.querySelector('details[open]'))leerArchivo(panel,intentos+1)},4000);
  }catch(e){if(panel.isConnected)panel.textContent=e.message}
 }
-
-
 function versionServidor(){
  const sha=document.body.dataset.commit;
  return sha?`Servidor <code title="${esc(sha)}">${esc(sha.slice(0,8))}</code>`:'Versión no disponible';

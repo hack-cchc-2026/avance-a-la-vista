@@ -37,7 +37,7 @@ def configuracion():
                 raise ValueError
         return perfiles
     except (OSError, ValueError, AttributeError, KeyError, TypeError, OverflowError):
-        raise NoDisponible("Configuración de proveedores inválida.") from None
+        raise NoDisponible("Configuración del servicio inválida.") from None
 
 
 def local(url):
