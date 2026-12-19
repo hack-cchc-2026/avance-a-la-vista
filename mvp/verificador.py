@@ -13,7 +13,7 @@ def rol_consulta(pregunta):
                 "bodega": r"\b(bodega|bodeguero|inventario|placa|stock|abastecimiento)\b"}
     roles = [k for k, patron in patrones.items() if re.search(patron, texto)]
     if len(roles) > 1:
-        raise ValueError("Consulta un rol por vez o pide el resumen de los cuatro gemelos.")
+        return None
     return roles[0] if roles else None
 
 
@@ -25,8 +25,8 @@ def interpretar(pregunta):
     partida = f"P{int(next(iter(ids))):03}" if ids else None
     if not partida and not rol_consulta(pregunta) and re.search(r"investig|alertas|riesgos|pendientes del controller", texto):
         return None, ["investigacion"]
-    if rol_consulta(pregunta) or "gemelo" in texto:
-        return partida, ["gemelos"]
+    con_gemelos = rol_consulta(pregunta) or re.search(
+        r"gemelo|abastec|suministro|materiales|bodega|terreno|administracion|direccion", texto)
     reglas = {
         "promesas": r"promes|compromi|confiabil|indice|\bacta\b",
         "memoria": r"grail|memoria|histori|bitacora|cambio|antecedente|importacion",
@@ -36,9 +36,11 @@ def interpretar(pregunta):
         "cierre": r"utilidad|margen|cierre|plazo|entrega|ganan|costo|perdid|recepcion|rentabili",
     }
     temas = [t for t, patron in reglas.items() if re.search(patron, texto)]
+    if con_gemelos:
+        temas.append("gemelos")
     if partida=="P165" and "alternativas" in temas and "riesgo" in texto:
         temas.append("decision")
-    if partida and not set(temas).intersection(("promesas", "memoria", "alternativas")):
+    if partida and not set(temas).intersection(("promesas", "memoria", "alternativas", "gemelos")):
         temas.append("partida")
     return partida, temas
 

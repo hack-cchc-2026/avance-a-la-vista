@@ -3,6 +3,7 @@ from contextlib import closing
 import sqlite3
 
 import autonomia
+import comparacion
 import agente_chat
 import documentos
 import gateway
@@ -149,6 +150,16 @@ def consultar(db, panel_fn, b, *, en_vivo=False, adjunto=None):
     pregunta = b.get("pregunta")
     if not isinstance(pregunta, str) or not 3 <= len(pregunta.strip()) <= 500:
         raise ValueError("Escribe una consulta de 3 a 500 caracteres.")
+    if comparacion.detectar(pregunta):
+        eventos = comparacion.ejecutar(panel, recuerdos, pregunta, vigente, agente_chat.consultar,
+                                       lambda tipo, **campos: dict(tipo=tipo, **campos),
+                                       None if proveedor=="reglas" else proveedor)
+        r = next(e for e in eventos if e["tipo"]=="resultado")
+        bloques = [dict(tema="alternativas", texto=r["texto"], comparativa=r["comparativa"],
+                        fuente=f"Motor CPM y costos por terminar · v{version} · " + ", ".join(r["fuentes"])),
+                   responder_tema("decision", panel, recuerdos, "P165")]
+        return dict(version=version, ensayo=ensayo, obra=panel["calculo"]["obra"],
+                    origen="reglas" if r["respaldo_local"] else proveedor, aviso="", bloques=bloques)
     partida, base = verificador.interpretar(pregunta)
     if partida and not any(p["id"] == partida for p in panel["calculo"]["partidas"]):
         raise ValueError("La partida no pertenece a esta obra.")
