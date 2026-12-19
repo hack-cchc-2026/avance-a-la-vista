@@ -45,6 +45,8 @@ def validar(b):
         pre = f.get("pre",[])
         exigir(isinstance(pre,list) and len(pre)<=1000,"Revisa las predecesoras.")
         p["pre"] = list(dict.fromkeys(cadena(x,1,20).upper() for x in pre))
+        if "desfase" in f:
+            p["desfase"] = numero(f["desfase"],-36500,36500)
         items[codigo] = p
     red = {k:p["pre"] for k,p in items.items()}
     for k,deps in red.items():
@@ -57,7 +59,8 @@ def validar(b):
     inicio = date.fromisoformat(obra["inicio"])
     for k in orden:
         p = items[k]
-        desde = max((fin[d] for d in red[k]),default=0)
+        desde = max((fin[d] for d in red[k]),default=0)+p.get("desfase",0)
+        exigir(desde>=0,"El desfase sitúa la actividad antes del inicio de obra.")
         fin[k] = desde+p["dias"]
         exigir(fin[k]<=36500,"El programa supera 100 años.")
         p.update(inicio=str(inicio+timedelta(days=desde)),fin=str(inicio+timedelta(days=fin[k]-1)))
@@ -69,7 +72,7 @@ def validar(b):
         p = items[k]
         p["holgura"] = limites[k]-fin[k]
         for pre in p["pre"]:
-            limites[pre] = min(limites[pre],limites[k]-p["dias"])
+            limites[pre] = min(limites[pre],limites[k]-p["dias"]-p.get("desfase",0))
     partidas = list(items.values())
     presupuesto = obra["generales"]+sum(p["precio"]*p["cantidad"] for p in partidas)
     exigir(presupuesto<=10**15,"El presupuesto excede el máximo admitido.")
