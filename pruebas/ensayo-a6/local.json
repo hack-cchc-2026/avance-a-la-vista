@@ -1,0 +1,56 @@
+{
+  "fecha": "2026-12-19T20:49:14.366945+00:00",
+  "commit": "dc1c522d47debfe2440589da1af66a78c73d135f",
+  "modo": "local",
+  "pregunta": "¿Conviene pasar de 8 a 12 personas en P165? Calcula el beneficio neto y revisa riesgos.",
+  "llamadas": [],
+  "fuentes": [
+    "Motor · A1 · v1",
+    "Condiciones y decisiones · v1"
+  ],
+  "escenarios": [
+    {
+      "id": "A0",
+      "personas": 6,
+      "entrega": "2030-09-08",
+      "atraso": 8,
+      "utilidad": 43046426
+    },
+    {
+      "id": "A1",
+      "personas": 8,
+      "entrega": "2030-09-04",
+      "atraso": 4,
+      "utilidad": 43926426
+    },
+    {
+      "id": "A2",
+      "personas": 12,
+      "entrega": "2030-08-31",
+      "atraso": 0,
+      "utilidad": 44726426
+    }
+  ],
+  "tarea": "ADM-01-1-v8-A2",
+  "meta": 270,
+  "control": "Falta acta",
+  "segundos_recorrido": 2.9,
+  "simulacion_cartera": {
+    "id": 1,
+    "revision": 3,
+    "partida": "ELE",
+    "fuente": 11,
+    "nuevas": [
+      "EST"
+    ],
+    "reducir": 7,
+    "pendiente": 8019000,
+    "entrega": "2030-02-07",
+    "atraso": 0,
+    "proyeccion": 5750000,
+    "dias": -5,
+    "utilidad": -300000,
+    "venta": 0,
+    "costo": 300000
+  }
+}

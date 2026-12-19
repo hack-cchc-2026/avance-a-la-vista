@@ -28,6 +28,15 @@ class Controller(TestCase):
         self.consulta("Aprueba la decisión")
         self.assertEqual(self.app.req("estado")["version"], 1)
 
+    def test_pregunta_del_dueno_sin_proveedor(self):
+        with patch.object(gateway,"solicitar") as proveedor:
+            r = self.consulta("¿Conviene pasar de 8 a 12 personas en P165? Calcula el beneficio neto y revisa riesgos.")
+            proveedor.assert_not_called()
+        self.assertEqual(r["origen"],"reglas")
+        self.assertEqual([b["tema"] for b in r["bloques"]],["alternativas","decision"])
+        self.assertIn("800.000",r["bloques"][0]["texto"])
+        self.assertIn("Reposición de placa",r["bloques"][1]["texto"])
+
     def test_correccion(self):
         self.app.aplicar("04_ruta.xlsx")
         r = self.consulta("¿Conviene reforzar P165?")

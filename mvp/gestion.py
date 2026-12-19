@@ -311,8 +311,10 @@ def atender(metodo,target,cuerpo=b"",cabecera=""):
         if metodo=="POST" and ruta=="/api/chat/eventos":
             return 200,"application/x-ndjson; charset=utf-8",instalacion.transmitir(cuerpo),None,None
         if metodo=="GET" and ruta in ("/demo","/index.html"):
+            import gateway
+            flash = any(p["id"]=="deepseek" and p["modelo"]=="deepseek-flash" for p in gateway.opciones())
             html = (instalacion.ROOT/"web/index.html").read_text()
-            html = html.replace("data-usuario",f'data-commit="{despliegue.COMMIT}" data-usuario="{u["id"]}" data-rol="{u["rol"]}"')
+            html = html.replace("data-usuario",f'data-flash="{int(flash)}" data-commit="{despliegue.COMMIT}" data-usuario="{u["id"]}" data-rol="{u["rol"]}"')
             return 200,"text/html; charset=utf-8",html.encode(),None,None
         return (*instalacion.responder(metodo,target,cuerpo),None)
     except Acceso as e:
