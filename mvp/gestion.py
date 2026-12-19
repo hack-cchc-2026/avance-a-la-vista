@@ -10,6 +10,7 @@ import time
 
 import instalacion
 import agentes_obra
+import evolucion
 from obras import exigir, cadena, numero, validar
 
 ROLES = ("administrador","editor","lector")
@@ -56,6 +57,7 @@ def preparar(al_abrir=None):
         agentes_obra.preparar(con)
         import semanal
         semanal.preparar(con)
+        evolucion.preparar(con)
         import memoria_ejecutiva
         memoria_ejecutiva.preparar(con)
 
@@ -183,7 +185,10 @@ def guardar(con,b,u):
                     (rev,accion=="archivar",contenido,oid))
     con.execute("INSERT INTO cambios(obra,revision,autor,accion,contenido) VALUES(?,?,?,?,?)",
                 (oid,rev,u["usuario"],accion,contenido))
-    agentes_obra.revision(con,oid,rev,u["usuario"],json.loads(contenido),accion)
+    ficha = json.loads(contenido)
+    if accion=="guardar":
+        evolucion.marcar(con,oid,rev,b.get("corte"),ficha)
+    agentes_obra.revision(con,oid,rev,u["usuario"],ficha,accion)
     return oid
 
 
@@ -212,7 +217,7 @@ def operar(metodo,ruta,cuerpo,sid):
         return agentes_obra.operar(json.loads(cuerpo),sid),None
     cookie = None
     with closing(conectar()) as con, con:
-        if metodo=="POST":
+        if metodo=="POST" and ruta!="/api/gestion/evolucion":
             con.execute("BEGIN IMMEDIATE")
         else:
             con.execute("BEGIN")
@@ -246,6 +251,8 @@ def operar(metodo,ruta,cuerpo,sid):
                 permitir(admin(u))
                 instalacion.activar()
                 con.execute("INSERT OR IGNORE INTO proyectos VALUES(0,1,0,'{}')")
+            elif ruta=="/api/gestion/evolucion":
+                return evolucion.consultar(con,b,u),None
             elif ruta=="/api/gestion/semanal":
                 import semanal
                 return semanal.operar(con,b,u),None

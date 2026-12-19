@@ -38,6 +38,15 @@ Abre **Evidencia** para ver las fichas utilizadas y el estado de la última entr
 
 La pregunta selecciona un foco entre intervenciones generales, plazo, costos, suministros y terreno. El modo local usa palabras clave. Editores y administradores pueden autorizar Flash por consulta si está configurado. Primero recibe la pregunta para elegir el foco. Si hay candidatos, recibe la pregunta y hasta 16 hallazgos con atraso y desvío para escoger la primera intervención. Evita escribir datos sensibles en la pregunta. **Ejecución** muestra las llamadas. Si falla el proveedor, se recupera la prioridad local. Las consultas no modifican el programa ni los resultados de las obras.
 
+### Evolución por fecha de corte
+
+En **Controller ejecutivo → Evolución por fecha de corte**, selecciona una obra activa. La tabla ordena sus cortes por la fecha declarada y muestra la revisión, avance valorizado, costo proyectado, utilidad, margen sobre la venta neta, entrega y partidas sin holgura. La primera fila sirve de referencia. Las demás comparan con la fila anterior. Un cambio positivo en días indica una entrega más tarde. El avance y el margen varían en puntos porcentuales. Si la venta es cero, el margen queda sin base. **Fuentes por revisión** muestra la entrada de programa, las actas semanales asociadas y su estado de verificación en GRAIL.
+
+- En obras propias, al guardar la ficha con partidas, indica **Fecha de corte** para incluir esa revisión. La fecha no puede ser anterior al inicio y debe ser posterior al último corte de esa obra. Deja el campo vacío para guardar una edición sin crear un corte.
+- En los [tres ensayos sintéticos](../pruebas/cortes-semanales/README.md), cada CSV aporta su fecha. El análisis compara los frentes previos a recepción. Las cuatro semanas se conservan aunque se carguen el mismo día. Los ensayos existentes se reconstruyen desde las revisiones guardadas. También puedes ver la tabla en **Ver semanas**.
+
+Los informes diarios siguen agrupando por día de ejecución del servidor. La evolución usa las fechas de obra y permanece disponible independientemente de la ventana de 30 días.
+
 ### Memoria ejecutiva e informes diarios
 
 **Historial privado** conserva las últimas 20 preguntas explícitas de cada cuenta y un resumen de la respuesta. Abrir o actualizar la cartera no agrega preguntas. **Continuar en esta obra** toma la obra destacada en una respuesta anterior y vuelve a calcular sus indicadores para la nueva pregunta. Por ejemplo, consulta «¿Qué obras tienen sobrecostos?», elige continuar en la obra priorizada y pregunta «¿Y sus plazos?». **Preguntar por toda la cartera** amplía el alcance de la próxima consulta. Flash solo recibe la pregunta actual y, si corresponde, los indicadores de esta consulta. No se envía el historial.

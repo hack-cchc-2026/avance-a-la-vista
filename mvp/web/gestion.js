@@ -122,6 +122,7 @@ function editar(o={}){
  <div id="lista">${(o.partidas||[]).map(partida).join('')}</div></section>
  <section class="card" id="calculo" ${o.id?'':'hidden'}>${o.id?resumen(o):''}</section>
  ${solo?'':`<div class="between barraGuardar"><span id="estado">${o.id?'Revisión '+o.revision:'Sin guardar'}</span>
+ ${o.semanal?'':campo('corte','Fecha de corte (opcional)','','date','')}
  <div class="line">${boton('calcular','Calcular impacto')}<button class="primary">Guardar obra</button></div></div>`}</form>
  ${o.historial?.length?`<section class="card sp"><h2>Últimos cambios</h2>
  ${o.historial.map(h=>`<div class="ledger">v${h.revision} · ${esc(h.autor)} · ${esc(h.accion)} · ${esc(h.fecha)} UTC</div>`).join('')}</section>`:''}`);
@@ -212,7 +213,7 @@ async function enviar(form){
  const fd=new FormData(form),b=Object.fromEntries(fd);
  if(form.id==='corteSemanal')return subirSemana(fd);
  if(form.id==='obra'){
-  const x=await api('/obra',{id:obra.id,revision:obra.revision,accion:'guardar',obra:leerObra()});
+  const x=await api('/obra',{id:obra.id,revision:obra.revision,accion:'guardar',corte:b.corte,obra:leerObra()});
   await cargar();editar(datos.obras.find(o=>o.id===x.id));$('#estado').textContent='Obra guardada · v'+obra.revision;
  }else if(form.id==='usuario'){
   await api('/usuario',{...b,id:usuario.id,revision:usuario.revision,activa:fd.has('activa'),obras:fd.getAll('obras').map(Number)});

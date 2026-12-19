@@ -43,6 +43,22 @@ async function consultarCartera(b){
  ${primera?fichaEjecutiva(primera,true):''}
  ${resto.length?`<div class="cols">${resto.map(o=>fichaEjecutiva(o,false)).join('')}</div>`:''}
  </div>`,'ejecutivo');
+ const panel=$('#evolucionCartera');
+ if(panel){
+  const selector=$('#obraCorte'),destino=$('#serieCartera');
+  let solicitud=0;
+  async function cargarSerie(){
+   const numero=++solicitud;
+   const o=r.obras[selector.selectedIndex];
+   destino.textContent='Consultando cortes…';
+   try{
+    const serie=await api('/evolucion',{id:o.id,revision:o.revision});
+    if(numero===solicitud)destino.innerHTML=evolucionCortes(serie.cortes);
+   }catch(e){if(numero===solicitud)destino.textContent=e.message}
+  }
+  panel.ontoggle=()=>{if(panel.open)cargarSerie()};
+  selector.onchange=cargarSerie;
+ }
  const dia=$('#diaCartera');
  if(dia)dia.onchange=()=>{$('#detalleDia').innerHTML=mostrarDia(r.diarios[Number(dia.value)])};
 }
@@ -59,6 +75,9 @@ function memoriaEjecutiva(r){
  return `<div class="stack">
  <details class="card" id="memoriaCartera"><summary>Historial privado · ${r.historial.length} de 20 consultas</summary>
  ${turnos?`<div class="stack sp">${turnos}${boton('borrarConsultas','Borrar mi historial','small')}</div>`:'<p>Al investigar se guardará tu pregunta y un resumen de la respuesta.</p>'}</details>
+ ${r.obras.length?`<details class="card" id="evolucionCartera"><summary>Evolución por fecha de corte</summary>
+ <label class="sp">Obra<select id="obraCorte">${r.obras.map(o=>`<option value="${o.id}" ${o.id===r.prioridad?'selected':''}>${esc(o.nombre)} · #${o.id}</option>`).join('')}</select></label>
+ <div id="serieCartera" aria-live="polite"></div></details>`:''}
  <details class="card" id="informesCartera"><summary>Informes diarios · ${r.diarios.length} ${r.diarios.length===1?'día disponible':'días disponibles'}</summary>
  <p>Resumen general de las obras de esta vista. Cada cierre se compara con el último día registrado de la misma obra.</p>
  ${r.diarios.length?`<label>Fecha del informe<select id="diaCartera">${r.diarios.map((d,i)=>`<option value="${i}">${d.dia} · ${d.pendientes} de ${d.obras.length} con alertas</option>`).join('')}</select></label>

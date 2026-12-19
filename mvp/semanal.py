@@ -5,6 +5,7 @@ import io
 import json
 
 import agentes_obra
+import evolucion
 import seguimiento
 from obras import exigir, numero, validar
 
@@ -92,7 +93,7 @@ def operar(con,b,u):
     historial = json.loads(r["historial"])
     n = len(historial)+1
     if b.get("accion")=="ver":
-        return dict(escenario=caso,historial=historial,base=inicial(caso),
+        return dict(escenario=caso,historial=historial,base=inicial(caso),cortes=evolucion.serie(con,oid),
                     vigente=rev==r["actual"],siguiente=str(INICIO+timedelta(days=n*7-1)) if n<=4 else None)
     exigir(b.get("accion")=="cargar" and n<=4,"Corte no disponible.")
     gestion.permitir(rev==r["actual"]==numero(b.get("revision"),1) and b.get("semana")==n,
@@ -109,7 +110,7 @@ def operar(con,b,u):
     seguimiento.registrar_informes(con,oid,rev+1,informes,seguimiento.anteriores_obra(con,oid))
     alertas = [dict(partida=k,**a) for k,(_,_,d) in informes.items() for a in d["alertas"]]
     criticas = [p["codigo"] for p in obra["partidas"] if not p["holgura"] and p["codigo"] in datos]
-    historial.append(dict(fecha=fecha,alertas=alertas,criticas=criticas,csv=texto,
+    historial.append(dict(fecha=fecha,revision=rev+1,alertas=alertas,criticas=criticas,csv=texto,
                           **{k:obra[k] for k in ("avance_pct","entrega","atraso","costo","utilidad")}))
     con.execute("UPDATE ensayos_semana SET revision=?,historial=? WHERE obra=?",
                 (rev+1,json.dumps(historial),oid))
