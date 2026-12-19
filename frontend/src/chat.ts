@@ -17,6 +17,7 @@ export type Evento = {
   fragmentos?: number
   clase?: string
   cantidad?: number
+  escenarios?: number[]
 }
 export type Comparativa = {
   parciales?: { personas: number; entrega: string; atraso: number; extension: number; dias: number }[]
@@ -38,6 +39,7 @@ export type Comparativa = {
 }
 export type ResultadoChat = {
   nativo?: boolean
+  cobertura?: number[]
   guardado?: boolean
   aclaracion?: boolean
   comparativa?: Comparativa
@@ -52,7 +54,7 @@ export type ResultadoChat = {
   citas?: { id: string; origen: string; texto: string }[]
   operacion?: { extension: number; refuerzo: number; deepseek: number; motor: number } | null
   llamadas: { modelo: string; tokens: number | null; id: string | null }[]
-  pasos: { ronda: number; solicitud: { partida: string; referencia?: string; herramienta?: string }; datos: Record<string, Datos> }[]
+  pasos: { ronda: number; solicitud: { partida: string; referencia?: string; herramienta?: string; argumentos?: Datos }; datos: Record<string, Datos> }[]
   salida_modelo: unknown
 }
 export type Turno = {
@@ -78,6 +80,7 @@ function pasoValido(e: Evento) {
     !!e &&
     typeof e.tipo === 'string' &&
     Number.isFinite(e.ms) &&
+    (e.tipo !== 'cobertura' || (Array.isArray(e.escenarios) && e.escenarios.every(Number.isSafeInteger))) &&
     (e.tipo !== 'contraste' || (Number.isSafeInteger(e.cantidad) && Number(e.cantidad) >= 0)) &&
     (e.tipo !== 'plan' ||
       (Array.isArray(e.herramientas) && e.herramientas.every((h) => typeof h === 'string'))) &&
@@ -144,16 +147,22 @@ function valido(r: ResultadoChat, version: number, ensayo: number) {
     r.version === version &&
     typeof r.texto === 'string' &&
     !!r.texto.trim() &&
+    (r.cobertura === undefined || (Array.isArray(r.cobertura) && r.cobertura.every(Number.isSafeInteger))) &&
     Array.isArray(r.fuentes) &&
     (r.fuentes.length > 0 || (r.nativo === true && r.aclaracion === true)) &&
     r.fuentes.every((k) =>
-      ['DOC', 'C01', 'P02', 'R04', 'B03', 'T06', 'S05', 'GRAIL'].includes(k)
+      r.nativo === true
+        ? typeof k === 'string' && /^[A-Za-z0-9_.-]{1,64}$/.test(k) &&
+          Array.isArray(r.pasos) && r.pasos.some(p => p?.datos && Object.hasOwn(p.datos, k))
+        : ['DOC', 'C01', 'P02', 'R04', 'B03', 'T06', 'S05', 'GRAIL'].includes(k)
     ) &&
     Number.isFinite(r.ms) &&
     Array.isArray(r.pasos) &&
     r.pasos.every(
       (p) =>
         typeof p?.solicitud?.partida === 'string' &&
+        (p.solicitud.herramienta === undefined || typeof p.solicitud.herramienta === 'string') &&
+        (p.solicitud.argumentos === undefined || datosValidos(p.solicitud.argumentos)) &&
         Number.isInteger(p.ronda) &&
         datosValidos(p.datos) &&
         Object.values(p.datos).every(datosValidos)
@@ -214,7 +223,10 @@ export async function conversar(
       pendiente = done ? '' : lineas.pop()!
       for (const linea of lineas) {
         if (!linea.trim()) continue
-        const e = JSON.parse(linea)
+        const e = JSON.parse(linea, (k, v) =>
+          /^(reasoning|reasoning_content|thinking|chain_of_thought)$/i.test(k) ? undefined : v
+        )
+        if (e?.nativo === true) delete e.salida_modelo
         if (e.tipo === 'error') {
           if (e.codigo === 409)
             throw new CambioCierre('El cierre cambió o la vista previa venció. Vuelve a consultar.')
@@ -235,6 +247,7 @@ export async function conversar(
             'cierre',
             'documento',
             'contraste',
+            'cobertura',
             'consulta',
             'proveedor',
             'plan',

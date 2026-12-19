@@ -1,7 +1,7 @@
 import { mensajePublico } from './formato'
 import React from 'react'
 import { I } from './ui'
-import { type Comparativa, type Evento, type Datos, type Turno } from './chat'
+import { type Comparativa, type Evento, type Datos, type Turno, type ResultadoChat } from './chat'
 import { fecha, numero, pesos, textoLocal } from './formato'
 import simbolo from './assets/simbolo.svg'
 
@@ -14,8 +14,9 @@ const herramientas: Record<string, string> = {
   T06: 'Administración',
   S05: 'Simulador',
   GRAIL: 'Memoria',
+  I07: 'Confiabilidad',
 }
-const firma = (clave: string) => clave + ' · ' + (herramientas[clave] ?? 'Fuente')
+const firma = (clave: string) => clave + ' · ' + (Object.hasOwn(herramientas, clave) ? herramientas[clave] : 'Fuente')
 const segundos = (ms: number) => numero(ms / 1000) + ' s'
 const cambio = (valor: number) => (valor > 0 ? '+' : '') + pesos(valor)
 function valor(k: string, v: unknown) {
@@ -82,16 +83,77 @@ function Comparar({ tabla, texto }: { tabla?: Comparativa; texto: string }) {
   )
 }
 
-function Evidencia({ datos }: { datos: Datos }) {
+function Evidencia({ datos, nivel = 0 }: { datos: Datos; nivel?: number }) {
   return (
     <dl className="ch-evidencia">
       {Object.entries(datos).map(([k, v]) => (
         <div key={k}>
           <dt>{k.replaceAll('_', ' ')}</dt>
-          <dd>{valor(k, v)}</dd>
+          <dd>{nivel < 3 && v && typeof v === 'object' ? (
+            <details>
+              <summary>{Array.isArray(v) ? `${v.length} elementos` : 'Ver datos'}</summary>
+              <Evidencia datos={v as Datos} nivel={nivel + 1} />
+            </details>
+          ) : valor(k, v)}</dd>
         </div>
       ))}
     </dl>
+  )
+}
+function Sintesis({ r, eventos }: { r: ResultadoChat; eventos: Evento[] }) {
+  const [activa, elegir] = React.useState<string>()
+  const paso = r.pasos.find(p => p.solicitud.referencia === activa)
+  const correcciones = eventos.filter(e => e.tipo === 'correccion').length
+  const panel = React.useId()
+  const detalle = React.useRef<HTMLElement>(null)
+  const volver = React.useRef<HTMLButtonElement | null>(null)
+  React.useEffect(() => {
+    if (activa) detalle.current?.focus()
+  }, [activa])
+  function cerrar() {
+    elegir(undefined)
+    volver.current?.focus()
+  }
+  return (
+    <>
+      <p className="ch-texto">{r.texto.split(/(\[E\d+\]|\*\*[^*\n]+\*\*)/g).map((parte, i) => {
+        if (parte.startsWith('**') && parte.endsWith('**')) return <strong key={i}>{parte.slice(2,-2)}</strong>
+        const ref = parte.slice(1, -1)
+        if (!/^\[E\d+\]$/.test(parte) || !r.pasos.some(p => p.solicitud.referencia === ref))
+          return parte
+        return <button key={i} type="button" className="ch-referencia"
+          aria-label={'Consultar evidencia ' + ref} aria-expanded={activa === ref}
+          aria-controls={activa === ref ? panel : undefined}
+          onClick={e => { volver.current = e.currentTarget; elegir(activa === ref ? undefined : ref) }}>
+          {parte}
+        </button>
+      })}</p>
+      {paso && activa && (
+        <section className="ch-detalle" ref={detalle} id={panel} tabIndex={-1}
+          aria-label={'Evidencia ' + activa}
+          onKeyDown={e => { if (e.key === 'Escape') { e.stopPropagation(); cerrar() } }}>
+          <button type="button" className="linkbtn" onClick={cerrar}>Volver a la respuesta</button>
+          <strong>{activa} · {paso.solicitud.herramienta?.replaceAll('_', ' ')} · Ronda {paso.ronda}</strong>
+          {paso.solicitud.argumentos && Object.keys(paso.solicitud.argumentos).length > 0 && <>
+            <b>Parámetros de consulta</b>
+            <Evidencia datos={paso.solicitud.argumentos} />
+          </>}
+          {Object.entries(paso.datos).map(([k, datos]) => (
+            <div key={k}>
+              <b>{firma(k)} · {k === 'S05' ? 'Cálculo simulado' : k === 'GRAIL' ? 'Antecedentes registrados' : 'Datos consultados'}</b>
+              {typeof datos.supuestos === 'string' && <p>Supuestos · {datos.supuestos}</p>}
+              <Evidencia datos={datos} />
+            </div>
+          ))}
+        </section>
+      )}
+      <div className="ch-balance">
+        <span>{r.aclaracion ? 'Aclaración solicitada' : 'Cifras y referencias comprobadas'}</span>
+        <span>{r.pasos.length} {r.pasos.length === 1 ? 'acción' : 'acciones'}</span>
+        {!!r.cobertura?.length && <span>Dotaciones evaluadas · {r.cobertura.join(', ')} personas</span>}
+        {correcciones > 0 && <span>{correcciones} {correcciones === 1 ? 'corrección' : 'correcciones'}</span>}
+      </div>
+    </>
   )
 }
 function titulo(e: Evento): string {
@@ -105,6 +167,8 @@ function titulo(e: Evento): string {
         e.fragmentos +
         ' ref.'
       )
+    case 'cobertura':
+      return 'Dotaciones solicitadas · ' + e.escenarios?.join(', ') + ' personas'
     case 'contraste':
       return (
         'Comparación con GRAIL · ' +
@@ -293,7 +357,7 @@ export function Intercambio({
               </div>
             </div>
           )}
-          <Comparar tabla={r.comparativa} texto={r.texto} />
+          {r.nativo ? <Sintesis r={r} eventos={t.eventos} /> : <Comparar tabla={r.comparativa} texto={r.texto} />}
           {!!r.discrepancias?.length && (
             <section className="ch-discrepancias" aria-label="Discrepancias documentales">
               <h3>
@@ -324,7 +388,7 @@ export function Intercambio({
             ))}
           </div>
           <small className="ch-criterio">
-            {r.nativo ? 'Consulta las referencias en Ver ejecución y fuentes. Revisa la interpretación antes de decidir.' :
+            {r.nativo ? 'Revisa la interpretación antes de decidir. Las referencias abren los datos consultados.' :
               'El motor comprueba cifras. La interpretación requiere revisión humana.'}
             {r.guardado === false && ' Este turno no se guardó en la memoria del servidor.'}
           </small>
@@ -343,7 +407,7 @@ export function Intercambio({
             <div key={i}>
               <b>
                 {typeof p.solicitud.referencia === 'string' && '[' + p.solicitud.referencia + '] '}
-                Ronda {p.ronda} · {p.solicitud.partida}
+                Ronda {p.ronda} · {p.solicitud.herramienta?.replaceAll('_', ' ') || p.solicitud.partida}
               </b>
               {Object.entries(p.datos).map(([k, d]) => (
                 <details key={k}>
@@ -370,7 +434,7 @@ export function Intercambio({
             </summary>
             {r.llamadas.map((l, i) => (
               <p key={i}>
-                Consulta asistida ·{' '}
+                {l.modelo} ·{' '}
                 {l.tokens == null ? 'Tokens sin informar' : numero(l.tokens) + ' tokens'}
               </p>
             ))}
