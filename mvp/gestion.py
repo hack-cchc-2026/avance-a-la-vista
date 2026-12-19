@@ -12,6 +12,7 @@ from urllib.parse import urlsplit
 import instalacion
 import despliegue
 import gateway
+import perfil_ia
 import agentes_obra
 import evolucion
 import causas_corte
@@ -211,8 +212,13 @@ def flash_configurado():
         perfil = gateway.configuracion().get("deepseek")
     except gateway.NoDisponible:
         return False
-    if not perfil or perfil.get("modelo") != "deepseek-flash":
+    if not perfil or not perfil.get("modelo"):
         return False
+    if perfil.get("cifrado"):
+        try:
+            return bool(perfil_ia.clave(perfil))
+        except ValueError:
+            return False
     variable = perfil.get("clave_env")
     if variable:
         return bool(os.environ.get(variable, "").strip())
@@ -237,6 +243,13 @@ def panel(con,u):
 
 
 def operar(metodo,ruta,cuerpo,sid):
+    if ruta=="/api/gestion/ia" and metodo=="POST":
+        with closing(conectar()) as con:
+            u = actual(con,sid)
+            permitir(u, "Inicia sesión.", 401)
+            permitir(admin(u))
+        permitir(len(cuerpo) <= 16384, "Configuración demasiado grande.", 413)
+        return perfil_ia.operar(json.loads(cuerpo)),None
     if ruta=="/api/gestion/investigar" and metodo=="POST":
         return causas_corte.operar(json.loads(cuerpo),sid),None
     if ruta=="/api/gestion/ejecutivo" and metodo=="POST":
@@ -348,7 +361,7 @@ def atender(metodo,target,cuerpo=b"",cabecera=""):
             return 200,"application/x-ndjson; charset=utf-8",instalacion.transmitir(cuerpo),None,None
         if metodo=="GET" and ruta in ("/demo","/index.html"):
             import gateway
-            flash = any(p["id"]=="deepseek" and p["modelo"]=="deepseek-flash" for p in gateway.opciones())
+            flash = flash_configurado()
             html = (instalacion.ROOT/"web/index.html").read_text()
             html = html.replace("data-usuario",f'data-flash="{int(flash)}" data-commit="{despliegue.COMMIT}" data-usuario="{u["id"]}" data-rol="{u["rol"]}"')
             return 200,"text/html; charset=utf-8",html.encode(),None,None

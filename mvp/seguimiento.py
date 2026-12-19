@@ -121,7 +121,7 @@ def priorizar(informes):
         n = r.get("primero") if isinstance(r,dict) else None
         if type(n) is int and 0<=n<len(opciones):
             k,i,_ = opciones[n]
-            informes[k][2].update(prioridad=i,planificador="DeepSeek Flash",llamadas=llamadas)
+            informes[k][2].update(prioridad=i,planificador=gateway.nombre_modelo(llamadas),llamadas=llamadas)
             return "Se priorizó "+k
     except gateway.NoDisponible:
         pass

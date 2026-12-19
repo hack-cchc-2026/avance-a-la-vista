@@ -65,7 +65,7 @@ class Causas(unittest.TestCase):
             b["consentimiento"]=True
             r = self.api("investigar",b)
             self.assertEqual(flash.call_count,2)
-            self.assertEqual(r["modo"],"DeepSeek Flash")
+            self.assertEqual(r["modo"],"Servicio externo")
             self.assertEqual(r["prioridad"],"administracion")
             self.assertEqual(r["plan"],["direccion","administracion","terreno"])
             self.assertNotIn("Rancagua",str(flash.call_args_list))

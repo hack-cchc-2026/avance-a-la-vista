@@ -4,6 +4,7 @@ import { fetchPanel } from './sesion'
 import './estado-servidor.css'
 
 export type Servicios = {
+  modelo?: string
   flash: boolean
   grail: boolean
   commit: string
@@ -30,7 +31,7 @@ async function actualizar() {
       signal: actual.signal,
     })
     if (!respuesta.ok) throw Error('Estado del servidor no disponible')
-    const { commit, flash, grail } = await respuesta.json()
+    const { commit, flash, grail, modelo } = await respuesta.json()
     if (
       typeof commit !== 'string' ||
       (commit !== '' && !/^(?:[0-9a-f]{40}|[0-9a-f]{64})$/i.test(commit)) ||
@@ -38,7 +39,7 @@ async function actualizar() {
       typeof grail !== 'boolean'
     )
       throw Error('Respuesta de versión incompleta')
-    siguiente = { commit, flash, grail, estado: 'listo' }
+    siguiente = { commit, flash, grail, modelo: typeof modelo === 'string' ? modelo : '', estado: 'listo' }
   } catch {
     // Conserva el identificador conocido y evita ofrecer servicios sin confirmación.
     siguiente = { ...inicial, commit: datos.commit, estado: 'error' }
@@ -49,6 +50,7 @@ async function actualizar() {
   consulta = null
   if (
     datos.commit === siguiente.commit &&
+    datos.modelo === siguiente.modelo &&
     datos.flash === siguiente.flash &&
     datos.grail === siguiente.grail &&
     datos.estado === siguiente.estado

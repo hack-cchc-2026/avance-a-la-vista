@@ -121,6 +121,7 @@ function ChatActual({
   const [modal, abrir] = useState<'historial' | 'eliminar' | 'datos' | null>(null)
   const [pendiente, bajar] = useState(false)
   const servicios = useEstadoServidor(visible)
+  const nombreIA = !servicios.modelo || servicios.modelo === 'deepseek-flash' ? 'DeepSeek Flash' : servicios.modelo
   const perfil = servicios.estado === 'cargando' ? null : servicios.flash
   const clavePrivacidad = 'odinia.chat.privado.' + cuenta
   const [externo, elegirFlash] = useState(() => {
@@ -567,7 +568,7 @@ function ChatActual({
                 ? 'Motor local'
                 : perfil === null
                   ? 'Consultando…'
-                  : 'DeepSeek Flash'}
+                  : nombreIA}
           </span>
           <div className="ch-herramientas">
             {hilo && (
@@ -646,7 +647,7 @@ function ChatActual({
               ? 'No se pudo consultar el estado del servidor.'
               : adjunto
                 ? 'Quita el adjunto para consultar el cierre.'
-                : 'Motor local activo · Sin llamadas a DeepSeek.'}
+                : 'Motor local activo · Sin llamadas al proveedor.'}
             <button onClick={informe}>Revisar localmente</button>
           </div>
         )}
@@ -865,7 +866,7 @@ function ChatActual({
                     autorizar(false)
                   }}
                 >
-                  {local ? 'Usar DeepSeek Flash' : 'Usar solo motor local'}
+                  {local ? 'Usar ' + nombreIA : 'Usar solo motor local'}
                 </button>
               )}
               <span>
@@ -873,7 +874,7 @@ function ChatActual({
                   ? adjunto
                     ? 'Quita el adjunto para consultar el cierre'
                     : 'Datos simulados · Sin envío externo'
-                  : 'DeepSeek Flash · Hasta 5 llamadas con costo'}
+                  : nombreIA + ' · Hasta 5 llamadas con costo'}
               </span>
               <button type="button" onClick={() => abrir('datos')}>
                 <I name="Info" size={14} />

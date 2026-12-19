@@ -202,9 +202,9 @@ def resolver(informe,flash,revisar):
             if type(n) is not int or not 0<=n<len(opciones):
                 raise gateway.NoDisponible()
             indice = n
-            modo = "DeepSeek Flash"
+            modo = gateway.nombre_modelo(llamadas)
         except gateway.NoDisponible:
-            modo = "Flash sin respuesta válida · reglas locales"
+            modo = "Servicio sin respuesta válida · reglas locales"
             plan = PLAN[tipo]
             opciones = [k for k in plan if k in motivos]
     for paso in informe["pasos"]:

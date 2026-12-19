@@ -214,7 +214,7 @@ export function Intercambio({
       </div>
       <div className="ch-firma">
         <img src={simbolo} alt="" />
-        OdinIA <span>{r?.respaldo_local ? 'Cálculo local' : 'DeepSeek Flash'}</span>
+        OdinIA <span>{r?.respaldo_local ? 'Cálculo local' : r?.llamadas.at(-1)?.modelo || 'Consulta asistida'}</span>
         <small>
           v{t.version}
           {t.version !== version ? ' · Cierre anterior' : ''}
