@@ -53,7 +53,7 @@ async function probar() {
           { tipo: 'cierre', ensayo, version, ms: 1 },
           { tipo: 'proveedor', id: 'diagnostico-interno', tokens: 123, ms: 15 },
           {
-            tipo: 'resultado',
+            tipo: 'resultado', nativo: true,
             version,
             ensayo,
             ms: 32,
@@ -63,10 +63,10 @@ async function probar() {
             pasos: [
               {
                 ronda: 1,
-                solicitud: { partida: 'P165' },
+                solicitud: { partida: 'P165', herramienta: 'simular_dotacion', referencia: 'E1' },
                 datos: {
                   S05: {
-                    personas: 12,
+                    personas: 12, neto: 800000, ahorro_extension: 1800000, refuerzo_adicional: 1000000,
                     equipo_base: 8,
                     entrega_base: '2030-09-04',
                     entrega: '2030-08-31',
@@ -74,10 +74,14 @@ async function probar() {
                 },
               },
             ],
-            operacion: { extension: 1800000, refuerzo: 1000000, deepseek: 800000, motor: 800000 },
+
             salida_modelo: { interno: 'diagnostico-interno' },
           },
         ]
+        if (req.postDataJSON().pregunta === 'Consulta anterior') {
+          delete eventos.at(-1).nativo
+          eventos.at(-1).texto = 'Resultado de protocolo antiguo'
+        }
         if (req.postDataJSON().pregunta === alza) {
           Object.assign(eventos.at(-1), {
             respaldo_local: true,
@@ -155,18 +159,17 @@ async function probar() {
     assert.equal(await campo.inputValue(), comparar)
     servicio = true
     await p.evaluate(() => window.dispatchEvent(new Event('online')))
-    const modo = p.getByRole('checkbox', { name: /Autorizar envío a/ })
-    await modo.waitFor()
-    assert.equal(await modo.isChecked(), false)
-    await modo.check()
+    await p.locator('.envio55:enabled').waitFor()
+    assert.equal(await p.getByRole('checkbox', { name: /Autorizar envío a/ }).count(), 0)
+    assert.equal(await p.getByText(/Se comparte la pregunta/).count(), 0)
     await btn(comparar).click()
-    await foto('autorizar', 390, 844)
+    await foto('envio-directo', 390, 844)
     await foto('asistida')
     assert.equal(envios.length, 0)
     await btn('Enviar').click()
     await p.getByText('Consulta simulada con fuentes de la obra.').waitFor()
     assert.equal(envios[0].consentimiento, true)
-    assert.match(await p.locator('.ultimo55').innerText(), /800\.000/)
+    await p.locator('.ultimo55').getByText('Cifras y referencias comprobadas').waitFor()
     await btn('Chat IA').click()
     await p.getByText('Consulta simulada con fuentes de la obra.').waitFor()
     await foto('simulada')
@@ -184,30 +187,31 @@ async function probar() {
       /diagnostico-interno|modelo-interno|deepseek|flash|salida_modelo|"tokens"|proveedor/i
     )
     const respuesta = JSON.parse(datos).turnos.at(-1).respuesta
-    assert.equal(respuesta.operacion.neto, 800000)
-    assert.equal(respuesta.operacion.neto, respuesta.operacion.motor)
+    const sim = respuesta.pasos[0].datos.S05
+    assert.equal(sim.neto, 800000)
+    assert.equal(sim.neto, sim.ahorro_extension - sim.refuerzo_adicional)
     assert.equal(respuesta.consultas, 1)
     await p.reload()
     await p.getByText('Consulta simulada con fuentes de la obra.').waitFor()
-    assert.equal(await modo.isChecked(), false)
-    await modo.check()
     await campo.fill(alza)
     await btn('Enviar').click()
     const ultimo = p.locator('.ch-log .ch-turno').last()
     await ultimo.getByRole('alert').waitFor()
     assert.equal(await ultimo.locator('table').count(), 0)
     await p.reload()
-    assert.equal(await modo.isChecked(), false)
-    await modo.check()
     await campo.fill('¿Cuál es el plazo?')
     await btn('Enviar').click()
     await p.getByText('Consulta simulada con fuentes de la obra.').nth(1).waitFor()
     assert(!Object.hasOwn(envios.at(-1), "previas"))
+    await campo.fill('Consulta anterior')
+    await btn('Enviar').click()
+    await p.locator('.ch-log .ch-turno').last().getByRole('alert').waitFor()
+    assert.equal(await p.getByText('Resultado de protocolo antiguo').count(), 0)
     assert.equal((await estado()).version, version)
     assert.equal(ctx.pages().length, 1)
     assert.deepEqual(errores, [])
     console.log(
-      '✓ Hoy ↔ Chat IA, borrador único, instrucciones del motor, fuentes, servicio simulado con autorización, rechazo de respaldo local, JSON y recarga sin cambiar el cierre'
+      '✓ Hoy ↔ Chat IA, borrador único, instrucciones del motor, fuentes, envío directo al servicio configurado, rechazo de respaldo local, JSON y recarga sin cambiar el cierre'
     )
   } finally {
     await browser.close()

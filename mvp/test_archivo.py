@@ -7,7 +7,9 @@ import sqlite3
 import unittest
 from unittest.mock import patch
 
-import agente_chat
+import chat_nativo
+from test_chat import enviar
+from test_harness import alcance,fin,llamadas,peticion
 import archivo
 import proyector
 import servicio
@@ -83,7 +85,7 @@ class Archivo(unittest.TestCase):
         m=self.app.req("memoria")
         self.assertNotIn("privado",json.dumps(m))
         self.assertTrue(all(d["verificado"] for d in m["documentos"]))
-        r=agente_chat.consultar("GRAIL",self.app.req("estado"),m,"P165",8)
+        r=chat_nativo.documentos_verificados(self.app.req("estado"),m,"P165")
         self.assertIn("v2 F1 = 8 frente a v3 F1 = 12",r["contradicciones"])
 
     def test_contraste_temporal(self):
@@ -95,11 +97,10 @@ class Archivo(unittest.TestCase):
                 categoria = f"DEMO-01/ensayo-1/2030-04-15/v{v}"
                 con.execute("UPDATE memoria SET categoria=?,observacion=? WHERE version=?",
                             (categoria,str(v),v))
-        planes = [dict(consultar=["GRAIL"],partida="P165"),
-                  dict(texto="Conciliar con jefatura.",fuentes=["GRAIL"],neto=None,citas=["F1"])]
-        with patch("gateway.solicitar",side_effect=planes) as flash:
-            informe=self.app.req("controller",modo="chat",pregunta="Contrasta el adjunto.",
-                                 documento=doc["token"],compartir_texto=True)
+        pasos = [alcance(),llamadas(peticion("a","leer_adjunto"),peticion("b","contrastar_documentos",partida="P165")),
+                 fin("Conciliar con jefatura [E1] [E2].")]
+        with patch("gateway.turno",side_effect=pasos) as flash:
+            informe=enviar(self.app,"Contrasta el adjunto.",documento=doc["token"],compartir_texto=True)
             self.assertNotIn("privado",str(flash.call_args_list))
             self.assertNotIn("segundo.txt",str(flash.call_args_list))
         self.assertEqual(len(informe["discrepancias"]),2)

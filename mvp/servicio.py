@@ -216,10 +216,6 @@ def adjunto_chat(b):
     return adjunto
 
 
-def consulta(b, en_vivo=False):
-    return controller.consultar(DB, panel, b, en_vivo=en_vivo, adjunto=adjunto_chat(b))
-
-
 def guardar(url,b):
     with LOCK,closing(sqlite3.connect(DB)) as con,con:
         con.execute('BEGIN IMMEDIATE')
@@ -306,7 +302,7 @@ def responder(method,target,body=b''):
                     return jsonresp(dict(**doc, version=v, propuesta=propuesta, token=reservar(v,None,temporal)))
             if path=='/api/controller':
                 try:
-                    return jsonresp(consulta(b))
+                    return jsonresp(controller.investigar(DB, panel, b))
                 except controller.Conflicto:
                     raise Falla(409,'El cierre cambió. Repite la consulta con la versión vigente.')
             return jsonresp(guardar(path,b))
@@ -356,22 +352,3 @@ def responder(method,target,body=b''):
                     return archivo((carpeta/name).read_bytes(),name,folder=='ejemplos')
         raise Falla(404,'No existe esta ruta.')
     except (Falla,ValueError,TypeError) as ex:return jsonresp({'error':str(ex)[:300]},getattr(ex,'status',422))
-
-
-def transmitir(body):
-    """Un objeto JSON por línea. Los errores terminales nunca contienen la salida sin validar."""
-    def linea(evento):
-        return (json.dumps(evento, ensure_ascii=False) + "\n").encode()
-
-    try:
-        b = json.loads(body)
-        if not isinstance(b, dict) or b.get("modo") != "chat":
-            raise ValueError("Se requiere una consulta de chat.")
-        for evento in consulta(b, en_vivo=True):
-            yield linea(evento)
-    except controller.Conflicto:
-        yield linea(dict(tipo="error", codigo=409, error="El cierre cambió o la vista previa venció. Vuelve a consultar."))
-    except ValueError as exc:
-        yield linea(dict(tipo="error", codigo=422, error=str(exc)[:300]))
-    except Exception:
-        yield linea(dict(tipo="error", codigo=500, error="La ejecución se interrumpió."))

@@ -7,7 +7,8 @@ import sqlite3
 import unittest
 from unittest.mock import patch
 
-import gateway
+from test_chat import enviar
+from test_harness import alcance,fin,llamadas,peticion
 import gemelos
 import proyector
 import servicio
@@ -78,14 +79,13 @@ class Gemelos(unittest.TestCase):
         self.assertEqual(self.vista()["ensayo"], 2)
 
     def test_controller(self):
-        plan = dict(temas=["gemelos","cierre"], version=1, ensayo=1, partida="P165")
-        with patch.object(gateway,"solicitar",return_value=plan):
-            r = self.app.req("controller",pregunta="Bodega P165",proveedor="demo")
-        self.assertEqual(r["origen"],"reglas")
-        self.assertEqual(len(r["bloques"]),1)
-        self.assertNotIn("$", str(r))
-        self.assertIn("4.686",str(r))
-        self.assertEqual(len(self.app.req("controller",pregunta="Consulta a los gemelos")["bloques"]),4)
+        herramientas = llamadas(*(peticion(k,"consultar_"+k,partida="P165") for k in gemelos.ROLES))
+        with patch("gateway.turno",side_effect=[alcance(),herramientas,fin("Revisar [E1] [E2] [E3] [E4].")]):
+            r = enviar(self.app,"Consulta a los cuatro gemelos")
+        self.assertEqual(len(r["pasos"]),4)
+        bodega = next(p["datos"]["B03"] for p in r["pasos"] if "B03" in p["datos"])
+        self.assertNotIn("$",str(bodega))
+        self.assertIn("4.686",str(bodega))
 
     @unittest.skipUnless(importlib.util.find_spec("grail"), "Requiere graphgrail")
     def test_memoria(self):

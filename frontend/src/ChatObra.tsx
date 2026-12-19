@@ -42,6 +42,16 @@ type Props = {
 }
 const preguntaDoc =
   'Analiza el adjunto, contrasta con los gemelos e identifica riesgos y próximos pasos.'
+// La traza con modelo y consumo solo se muestra en la sesión que la recibió.
+function serializarHilo(hilo: Hilo) {
+  const turnos = hilo.turnos.map(t => {
+    const r = t.respuesta
+    if (!r?.nativo) return t
+    return { ...t, respuesta: { ...r, llamadas: [], consultas: r.consultas ?? r.llamadas.length } }
+  })
+  return JSON.stringify({ ...hilo, turnos })
+}
+
 export function ChatObra(props: Props) {
   const cuenta = cuentaId()
   return (
@@ -85,24 +95,19 @@ function ChatActual({
   const [modal, abrir] = useState<'historial' | 'eliminar' | 'datos' | null>(null)
   const [pendiente, bajar] = useState(false)
   const servicios = useEstadoServidor(visible)
-  const nombreIA = servicios.modelo || 'proveedor configurado'
   const perfil = servicios.estado === 'cargando' ? null : servicios.flash
-  const [modeloAutorizado, permitirEnvio] = useState('')
-  const autorizado = modeloAutorizado === nombreIA
-  const habilitado = autorizado && perfil === true
+  const habilitado = perfil === true
   const sugerida = useRef(false)
   useEffect(() => {
-    permitirEnvio('')
     if (sugerida.current) editar('')
     autorizar(false)
     mostrarRespuesta(false)
   }, [p.version])
   useEffect(() => {
     if (perfil === false) {
-      permitirEnvio('')
       autorizar(false)
     }
-  }, [perfil, borrador, adjunto])
+  }, [perfil])
   const campo = useRef<HTMLTextAreaElement>(null),
     archivo = useRef<HTMLInputElement>(null)
   const log = useRef<HTMLDivElement>(null),
@@ -202,10 +207,10 @@ function ChatActual({
   function vigente(h: Hilo) {
     const base = soloSesion.current.get(h.id)
     try {
-      return (
-        localStorage.getItem(claveHilo(cuenta, h)) ===
-        (base === undefined ? JSON.stringify(h) : base)
-      )
+      const guardado = localStorage.getItem(claveHilo(cuenta, h))
+      if (base !== undefined) return guardado === base
+      // Los hilos anteriores conservaban también los datos de consumo.
+      return guardado === serializarHilo(h) || guardado === JSON.stringify(h)
     } catch {
       return base === null
     }
@@ -359,11 +364,11 @@ function ChatActual({
     activar(nuevo.id)
     cambiar(null)
     try {
-      localStorage.setItem(claveHilo(cuenta, nuevo), JSON.stringify(nuevo))
+      localStorage.setItem(claveHilo(cuenta, nuevo), serializarHilo(nuevo))
       soloSesion.current.delete(nuevo.id)
     } catch {
       if (!soloSesion.current.has(nuevo.id))
-        soloSesion.current.set(nuevo.id, hilo ? JSON.stringify(hilo) : null)
+        soloSesion.current.set(nuevo.id, hilo ? serializarHilo(hilo) : null)
       avisar('Sin espacio en el navegador. Descarga el registro antes de salir.')
     }
   }
@@ -386,7 +391,7 @@ function ChatActual({
       value={borrador}
       maxLength={800}
       aria-label="Mensaje para OdinIA"
-      aria-describedby="ch-limite"
+      aria-describedby={perfil === true ? undefined : "ch-limite"}
       ref={campo}
       onChange={(e) => editar(e.currentTarget.value)}
       onKeyDown={(e) => {
@@ -404,16 +409,8 @@ function ChatActual({
       }
     />
   )
-  const consentimiento = perfil === true && (
-    <label className="autorizar-agente">
-      <input type="checkbox" checked={autorizado} disabled={ocupado}
-        onChange={(e) => { permitirEnvio(e.target.checked ? nombreIA : ''); autorizar(false) }} />
-      Autorizar envío a {nombreIA}
-    </label>
-  )
   const avisoEnvio = perfil === null ? 'Consultando servicios…'
-    : !perfil ? 'IA no disponible. Revisa la configuración con el administrador.'
-    : 'Se comparte la pregunta, el contexto del hilo y datos de la obra. Hasta 8 llamadas con costo.'
+    : !perfil ? 'IA no disponible. Revisa la configuración con el administrador.' : null
   const problema = aviso && (
     <div className="ch-error" role="alert">
       <span>{aviso}</span>
@@ -442,14 +439,6 @@ function ChatActual({
             >
               <img src={simbolo} width="30" height="30" alt="" />
               {entrada}
-              <div className="modo55">
-                {consentimiento || (
-                  <span title="Sin envío a terceros">
-                    <I name="LockKeyhole" size={14} />
-                    <b>Sin conexión a IA</b>
-                  </span>
-                )}
-              </div>
               <button
                 className="envio55"
                 disabled={!enviarHabilitado}
@@ -459,7 +448,7 @@ function ChatActual({
                 <I name={ocupado ? 'LoaderCircle' : 'ArrowUp'} size={20} />
               </button>
             </form>
-            <div id="ch-limite" className="limite55">{avisoEnvio}</div>
+            {avisoEnvio && <div id="ch-limite" className="limite55">{avisoEnvio}</div>}
             <div className="debajo55">
               <Preguntas p={p} elegir={elegir} breve />
               <button className="abrir55" onClick={ampliar}>
@@ -637,15 +626,11 @@ function ChatActual({
             <I name={lateral ? 'History' : 'PanelLeft'} />
           </button>
           {lateral ? <h2>Chat de obra</h2> : <h1>Chat con OdinIA</h1>}
-          <span className="ch-modelo">
-            {lector
-              ? 'Solo lectura'
-              : perfil === false
-                ? 'IA no disponible'
-                : perfil === null
-                  ? 'Consultando…'
-                  : nombreIA}
-          </span>
+          {(lector || !habilitado) && (
+            <span className="ch-modelo">
+              {lector ? 'Solo lectura' : perfil === false ? 'IA no disponible' : 'Consultando…'}
+            </span>
+          )}
           <div className="ch-herramientas">
             {hilo && (
               <>
@@ -894,8 +879,7 @@ function ChatActual({
               </div>
             </form>
             <div className="ch-privacidad" id="ch-limite">
-              {consentimiento}
-              <span>{avisoEnvio}</span>
+              {avisoEnvio && <span>{avisoEnvio}</span>}
               <button type="button" onClick={() => abrir('datos')}>
                 <I name="Info" size={14} />
                 Qué se envía
@@ -950,7 +934,7 @@ function ChatActual({
       )}
       {modal === 'datos' && (
         <Modal
-          title="Qué se comparte al autorizar la IA"
+          title="Qué se comparte al enviar una pregunta"
           sub="Chat de obra · Solo lectura"
           close={() => abrir(null)}
         >

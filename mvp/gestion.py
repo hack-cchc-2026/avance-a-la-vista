@@ -379,7 +379,7 @@ def atender(metodo,target,cuerpo=b"",cabecera=""):
             def comprobar():
                 permitir(autorizar(sid,"POST")["id"]==u["id"])
             try:
-                informe = controller.consultar(servicio.DB,servicio.panel,solicitud,autorizar=comprobar)
+                informe = controller.investigar(servicio.DB,servicio.panel,solicitud,autorizar=comprobar)
             except controller.Conflicto:
                 raise Acceso("El cierre cambió.",409)
             return (*instalacion.respuesta(informe),None)

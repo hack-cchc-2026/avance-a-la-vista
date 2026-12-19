@@ -1,6 +1,5 @@
 """Lectura local de adjuntos. Las actas nunca producen escrituras de obra."""
 import base64
-import re
 from io import BytesIO
 import subprocess
 from xml.etree import ElementTree
@@ -92,17 +91,3 @@ def preparar(panel, adjunto):
     return candidato, dict(tipo="planilla", fragmentos=filas, entrega_antes=d["antes"]["entrega"],
                            entrega=d["despues"]["entrega"], cambio_dias=d["dias"],
                            variacion_clp=d["utilidad"], criticas=", ".join(calculo["criticas"]))
-
-
-def validar(plan, doc):
-    citas = plan.get("citas")
-    exigir(isinstance(citas, list) and 1 <= len(citas) <= 5 and
-           all(isinstance(k, str) and k in doc["fragmentos"] for k in citas),
-           "Se necesitan referencias al documento.")
-    referencias = [dict(id=k, **doc["fragmentos"][k]) for k in dict.fromkeys(citas)]
-    # Evitar que cantidades en palabras eludan el control de dígitos del chat.
-    palabras = r"\b(?:cero|dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez|once|doce|trece|catorce|quince|dieci\w+|veint\w+|treinta|cuarenta|cincuenta|sesenta|setenta|ochenta|noventa|cien|ciento|mil|millones?)\b"
-    citadas = set(re.findall(palabras, " ".join(r["texto"] for r in referencias).lower()))
-    mencionadas = set(re.findall(palabras, str(plan.get("texto", "")).lower()))
-    exigir(mencionadas <= citadas, "Hay cantidades escritas en letras sin respaldo documental.")
-    return referencias

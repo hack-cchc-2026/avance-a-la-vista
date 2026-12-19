@@ -49,7 +49,7 @@ function fragmentarRespuesta() {
   }
 }
 
-// Mismo formato que agente_chat.ejecutar. Los datos de la obra vienen del motor de pruebas.
+// Eventos nativos de chat_nativo. Los datos de la obra vienen del motor de pruebas.
 function eventos(panel, caso, adjunto) {
   const { version, estado, calculo } = panel
   const ensayo = estado.ronda
@@ -87,7 +87,7 @@ function eventos(panel, caso, adjunto) {
     { tipo: 'proveedor', ms: 300, ronda: 2, tokens: 120 },
     { tipo: 'verificacion', ms: 301 },
     {
-      tipo: 'resultado',
+      tipo: 'resultado', nativo: true,
       ms: 302,
       ensayo,
       version: caso === 'divergente' ? version + 1 : version,
@@ -97,7 +97,7 @@ function eventos(panel, caso, adjunto) {
       discrepancias: caso === 'acta' ? ['Diferencia simulada · v2 F1 frente a adjunto F1'] : [],
       citas: referencia ? [{ id: 'F1', ...referencia }] : [],
       salida_modelo: { texto, fuentes: [codigo], neto: null, ...(referencia && { citas: ['F1'] }) },
-      pasos: [{ ronda: 1, propuesta: solicitud, solicitud, datos: { [codigo]: datos } }],
+      pasos: [{ ronda: 1, propuesta: solicitud, solicitud, datos: { [codigo]: datos, ...(planilla ? { DOC: { aplicado: false } } : {}) } }],
       llamadas: [100, 120].map((tokens, i) => ({ modelo: 'simulado', tokens, id: 'prueba-' + i })),
     }
   )
@@ -155,7 +155,7 @@ async function ensayo() {
         const lectura = req.method() === 'GET' && !destino.pathname.startsWith('/api/chat/')
         const previa =
           req.method() === 'POST' &&
-          ['/api/previsualizar', '/api/chat/documentos', '/api/controller'].includes(
+          ['/api/previsualizar', '/api/chat/documentos', '/api/chat/borrar'].includes(
             destino.pathname
           )
         if (lectura || previa) return route.continue()
@@ -256,7 +256,8 @@ async function ensayo() {
     await servidor.getByText('cdcdcdcd').waitFor()
     await pie.getByText('GRAIL activo').waitFor()
     console.log('✓ Versión, servicios, pérdida de conexión y recuperación al volver a la pestaña')
-    await p.getByRole('checkbox', { name: /Autorizar envío a/ }).check()
+    assert.equal(await p.getByRole('checkbox', { name: /Autorizar envío a/ }).count(), 0)
+    assert(await boton('Enviar').isEnabled())
     const lote = await adjuntar(ruta, 'previsualizar')
     assert.deepEqual(lote.errores, [])
     assert.deepEqual(
@@ -372,7 +373,6 @@ async function ensayo() {
     )
 
     const ejemploLibre = path.resolve(__dirname, '../../mvp/demo-documental/acta-libre.txt')
-    await p.getByRole('checkbox', { name: /Autorizar envío a/ }).check()
     const libre = await adjuntar(ejemploLibre, 'chat/documentos')
     const propuesta = {
       ...libre.propuesta,
@@ -479,7 +479,6 @@ async function ensayo() {
         return normal.call(this, k, v)
       }
     })
-    await p.getByRole('checkbox', { name: /Autorizar envío a/ }).check()
     await enviar('corte', 'Sin espacio para guardar')
     await ver(/Sin espacio en el navegador/)
     await otra.getByRole('button', { name: 'Eliminar conversación', exact: true }).click()
@@ -489,7 +488,6 @@ async function ensayo() {
     await p.reload()
     await campo.waitFor()
     await otra.close()
-    await p.getByRole('checkbox', { name: /Autorizar envío a/ }).check()
     await enviar('corte', 'Tras eliminar el historial')
     await ver('La conexión terminó sin una respuesta verificada.')
     assert.equal(consultas.length, 7)
@@ -527,7 +525,6 @@ async function ensayo() {
     console.log(
       '✓ Corte, versión divergente, conflicto 409 y eliminación sin escrituras ni llamadas externas'
     )
-    await p.getByRole('checkbox', { name: /Autorizar envío a/ }).check()
     await enviar('acta', 'Pregunta exclusiva del cierre original')
     await ver(respuestaActa)
     const cambio = await p.request.post(origen + '/api/accion', {
@@ -538,7 +535,6 @@ async function ensayo() {
     assert.notEqual(nuevo.version, inicio.version)
     await p.reload()
     await ver(respuestaActa)
-    await p.getByRole('checkbox', { name: /Autorizar envío a/ }).check()
     const flujo = eventos(nuevo, 'nativo')
     flujo.splice(1, 0, { tipo: 'cobertura', escenarios: [8, 12], ms: 2 })
     flujo.splice(-1, 0, { tipo: 'correccion', ms: 301 })

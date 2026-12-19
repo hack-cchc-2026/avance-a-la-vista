@@ -63,11 +63,12 @@ def serializar(obj):
 
 CITA = re.compile(r"\[E(\d+)\]")
 FECHA = re.compile(r"\b\d{4}-\d{2}-\d{2}\b")
-CIFRA = re.compile(r"(?<!\w)[−-]?\d+(?:[.,]\d+)*(?!\w)")
+CIFRA = re.compile(r"(?<!\w)[−-]?\$?\d+(?:[.,]\d+)*(?!\w)")
 
 
 def cifras(texto):
     for valor in CIFRA.findall(texto):
+        valor = valor.replace("$", "")
         if re.fullmatch(r"[−-]?\d{1,3}(?:\.\d{3})+", valor):
             yield Decimal(valor.replace(".", "").replace("−", "-"))
         if valor.count(".") + valor.count(",") <= 1:
@@ -132,11 +133,11 @@ def investigar(pregunta, historial, catalogo, vigente, *, proveedor="deepseek", 
         yield evento("consulta", ronda=0)
         try:
             alcance = gateway.turno(proveedor, [dict(role="system", content=cobertura.ALCANCE),
-                                     *mensajes[1:]], [], registro=registro, timeout=min(25, control()))
+                                     *mensajes[1:]], [cobertura.HERRAMIENTA], registro=registro, timeout=min(25, control()))
         except gateway.NoDisponible:
             raise ValueError("El proveedor no pudo determinar el alcance de la consulta.") from None
         control()
-        objetivos = cobertura.interpretar(alcance.get("content"))
+        objetivos = cobertura.interpretar(alcance)
         yield evento("proveedor", ronda=0, tokens=registro[-1].get("tokens") if registro else None)
         if objetivos:
             yield evento("cobertura", escenarios=objetivos)
