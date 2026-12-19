@@ -103,8 +103,8 @@ export type Vista = {
     revision: number
     cursor: number
     conclusion: string
-    siguiente: string
-    pasos: { rol: string; dato: string }[]
+    siguiente?: string
+    pasos: { rol: string; dato: string; referencia?: string }[]
     llamadas: { modelo: string; tokens: number }[]
   }[]
 }

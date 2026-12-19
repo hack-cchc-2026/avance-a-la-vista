@@ -16,7 +16,7 @@ class MemoriaEjecutiva(unittest.TestCase):
         self.addCleanup(self.base.doCleanups)
         self.api = self.base.api
         self.hoy = date.today()
-        self.consulta = dict(pregunta="¿Qué obras tienen sobrecostos?")
+        self.consulta = dict(foco="administracion")
 
     def test_seguimiento_y_limite(self):
         r = self.api("ejecutivo",self.consulta)
@@ -24,7 +24,7 @@ class MemoriaEjecutiva(unittest.TestCase):
         self.assertEqual(turno["obra"],2)
         self.assertEqual(self.api("ejecutivo",{})["historial"],[turno])
         self.api("ejecutivo",dict(continuar=True,**self.consulta),422)
-        r = self.api("ejecutivo",dict(pregunta="¿Y sus plazos?",continuar=turno["id"]))
+        r = self.api("ejecutivo",dict(foco="direccion",continuar=turno["id"]))
         self.assertEqual([o["id"] for o in r["obras"]],[2])
         self.assertEqual(r["foco"],"Plazos y promesas")
         self.assertIsNone(r["prioridad"])
@@ -43,7 +43,7 @@ class MemoriaEjecutiva(unittest.TestCase):
         self.api("entrar",u)
         self.assertFalse(self.api("ejecutivo",{})["historial"])
         self.api("ejecutivo",dict(continuar=admin["id"],**self.consulta),409)
-        turno=self.api("ejecutivo",dict(pregunta="¿Costos de la clínica?"))["historial"][0]
+        turno=self.api("ejecutivo",dict(foco="administracion"))["historial"][0]
         self.api("entrar",self.base.t.alta)
         self.assertEqual(self.api("ejecutivo",{})["historial"],[admin])
         self.api("usuario",dict(u,id=2,revision=1,obras=[1]))
@@ -55,7 +55,7 @@ class MemoriaEjecutiva(unittest.TestCase):
 
     def test_cortes(self):
         ayer = str(self.hoy-timedelta(days=1))
-        with patch("gateway.solicitar") as flash:
+        with patch("gateway.turno") as flash:
             for oid in (1,2):
                 seguimiento.ciclo(oid,ayer)
                 seguimiento.ciclo(oid)

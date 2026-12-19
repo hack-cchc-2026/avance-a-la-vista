@@ -73,7 +73,7 @@ function render(){
  if(tab==='obra')prepararObra()
  if(tab==='chat')prepararChat()
  if(tab==='archivo')leerArchivo($('#documentos'))
- if(tab==='controller'){prepararController();prepararCaso();prepararAutonomia()}
+ if(tab==='controller'){prepararCaso();prepararAutonomia()}
  if(tab==='gemelos')prepararGemelos();
  if(tab==='promesas')prepararPromesa();
  if(tab==='registro')leerMemoria($('#memoria'));
@@ -415,53 +415,7 @@ document.addEventListener('submit',ev=>{
 });
 
 function controller(){
- const ejemplos=data.sugerencias;
- return title('Controller de obra',btn('chat','Conversar con OdinIA →','primary'))+panelCaso()+panelAutonomo()+`
- <div class="split consulta">
- <div class="stack">
- <form class="card" id="consulta">
- <h2><label for="pregunta">¿Qué necesitas revisar?</label></h2>
- <textarea class="sp" required minlength="3" maxlength="500" rows="3" id="pregunta" placeholder="Pregunta por la obra o indica una partida"></textarea>
- <div class="between sp"><label hidden><input type="checkbox" id="proveedor" disabled> Autorizo enviar esta pregunta, versión, ensayo y código de partida al servicio externo.</label>
- <button type="submit" class="primary">Consultar</button></div>
- <small class="sp" id="privacidad">Las reglas locales funcionan sin conexión.</small>
- </form>
- <div id="respuesta" class="stack" aria-live="polite"></div></div>
- <section class="card"><h2>Consultas sugeridas</h2>
- ${ejemplos.map(q=>`<button type="button" class="sp small sugerencia">${esc(q)}</button>`).join('')||'<p>Agrega partidas y fechas para obtener sugerencias.</p>'}
- <p class="muted sp">Cada consulta utiliza la versión vigente del ensayo. El Controller obtiene las cifras y fuentes. La decisión sigue en manos de jefatura.</p></section></div>`;
-}
-async function prepararController(){
- const form=$('#consulta'),selector=$('#proveedor'),campo=$('#pregunta'),panel=$('#respuesta'),nota=$('#privacidad');
- const nombres={investigacion:'Investigación de obra',gemelos:'Gemelos de obra',cierre:'Resultado proyectado',ruta:'Ruta crítica',alternativas:'Alternativas de dotación',
- partida:'Detalle de partida',decision:'Decisión de jefatura',promesas:'Compromisos',memoria:'Memoria verificada'};
- document.querySelectorAll('.sugerencia').forEach(el=>el.onclick=()=>{campo.value=el.textContent;campo.focus()});
- let servicio;
- form.onsubmit=async ev=>{
-  ev.preventDefault();
-  if(form.querySelector('button').disabled)return;
-  const pregunta=campo.value.trim(),proveedor=selector.checked?servicio:'reglas';
-  selector.checked=false;
-  form.querySelector('button').disabled=true;
-  panel.textContent='Consultando el cierre y verificando fuentes…';
-  try{
-   const r=await api('controller',{pregunta,proveedor});
-   if(!form.isConnected||r.version!==data.version||r.ensayo!==s.ronda)return;
-   panel.innerHTML=`<div class="between"><b>${esc(pregunta)}</b>${tag((r.origen==='reglas'?'Análisis local':'Consulta asistida')+' · v'+r.version)}</div>
-    ${r.aviso?`<div class="notice warn">${esc(r.aviso)}</div>`:''}
-    ${r.bloques.map(b=>`<section class="card"><h2>${esc(nombres[b.tema])}</h2><p>${esc(b.texto)}</p><small class="sp">Fuente · ${esc(b.fuente)}</small></section>`).join('')}`;
-  }catch(e){if(form.isConnected)panel.textContent=e.message;else aviso(e.message,true)}
-  finally{form.querySelector('button').disabled=false}
- };
- try{
-  const r=await api('proveedores');
-  if(r.proveedores.length){
-   servicio=r.proveedores[0].id;
-   selector.disabled=false;
-   selector.parentElement.hidden=false;
-   nota.textContent='Sin autorización se consulta localmente. Evita datos personales o confidenciales.';
-  }
- }catch{nota.textContent='Solo está disponible el análisis local.'}
+ return title('Controller de obra',btn('chat','Conversar con OdinIA →','primary'))+panelCaso()+panelAutonomo();
 }
 
 function gemelos(){
@@ -581,7 +535,7 @@ function panelAutonomo(){
  return `<section class="card caso"><div class="between"><h2>Investigación autónoma</h2>
  <div class="actions"><button id="localAuto">Revisar localmente</button>
  <button class="primary" id="flashAuto" disabled>Investigar con asistencia externa</button></div></div>
- <p class="muted">El servicio externo recibe alertas, indicadores y estados de los cuatro gemelos sintéticos. Hasta dos consultas externas por ciclo. Solo lectura.</p>
+ <p class="muted">El servicio externo recibe alertas, indicadores y estados de los cuatro gemelos sintéticos. Hasta cinco consultas externas por ciclo. Solo lectura.</p>
  <label><input type="checkbox" id="seguirAuto"> Repetir con asistencia externa al ver nuevas versiones de este ensayo en Controller</label>
  <div id="informeAuto" aria-live="polite" class="sp"></div></section>`;
 }
@@ -592,8 +546,9 @@ function informeAutonomo(r){
  ${tag((r.origen==='reglas'?'Análisis local':'Consulta asistida')+' · v'+r.version)} ${tag('GRAIL · '+esc(r.memoria),r.memoria!=='Verificada')}</div>
  ${r.aviso?`<div class="notice warn">${esc(r.aviso)}</div>`:''}
  <p>${esc(r.conclusion)}</p>
+ ${Object.entries(r.analisis?.evidencias||{}).map(([ref,e])=>`<p>[${esc(ref)}] ${esc(e.clave)} · ${esc(e.simulacion)}</p>`).join('')}
  <div class="notice"><b>${pruebas[r.prueba]} · Simulación del motor</b><p>${esc(r.simulacion)}</p></div>
- <div class="cols sp"><div><div class="over">Consultas en orden de prioridad</div>
+ <div class="cols sp"><div><div class="over">Gemelos del cierre</div>
  ${r.consultas.map((f,i)=>`<details class="sp"><summary>${i+1}. ${esc(f.nombre)} · ${esc(f.estado)}</summary>
  <p>${esc(f.dato)} · ${esc(f.valor)}</p><small>Fuente · ${esc(f.fuente)}</small>
  ${f.historial.map(h=>`<p>GRAIL v${h.version} · ${esc(h.estado)}</p>`).join('')}</details>`).join('')}
@@ -618,7 +573,7 @@ async function prepararAutonomia(){
   salida.textContent=revision.html;
   local.disabled=flash.disabled=true;
   try{
-   const r=await api('controller',{modo:'investigar',proveedor});
+   const r=await api('controller',{modo:'investigar',proveedor,consentimiento:proveedor!=='reglas'});
    if(r.version!==data.version||r.ensayo!==s.ronda)return;
    revision.html=informeAutonomo(r);
   }catch(e){revision.html=esc(e.message)}

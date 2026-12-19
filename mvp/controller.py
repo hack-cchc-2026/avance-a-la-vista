@@ -120,7 +120,7 @@ def responder_tema(tema, panel, recuerdos, partida):
     return dict(tema=tema, texto=texto, fuente=fuente)
 
 
-def consultar(db, panel_fn, b, *, en_vivo=False, adjunto=None):
+def consultar(db, panel_fn, b, *, en_vivo=False, adjunto=None, autorizar=None):
     proveedor = b.get("proveedor", "reglas")
     if not isinstance(proveedor, str):
         raise ValueError("Servicio inválido.")
@@ -133,6 +133,8 @@ def consultar(db, panel_fn, b, *, en_vivo=False, adjunto=None):
     if type(b.get("version")) is not int or b["version"] != version:
         raise Conflicto
     def vigente():
+        if autorizar:
+            autorizar()
         with closing(sqlite3.connect(db)) as con:
             if con.execute("SELECT MAX(version) FROM eventos").fetchone()[0] != version:
                 raise Conflicto
@@ -144,6 +146,8 @@ def consultar(db, panel_fn, b, *, en_vivo=False, adjunto=None):
             panel, doc = documentos.preparar(panel, adjunto)
         return ejecutar(panel, recuerdos, b, vigente, doc)
     if b.get("modo") == "investigar":
+        if proveedor!="reglas" and b.get("consentimiento") is not True:
+            raise ValueError("Autoriza la investigación externa.")
         resultado = autonomia.investigar(panel, recuerdos, proveedor, vigente)
         vigente()
         return resultado

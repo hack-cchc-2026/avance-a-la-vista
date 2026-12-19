@@ -7,6 +7,7 @@ from pathlib import Path
 
 import agentes_obra
 import gateway
+import informe_agente
 from obras import exigir, numero
 
 PLAN = {"margen":["administracion","terreno"], "ruta":["direccion","terreno","bodega"],
@@ -173,44 +174,25 @@ def resolver(informe,flash,revisar):
     opciones = [k for k in plan if k in motivos]
     llamadas = []
     modo = "Reglas locales"
-    indice = 0
     propuesta = []
+    prioridad = opciones[0]
+    hipotesis = PREGUNTAS[prioridad]
     if flash:
-        try:
-            revisar()
-            r = gateway.solicitar("deepseek",
-                'Elige los gemelos para investigar la alerta. Devuelve JSON {"consultar":["direccion"]}. '
-                'Roles disponibles: direccion, terreno, administracion, bodega.',
-                json.dumps(dict(alerta=informe["titulo"],indicios=motivos),ensure_ascii=False),
-                {"type":"object"},registro=llamadas)
-            roles = r.get("consultar") if isinstance(r,dict) else None
-            if not (isinstance(roles,list) and 1<=len(roles)<=4 and all(isinstance(k,str) and k in ROLES for k in roles)
-                    and len(set(roles))==len(roles)):
-                raise gateway.NoDisponible()
-            propuesta = roles
-            plan = list(dict.fromkeys(roles+PLAN[tipo]))
-            revisar()
-            opciones = [k for k in plan if k in motivos]
-            contexto = dict(alerta=informe["titulo"],hipotesis=[PREGUNTAS[k] for k in opciones],
-                            cortes=[dict(fecha=p["fecha"],gemelos={k:p["fichas"][k] for k in plan})
-                                    for p in informe["pasos"]])
-            r = gateway.solicitar("deepseek",
-                'Contrasta los dos cortes. Elige la hipótesis que conviene comprobar primero. '
-                'Usa índice desde cero. Devuelve solo JSON {"indice":0}.',
-                json.dumps(contexto,ensure_ascii=False),{"type":"object"},registro=llamadas)
-            n = r.get("indice") if isinstance(r,dict) else None
-            if type(n) is not int or not 0<=n<len(opciones):
-                raise gateway.NoDisponible()
-            indice = n
-            modo = gateway.nombre_modelo(llamadas)
-        except gateway.NoDisponible:
-            modo = "Servicio sin respuesta válida · reglas locales"
-            plan = PLAN[tipo]
-            opciones = [k for k in plan if k in motivos]
+        fuentes = {k:dict(indicio=motivo,cortes=[dict(fecha=p["fecha"],datos=p["fichas"][k])
+                                                 for p in informe["pasos"]]) for k,motivo in motivos.items()}
+        respuesta = informe_agente.analizar("Contrasta ambos cortes y sugiere qué verificar. "+informe["titulo"],
+                                            fuentes,revisar)
+        informe["evidencias"] = respuesta["evidencias"]
+        propuesta = respuesta["orden"]
+        prioridad = propuesta[0]
+        plan = list(dict.fromkeys(propuesta+plan))
+        llamadas = respuesta["llamadas"]
+        modo = gateway.nombre_modelo(llamadas)
+        hipotesis = respuesta["texto"]
     for paso in informe["pasos"]:
         paso["fichas"] = {k:paso["fichas"][k] for k in plan}
     informe.update(plan=plan,propuesta=propuesta,modo=modo,llamadas=llamadas,
-                   hipotesis=PREGUNTAS[opciones[indice]],prioridad=opciones[indice],indicio=motivos[opciones[indice]],
+                   hipotesis=hipotesis,prioridad=prioridad,indicio=motivos[prioridad],
                    roles={k:agentes_obra.ROLES[k] for k in plan})
     return informe
 

@@ -285,14 +285,13 @@ async function prueba() {
       '✓ Controller ejecutivo, cortes 13/20 ene, investigación ELE y cuatro fuentes persistentes sin Flash'
     )
     await p.locator('#informesCartera summary').click()
-    await p
-      .locator('#consultaEjecutiva input[name="pregunta"]')
-      .fill('¿Qué obras tienen sobrecostos?')
+    await p.locator('#consultaEjecutiva select[name="foco"]').selectOption('administracion')
+    assert.equal(await p.locator('#consultaEjecutiva input[name="pregunta"]').count(), 0)
     await click('Investigar')
     await p.locator('#memoriaCartera summary').filter({ hasText: '1 de 20' }).click()
     await p
       .locator('#memoriaCartera')
-      .getByText('¿Qué obras tienen sobrecostos?', { exact: true })
+      .getByText('Costos', { exact: true })
       .waitFor()
     await regresar()
     await btn('Abrir demo').waitFor()

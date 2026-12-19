@@ -8,6 +8,7 @@ import gateway
 import gestion
 import indice_obra
 import seguimiento
+from test_harness import fin, llamadas, peticion
 import test_agentes_obra
 
 
@@ -93,23 +94,23 @@ class Seguimiento(unittest.TestCase):
     def test_prioridad_limitada(self,_):
         self.promesa()
         self.escribir("seguimiento",422,flash=True)
-        self.escribir("seguimiento",flash=True,consentimiento=True)
-        with patch("gateway.solicitar",return_value=dict(primero=0)) as modelo:
+        self.escribir("seguimiento",flash=True,consentimiento=True,ciclo_agente=True)
+        with patch("gateway.turno",side_effect=[llamadas(peticion("a","consultar_evidencia",clave="alerta_1")),fin("Verificar [E1].")]) as modelo:
             seguimiento.ciclo(1,"2030-01-10")
             self.assertNotIn("Equipo terreno",str(modelo.call_args))
             self.assertEqual(self.ver()["seguimiento"]["casos"][0]["detalle"]["planificador"],"Servicio externo")
             self.t.acta(8)
             seguimiento.ciclo(1,"2030-01-10")
-            self.assertEqual(modelo.call_count,1)
+            self.assertEqual(modelo.call_count,2)
             self.escribir("seguimiento",flash=False)
             seguimiento.ciclo(1,"2030-01-11")
-            self.assertEqual(modelo.call_count,1)
+            self.assertEqual(modelo.call_count,2)
 
     @patch("gateway.opciones",return_value=[dict(id="deepseek")])
     def test_fallo_y_revocacion(self,_):
         self.promesa()
-        self.escribir("seguimiento",flash=True,consentimiento=True)
-        with patch("gateway.solicitar",side_effect=gateway.NoDisponible()) as modelo:
+        self.escribir("seguimiento",flash=True,consentimiento=True,ciclo_agente=True)
+        with patch("gateway.turno",side_effect=gateway.NoDisponible()) as modelo:
             seguimiento.ciclo(1,"2030-01-10")
             caso=self.ver()["seguimiento"]["casos"][0]
             self.assertEqual(caso["detalle"]["planificador"],"local")
@@ -117,6 +118,19 @@ class Seguimiento(unittest.TestCase):
                 con.execute("UPDATE cuentas SET activa=0")
             seguimiento.ciclo(1,"2030-01-11")
             self.assertEqual(modelo.call_count,1)
+
+    @patch("gateway.opciones",return_value=[dict(id="deepseek")])
+    def test_revocacion_en_vuelo(self,_):
+        self.promesa()
+        self.escribir("seguimiento",422,flash=True,consentimiento=True)
+        self.escribir("seguimiento",flash=True,consentimiento=True,ciclo_agente=True)
+        def revocar(*args,**kw):
+            self.escribir("seguimiento",flash=False)
+            return llamadas(peticion("a","consultar_evidencia",clave="alerta_1"))
+        with patch("gateway.turno",side_effect=revocar) as proveedor:
+            seguimiento.ciclo(1,"2030-01-10")
+            self.assertEqual(proveedor.call_count,1)
+            self.assertFalse(self.ver()["seguimiento"]["casos"])
 
     def test_indice_aislado(self):
         self.assertIsNone(self.promesa()["indice"]["emision"]["indice"])

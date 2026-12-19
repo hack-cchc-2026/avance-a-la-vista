@@ -192,23 +192,21 @@ function Dialogo({ v }: { v: Vista }) {
             {(v.cursor !== t.cursor || v.revision !== t.revision) && ' · Antecedentes anteriores'}
           </small>
           <h3>{t.pregunta}</h3>
-          <p>{textoLocal(t.conclusion)}</p>
-          <p>
-            <b>Siguiente paso</b> · {t.siguiente}
-          </p>
+          <p style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{textoLocal(t.conclusion)}</p>
+          {t.siguiente && <p><b>Siguiente paso</b> · {t.siguiente}</p>}
           <details>
             <summary>
               Fuentes y ejecución
               <I name="ChevronDown" size={16} />
             </summary>
-            {t.pasos.map((x) => (
-              <p key={x.rol}>
-                <b>{v.roles[x.rol]}</b> · {textoLocal(x.dato)}
+            {t.pasos.map((x, j) => (
+              <p key={j} style={{ overflowWrap: 'anywhere' }}>
+                <b>{x.referencia && '[' + x.referencia + '] '}{v.roles[x.rol] ?? x.rol}</b> · {textoLocal(x.dato)}
               </p>
             ))}
             {t.llamadas.map((x, k) => (
               <p key={k}>
-                Consulta asistida · {x.tokens} tokens
+                {x.modelo || "Consulta asistida"} · {x.tokens} tokens
               </p>
             ))}
           </details>
@@ -222,7 +220,7 @@ function Pregunta({ v, enviando }: { v: Vista; enviando: boolean }) {
   const campo = useRef<HTMLInputElement>(null)
   const [texto, cambiar] = useState('')
   const [permiso, autorizar] = useState(false)
-  useEffect(() => { autorizar(false) }, [enviando, v.cursor])
+  useEffect(() => { autorizar(false) }, [enviando, v.cursor, v.proveedores[0]?.modelo])
   return (
     <>
       <div className="ideas-obra55" role="group" aria-label="Preguntas de esta partida">
@@ -250,10 +248,11 @@ function Pregunta({ v, enviando }: { v: Vista; enviando: boolean }) {
         />
       </label>
       <div className="ao-linea">
-        <button className="vbtn primary">
+        <button className="vbtn primary" disabled={!permiso || !v.proveedores.length || enviando}>
           Consultar {v.partida}
         </button>
       </div>
+      {!v.proveedores.length && <p role="status">Sin proveedor de IA. Puedes revisar los gemelos y la memoria.</p>}
       {v.proveedores.length > 0 && (
         <label className="ct-check">
           <input
@@ -262,8 +261,7 @@ function Pregunta({ v, enviando }: { v: Vista; enviando: boolean }) {
             checked={permiso}
             onChange={(e) => autorizar(e.target.checked)}
           />
-          Autorizo enviar al servicio externo esta pregunta, los indicadores, las evidencias de los
-          gemelos, las alertas y los resúmenes de memoria pertinentes. Hasta dos llamadas con costo.
+          Autorizo enviar a {v.proveedores[0].modelo} la pregunta, hasta cuatro turnos anteriores y los indicadores, simulaciones y resúmenes de memoria de esta obra. Hasta siete llamadas con costo.
           Solo datos simulados.
         </label>
       )}
@@ -423,9 +421,9 @@ export function AgentesObra({
           : v.abierta
             ? 'resultado'
             : 'promesa')
-    const proveedor = datos.has('consentimiento') ? v.proveedores[0]?.id ?? 'reglas' : 'reglas'
-    const consentimiento = proveedor !== 'reglas' && datos.has('consentimiento')
-    if (proveedor !== 'reglas' && !consentimiento) return
+    const proveedor = v.proveedores[0]?.id
+    const consentimiento = datos.has('consentimiento')
+    if (accion === 'chat' && (!proveedor || !consentimiento)) return
     const peticion = new AbortController()
     enviando.current = peticion
     esperar(true)

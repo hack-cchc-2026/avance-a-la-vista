@@ -10,12 +10,11 @@ function turnoAgente(t,roles){
  <div><div class="over">Controller · v${t.revision} · memoria #${t.cursor}</div>
  <p>${esc(t.conclusion)}</p>
  <details><summary>Indicadores consultados</summary>
- ${t.pasos.map(x=>`<p><b>${esc(roles[x.rol])}</b> · ${esc(x.dato)}</p>`).join('')}
+ ${t.pasos.map(x=>`<p><b>${x.referencia?'['+esc(x.referencia)+'] ':''}${esc(roles[x.rol]||x.rol)}</b> · ${esc(x.dato)}</p>`).join('')}
  </details>
- <p><b>Próxima comprobación</b> · ${esc(t.siguiente)}</p></div>
- <details><summary>Ejecución · ${t.plan.length} fuentes · ${t.llamadas.length} llamadas externas</summary>
- <p>Plan inicial · ${t.plan.filter(r=>!t.complementos.includes(r)).map(r=>esc(roles[r])).join(' → ')}</p>
- ${t.complementos.length?`<p>Fuentes añadidas por el Controller · ${t.complementos.map(r=>esc(roles[r])).join(' y ')}</p>`:''}
+ ${t.siguiente?`<p><b>Próxima comprobación</b> · ${esc(t.siguiente)}</p>`:''}</div>
+ <details><summary>Ejecución · ${t.pasos.length} fuentes · ${t.llamadas.length} llamadas externas</summary>
+ ${t.llamadas.map(l=>`<p>${esc(l.modelo)} · ${esc(l.tokens)} tokens</p>`).join('')}
  </details></article>`;
 }
 function registroAgente(r){
@@ -234,8 +233,8 @@ function mostrarAgentes(){
  <small>Preguntas ${v.corte?`del corte ${esc(v.corte)}`:'de la partida'} · v${v.revision}</small>
  ${v.sugerencias.map(q=>`<button type="button" class="preguntaPartida">${esc(q)}</button>`).join('')||'<small>Agrega avance, costos o fechas para obtener sugerencias.</small>'}
  <label>Pregunta al Controller<textarea name="pregunta" rows="2" minlength="2" maxlength="500" required placeholder="¿Qué pone en riesgo el término de esta partida?"></textarea></label>
- ${v.proveedores.length?`<label><input name="consentimiento" type="checkbox"> Autorizo enviar esta pregunta y los indicadores seleccionados a un servicio externo en dos llamadas. Evitaré incluir información privada.</label>`:''}
- <button class="primary">Investigar</button>
+ ${v.proveedores.length?`<label><input name="consentimiento" type="checkbox" required> Autorizo enviar la pregunta, hasta cuatro turnos anteriores, indicadores, simulaciones y resúmenes de memoria de esta obra a ${esc(v.proveedores[0].modelo)} en hasta siete llamadas.</label>
+ <button class="primary">Investigar</button>`:'<small>Sin proveedor de IA. Puedes revisar la memoria y los gemelos.</small>'}
  </form>`}</section></div>
  <aside class="stack">${indiceAgente(v.indice)}${costoAgente(v,p,solo)}${abastecimientoAgente(v,solo)}${productividadAgente(v,p,solo)}${validacionPlazo(v.indice.validacion)}${coberturaAgente(v.muestras)}<section class="card stack"><h2>Gemelos digitales</h2>
  ${Object.entries(v.gemelos).map(([k,d])=>`<div><b>${esc(v.roles[k])}</b><p>${esc(d)}</p></div>`).join('')}</section>
@@ -293,7 +292,8 @@ async function enviarAgente(form,extraer=false){
  if(accion==='seguimiento'){
   b.flash=b.flash==='on';
   b.consentimiento=b.flash;
-  if(b.flash&&!confirm('¿Activar hasta una consulta automática diaria al servicio externo para priorizar alertas de esta obra?'))return;
+  b.ciclo_agente=b.flash;
+  if(b.flash&&!confirm('¿Activar un ciclo diario de hasta cinco llamadas al servicio externo para priorizar alertas de esta obra?'))return;
  }
  if(accion==='control'){b.decision=Number(form.dataset.decision);b.acta=Number(b.acta)}
  if(accion==='cerrar')b.caso=Number(form.dataset.caso);
@@ -313,7 +313,8 @@ async function enviarAgente(form,extraer=false){
  }
  if(accion==='chat'){
   b.consentimiento=b.consentimiento==='on';
-  b.proveedor=b.consentimiento?v.proveedores[0].id:'reglas';
+  if(!b.consentimiento||!v.proveedores.length)return;
+  b.proveedor=v.proveedores[0].id;
  }
  if(extraer)b.consentimiento=b.autorizaActa==='on';
  if(accion==='promesa'&&'humano_plazo' in b){
@@ -431,6 +432,7 @@ function seguimientoAgente(v,solo){
  <span class="tag ${c?.estado==='abierto'?'warn':''}">${c?'Caso #'+c.id+' · '+esc(c.estado):s.actualizado?'Sin casos':'En espera'}</span></div>
  <small>${s.actualizado?'Última revisión · '+esc(s.actualizado)+' UTC · '+esc(s.estado.replace(/^Flash priorizó /,'Se priorizó ').replace('de Flash','del servicio externo')):'Las obras activas se revisan en segundo plano. Pulsa Actualizar para ver los resultados.'}</small>
  ${c?.estado==='abierto'?`<div><b>Prioridad · ${esc(v.roles[foco.rol])}</b>
+ ${d.analisis?`<p>${esc(d.analisis.texto)}</p>${fuentesInforme(d.analisis)}`:''}
  <p>${esc(foco.detalle)}</p><p>${esc(foco.paso)}</p>
  <details><summary>Evidencia · ${Object.keys(d.fuentes).length} gemelos consultados</summary>
  ${Object.entries(d.fuentes).map(([k,x])=>`<p><b>${esc(v.roles[k])}</b> · ${esc(x)}</p>`).join('')}
@@ -442,7 +444,7 @@ function seguimientoAgente(v,solo){
  ${admin&&!solo?`<details><summary>Configuración de la obra · ${s.flash?'Servicio externo autorizado':'Solo local'}</summary>
  <form data-agente="seguimiento" class="stack sp">
  <label><input type="checkbox" name="flash" ${s.flash?'checked':''}> Autorizar el servicio externo para priorizar alertas automáticamente</label>
- <small>Hasta una solicitud diaria por obra con un máximo de 16 alertas estructuradas. Las comprobaciones locales continúan sin autorización externa.</small>
+ <small>Un ciclo diario de hasta cinco llamadas por obra con un máximo de 16 alertas estructuradas. Las comprobaciones locales continúan sin autorización externa.</small>
  <button>Guardar configuración</button></form></details>`:''}
  </section>`;
 }

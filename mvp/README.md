@@ -38,7 +38,7 @@ El Controller recalcula las alertas por partida con los gemelos y la memoria loc
 
 Abre **Evidencia** para ver las fichas utilizadas y el estado de la última entrada en GRAIL. **Investigar** abre el Controller en la partida correspondiente. El informe se calcula al consultar, incluso si el ciclo automático aún no ha creado un caso.
 
-La pregunta selecciona un foco entre intervenciones generales, plazo, costos, suministros y terreno. El modo local usa palabras clave. Editores y administradores pueden autorizar Flash por consulta si está configurado. Primero recibe la pregunta para elegir el foco. Si hay candidatos, recibe la pregunta y hasta 16 hallazgos con atraso y desvío para escoger la primera intervención. Evita escribir datos sensibles en la pregunta. **Ejecución** muestra las llamadas. Si falla el proveedor, se recupera la prioridad local. Las consultas no modifican el programa ni los resultados de las obras.
+Elige un filtro de cartera para consultar los indicadores sin IA. Para una pregunta libre, autoriza el envío del texto y los indicadores de hasta 16 obras. El agente consulta las fichas con identificadores temporales y cita las fuentes. La primera referencia determina qué obra prioriza. Los nombres de las obras no se incluyen en las fichas enviadas.
 
 ### Evolución por fecha de corte
 
@@ -74,7 +74,7 @@ Pulsa **Ver investigación** en una alerta. Al confirmar el corte, el Controller
 
 **Contrastar con GRAIL** consulta las observaciones del proyecto por categoría e identificador. Las fichas de Dirección, Terreno, Administración y Bodega se reconstruyen con el programa y las actas locales de esas revisiones. Si falta un acta o GRAIL aún está indexando, el informe declara la limitación. El lector puede consultar sin modificar el informe compartido.
 
-Un editor o administrador puede autorizar **Investigar con Flash** para esa alerta. DeepSeek recibe la alerta, indicios, fechas y fichas de los gemelos seleccionados. Primero propone gemelos y luego prioriza una pregunta entre las respaldadas por indicios. El Controller agrega los roles mínimos, calcula las cifras y registra modelo, llamadas y consumo informado. Si falla el proveedor se conserva el análisis local. Abrir un informe guardado no consume tokens.
+Un editor o administrador puede solicitar la investigación de una alerta con el agente. El modelo consulta indicios y fichas de ambos cortes, propone una hipótesis y cita sus fuentes. Si falla se conserva el informe anterior. El límite es de cinco llamadas.
 
 
 ### Memoria ejecutiva e informes diarios
@@ -93,7 +93,7 @@ Guarda una obra con al menos una partida. En **Mis obras** abre su **Controller*
 - En **Registrar documento** selecciona la fecha y un TXT, PDF con texto o DOCX de hasta 2 MB y 12.000 caracteres. Los PDF requieren `pdftotext`. Se guarda el texto local de todo el documento en la partida seleccionada. La extracción local compara una declaración explícita por línea que comience con el código de esa partida. Por ejemplo, archiva «P001. Terreno confirma 8 personas.» y después «P001. Terreno confirma 12 personas.» para la misma fecha. Las diferencias enlazan ambos documentos y fragmentos. El motor conserva los valores de la obra hasta que una persona los edita.
 - **Registrar promesa de término** vincula responsable, respaldo, saldo y meta. Hay una promesa abierta por partida. Para registrarla como cumplida se requiere avance completo y aceptación dentro del plazo. Las verificaciones quedan en el historial.
 - Los editores y administradores pueden preguntar al Controller y registrar evidencia. Las cuentas lectoras y las obras archivadas tienen acceso de consulta. La interfaz muestra los 20 últimos turnos por usuario, obra y partida. Las actas y promesas se comparten entre quienes tienen acceso a la obra.
-- Con **Reglas locales** la consulta permanece en el equipo. Si autorizas un proveedor configurado, la primera solicitud envía tu pregunta para seleccionar fuentes. La segunda envía la pregunta, indicadores y alertas de esas fuentes para priorizar la evidencia. Revisa la información antes de compartirla. Los originales, nombres de archivo y conversaciones anteriores quedan en la base local. El servidor agrega las fuentes necesarias para contrastar riesgos y compone la respuesta con datos calculados. **Ejecución** muestra el plan, los complementos y las llamadas.
+- Para preguntar, autoriza el envío al proveedor de la pregunta, hasta cuatro turnos del mismo contexto y los indicadores, simulaciones y resúmenes de memoria solicitados. Cada turno admite hasta siete llamadas. Las respuestas históricas anteriores a esta migración se mantienen para lectura.
 
 ### Investigación y confiabilidad por obra
 
@@ -101,7 +101,7 @@ En **Registrar documento**, autoriza **Extraer con Flash** para enviar al provee
 
 Con el servidor encendido, el Controller revisa las obras activas cada 15 segundos y vuelve a investigar al cambiar los datos o el día del servidor. Contrasta al menos dos fichas por caso y señala las promesas vencidas sin verificación. Pulsa **Actualizar** para ver los hallazgos. Registra el respaldo de la revisión para cerrar un caso. Los cambios en las señales o en las fichas pueden abrir otro caso. El Controller nunca certifica el resultado de una promesa ni modifica la programación.
 
-La investigación comienza en modo local. Un administrador puede autorizar por obra una solicitud automática diaria a Flash para priorizar hasta 16 alertas calculadas. Se envían los roles y los hallazgos, que pueden incluir fechas, cantidades e importes. Los archivos y responsables quedan fuera de esta solicitud. Si falla, se conserva la investigación local. Las consultas de chat y extracciones manuales se autorizan aparte.
+La vigilancia calcula alertas sin IA. Para priorizarlas con el agente, un administrador debe autorizar por obra un ciclo diario de hasta cinco llamadas y 16 alertas. Las autorizaciones antiguas para una sola llamada no habilitan el nuevo ciclo. La baja del administrador o la revocación detiene la investigación.
 
 Cada obra reúne los resultados verificados de sus partidas. La tasa histórica mide la proporción cumplida a tiempo. El **índice experimental de plazo** de 0 a 100 se fija al emitir una promesa. Un clasificador supervisado de Bayes ingenuo de Bernoulli usa cuatro señales de ese momento, si la meta adelanta el fin programado, si hay holgura cero, si existe avance y si hubo discrepancias documentales.
 
@@ -228,7 +228,7 @@ Sin modelo compatible se puede registrar y verificar igualmente. Los datos de un
 
 ## Controller de obra y proveedores compatibles con OpenAI
 
-Con el [panel local](http://127.0.0.1:8765/demo#controller) activo, elige **Controller**. El modo inicial usa reglas locales. Admite consultas de una partida por vez y no modifica la obra. Para probar el flujo, pregunta por la utilidad, compara las dotaciones de P165, confirma el archivo 04 y repite la comparación. La nueva respuesta debe identificar P040 y explicar por qué reforzar P165 ya no adelanta la recepción.
+En el panel abre **Chat IA** o **Consultar al Controller**. Ambas entradas usan el mismo hilo. Para preguntar se requiere un proveedor con herramientas nativas y autorización de envío. Los indicadores y simulaciones manuales siguen disponibles sin IA.
 
 ### Configuración del servidor
 
@@ -247,15 +247,15 @@ Desde `mvp/`, crea `.local/proveedores.json` siguiendo [el ejemplo](proveedores.
 
 - Cada alias elige una URL base terminada en `/v1` y un modelo. El gateway usa `POST /chat/completions`, sin streaming ni redirecciones. Solo admite HTTP sin TLS en loopback. El timeout de socket acepta de 1 a 90 segundos.
 - En perfiles autenticados, `clave_env` contiene el **nombre** de una variable de entorno del proceso servidor. No pongas claves en JSON ni en el navegador. No hay carga automática de archivos .env.
-- `esquema: true` solicita JSON Schema estricto. De forma predeterminada se pide un objeto JSON. Para endpoints sin soporte de formato usa `json: false` y desactiva `esquema`. Con `limitar_tokens: false` se omite `max_tokens`. Un proveedor incompatible activa las reglas locales.
-- Si seleccionas un proveedor externo, recibirá la pregunta íntegra, versión, ensayo, código de partida y las instrucciones de clasificación. No escribas secretos ni información personal. El servidor no envía archivos, filas del cierre, textos de evidencia, responsables ni historiales automáticamente. No hay reenvío automático entre proveedores.
-- Los perfiles se leen del disco. Vuelve a abrir la pestaña Controller para refrescar la lista. Si faltan o hay un error de configuración, puedes consultar por reglas.
+- `esquema: true` solicita JSON Schema estricto. De forma predeterminada se pide un objeto JSON. Para endpoints sin soporte de formato usa `json: false` y desactiva `esquema`. Con `limitar_tokens: false` se omite `max_tokens`. El chat requiere herramientas nativas y detiene la consulta si el proveedor es incompatible.
+- El agente recibe la pregunta, el contexto autorizado y los resultados de las herramientas. No incluyas secretos ni información personal.
+- El administrador configura el perfil desde la interfaz. Consulta [AG8](../docs/AG8.md) para probar la integración.
 
 ### Qué verifica la aplicación
 
-El agente selecciona herramientas de lectura para cierre, ruta, alternativas de P165, partida, promesas, memoria o decisión. El modelo devuelve un plan acotado con referencias a temas. El servidor rechaza campos adicionales, versiones incorrectas, partidas distintas o temas inválidos. Un plan no puede aportar cifras, prosa ni autorizaciones. El servidor construye la respuesta y las citas desde la misma fotografía de SQLite y el cálculo del motor. Antes de responder comprueba que siga vigente. El control de GRAIL usa las referencias ya sincronizadas del ensayo y comprueba su categoría y los valores de la última versión.
+El agente selecciona herramientas de lectura y simulación. El servidor valida parámetros y referencias, revisa que las cifras estén presentes en las fuentes citadas y vuelve a comprobar el acceso y la versión.
 
-La interfaz identifica quién seleccionó los temas y avisa si se descartó la propuesta. Cada pregunta es independiente. La clasificación puede omitir matices. Sin soporte para escritura, ejecución de instrucciones, herramientas arbitrarias o evaluación de textos libres generados por un LLM. Mantener el servidor en localhost mientras no tenga autenticación ni permisos reales.
+El verificador no comprueba todas las interpretaciones ni demuestra causalidad. La aplicación conserva la aprobación humana.
 
 ## Gemelos de obra
 
@@ -295,30 +295,30 @@ La bitácora conserva cada evaluación. Con GRAIL activo se proyectan la fase, l
 
 ## Investigación autónoma con DeepSeek Flash
 
-En **Controller**, pulsa **Investigar con DeepSeek Flash** para ejecutar un ciclo o **Revisar localmente** para usar el motor sin IA. La casilla de seguimiento inicia un ciclo y lo repite al mostrar una versión nueva del mismo ensayo en Controller. Se desactiva al recargar la página o cambiar de ensayo. No hay vigilancia en segundo plano.
+En **Controller** abre el informe para jefatura. La revisión del motor no consume llamadas externas. Para investigar con el agente autoriza el envío de los indicadores sintéticos.
 
-El perfil `deepseek` del [ejemplo](proveedores.example.json) usa `deepseek-flash`. El proceso debe recibir `DEEPSEEK_KEY` en su entorno. La opción `thinking: "disabled"` evita el razonamiento extendido en las dos selecciones de índices y roles. Deja esa opción fuera de los perfiles que no la admitan.
+El agente usa el perfil activo y necesita soporte de herramientas nativas.
 
-1. Flash ordena las consultas a los cuatro gemelos y elige una prueba disponible de ruta crítica, productividad observada o comparación de dotaciones.
+1. El agente puede consultar simulaciones de ruta crítica, productividad observada y dotaciones.
 2. OdinIA consulta las fichas del mismo cierre, revisa los antecedentes verificados por GRAIL y ejecuta la prueba en el motor. Si GRAIL está pendiente o inconsistente, se indica en el informe y se omiten los antecedentes.
-3. Flash selecciona una evidencia por rol y prioriza una pregunta de contraste. Despliega los roles para consultar fuentes. Se mantienen visibles los demás contrastes, incluso si el modelo no los prioriza.
+3. El agente contrasta las fichas y cita primero la simulación priorizada. Los demás contrastes siguen visibles.
 4. En un ensayo nuevo, confirma capacidad de doce personas y revisa la siguiente versión. Comprueba el déficit de rendimiento, la reposición de placa y el beneficio proyectado. Una confirmación después de un bloqueo genera una pregunta por el respaldo del cambio cuando GRAIL sincroniza ambas versiones. Vuelve a ejecutar el ciclo para incorporar memoria recién sincronizada.
 
-Cada ciclo externo hace hasta dos solicitudes facturables. Solo para la demo sintética, envía fase, versión, ensayo, partida, alertas, estados, indicadores de las fichas, simulación y contrastes resumidos, incluidos los cambios de estado relevantes. Excluye archivos, folios libres, responsables, órdenes de compra e identificadores de GRAIL. Los planes inválidos activan la revisión local con aviso. El informe es temporal. No confirma evidencia, registra actas ni autoriza gasto.
+El ciclo admite hasta cinco llamadas. Se envían alertas, indicadores y estados de los gemelos sintéticos. Las referencias privadas quedan fuera del informe enviado.
 
 ## Chat de obra con evidencia de ejecución
 
-Con el servidor local y el perfil DeepSeek Flash configurado, abre [Chat](http://127.0.0.1:8765/demo#chat). También puedes ejecutar `python3 conversar.py` desde `mvp/` con el servidor en 8765 para usar el agente desde una terminal. Ambos clientes invocan el mismo backend Python. La interfaz web usa HTML, CSS y JavaScript. El agente funciona sin abrir esa interfaz.
+Abre **Chat IA** en el navegador o ejecuta `python3 conversar.py` desde `mvp/` con el servidor en el puerto 8765. Ambos usan el flujo autenticado de eventos.
 
 ### Prueba para el jurado
 
-1. En un ensayo nuevo pregunta «¿Conviene pasar de 8 a 12 personas en P165? Calcula el beneficio neto y revisa riesgos». Abre **Ver ejecución y fuentes**. Inspecciona las herramientas elegidas, los parámetros, el resultado de S05, la salida de Flash y los identificadores de las llamadas. Descarga el JSON.
+1. En un ensayo nuevo pregunta «¿Conviene pasar de 8 a 12 personas en P165? Calcula el beneficio neto y revisa riesgos». Revisa la simulación y las fuentes citadas.
 2. Pregunta «¿Y si solo tengo 6?». La base sigue siendo ocho personas. Los netos esperados son +$800.000 para doce y −$880.000 para seis.
 3. Importa y confirma `04_ruta.xlsx` en un ensayo de prueba. Repite la primera pregunta. P040 controla la entrega. El refuerzo de P165 no evita extensión y el neto esperado es −$1.000.000.
 
-El modelo elige entre costos, Terreno, Dirección, Bodega, Administración, memoria GRAIL y el simulador. Puede solicitar una segunda ronda de fuentes. El motor calcula la red, el costo y las fechas. S05 devuelve los componentes de la diferencia. Flash calcula el neto y el servidor contrasta el resultado con la resta de componentes y la diferencia de utilidades. Una inconsistencia activa una corrección o un error visible. El control numérico no garantiza toda la interpretación en lenguaje natural. El registro exportado es una copia local editable.
+El modelo consulta herramientas de costos, Terreno, Dirección, Bodega, Administración, memoria GRAIL y simulación. El motor calcula la red, el costo y las fechas.
 
-Cada envío puede generar hasta cinco llamadas externas. Solo usa la obra sintética. Se comparten la consulta, hasta seis preguntas anteriores del hilo, el contexto del cierre y los resultados seleccionados. Las conversaciones se guardan en la pestaña por usuario y ensayo y se pueden eliminar. La terminal mantiene el contexto durante la sesión. El modo chat requiere Flash y no suplanta un fallo del modelo con una respuesta local. Las decisiones y autorizaciones permanecen en **Decisión**.
+El chat de la demo admite hasta ocho llamadas por turno, incluida la revisión de escenarios. Usa datos sintéticos y revisa las fuentes. El historial autorizado está acotado por cuenta, obra, ensayo, versión e hilo.
 
 ## Chat como inicio y ejecución en vivo
 

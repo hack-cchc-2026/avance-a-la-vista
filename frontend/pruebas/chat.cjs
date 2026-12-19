@@ -397,7 +397,7 @@ async function ensayo() {
     const autorizacion = dialogo.getByRole('checkbox', { name: /Autorizo el envío/ })
     await autorizacion.check()
     await extraer.click()
-    await ver('503 · El servicio no pudo completar la consulta. Revisa los datos o usa las reglas locales.')
+    await ver('503 · El servicio no pudo completar la consulta. Revisa los datos y vuelve a intentarlo.')
     assert(!(await autorizacion.isChecked()))
     assert(await extraer.isDisabled())
     await autorizacion.check()

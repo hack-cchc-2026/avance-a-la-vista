@@ -116,20 +116,20 @@ async function ensayo() {
     await form.locator('input[name=referencia]').fill(referencia)
     return escribir(() => form.locator('button[type=submit]').click())
   }
-  async function preguntar(tema, esperado) {
+  async function preguntar(tema, captura = false) {
+    const antes = await estado()
+    const previas = trafico.length
     await click('Consultar al Controller')
-    await p.locator('.consulta textarea').fill(tema || '¿Cuál es la utilidad prevista?')
-    const [r] = await Promise.all([
-      p.waitForResponse((r) => r.url() === url + '/api/controller'),
-      click('Consultar'),
-    ])
-    const data = await r.json()
-    assert.equal(data.origen, 'reglas')
-    await p.locator('.consulta article').first().waitFor()
-    const texto = await p.locator('.consulta-resultado').innerText()
-    assert.match(texto, esperado)
-    assert.match(texto, /Fuente · /)
-    await p.keyboard.press('Escape')
+    const campo = p.getByRole('textbox', { name: 'Mensaje para OdinIA' })
+    await campo.fill(tema)
+    assert(await boton('Enviar').isDisabled())
+    await campo.press('Enter')
+    assert.equal(await campo.inputValue(), tema)
+    assert(!trafico.slice(previas).some(x => ['/api/controller','/api/chat/eventos'].includes(x)))
+    if (captura) await foto('08-Consulta', false)
+    await campo.fill('')
+    await click(/Volver a /)
+    assert.equal((await estado()).version, antes.version)
   }
   const lote = async (archivos = muestras) => {
     await click('Importar')
@@ -215,13 +215,8 @@ async function ensayo() {
       '−$21.570.984',
     ])
     await p.keyboard.press('Escape')
-    await click('Consultar al Controller')
-    await p.locator('.consulta textarea').fill('¿Cuál es la utilidad prevista?')
-    await click('Consultar')
-    await p.locator('.consulta article').first().waitFor()
-    assert.match(await p.locator('.consulta').innerText(), /42\.176\.426/)
-    await foto('08-Consulta', false)
-    await p.keyboard.press('Escape')
+    assert.equal((await estado()).calculo.utilidad, 42176426)
+    await preguntar('¿Cuál es la utilidad prevista?', true)
     await click('Decisión')
     await ver('Contradicha')
     assert.match(await p.locator('.costes-refuerzo').innerText(), /\+\$1\.000\.000/)
@@ -301,7 +296,8 @@ async function ensayo() {
     await ver('Revisar P040')
     await ver('Sugerida · A0 por costo')
     await click('Controller')
-    await preguntar('Comparar dotaciones de P165', /no adelanta la recepción. Revisa P040/)
+    assert((await estado()).calculo.criticas.includes('P040'))
+    await preguntar('Comparar dotaciones de P165')
     const trabado = await responder('no', 'Acceso cerrado en P040')
     assert.equal(trabado.estado.restriccion, 'no')
     await foto('24-Ruta-P040')
@@ -390,8 +386,11 @@ async function ensayo() {
     assert(await boton('Aprobar A1').isDisabled())
     await reiniciar()
     await click('Controller')
-    await preguntar(null, /43\.926\.426/)
-    await preguntar('Comparar dotaciones de P165', /800\.000/)
+    assert.equal((await estado()).calculo.utilidad, 43926426)
+    await preguntar('¿Cuál es la utilidad prevista?')
+    const equipos = (await estado()).calculo.escenarios
+    assert.equal(equipos.at(-1).utilidad - equipos[1].utilidad, 800000)
+    await preguntar('Comparar dotaciones de P165')
     await click('Ver gemelo')
     await p.locator('.gm-evidencia').waitFor()
     assert.match(await p.locator('.gm-evidencia').innerText(), /Jefatura de terreno/)
@@ -486,7 +485,7 @@ async function ensayo() {
     assert.deepEqual(rectificado.estado.checks, {})
     await reiniciar()
     assert.deepEqual(errores, [])
-    assert(trafico.includes('/api/controller'))
+    assert(!trafico.includes('/api/chat/eventos'))
     console.log('✓ Conflicto entre pestañas en carga y reinicio, sin peticiones externas ni errores JS')
     if (vistas)
       fs.writeFileSync(path.join(vistas, 'resultados.json'), JSON.stringify(registros, null, 2))

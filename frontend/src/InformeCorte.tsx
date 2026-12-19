@@ -43,6 +43,7 @@ type Informe = {
   plan: string[]
   prioridad: string
   propuesta: string[]
+  evidencias?: Record<string, { clave: string }>
   indicio: string
   hipotesis: string
   incertidumbres: string[]
@@ -170,6 +171,9 @@ function Fuentes({ informe }: { informe: Informe }) {
             UTC.
           </p>
         )}
+        {Object.entries(informe.evidencias ?? {}).map(([ref, fuente]) => (
+          <p key={ref}>[{ref}] {informe.roles[fuente.clave] ?? fuente.clave}</p>
+        ))}
         {informe.propuesta.length > 0 && (
           <p>
             Selección del servicio externo ·{' '}
@@ -411,7 +415,7 @@ function Consulta({ obra, cuenta, analisis, tipo, onCerrar, onConflicto }: Props
                       Autorizar al servicio externo solo para esta investigación
                       <small>
                         Se enviarán la alerta, indicios, fechas y fichas de los gemelos al servicio externo.
-                        Hasta dos llamadas con costo. Se registrará la consulta y se actualizará el
+                        Hasta cinco llamadas con costo. Se registrará la consulta y se actualizará el
                         informe compartido.
                       </small>
                     </span>

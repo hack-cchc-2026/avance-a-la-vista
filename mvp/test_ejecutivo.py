@@ -1,4 +1,4 @@
-import json
+from test_harness import fin, llamadas, peticion
 import unittest
 from unittest.mock import patch
 
@@ -25,11 +25,11 @@ class Ejecutivo(unittest.TestCase):
                                 responsable="Reservado",evidencia="Acta privada"))
 
     def test_prioridad_y_foco(self):
-        with patch("gateway.solicitar") as proveedor:
+        with patch("gateway.turno") as proveedor:
             r = self.api("ejecutivo",{})
             self.assertEqual((r["prioridad"],r["pendientes"]),(1,2))
             self.assertEqual(r["obras"][0]["principal"]["motivo"],"Promesa vencida")
-            r = self.api("ejecutivo",dict(pregunta="¿Qué obras tienen sobrecostos?"))
+            r = self.api("ejecutivo",dict(foco="administracion"))
             self.assertEqual((r["prioridad"],r["pendientes"]),(2,1))
             self.assertEqual(r["obras"][0]["principal"]["partida"],"B")
             proveedor.assert_not_called()
@@ -51,33 +51,31 @@ class Ejecutivo(unittest.TestCase):
         self.api("entrar",u)
         r = self.api("ejecutivo",dict(id=1,obras=[1,2,3]))
         self.assertEqual([o["id"] for o in r["obras"]],[2])
-        with patch("gateway.solicitar") as proveedor:
+        with patch("gateway.turno") as proveedor:
             self.api("ejecutivo",self.flash,403)
             self.api("salir",{})
             self.api("ejecutivo",{},401)
             proveedor.assert_not_called()
 
     def test_plan_y_verificacion(self):
-        with patch("gateway.solicitar",side_effect=[dict(foco="general"),dict(indice=1)]) as proveedor:
+        llamada = llamadas(peticion("a","consultar_evidencia",clave="obra_2"))
+        with patch("gateway.turno",side_effect=[llamada,fin("Revisar el costo [E1].")]) as proveedor:
             self.api("ejecutivo",dict(flash=True),422)
-            r = self.api("ejecutivo",self.flash)
+            self.api("ejecutivo",dict(pregunta="Cuánto gastamos"),422)
+            r = self.api("ejecutivo",dict(self.flash,pregunta="¿Dónde se nos va el margen?"))
             self.assertEqual(r["prioridad"],2)
             self.assertEqual(proveedor.call_count,2)
-            payload = proveedor.call_args.args[2]
-            self.assertEqual(len(json.loads(payload)["opciones"]),2)
+            self.assertEqual(r["historial"][0]["analisis"]["evidencias"]["E1"]["obra"],2)
             for texto in ("Escuela","Clínica","Reservado","Acta privada"):
-                self.assertNotIn(texto,payload)
-        for fallo in ([dict(foco="general"),dict(indice=True)],[gateway.NoDisponible()],[dict(foco="inventado")]):
-            with patch("gateway.solicitar",side_effect=fallo):
-                r = self.api("ejecutivo",self.flash)
-                self.assertEqual(r["prioridad"],1)
-                self.assertIn("reglas locales",r["modo"])
+                self.assertNotIn(texto,str(proveedor.call_args_list))
+        for fallo in ([llamadas(peticion("a","consultar_evidencia",clave="obra_99"))],
+                      [gateway.NoDisponible()],[fin("¿Qué obra?")]):
+            with patch("gateway.turno",side_effect=fallo):
+                self.api("ejecutivo",self.flash,422)
 
     def test_cambios_en_vuelo(self):
         def responder(*args,**kwargs):
-            if "opciones" in args[2]:
-                self.api("obra",dict(id=2,revision=1,accion="archivar"))
-                return dict(indice=1)
-            return dict(foco="general")
-        with patch("gateway.solicitar",side_effect=responder):
+            self.api("obra",dict(id=2,revision=1,accion="archivar"))
+            return llamadas(peticion("a","consultar_evidencia",clave="obra_2"))
+        with patch("gateway.turno",side_effect=responder):
             self.api("ejecutivo",self.flash,409)

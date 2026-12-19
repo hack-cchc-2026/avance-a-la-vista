@@ -68,7 +68,7 @@ def retomar(con,u,ids,turno):
 def completar(sid,b,r,primera):
     import gestion
     with closing(gestion.conectar()) as con,con:
-        guardar = "pregunta" in b
+        guardar = "pregunta" in b or "foco" in b
         con.execute("BEGIN IMMEDIATE" if guardar or b.get("borrar") else "BEGIN")
         u = gestion.actual(con,sid)
         gestion.permitir(u and u["id"]==r["cuenta"],"Inicia sesión.",401)
@@ -86,7 +86,8 @@ def completar(sid,b,r,primera):
             turno = dict(pregunta=r["pregunta"],foco=r["foco"],modo=r["modo"],origen=b.get("continuar"),
                          obra=objetivo["id"] if objetivo else None,nombre=objetivo["nombre"] if objetivo else None,
                          partida=a["partida"] if a else None,fuente=a["fuente"] if a else None,
-                         respuesta=a["detalle"] if a else "Sin alertas pendientes en este foco.",
+                         analisis=r["analisis"],
+                         respuesta=r["analisis"].get("texto") or (a["detalle"] if a else "Sin alertas pendientes en este foco."),
                          paso=a["paso"] if a else None)
             con.execute("INSERT INTO turnos_ejecutivos(cuenta,alcance,datos) VALUES(?,?,?)",
                         (u["id"],json.dumps(alcance),json.dumps(turno)))

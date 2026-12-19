@@ -1,7 +1,5 @@
-"""Investigación de lectura. Flash selecciona consultas y fuentes, nunca escribe el cierre."""
-import json
-
-import gateway
+"""Investigación de lectura. El agente elige simulaciones sin escribir el cierre."""
+import informe_agente
 import gemelos
 import motor
 
@@ -75,15 +73,6 @@ def simular(panel, prueba):
             f"Extensión estimada de {gemelos.clp(c['extension'])}.")
 
 
-def solicitar(proveedor, contexto, instruccion, campos):
-    esquema = dict(type="object", properties=campos, required=list(campos), additionalProperties=False)
-    plan = gateway.solicitar(proveedor, instruccion + " Responde solo JSON. No añadas campos.",
-                             json.dumps(contexto, ensure_ascii=False), esquema)
-    if not isinstance(plan, dict) or set(plan) != set(campos):
-        raise ValueError
-    return plan
-
-
 def investigar(panel, recuerdos, proveedor, vigente):
     caso = panel["investigacion"]
     partida = caso["partida"]
@@ -98,66 +87,33 @@ def investigar(panel, recuerdos, proveedor, vigente):
         pruebas.insert(0, "dotacion")
         if panel["calculo"]["obs"]:
             pruebas.insert(0, "ritmo")
-    prueba = pruebas[0]
-    aviso = ""
-    if proveedor != "reglas":
-        try:
-            plan = solicitar(proveedor, contexto,
-                'Prioriza los cuatro gemelos ante el riesgo de obra. Devuelve {"orden":'
-                '["terreno","bodega","administracion","direccion"],"prueba":"ruta"} en orden de investigación. '
-                'Usa cada rol exactamente una vez. Atiende primero los bloqueos y tareas pendientes. '
-                'Elige una prueba para el motor entre ' + json.dumps(pruebas) +
-                '. ritmo simula productividad observada, dotacion compara equipos, ruta revisa la extensión.',
-                {"orden": dict(type="array", items=dict(type="string", enum=orden)),
-                 "prueba": dict(type="string", enum=pruebas)})
-            roles = plan["orden"]
-            if not isinstance(roles, list) or not all(isinstance(r, str) for r in roles) or sorted(roles) != sorted(orden):
-                raise ValueError
-            if plan["prueba"] not in pruebas:
-                raise ValueError
-            orden, prueba = roles, plan["prueba"]
-        except (gateway.NoDisponible, ValueError):
-            aviso = "No se obtuvo un plan válido. Se aplicó la revisión local."
-        vigente()
-
     fichas = {}
     for rol in orden:
         vista = gemelos.proyectar(panel, recuerdos, partida, rol)
         fichas[rol] = vista["fichas"][0]
-    contexto["simulacion"] = simular(panel, prueba)
     cruces = contrastar(panel, fichas)
     opciones = {}
     for rol, f in fichas.items():
         # Solo campos estructurados. Sin referencias, OC, responsables ni identificadores de GRAIL.
         datos = [(k, v) for k, v in f["datos"] if k not in ("OC", "Cuadrilla")]
         opciones[rol] = [("Estado", f["estado"]), *datos]
-    seleccion = {rol: len(datos)-1 for rol, datos in opciones.items()}
-    if proveedor != "reglas" and not aviso:
-        contexto["evidencias"] = {r: dict(enumerate(datos)) for r, datos in opciones.items()}
-        contexto["contrastes"] = dict(enumerate(cruces))
-        campos = {r: dict(type="integer", enum=list(range(len(datos)))) for r, datos in opciones.items()}
-        if cruces:
-            campos["prioridad"] = dict(type="integer", enum=list(range(len(cruces))))
-        try:
-            decision = solicitar(proveedor, contexto,
-                "Contrasta las evidencias de los gemelos. Elige por rol el índice entero del dato "
-                "más útil para resolver el riesgo actual. Si hay contrastes, prioriza la pregunta más urgente. "
-                "Devuelve un objeto plano con estas claves y sus índices permitidos "
-                + json.dumps({k: v["enum"] for k, v in campos.items()}), campos)
-            if any(type(v) is not int or v not in campos[k]["enum"] for k, v in decision.items()):
-                raise ValueError
-            if cruces:
-                cruces.insert(0, cruces.pop(decision.pop("prioridad")))
-            seleccion = decision
-        except (gateway.NoDisponible, ValueError):
-            aviso = "El servicio ordenó las consultas. Se aplicó la selección local de evidencias."
+    prueba = pruebas[0]
+    analisis = {}
+    if proveedor != "reglas":
+        escenarios = {k:dict(cierre=contexto,gemelos=opciones,contrastes=cruces,
+                             simulacion=simular(panel,k)) for k in pruebas}
+        analisis = informe_agente.analizar(
+            "Investiga el riesgo del frente. Elige la simulación más pertinente entre las disponibles. "
+            "Contrasta los cuatro gemelos, explica los bloqueos y qué debe verificar jefatura.",
+            escenarios,vigente,proveedor=proveedor)
+        prueba = analisis["orden"][0]
     fuentes = []
     for rol, f in fichas.items():
-        etiqueta, valor = opciones[rol][seleccion[rol]]
+        etiqueta, valor = opciones[rol][-1]
         fuentes.append(dict(rol=rol, nombre=f["nombre"], estado=f["estado"], fuente=f["fuente"],
                             dato=etiqueta, valor=valor, historial=f["historial"]))
-    return dict(version=panel["version"], ensayo=caso["ensayo"], partida=partida, aviso=aviso,
-                origen="reglas" if aviso else proveedor, memoria=vista["memoria"],
-                prueba=prueba, simulacion=contexto["simulacion"],
-                consultas=fuentes, contrastes=cruces, conclusion=caso["recomendacion"],
+    return dict(version=panel["version"], ensayo=caso["ensayo"], partida=partida, aviso="", analisis=analisis,
+                origen=proveedor, memoria=vista["memoria"],
+                prueba=prueba, simulacion=simular(panel,prueba),
+                consultas=fuentes, contrastes=cruces, conclusion=analisis.get("texto",caso["recomendacion"]),
                 pendientes=caso["tareas"])

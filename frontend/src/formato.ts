@@ -24,6 +24,6 @@ export function textoLocal(texto: string) {
 // Los diagnósticos del proveedor no forman parte de la interfaz ni del historial exportado.
 export function mensajePublico(mensaje: string) {
   return /deepseek|\bflash\b|openai|api[_ -]?key|traceback|https?:\/\//i.test(mensaje)
-    ? 'El servicio no pudo completar la consulta. Revisa los datos o usa las reglas locales.'
+    ? 'El servicio no pudo completar la consulta. Revisa los datos y vuelve a intentarlo.'
     : mensaje
 }
