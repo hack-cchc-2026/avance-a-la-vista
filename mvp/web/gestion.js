@@ -21,6 +21,7 @@ function pantalla(html,tab='obras'){
  mensaje();
  vista.innerHTML=html;
  $('#menu').innerHTML=datos.yo?boton('obras','Mis obras',tab==='obras'?'on':'')+
+ boton('ejecutivo','Controller ejecutivo',tab==='ejecutivo'?'on':'')+
  (admin?boton('usuarios','Usuarios',tab==='usuarios'?'on':''):'')+
  boton('perfil','Mi cuenta',tab==='perfil'?'on':''):'';
  window.scrollTo(0,0);
@@ -146,7 +147,7 @@ function leerObra(){
 async function accion(a,el){
  const [k,n]=a.split(':'),id=Number(n);
  const o=datos.obras.find(x=>x.id===id);
- if(['salir','obras','usuarios','perfil'].includes(k)&&$('#estado')?.textContent==='Cambios sin guardar'){
+ if(['salir','obras','ejecutivo','usuarios','perfil'].includes(k)&&$('#estado')?.textContent==='Cambios sin guardar'){
   if(!confirm('¿Descartar cambios sin guardar?'))return;
   $('#estado').textContent='';
  }
@@ -155,6 +156,13 @@ async function accion(a,el){
  ${campo('actual','Contraseña actual','','password')}${clave('Contraseña nueva · mínimo 12 caracteres')}
  <button class="primary">Cambiar contraseña y cerrar sesiones</button></form>`,'perfil');
  if(k==='obras')await cargar();
+ if(k==='ejecutivo')await consultarCartera({});
+ if(k==='frente'){
+  datos=await api();
+  const actual=datos.obras.find(x=>x.id===id&&!x.archivada);
+  if(!actual||actual.revision!==Number(el.dataset.revision))throw Error('La obra cambió. Actualiza el informe.');
+  if(el.dataset.partida)await abrirAgentes(actual,el.dataset.partida);else editar(actual);
+ }
  if(k==='usuarios')usuarios();
  if(k==='usuario')editarUsuario(datos.usuarios.find(x=>x.id===id));
  if(k==='nuevoUsuario')editarUsuario();
@@ -193,6 +201,10 @@ async function accion(a,el){
  }
 }
 async function enviar(form){
+ if(form.id==='consultaEjecutiva'){
+  const flash=!!form.elements.flash?.checked;
+  return consultarCartera({pregunta:form.elements.pregunta.value,flash,consentimiento:flash});
+ }
  if(form.dataset.agente)return enviarAgente(form);
  const fd=new FormData(form),b=Object.fromEntries(fd);
  if(form.id==='corteSemanal')return subirSemana(fd);

@@ -49,3 +49,4 @@
 .turnoAgente{padding:14px 0;border-bottom:1px solid var(--line)}
 .burbuja{justify-self:end;padding:12px 16px;border-radius:14px 14px 2px;background:var(--mint)}
 #vista #autorizar label{font-weight:400}
+#vista .prioritaria{border-left:5px solid var(--green);background:linear-gradient(105deg,#effaf7,white 75%)}

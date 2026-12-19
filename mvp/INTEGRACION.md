@@ -218,3 +218,7 @@ Para las demás operaciones conserva los campos de contexto y añade el último 
 La cuenta, los permisos y el proyecto de memoria se resuelven en el servidor. El id 0 pertenece al entorno de demostración y usa sus propias rutas.
 
 Las propuestas caducan a los 15 minutos. El servidor comprueba usuario, revisiones, obra, partida, cursor, fecha, nombre y fragmentos antes de aceptar la selección. La vista incluye `indice` con la tasa histórica, validación y pronóstico de emisión cuando corresponde, y `seguimiento` con configuración y casos. Las investigaciones en segundo plano tienen su propio historial y no avanzan el cursor de los datos de entrada.
+
+### Controller ejecutivo
+
+`POST /api/gestion/ejecutivo` admite `{}` para la consulta general o `{"pregunta":"¿Qué obras tienen sobrecostos?"}`. Solo editores y administradores pueden habilitar `"flash":true` junto con `"consentimiento":true`. El servidor calcula el alcance desde la sesión. Devuelve el foco, la prioridad por id de obra, el número de obras con pendientes, las llamadas y una ficha por obra con su hallazgo principal, partida, fuentes y siguiente acción. Si la cartera cambia durante la consulta externa responde 409 y se debe repetir la consulta.

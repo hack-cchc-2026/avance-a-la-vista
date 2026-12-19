@@ -28,6 +28,16 @@ Conecta actividades indicando los códigos de sus predecesoras separados por com
 
 **Calcular impacto** muestra una vista previa. **Guardar obra** crea una revisión con autor y fecha. El servidor rechaza modificaciones sobre revisiones antiguas. Archivar conserva la información y bloquea la edición hasta que un administrador restaure la obra.
 
+## Controller ejecutivo de cartera
+
+Abre **Controller ejecutivo** para comparar las obras activas asignadas a tu cuenta. La demo y las obras archivadas quedan excluidas. La consulta inicial es local y de solo lectura. Prueba «¿Qué obras requieren intervención hoy?» y luego «¿Qué obras presentan sobrecostos?». **Actualizar cartera** vuelve a ejecutar la consulta general.
+
+El Controller recalcula las alertas por partida con los gemelos y la memoria local. Omite los casos revisados mientras la evidencia siga igual. Selecciona una intervención por obra, dando prioridad a promesas vencidas sin verificar, riesgos de Dirección sin holgura, sobrecostos y otras alertas, en ese orden. Entre obras del mismo nivel ordena por atraso y después por desvío de costo. El desvío es el costo proyectado menos el presupuesto. Las obras sin programa quedan identificadas. Una obra sin alertas pendientes puede seguir teniendo riesgos ya revisados.
+
+Abre **Evidencia** para ver las fichas utilizadas y el estado de la última entrada en GRAIL. **Investigar** abre el Controller en la partida correspondiente. El informe se calcula al consultar, incluso si el ciclo automático aún no ha creado un caso.
+
+La pregunta selecciona un foco entre intervenciones generales, plazo, costos, suministros y terreno. El modo local usa palabras clave. Editores y administradores pueden autorizar Flash por consulta si está configurado. Primero recibe la pregunta para elegir el foco. Si hay candidatos, recibe la pregunta y hasta 16 hallazgos con atraso y desvío para escoger la primera intervención. Evita escribir datos sensibles en la pregunta. **Ejecución** muestra las llamadas. Si falla el proveedor, se recupera la prioridad local. El informe no modifica las obras ni conserva una conversación entre consultas.
+
 ## Controller multiobra
 
 Guarda una obra con al menos una partida. En **Mis obras** abre su **Controller** y selecciona el frente. Puedes repetir un código en distintas obras. Cada vista muestra la revisión guardada y separa la memoria de cada proyecto. Al cambiar el código o la unidad de una partida con antecedentes el servidor rechaza el cambio para conservar las referencias.
