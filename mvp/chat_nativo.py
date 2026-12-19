@@ -1,0 +1,179 @@
+"""Adaptador del chat asistido de la demo al ciclo común de OdinIA."""
+from contextlib import closing
+from decimal import Decimal, ROUND_HALF_UP
+import json
+import sqlite3
+
+import agente_chat
+from agente_obra_nativo import indice
+import comparacion
+import consulta_grail
+import controller
+from harness import Herramienta, investigar
+import memoria
+import memoria_chat
+import motor
+
+
+def escenario(panel, personas, alza_materiales=0, alcance="obra"):
+    """Datos de simulación, sin seleccionar una alternativa ni redactar una conclusión."""
+    c = panel["calculo"]
+    oferta = next((x for x in c["escenarios"] if x["personas"] == personas), None)
+    if oferta:
+        datos = {k: oferta[k] for k in ("entrega","atraso","extension","utilidad","refuerzo","costo","disponible")}
+        datos.update(neto=oferta["utilidad"]-c["utilidad"], refuerzo_adicional=oferta["refuerzo"]-c["refuerzo"])
+    else:
+        datos = comparacion.plazo_sin_oferta(panel, personas)
+        datos.update(neto=None, utilidad=None, falta="Cotización de movilización y prima del refuerzo")
+    datos.update(personas=personas, base_personas=c["personas"], objetivo=c["objetivo"],
+                 ahorro_extension=c["extension"]-datos["extension"], partida="P165",
+                 alza_materiales_pct=alza_materiales, alcance=alcance, moneda="CLP",
+                 vigencia=panel["estado"]["reloj"], supuestos="Sin variación de suministro ni productividad")
+    _, _, holguras, _, ruta = motor.red(motor.items(panel["estado"]), personas, panel["estado"]["horas"])
+    datos.update(ruta=ruta, criticas=[p["id"] for p in c["partidas"]
+                                     if p["avance"] < p["total"] and holguras[p["id"]] == 0],
+                 fuente=dict(motor="CPM", version=panel["version"], corte=c["corte"]),
+                 unidad_plazo="días corridos", cotizacion_disponible=bool(oferta))
+    if c["personas"]:
+        datos["variacion_dotacion_pct"] = round(100 * (personas - c["personas"]) / c["personas"], 2)
+    if alza_materiales:
+        ids = ["P165"] if alcance == "P165" else list(motor.costos)
+        if any(panel["estado"]["cambios"].get(k, {}).keys() & {"etc","avance"} for k in ids):
+            datos.update(alza_aplicada=False, motivo="Materiales por conciliar tras rectificación")
+        else:
+            base = sum(int(motor.costos[k]["materiales_clp"]) for k in ids)
+            extra = int((base*Decimal(str(alza_materiales))/100).quantize(Decimal(1),rounding=ROUND_HALF_UP))
+            datos.update(alza_aplicada=True, materiales_pendientes=base, sobrecosto=extra)
+            if oferta:
+                datos.update(utilidad_base_sin_alza=oferta["utilidad"], costo_base_sin_alza=oferta["costo"],
+                             utilidad=oferta["utilidad"]-extra, costo=oferta["costo"]+extra)
+    return datos
+
+
+def contexto_simulacion(supuestos):
+    tasas = set()
+    for supuesto in supuestos:
+        try:
+            datos = json.loads(supuesto)
+        except ValueError:
+            continue
+        if isinstance(datos, dict) and "personas" in datos:
+            tasa, alcance = datos.get("alza_materiales", 0), datos.get("alcance", "obra")
+            if type(tasa) in (float, int) and 0 <= tasa <= 1000 and alcance in ("obra", "P165"):
+                tasas.add((tasa, alcance))
+    if len(tasas) == 1:
+        tasa, alcance = tasas.pop()
+        return dict(alza_materiales=tasa, alcance=alcance)
+    return dict(ambiguo=True) if tasas else {}
+
+
+def capacidades(db, panel, recuerdos, anterior):
+    def simular(**args):
+        if anterior.get("ambiguo") and not {"alza_materiales", "alcance"} <= args.keys():
+            return dict(falta="Hay varios escenarios anteriores. Aclara porcentaje y alcance con el usuario.")
+        return escenario(panel, **({k:v for k,v in anterior.items() if k != "ambiguo"} | args))
+
+    c, estado = panel["calculo"], panel["estado"]
+    def cierre():
+        return {k:c[k] for k in ("obra","corte","objetivo","entrega","atraso","criticas","costo","utilidad",
+                                  "extension","personas","promesa","margen")} | {
+            "moneda":"CLP", "version":panel["version"],
+            "condiciones_pendientes":[v for k,v in panel["condiciones"].items() if k not in estado["checks"]]}
+    def grail(**filtros):
+        return consulta_grail.buscar(db, ensayo=estado["ronda"], version=panel["version"], **filtros)
+    def pronostico(partida):
+        p = next((x for x in panel["promesas"] if x["partida"] == partida and not x["resultado"]), {})
+        return indice(p, "plazo", True, dict(obra=c["obra"], partida=partida,
+                                             emision=p.get("version_emision"), version=panel["version"]))
+
+    catalogo = {
+        "consultar_indice": Herramienta("Índice experimental de plazo de la promesa abierta en la demo.",
+            dict(partida=dict(type="string",maxLength=32)), ("partida",), pronostico, "I07"),
+        "cierre": Herramienta("Cierre vigente de obra, contrato, costos, plazo y restricciones pendientes.",
+                             {}, (), cierre, "C01"),
+        "buscar_grail": Herramienta("Evidencia histórica verificada del ensayo. Filtra por entidad exacta, "
+            "categoría o ID de observación. Usa consulta para texto libre sobre hechos de la obra. "
+            "local busca coincidencias, cascade amplía por relaciones, document prioriza documentos "
+            "y global agrupa antecedentes. Sin filtros devuelve antecedentes recientes.",
+            dict(consulta=dict(type="string",maxLength=400),
+                 modo=dict(type="string",enum=["local","cascade","document","global"]),
+                 entidad=dict(type="string",maxLength=120), categoria=dict(type="string",maxLength=240),
+                 observacion=dict(type="string",maxLength=120), limite=dict(type="integer",minimum=1,maximum=8)),
+            (), grail, "GRAIL"),
+        "simular_dotacion": Herramienta("Simula una cuadrilla en P165, la partida con ofertas en esta demo. "
+            "Repite para cada alternativa. El alza porcentual se aplica a materiales pendientes de la obra "
+            "salvo que se especifique P165. Una simulación no confirma disponibilidad ni suministro. "
+            "Conserva los supuestos anteriores al variar la dotación. Omite los parámetros que no cambian. "
+            "Para quitar un alza indica cero explícitamente. Contexto anterior " + json.dumps(anterior),
+            dict(personas=dict(type="integer", minimum=6, maximum=12, enum=[6,8,10,12]),
+                 alza_materiales=dict(type="number",minimum=0,maximum=1000),
+                 alcance=dict(type="string",enum=["obra","P165"])),
+            ("personas",), simular, "S05")
+    }
+    def gemelo(codigo, partida):
+        if not any(f["id"] == partida for f in c["partidas"]):
+            return dict(estado="Partida ausente en el cierre")
+        return agente_chat.consultar(codigo, panel, recuerdos, partida, estado["personas"])
+    for codigo, rol in agente_chat.ROLES.items():
+        catalogo["consultar_"+rol] = Herramienta(agente_chat.CATALOGO[codigo],
+            dict(partida=dict(type="string",maxLength=32)), ("partida",),
+            lambda partida, k=codigo: gemelo(k, partida), codigo)
+    return catalogo
+
+
+def ejecutar(db, panel_fn, b, usuario, autorizar):
+    pregunta = b.get("pregunta")
+    if not isinstance(pregunta,str) or not 1 <= len(pregunta.strip()) <= 800 or b.get("documento"):
+        raise ValueError("Revisa la pregunta.")
+    with closing(sqlite3.connect(db)) as con:
+        con.execute("BEGIN")
+        panel = panel_fn(con)
+        recuerdos = memoria.consultar(con)
+    version, ensayo = panel["version"], panel["estado"]["ronda"]
+    if type(b.get("version")) is not int or version != b["version"]:
+        raise controller.Conflicto
+    def vigente():
+        autorizar()
+        with closing(sqlite3.connect(db)) as con:
+            if con.execute("SELECT MAX(version) FROM eventos").fetchone()[0] != version:
+                raise controller.Conflicto
+    vigente()
+    ambito = dict(usuario=usuario, obra=0, ensayo=ensayo, version=version, hilo=b.get("hilo"))
+    ultimos = []
+    historial = memoria_chat.leer(db, **ambito, ultimos_supuestos=ultimos)
+    anterior = contexto_simulacion(ultimos)
+    yield dict(tipo="cierre", ms=0, version=version, ensayo=ensayo)
+    for e in investigar(pregunta, historial, capacidades(db,panel,recuerdos,anterior), vigente):
+        if e["tipo"] == "resultado":
+            vigente()
+            e.update(version=version, ensayo=ensayo)
+            supuestos, referencias = [], []
+            for paso in e["pasos"]:
+                sol = paso["solicitud"]
+                if sol["referencia"] not in e["referencias"]:
+                    continue
+                referencias.append(sol["referencia"]+" "+sol["herramienta"])
+                if sol["herramienta"] == "simular_dotacion":
+                    datos = paso["datos"]["S05"]
+                    if "alza_materiales_pct" in datos:
+                        supuestos.append(json.dumps(dict(personas=datos["personas"],
+                            alza_materiales=datos["alza_materiales_pct"], alcance=datos["alcance"])))
+                for obs in paso["datos"].get("GRAIL",{}).get("evidencias",[]):
+                    referencias.append(obs["id"])
+            e["guardado"] = memoria_chat.guardar(db, **ambito, pregunta=pregunta, respuesta=e["texto"],
+                                                supuestos=supuestos, referencias=referencias)
+        yield e
+
+
+def transmitir(db, panel_fn, b, usuario, autorizar):
+    try:
+        for e in ejecutar(db, panel_fn, b, usuario, autorizar):
+            yield (json.dumps(e,ensure_ascii=False)+"\n").encode()
+        return
+    except controller.Conflicto:
+        error = dict(tipo="error",codigo=409,error="Cambió la versión del cierre.")
+    except ValueError as exc:
+        error = dict(tipo="error",codigo=422,error=str(exc)[:250])
+    except Exception:
+        error = dict(tipo="error",codigo=500,error="Se interrumpió la investigación. Revisa la sesión y la memoria.")
+    yield (json.dumps(error)+"\n").encode()

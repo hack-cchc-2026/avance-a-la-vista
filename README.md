@@ -70,7 +70,18 @@ Esta copia combina el frontend React, TypeScript y Tailwind con el [motor de Odi
 | [pruebas](pruebas/) | CSV de cortes semanales y ensayo de memoria |
 | [Guía técnica](docs/REVISION.md) | Entorno de desarrollo, validación reproducible y opciones |
 
-**Modo local por defecto.** Se puede evaluar la demo, registrar documentos y consultar las reglas sin claves. El chat generativo y la extracción con Flash requieren habilitar un proveedor en el servidor, usan internet y pueden generar costos. GRAIL y el índice de la demo son opcionales. La maqueta de P165 es ilustrativa. Las cifras son proyecciones y la aprobación de jefatura se simula.
+**El servidor arranca en modo local por defecto.** Se puede evaluar la demo, registrar documentos y consultar las reglas sin claves. El chat generativo y la extracción requieren habilitar un proveedor. Las llamadas externas pueden generar costos. El chat de obra muestra el modelo seleccionado antes de enviar. **Usar solo motor local** guarda esa preferencia para la cuenta en este navegador. Las preguntas locales no se comparten con el proveedor. Al cambiar al servicio externo, vuelve a indicar los supuestos que quieras compartir. GRAIL y el índice de la demo son opcionales. La maqueta de P165 es ilustrativa. Las cifras son proyecciones y la aprobación de jefatura se simula.
+
+### Configurar el modelo de IA
+
+En la cartera, abre **Configuración** como administrador. Desde una obra también puedes abrir el menú de tu cuenta y elegir **Configuración de OdinIA**. El panel integrado necesita el argumento `--habilitar-proveedor` al iniciar. El modo `--solo-local` impide usar esta conexión.
+
+1. Comprueba el perfil actual. El perfil inicial usa la entrada `deepseek` de `mvp/.local/proveedores.json` y la variable que indica `clave_env`. El lanzador debe cargar esa variable antes de iniciar OdinIA.
+2. Para probar otro modelo de la misma API deja el bearer vacío. Para otro proveedor introduce su URL base compatible con OpenAI y su propio token. Se exige HTTPS salvo para servicios en este equipo.
+3. Pulsa **Cargar modelos** para consultar `GET /v1/models` o escribe el ID. El catálogo puede incluir modelos sin soporte para chat. **Probar conexión** solicita una respuesta JSON sin enviar información de la obra. La prueba puede tener costo.
+4. **Guardar y activar** cambia el perfil predeterminado de todas las obras para las próximas llamadas. Hay un perfil activo a la vez. **Restaurar perfil inicial** retira la personalización. Los perfiles con otros nombres siguen disponibles donde se admite elegir el proveedor.
+
+El bearer existente queda en el entorno si solo cambias de modelo. Para almacenar uno nuevo instala `python -m pip install -r mvp/requisitos-respaldo.txt` en el entorno del servidor. OdinIA guarda la configuración en `.local/<nombre de la base>.ia.sqlite3` junto a la base de obra y cifra los tokens nuevos con una clave en `.local/<nombre de la base>.ia.key`. Protege ambos archivos. Quien disponga de ambos puede recuperar la credencial. Los respaldos de obra excluyen estos archivos. Para migrar a otro equipo, configura allí el proveedor de nuevo.
 
 # OdinIA
 

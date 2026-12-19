@@ -72,6 +72,7 @@ export type CarteraActiva = {
 }
 
 type Ruta =
+  | 'ia'
   | 'registro'
   | 'entrar'
   | 'clave'

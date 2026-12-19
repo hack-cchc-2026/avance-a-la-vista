@@ -208,6 +208,8 @@ def ejecutar(panel, memoria, b, vigente, doc=None):
 
     resultados, pasos, registro = {}, [], []
     yield evento("cierre", version=panel["version"], ensayo=panel["estado"]["ronda"])
+    if not doc:
+        pregunta = comparacion.continuar(pregunta, previas)
     if not doc and comparacion.detectar(pregunta):
         yield from comparacion.ejecutar(panel, memoria, pregunta, vigente, consultar, evento, previas=previas)
         return

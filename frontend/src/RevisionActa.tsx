@@ -50,7 +50,7 @@ export function RevisionActa({
   const inicio = useRef<HTMLDivElement>(null)
   const ocupado = !!avance
   const cambio = corte !== doc.corte
-  const sugerencias = doc.hechos.filter((h) => h.metodo === 'deepseek-flash')
+  const sugerencias = doc.hechos.filter((h) => h.metodo === 'deepseek-flash' || h.metodo === 'ia')
   const locales = doc.hechos.length - sugerencias.length
   function arriba() {
     requestAnimationFrame(() => {

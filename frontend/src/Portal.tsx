@@ -170,6 +170,7 @@ export function CuentaMenu({ cuenta, salir, configurar }: Acceso & { configurar:
         <div className="v5-menu">
           <strong>{cuenta.nombre}</strong>
           <small>{cuenta.rol}</small>
+          {cuenta.rol === 'administrador' && <a href="/?vista=configuracion"><I name="Settings2" />Configuración de OdinIA</a>}
           <a href="/?vista=evolucion">
             <I name="ChartNoAxesCombined" />
             Evolución de obras

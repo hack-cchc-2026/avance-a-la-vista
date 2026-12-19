@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { ConfiguracionIA } from './ConfiguracionIA'
 import { I } from './ui'
 import { fetchPanel } from './sesion'
 import { Plano } from './Modelo'
@@ -246,7 +247,7 @@ function Demo({
 }
 
 type Vista =
-  | { pagina: 'obras' | 'cchc' | 'usuarios' | 'perfil' }
+  | { pagina: 'obras' | 'cchc' | 'usuarios' | 'perfil' | 'configuracion' }
   | { pagina: 'usuario'; cuenta?: Cuenta }
   | { pagina: 'obra'; obra?: Obra }
   | { pagina: 'agentes'; obra: Obra; partida?: string }
@@ -643,6 +644,7 @@ function Espacio({
   const primera = datos.obras.find((o) => !o.archivada)?.id
   const [vista, cambiar] = useState<Vista>(() => {
     const query = new URLSearchParams(location.search)
+    if (query.get('vista') === 'configuracion' && datos.yo.rol === 'administrador') return { pagina: 'configuracion' }
     if (query.get('vista') !== 'evolucion') return { pagina: 'obras' }
     return { pagina: 'evolucion', id: Number(query.get('obra')) || primera }
   })
@@ -672,6 +674,7 @@ function Espacio({
     { id: 'obras', texto: 'Mis obras' },
     { id: 'evolucion', texto: 'Evolución' },
     { id: 'usuarios', texto: 'Usuarios' },
+    { id: 'configuracion', texto: 'Configuración' },
     { id: 'perfil', texto: 'Mi cuenta' },
   ] as const
   useEffect(() => {
@@ -706,7 +709,8 @@ function Espacio({
     confirmar(aviso)
     editar(false)
     cambiar(v)
-    if (pagina === 'evolucion' && v.pagina !== 'evolucion')
+    if (v.pagina === 'configuracion') history.replaceState(null, '', location.pathname + '?vista=configuracion')
+    else if (pagina === 'configuracion' || (pagina === 'evolucion' && v.pagina !== 'evolucion'))
       history.replaceState(null, '', location.pathname)
     window.scrollTo(0, 0)
     principal.current?.focus({ preventScroll: true })
@@ -758,7 +762,7 @@ function Espacio({
           <nav aria-label="Cartera">
             {navegacion.map(
               ({ id, texto }) =>
-                (admin || id !== 'usuarios') && (
+                (admin || (id !== 'usuarios' && id !== 'configuracion')) && (
                   <button
                     key={id}
                     disabled={ocupado}
@@ -883,6 +887,7 @@ function Espacio({
               }
             />
           )}
+          {vista.pagina === 'configuracion' && admin && <ConfiguracionIA guardado={() => { editar(false); void recargar(); window.dispatchEvent(new Event('focus')) }} />}
           {vista.pagina === 'perfil' && (
             <Perfil
               yo={datos.yo}

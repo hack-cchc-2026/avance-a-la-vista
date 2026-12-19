@@ -128,7 +128,7 @@ Usa placa para la reposición específica de placas."""
             continue
         clave = (h["partida"],h["campo"],h["ref"])
         if clave not in vistos:
-            candidatos.append(dict(h, metodo="deepseek-flash"))
+            candidatos.append(dict(h, metodo="ia"))
             vistos.add(clave)
     return candidatos, descartados, registro
 

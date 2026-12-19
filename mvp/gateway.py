@@ -1,7 +1,9 @@
 """Gateway de solo lectura. La URL, el modelo y la clave los controla el servidor."""
 import http.client
 import json
-import os
+import math
+import sqlite3
+import perfil_ia
 from pathlib import Path
 import re
 import ssl
@@ -14,7 +16,23 @@ class NoDisponible(Exception):
     pass
 
 
+HABILITADO = True
+
+
 def configuracion():
+    if not HABILITADO:
+        return {}
+    perfiles = archivo().copy()
+    try:
+        _, activo = perfil_ia.leer()
+        if activo:
+            perfiles["deepseek"] = activo
+        return perfiles
+    except (sqlite3.Error, OSError, ValueError):
+        raise NoDisponible("Configuración de IA inaccesible.") from None
+
+
+def archivo():
     if not CONFIG.exists():
         return {}
     try:
@@ -44,6 +62,11 @@ def local(url):
     return url.hostname in ("127.0.0.1", "localhost", "::1")
 
 
+def nombre_modelo(llamadas):
+    modelo = llamadas[-1].get("modelo") if llamadas else None
+    return "DeepSeek Flash" if modelo == "deepseek-flash" else modelo or "Servicio externo"
+
+
 def opciones():
     try:
         return [dict(id=k, modelo=p["modelo"], externo=not local(urlsplit(p["base"])))
@@ -52,17 +75,62 @@ def opciones():
         return []
 
 
-def solicitar(nombre, instrucciones, pregunta, esquema, *, registro=None):
+def _perfil(nombre):
     p = configuracion().get(nombre)
     if not p:
         raise NoDisponible("Servicio sin configurar.")
-    url = urlsplit(p["base"])
+    try:
+        clave = perfil_ia.clave(p)
+    except ValueError:
+        raise NoDisponible("No se pudo leer la credencial del proveedor.") from None
+    if ("clave_env" in p or "cifrado" in p) and not clave:
+        raise NoDisponible("Falta la credencial del proveedor.")
+    return p, clave
+
+
+def solicitar(nombre, instrucciones, pregunta, esquema, *, registro=None):
+    p, clave = _perfil(nombre)
+    return completar(p, clave, instrucciones, pregunta, esquema, registro=registro)
+
+
+def cabeceras(clave):
     headers = {"Content-Type": "application/json"}
-    if "clave_env" in p:
-        clave = os.environ.get(p["clave_env"])
-        if not clave:
-            raise NoDisponible("Falta la credencial del proveedor.")
+    if clave:
         headers["Authorization"] = "Bearer " + clave
+    return headers
+
+
+def modelos(p, clave):
+    url = urlsplit(p["base"])
+    try:
+        args = dict(host=url.hostname, port=url.port, timeout=12)
+        conexion = (http.client.HTTPSConnection(**args, context=ssl.create_default_context())
+                    if url.scheme == "https" else http.client.HTTPConnection(**args))
+        try:
+            conexion.request("GET", url.path.rstrip("/")+"/models", headers=cabeceras(clave))
+            res = conexion.getresponse()
+            if res.status != 200:
+                raise NoDisponible(f"No se pudo listar modelos (HTTP {res.status}). Puedes escribir el ID.")
+            raw = res.read(2097153)
+        finally:
+            conexion.close()
+        if len(raw)>2097152:
+            raise ValueError
+        ids = sorted({x["id"] for x in json.loads(raw)["data"] if isinstance(x,dict)
+                      and isinstance(x.get("id"),str) and x["id"] != clave
+                      and re.fullmatch(r"[a-zA-Z0-9._:/@+-]{1,180}", x["id"])})
+        if not ids:
+            raise ValueError
+        return ids
+    except (OSError, http.client.HTTPException, ValueError, KeyError, TypeError, RecursionError):
+        raise NoDisponible("Catálogo no disponible. Puedes escribir el ID del modelo.") from None
+
+
+def completar(p, clave, instrucciones, pregunta, esquema, *, registro=None):
+    url = urlsplit(p["base"])
+    if ("clave_env" in p or "cifrado" in p) and not clave:
+        raise NoDisponible("Falta la credencial del proveedor.")
+    headers = cabeceras(clave)
     cuerpo = dict(model=p["modelo"], stream=False, messages=[
         dict(role="system", content=instrucciones), dict(role="user", content=pregunta)])
     if p.get("esquema", False):
@@ -75,29 +143,183 @@ def solicitar(nombre, instrucciones, pregunta, esquema, *, registro=None):
     if p.get("limitar_tokens", True):
         cuerpo["max_tokens"] = 768 if registro is not None else 192
     try:
-        args = dict(host=url.hostname, port=url.port, timeout=int(p.get("timeout", 25)))
-        conexion = (http.client.HTTPSConnection(**args, context=ssl.create_default_context())
-                    if url.scheme == "https" else http.client.HTTPConnection(**args))
-        try:
-            conexion.request("POST", url.path.rstrip("/") + "/chat/completions",
-                             json.dumps(cuerpo).encode(), headers)
-            res = conexion.getresponse()
-            if res.status != 200:
-                raise NoDisponible("Servicio no disponible.")
-            raw = res.read(65537)
-        finally:
-            conexion.close()
-        if len(raw) > 65536:
-            raise ValueError
-        respuesta = json.loads(raw)
+        respuesta = _enviar(url, headers, json.dumps(cuerpo).encode(), int(p.get("timeout", 25)))
         mensaje = respuesta["choices"][0]["message"]["content"]
         if not isinstance(mensaje, str):
             raise ValueError
         resultado = json.loads(mensaje)
         if registro is not None:
-            registro.append(dict(id=respuesta.get("id"), modelo=respuesta.get("model", p["modelo"]),
-                                 tokens=respuesta.get("usage", {}).get("total_tokens")))
+            _registrar(registro, respuesta, p, clave)
         return resultado
     except (OSError, http.client.HTTPException, ValueError, KeyError, IndexError, AttributeError,
             TypeError, RecursionError, OverflowError):
         raise NoDisponible("El servicio no respondió con un plan válido.") from None
+
+
+def _enviar(url, headers, cuerpo, timeout):
+    args = dict(host=url.hostname, port=url.port, timeout=timeout)
+    conexion = (http.client.HTTPSConnection(**args, context=ssl.create_default_context())
+                if url.scheme == "https" else http.client.HTTPConnection(**args))
+    try:
+        conexion.request("POST", url.path.rstrip("/") + "/chat/completions", cuerpo, headers)
+        res = conexion.getresponse()
+        if res.status != 200:
+            raise NoDisponible("Servicio no disponible.")
+        raw = res.read(65537)
+    finally:
+        conexion.close()
+    if len(raw) > 65536:
+        raise ValueError
+    return json.loads(raw)
+
+
+def _registrar(registro, respuesta, perfil, clave):
+    """Solo metadatos acotados, nunca argumentos, mensajes ni cuerpos de error."""
+    def seguro(valor):
+        return (isinstance(valor, str) and re.fullmatch(r"[a-zA-Z0-9._:/@+-]{1,180}", valor)
+                and not (clave and clave in valor))
+
+    modelo, identidad = respuesta.get("model"), respuesta.get("id")
+    uso = respuesta.get("usage")
+    tokens = uso.get("total_tokens") if isinstance(uso, dict) else None
+    registro.append(dict(id=identidad if seguro(identidad) else None,
+                         modelo=modelo if seguro(modelo) else perfil["modelo"],
+                         tokens=tokens if type(tokens) is int and tokens >= 0 else None))
+
+
+def _nombre(valor):
+    if not isinstance(valor, str) or not re.fullmatch(r"[a-zA-Z0-9_-]{1,64}", valor):
+        raise ValueError
+    return valor
+
+
+def _catalogo(herramientas):
+    if not isinstance(herramientas, list) or len(herramientas) > 128:
+        raise ValueError
+    nombres = set()
+    for h in herramientas:
+        f = h["function"]
+        nombre = _nombre(f["name"])
+        if (h["type"] != "function" or nombre in nombres or
+                f.get("parameters", {"type": "object"}).get("type") != "object"):
+            raise ValueError
+        nombres.add(nombre)
+    return nombres
+
+
+def _objeto(pares):
+    # Evita que dos intérpretes usen valores distintos para un argumento repetido.
+    datos = dict(pares)
+    if len(datos) != len(pares):
+        raise ValueError
+    return datos
+
+
+def _asistente(mensaje, usados, disponibles=None):
+    texto = mensaje.get("content")
+    llamadas = mensaje.get("tool_calls")
+    if (mensaje.get("role") != "assistant" or mensaje.get("refusal")
+            or (texto is not None and not isinstance(texto, str))):
+        raise ValueError
+    normalizado = dict(role="assistant", content=texto)
+    if llamadas is None or llamadas == []:
+        if not texto or not texto.strip():
+            raise ValueError
+        return normalizado
+    if not isinstance(llamadas, list) or len(llamadas) > 32:
+        raise ValueError
+    normalizado["tool_calls"] = []
+    for llamada in llamadas:
+        identidad = llamada["id"]
+        f = llamada["function"]
+        nombre = _nombre(f["name"])
+        argumentos = f["arguments"]
+        if (llamada["type"] != "function" or not isinstance(identidad, str)
+                or not re.fullmatch(r"[a-zA-Z0-9._:-]{1,256}", identidad) or identidad in usados
+                or (disponibles is not None and nombre not in disponibles)
+                or not isinstance(argumentos, str) or len(argumentos.encode()) > 16384):
+            raise ValueError
+        datos = json.loads(argumentos, object_pairs_hook=_objeto)
+        if not isinstance(datos, dict):
+            raise ValueError
+        json.dumps(datos, allow_nan=False)
+        usados.add(identidad)
+        normalizado["tool_calls"].append(dict(id=identidad, type="function",
+                                               function=dict(name=nombre, arguments=argumentos)))
+    return normalizado
+
+
+def _historial(mensajes):
+    if not isinstance(mensajes, list) or not 1 <= len(mensajes) <= 256:
+        raise ValueError
+    pendientes, usados, historial = set(), set(), []
+    for m in mensajes:
+        rol = m["role"]
+        if rol == "tool":
+            identidad = m["tool_call_id"]
+            if identidad not in pendientes or not isinstance(m["content"], str):
+                raise ValueError
+            pendientes.remove(identidad)
+            historial.append(dict(role=rol, tool_call_id=identidad, content=m["content"]))
+            continue
+        if pendientes:
+            raise ValueError
+        if rol == "assistant":
+            mensaje = _asistente(m, usados)
+            pendientes.update(x["id"] for x in mensaje.get("tool_calls", []))
+        elif rol in ("system", "developer", "user") and isinstance(m["content"], str):
+            mensaje = dict(role=rol, content=m["content"])
+        else:
+            raise ValueError
+        historial.append(mensaje)
+    if pendientes:
+        raise ValueError
+    return historial, usados
+
+
+def turno(nombre, mensajes, herramientas, *, registro=None, timeout=25):
+    """Realiza un turno nativo de Chat Completions. El harness decide y ejecuta las herramientas."""
+    p, fase = {}, "configuracion"
+    inicial = len(registro) if registro is not None else 0
+
+    def fallo():
+        if registro is None:
+            return
+        if len(registro) == inicial:
+            registro.append(dict(id=None, modelo=p.get("modelo"), tokens=None))
+        registro[-1]["error"] = fase
+
+    try:
+        p, clave = _perfil(nombre)
+        fase = "solicitud"
+        if type(timeout) not in (int, float) or not math.isfinite(timeout) or timeout <= 0:
+            raise ValueError
+        disponibles = _catalogo(herramientas)
+        historial, usados = _historial(mensajes)
+        cuerpo = dict(model=p["modelo"], messages=historial, stream=False)
+        if herramientas:
+            cuerpo.update(tools=herramientas, tool_choice="auto")
+        if p.get("thinking") == "disabled":
+            cuerpo["thinking"] = {"type": "disabled"}
+        if p.get("limitar_tokens", True):
+            cuerpo["max_tokens"] = 4096
+        raw = json.dumps(cuerpo, allow_nan=False, ensure_ascii=False).encode()
+        if len(raw) > 524288:
+            raise ValueError
+        fase = "transporte"
+        respuesta = _enviar(urlsplit(p["base"]), cabeceras(clave), raw,
+                             min(timeout, int(p.get("timeout", 25))))
+        fase = "respuesta"
+        if registro is not None:
+            _registrar(registro, respuesta, p, clave)
+        opcion = respuesta["choices"][0]
+        if opcion.get("finish_reason") not in (None, "stop", "tool_calls"):
+            raise ValueError
+        return _asistente(opcion["message"], usados, disponibles)
+    except NoDisponible:
+        fallo()
+        raise
+    except (OSError, http.client.HTTPException, ValueError, KeyError, IndexError, AttributeError,
+            TypeError, RecursionError, OverflowError):
+        fallo()
+        raise NoDisponible("Turno inválido o incompleto del proveedor.") from None

@@ -12,7 +12,7 @@ const magnitudes = {
   placa: 'Reposición de placa',
 }
 type Dato = { partida: string; campo: keyof typeof magnitudes }
-type Hecho = Dato & { ref: string; valor: string | number; metodo?: 'deepseek-flash' }
+type Hecho = Dato & { ref: string; valor: string | number; metodo?: 'deepseek-flash' | 'ia' }
 type Contraste = Dato & {
   anterior: number
   ref_anterior: string
@@ -84,7 +84,7 @@ export function comprobarPropuesta(doc: Propuesta, fragmentos: Fragmentos) {
         Object.hasOwn(magnitudes, h.campo) &&
         /^P\d{3}$/.test(h.partida) &&
         typeof fragmentos[h.ref]?.texto === 'string' &&
-        (h.metodo == null || h.metodo === 'deepseek-flash') &&
+        (h.metodo == null || h.metodo === 'deepseek-flash' || h.metodo === 'ia') &&
         (typeof h.valor === 'string' || Number.isSafeInteger(h.valor)),
     )
   ) {
@@ -140,7 +140,7 @@ export function Hechos({
   seleccion?: number[]
   elegir?: (indices: number[]) => void
 }) {
-  const propuestas = doc.hechos.filter((h) => h.metodo === 'deepseek-flash')
+  const propuestas = doc.hechos.filter((h) => h.metodo === 'deepseek-flash' || h.metodo === 'ia')
   if (!doc.hechos.length)
     return (
       <p className="ad-nota">

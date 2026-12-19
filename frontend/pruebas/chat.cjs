@@ -539,12 +539,37 @@ async function ensayo() {
     await p.reload()
     await ver(respuestaActa)
     await p.getByLabel('Motor del chat').selectOption('flash')
-    await campo.fill('¿Cuál es el nuevo plazo?')
-    siguiente = {caso: 'acta', flujo: eventos(nuevo, 'acta')}
-    await Promise.all([p.waitForResponse(origen + '/api/chat/eventos'), click('Enviar')])
+    const flujo = eventos(nuevo, 'nativo')
+    flujo.splice(1, 0, { tipo: 'cobertura', escenarios: [8, 12], ms: 2 })
+    flujo.splice(-1, 0, { tipo: 'correccion', ms: 301 })
+    Object.assign(flujo.at(-1), {
+      nativo: true, fuentes: ['I07'], cobertura: [8, 12],
+      texto: 'Compara **ambas dotaciones** [E1].',
+      pasos: [{ ronda: 1, solicitud: { partida: 'P165', herramienta: 'confiabilidad',
+        referencia: 'E1', argumentos: { partida: 'P165' } },
+        datos: { I07: { origen: 'Muestra sintética', dimension: 'Plazo' } } }],
+      salida_modelo: { reasoning_content: 'contenido privado simulado' },
+    })
+    await campo.fill('Compara 8 y 12')
+    siguiente = { caso: 'nativo', flujo }
+    await click('Enviar')
+    await ver('1 corrección')
     assert.equal(consultas.at(-1).version, nuevo.version)
     assert.deepEqual(consultas.at(-1).previas, [])
+    assert(!(await almacen()).includes('contenido privado simulado'))
     console.log('✓ El cierre nuevo conserva el historial sin reenviar preguntas anteriores')
+    await ver('Dotaciones evaluadas · 8, 12 personas')
+    await click('Consultar evidencia E1')
+    await ver('Muestra sintética')
+    await click('Volver a la respuesta')
+    await p.setViewportSize({ width: 360, height: 800 })
+    await p.reload()
+    await click('Consultar evidencia E1')
+    await ver('Muestra sintética')
+    assert.equal(await p.getByText('contenido privado simulado').count(), 0)
+    assert(await p.locator('.ch-detalle').evaluate(el => el.scrollWidth <= el.clientWidth))
+    assert.deepEqual(errores, [])
+    console.log('✓ Citas interactivas y cobertura del agente tras recargar en móvil')
   } finally {
     await navegador.close()
   }

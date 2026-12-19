@@ -85,6 +85,7 @@ function ChatActual({
   const [modal, abrir] = useState<'historial' | 'eliminar' | 'datos' | null>(null)
   const [pendiente, bajar] = useState(false)
   const servicios = useEstadoServidor(visible)
+  const nombreIA = !servicios.modelo || servicios.modelo === 'deepseek-flash' ? 'DeepSeek Flash' : servicios.modelo
   const perfil = servicios.estado === 'cargando' ? null : servicios.flash
   const [externo, elegirFlash] = useState(false)
   const local = !externo || perfil !== true
@@ -97,10 +98,10 @@ function ChatActual({
   }, [p.version])
   useEffect(() => {
     if (perfil === false) {
-      elegirFlash(false)
+      if (borrador || adjunto) elegirFlash(false)
       autorizar(false)
     }
-  }, [perfil])
+  }, [perfil, borrador, adjunto])
   const campo = useRef<HTMLTextAreaElement>(null),
     archivo = useRef<HTMLInputElement>(null)
   const log = useRef<HTMLDivElement>(null),
@@ -240,13 +241,22 @@ function ChatActual({
     window.addEventListener('storage', alCambiar)
     return () => window.removeEventListener('storage', alCambiar)
   }, [cuenta, ensayo, hilo, hilos])
-  function eliminar() {
+  async function eliminar() {
     if (!hilo || ocupado || cuenta !== cuentaId()) return
     if (!vigente(hilo)) return sincronizar()
     try {
+      const versiones = new Set(hilo.turnos.filter(t => t.respuesta?.nativo).map(t => t.version))
+      for (const version of versiones) {
+        const r = await fetchPanel('/api/chat/borrar', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ hilo: hilo.id, ensayo, version }),
+        })
+        if (!r.ok) throw Error()
+      }
+      if (cuenta !== cuentaId() || !vigente(hilo)) return sincronizar()
       localStorage.removeItem(claveHilo(cuenta, hilo))
     } catch {
-      avisar('No se pudo eliminar del navegador.')
+      avisar('No se pudo completar el borrado del hilo. Vuelve a intentarlo.')
       abrir(null)
       return
     }
@@ -300,14 +310,8 @@ function ChatActual({
       impacto: adjunto?.impacto,
     }
     const previas = actual.turnos
-      .filter(
-        (t) =>
-          t.local === false &&
-          !t.respuesta?.respaldo_local &&
-          t.version === version &&
-          t.respuesta?.version === version &&
-          t.respuesta.ensayo === ensayo
-      )
+      .filter((t) => !t.error && t.version === version &&
+        (t.local ? local && !!t.bloques : !t.respuesta?.respaldo_local && t.respuesta?.version === version && t.respuesta.ensayo === ensayo))
       .slice(-6)
       .map((t) => t.pregunta)
     const compartir_texto = adjunto?.tipo === 'texto' && permiso
@@ -323,7 +327,7 @@ function ChatActual({
           method: 'POST',
           signal: control.signal,
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ pregunta, version, proveedor: 'reglas' }),
+          body: JSON.stringify({ pregunta, version, previas, proveedor: 'reglas' }),
         })
         const datos = await consulta.json()
         if (consulta.status === 409) throw new CambioCierre('El cierre cambió. Vuelve a consultar.')
@@ -338,7 +342,7 @@ function ChatActual({
         registro.bloques = datos.bloques
       } else {
         const r = await conversar(
-          { pregunta, version, previas, documento: adjunto?.token, compartir_texto },
+          { pregunta, version, previas, hilo: actual.id, documento: adjunto?.token, compartir_texto },
           ensayo,
           control.signal,
           (e) => {
@@ -437,7 +441,7 @@ function ChatActual({
         }}
       >
         <option value="reglas">Análisis local</option>
-        <option value="flash">Autorizar IA externa</option>
+        <option value="flash">Autorizar {nombreIA}</option>
       </select>
     ) : null
   const avisoEnvio = local
@@ -448,7 +452,7 @@ function ChatActual({
         : adjunto
           ? 'Quita el adjunto para consultar el cierre'
           : 'Datos simulados · Sin envío externo'
-    : 'Envío externo · Hasta 5 llamadas con costo'
+    : 'Envío externo · Hasta 8 llamadas con costo'
   const problema = aviso && (
     <div className="ch-error" role="alert">
       <span>{aviso}</span>
@@ -497,7 +501,7 @@ function ChatActual({
             <div id="ch-limite" className={local && borrador.length <= 500 ? 'ch-sr' : 'limite55'}>
               {avisoEnvio}
               {!local &&
-                ' · Se comparte la pregunta, hasta seis anteriores autorizadas de este cierre y datos de la obra. Solo datos simulados.'}
+                ' · Se comparte la pregunta, hasta 20 turnos asistidos de este hilo y cierre y datos de la obra. Solo datos simulados.'}
             </div>
             <div className="debajo55">
               <Preguntas p={p} elegir={elegir} breve />
@@ -680,10 +684,10 @@ function ChatActual({
             {lector
               ? 'Solo lectura'
               : local && perfil !== null
-                ? 'Reglas locales'
+                ? 'Motor local'
                 : perfil === null
                   ? 'Consultando…'
-                  : 'IA externa autorizada'}
+                  : nombreIA}
           </span>
           <div className="ch-herramientas">
             {hilo && (
@@ -754,7 +758,7 @@ function ChatActual({
               ? 'No se pudo consultar el estado del servidor.'
               : adjunto
                 ? 'Quita el adjunto para consultar el cierre.'
-                : 'Consultas independientes'}
+                : 'Motor local activo · Sin llamadas al proveedor.'}
             <button onClick={informe}>Revisar localmente</button>
           </div>
         )}
@@ -975,7 +979,7 @@ function ChatActual({
         >
           <div className="stack">
             <p>
-              Se borrarán las preguntas y respuestas de este hilo en este navegador. La bitácora y
+              Se borrarán los turnos de este hilo en este navegador y su memoria privada del servidor. La bitácora y
               el cierre se conservarán.
             </p>
             <div className="end">
@@ -997,9 +1001,9 @@ function ChatActual({
         >
           <div className="stack">
             <p>
-              Con reglas locales, cada pregunta queda en este equipo. La IA externa recibe la
-              pregunta completa, hasta seis preguntas anteriores autorizadas del mismo cierre, el
-              contexto del cierre y datos seleccionados de las herramientas.
+              Las preguntas del motor local se quedan en este equipo. El servicio externo recibe la pregunta
+              completa, hasta 20 turnos asistidos de este hilo y cierre guardados en el servidor, y
+              datos seleccionados de las herramientas.
             </p>
             <p>
               Las planillas comparten el impacto y los cambios. Para las actas se requiere tu

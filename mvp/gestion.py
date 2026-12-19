@@ -12,6 +12,7 @@ from urllib.parse import urlsplit
 import instalacion
 import despliegue
 import gateway
+import perfil_ia
 import agentes_obra
 import evolucion
 import causas_corte
@@ -211,8 +212,13 @@ def flash_configurado():
         perfil = gateway.configuracion().get("deepseek")
     except gateway.NoDisponible:
         return False
-    if not perfil or perfil.get("modelo") != "deepseek-flash":
+    if not perfil or not perfil.get("modelo"):
         return False
+    if perfil.get("cifrado"):
+        try:
+            return bool(perfil_ia.clave(perfil))
+        except ValueError:
+            return False
     variable = perfil.get("clave_env")
     if variable:
         return bool(os.environ.get(variable, "").strip())
@@ -237,6 +243,13 @@ def panel(con,u):
 
 
 def operar(metodo,ruta,cuerpo,sid):
+    if ruta=="/api/gestion/ia" and metodo=="POST":
+        with closing(conectar()) as con:
+            u = actual(con,sid)
+            permitir(u, "Inicia sesión.", 401)
+            permitir(admin(u))
+        permitir(len(cuerpo) <= 16384, "Configuración demasiado grande.", 413)
+        return perfil_ia.operar(json.loads(cuerpo)),None
     if ruta=="/api/gestion/investigar" and metodo=="POST":
         return causas_corte.operar(json.loads(cuerpo),sid),None
     if ruta=="/api/gestion/ejecutivo" and metodo=="POST":
@@ -327,6 +340,10 @@ def atender(metodo,target,cuerpo=b"",cabecera=""):
     sid = sesion(cabecera)
     try:
         permitir(len(cuerpo)<=instalacion.MAX,"Solicitud demasiado grande.",413)
+        if metodo=="POST" and ruta=="/api/gestion/chat/eventos":
+            import agente_obra_nativo
+            flujo = agente_obra_nativo.transmitir(json.loads(cuerpo),sid)
+            return 200,"application/x-ndjson; charset=utf-8",flujo,None,None
         if ruta=="/api/gestion" or ruta.startswith("/api/gestion/"):
             datos,token = operar(metodo,ruta,cuerpo,sid)
             cookie = None if token is None else (
@@ -344,11 +361,28 @@ def atender(metodo,target,cuerpo=b"",cabecera=""):
                 permitir(actual(con,sid), "Inicia sesión.", 401)
             return (*instalacion.respuesta(dict(commit=despliegue.COMMIT)),None)
         u = autorizar(sid,metodo)
+        if metodo=="POST" and ruta=="/api/chat/borrar":
+            import memoria_chat
+            import servicio
+            b = json.loads(cuerpo)
+            if not isinstance(b,dict):
+                raise ValueError("Solicitud inválida.")
+            n = memoria_chat.borrar(servicio.DB, usuario=u["id"], obra=0, ensayo=b.get("ensayo"),
+                                    version=b.get("version"), hilo=b.get("hilo"))
+            return (*instalacion.respuesta(dict(eliminados=n)),None)
         if metodo=="POST" and ruta=="/api/chat/eventos":
+            b = json.loads(cuerpo)
+            if isinstance(b,dict) and "hilo" in b and not b.get("documento"):
+                import chat_nativo
+                import servicio
+                def vigente():
+                    permitir(autorizar(sid, "POST")["id"] == u["id"])
+                eventos = chat_nativo.transmitir(servicio.DB, servicio.panel, b, u["id"], vigente)
+                return 200,"application/x-ndjson; charset=utf-8",eventos,None,None
             return 200,"application/x-ndjson; charset=utf-8",instalacion.transmitir(cuerpo),None,None
         if metodo=="GET" and ruta in ("/demo","/index.html"):
             import gateway
-            flash = any(p["id"]=="deepseek" and p["modelo"]=="deepseek-flash" for p in gateway.opciones())
+            flash = flash_configurado()
             html = (instalacion.ROOT/"web/index.html").read_text()
             html = html.replace("data-usuario",f'data-flash="{int(flash)}" data-commit="{despliegue.COMMIT}" data-usuario="{u["id"]}" data-rol="{u["rol"]}"')
             return 200,"text/html; charset=utf-8",html.encode(),None,None

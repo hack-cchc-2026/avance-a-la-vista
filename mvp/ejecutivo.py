@@ -137,7 +137,7 @@ def operar(b,sid):
                 raise gateway.NoDisponible()
             foco = nuevo
             datos = consultar(sid,foco,continuar)
-            modo = "DeepSeek Flash · planificación"
+            modo = gateway.nombre_modelo(llamadas) + " · planificación"
             opciones = [o for o in datos["obras"] if o["principal"]][:16]
             if opciones:
                 resumen = [dict(indice=i,atraso=o["atraso"],desvio=o["desvio"],
@@ -150,9 +150,9 @@ def operar(b,sid):
                 if type(n) is not int or not 0<=n<len(opciones):
                     raise gateway.NoDisponible()
                 seleccion = opciones[n]["id"]
-                modo = "DeepSeek Flash · planificación y prioridad"
+                modo = gateway.nombre_modelo(llamadas) + " · planificación y prioridad"
         except gateway.NoDisponible:
-            modo = "Flash sin respuesta válida · reglas locales"
+            modo = "Servicio sin respuesta válida · reglas locales"
             foco = interpretar(pregunta)
             datos = consultar(sid,foco,continuar)
         # La llamada se hace fuera de la transacción. Descartar recomendaciones obsoletas.
