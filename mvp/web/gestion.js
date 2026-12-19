@@ -10,6 +10,7 @@ let datos,admin,obra,usuario,ocupado=false;
 function mensaje(t=''){$('#mensaje').textContent=t}
 async function api(ruta='',obj){
  const r=await fetch('/api/gestion'+ruta,obj?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(obj)}:{});
+ if(r.status>=500)throw Error('Servicio no disponible. Intenta nuevamente.');
  const x=await r.json();
  if(!r.ok){
   if(r.status===401&&datos?.yo)location.reload();
@@ -51,7 +52,7 @@ function tarjeta(o){
  <div>${cifra('Presupuesto',moneda(o.presupuesto))}<small>Término programado · ${o.entrega||'Pendiente'}</small></div>
  <div><b>${o.abiertos.length} investigaciones abiertas</b><small>Plazo · ${o.verificadas?o.cumplidas+' de '+o.verificadas+' promesas cumplidas':'Sin resultados verificados'}</small></div>
  ${admin&&o.semanal&&!o.archivada?boton('semanas:'+o.id,'Ver semanas','primary'):''}
- <div class="between">${boton('obra:'+o.id,'Abrir obra →','small primary')}${o.partidas.length?boton('agentes:'+o.id,'Controller','small'):''}${admin&&(!o.semanal||o.archivada)?boton((o.archivada?'restaurar':'archivar')+':'+o.id,o.archivada?'Restaurar':'Archivar','small'):''}</div></section>`;
+ <div class="between">${boton('obra:'+o.id,'Abrir obra →','small primary')}${o.partidas.length?boton('agentes:'+o.id,'Controller','small'):`<small>Agrega partidas y programa para obtener preguntas de esta obra.</small>${boton('ejecutivo','Consulta libre de cartera','small')}`}${admin&&(!o.semanal||o.archivada)?boton((o.archivada?'restaurar':'archivar')+':'+o.id,o.archivada?'Restaurar':'Archivar','small'):''}</div></section>`;
 }
 function cartera(){
  const activas=datos.obras.filter(o=>!o.archivada),historicas=datos.obras.filter(o=>o.archivada);
@@ -177,7 +178,7 @@ async function accion(a,el){
  if(k==='demo'){el.textContent='Preparando la demo…';try{await api('/demo',{});location.href='/demo'}finally{el.textContent='Cargar datos demo'}}
  if(k==='agentes'){
   if($('#estado')?.textContent==='Cambios sin guardar')throw Error('Guarda la obra antes de consultar al Controller.');
-  await abrirAgentes(o,o.abiertos.find(k=>o.partidas.some(p=>p.codigo===k)));
+  await abrirAgentes(o,o.partidas.find(p=>!p.holgura&&p.avance<p.cantidad&&o.abiertos.includes(p.codigo))?.codigo||o.abiertos.find(k=>o.partidas.some(p=>p.codigo===k)));
  }
  if(k==='iniciarSemana'){
   const r=await api('/semanal',{accion:'crear',escenario:n});
@@ -251,3 +252,8 @@ ejecutar(async () => {
  if (ensayo) await verSemanas(ensayo);
  else mensaje('El ensayo ya no está disponible. Revisa la cartera.');
 });
+
+function modoConsulta(modo){
+ if(modo==='Reglas locales')return 'Análisis local';
+ return modo?.includes('reglas locales')?'Sin respuesta válida · análisis local':'Consulta asistida';
+}

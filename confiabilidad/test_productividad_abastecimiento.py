@@ -97,3 +97,40 @@ class ConfiabilidadTerreno(unittest.TestCase):
                 evaluar([fila] + self.filas[1:])
         with self.assertRaises(ValueError):
             evaluar(self.filas + [self.filas[0]])
+
+    def test_cobertura_y_bandas(self):
+        informe = self.informe["abastecimiento"]
+        self.assertEqual(informe["cobertura_resultados"], 1)
+        self.assertEqual(sum(b["casos"] for b in informe["calibracion"]), 360)
+        self.assertTrue(0 <= informe["error_calibracion"] <= 1)
+
+    def test_csv_privado(self):
+        from pathlib import Path
+        from tempfile import TemporaryDirectory
+        from productividad_abastecimiento import evaluar_terreno
+
+        with TemporaryDirectory() as carpeta:
+            d = Path(carpeta)
+            p = d / "promesas.csv"
+            p.write_text("origen,obra_id,promesa_id,grupo,tipo_partida,emision,necesidad,pedido_confirmado\n"
+                         "real,A,1,entrenamiento,EST,2030-01-01,2030-01-10,1\n"
+                         "real,B,2,calibracion,EST,2030-02-01,2030-02-10,1\n" +
+                         "".join(f"real,C,{i},prueba,EST,2030-03-01,2030-03-10,0\n" for i in range(3,7)))
+            (d / "resultados.csv").write_text(
+                "origen,promesa_id,despacho,recepcion_parcial,disponible,verificado_abastecimiento,evidencia_abastecimiento\n"
+                "real,1,,,2030-01-08,2030-02-01,privado\n"
+                "real,3,,,2030-03-10,2030-03-11,privado\n"
+                "real,4,,2030-03-07,,,\n"
+                "real,5,,,2030-03-10,2030-03-11,\n"
+                "real,6,2030-02-20,,2030-03-10,2030-03-11,privado\n")
+            informe = evaluar_terreno(d)
+            self.assertNotIn("privado", str(informe))
+            a = informe["por_tipo"]["EST"]["abastecimiento"]
+            self.assertFalse(a["operativo"])
+            self.assertIn("abstencion", a)
+            self.assertEqual(a["cobertura_resultados"], .25)
+            self.assertEqual(a["descartes"]["resultado_posterior_al_corte"], 1)
+            self.assertEqual(a["descartes"]["sin_evidencia"], 1)
+            p.write_text(p.read_text().replace("real,C", "real,A"))
+            with self.assertRaises(ValueError):
+                evaluar_terreno(d)

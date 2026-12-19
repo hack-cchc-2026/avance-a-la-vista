@@ -66,10 +66,10 @@ def evaluar(muestras,x=None):
     referencia = sum((media-f[3])**2 for f in prueba)/len(prueba)
     r.update(brier=round(error,5),referencia=round(referencia,5))
     if error>=referencia:
-        return dict(r,aviso="El modelo no mejora la frecuencia histórica en la prueba temporal.")
+        return dict(r,aviso="El índice no mejora la frecuencia histórica en la prueba temporal.")
     if x is not None:
         r["indice"]=round(100*predecir(entrenar(elegibles),x),1)
-    return dict(r,aviso="Modelo experimental habilitado para nuevas promesas.")
+    return dict(r,aviso="Índice experimental habilitado para nuevas promesas.")
 
 
 def estado(con,oid,abierta):
@@ -77,5 +77,5 @@ def estado(con,oid,abierta):
     r = evaluar(muestras)
     if abierta:
         original = abierta["datos"].get("pronostico")
-        r["emision"] = original or dict(indice=None,aviso="Promesa anterior al modelo.")
+        r["emision"] = original or dict(indice=None,aviso="Promesa anterior al índice.")
     return r

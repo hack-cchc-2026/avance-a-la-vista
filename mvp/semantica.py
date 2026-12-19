@@ -117,7 +117,7 @@ Usa placa para la reposición específica de placas."""
                                   {"type":"object"}, registro=registro)
     exigir(isinstance(respuesta,dict) and set(respuesta)=={"hechos"} and
            isinstance(respuesta["hechos"],list) and len(respuesta["hechos"])<=12,
-           "Flash devolvió una extracción inválida. Conserva la lectura local.")
+           "El servicio externo devolvió una extracción inválida. Conserva la lectura local.")
     base = archivo.documento(doc, doc["corte"]) if locales is None else dict(hechos=locales)
     vistos = {(h["partida"],h["campo"],h["ref"]) for h in base["hechos"]}
     candidatos = []

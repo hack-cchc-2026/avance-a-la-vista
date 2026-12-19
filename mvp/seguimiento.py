@@ -43,7 +43,7 @@ def configurar(con,b,u):
     exigir(type(flash) is bool,"Elige el modo de investigación.")
     if flash:
         exigir(b.get("consentimiento") is True and any(p["id"]=="deepseek" for p in gateway.opciones()),
-               "Configura DeepSeek y autoriza el envío de indicadores.")
+               "Configura el servicio externo y autoriza el envío de indicadores.")
     con.execute("""INSERT INTO vigilancia(obra,autoriza) VALUES(?,?)
         ON CONFLICT(obra) DO UPDATE SET autoriza=excluded.autoriza,procesado=NULL""",
         (b["id"],u["id"] if flash else None))
@@ -122,10 +122,10 @@ def priorizar(informes):
         if type(n) is int and 0<=n<len(opciones):
             k,i,_ = opciones[n]
             informes[k][2].update(prioridad=i,planificador="DeepSeek Flash",llamadas=llamadas)
-            return "Flash priorizó "+k
+            return "Se priorizó "+k
     except gateway.NoDisponible:
         pass
-    return "Sin prioridad válida de Flash. Se usaron las comprobaciones locales."
+    return "Sin prioridad válida del servicio externo. Se usaron las comprobaciones locales."
 
 
 def anteriores_obra(con,oid):

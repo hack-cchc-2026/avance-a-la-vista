@@ -38,15 +38,15 @@ async function consultarCartera(b){
  <form class="card stack" id="consultaEjecutiva" data-continuar="${r.continuar||''}">
  <div id="alcanceEjecutivo" ${r.continuar?'':'hidden'}><div class="between"><strong>${r.continuar?'Consulta #'+r.continuar+' · '+esc(r.obras[0].nombre):''}</strong>${boton('todaCartera','Preguntar por toda la cartera','small')}</div></div>
  ${campo('pregunta','Pregunta por intervenciones, plazos, costos, suministros o terreno',r.pregunta,'text','required minlength="3" maxlength="400"')}
- <div class="between">${r.flash?'<label><input name="flash" type="checkbox"> Autorizar a Flash por esta consulta · pregunta, alertas e indicadores de hasta 16 obras</label>':'<small>Análisis local de obras activas</small>'}
+ <div class="between">${r.flash?'<label><input name="flash" type="checkbox"> Autorizar el envío externo por esta consulta · pregunta, alertas e indicadores de hasta 16 obras</label>':'<small>Análisis local de obras activas</small>'}
  <button class="primary">Investigar</button></div></form>
  ${memoriaEjecutiva(r)}
- <div class="card"><div class="over">${esc(r.foco)} · ${esc(r.modo)}</div>
+ <div class="card"><div class="over">${esc(r.foco)} · ${modoConsulta(r.modo)}</div>
  <h2>${!r.obras.length?'Sin obras activas asignadas':primera?'Comienza por '+esc(primera.nombre):'Sin intervenciones pendientes en este foco'}</h2>
  <p>${r.pendientes} de ${r.obras.length} obras con alertas pendientes. ${sinPrograma?sinPrograma+' sin programa para evaluar.':''}</p>
  <details><summary>Ejecución · ${r.obras.reduce((s,o)=>s+o.partidas,0)} partidas · ${r.llamadas.length} llamadas externas</summary>
- <p>Se comparan promesas vencidas, plazos críticos, sobrecostos y otras alertas. Se excluyen casos ya revisados sin cambios. Se muestra una intervención por obra. Flash puede elegir entre las primeras 16.</p>
- ${r.llamadas.map(l=>`<small>${esc(l.modelo)} · ${esc(l.tokens)} tokens · ${esc(l.id)}</small>`).join('')}</details></div>
+ <p>Se comparan promesas vencidas, plazos críticos, sobrecostos y otras alertas. Se excluyen casos ya revisados sin cambios. Se muestra una intervención por obra. El servicio externo puede elegir entre las primeras 16.</p>
+ </details></div>
  ${primera?fichaEjecutiva(primera,true):''}
  ${resto.length?`<div class="cols">${resto.map(o=>fichaEjecutiva(o,false)).join('')}</div>`:''}
  </div>`,'ejecutivo');
@@ -76,7 +76,7 @@ function memoriaEjecutiva(r){
  <b>${esc(t.pregunta)}</b>
  <p>${t.nombre?esc(t.nombre)+' · ':''}${esc(t.respuesta)}</p>
  ${t.paso?`<p>${esc(t.paso)}</p>`:''}
- <div class="between"><small>${esc(t.modo)}${t.fuente?' · '+esc(t.partida)+' · Entrada #'+t.fuente:''}</small>
+ <div class="between"><small>${modoConsulta(t.modo)}${t.fuente?' · '+esc(t.partida)+' · Entrada #'+t.fuente:''}</small>
  ${t.obra?`<button class="small" data-accion="retomar:${t.id}" data-obra="${esc(t.nombre)}">Continuar en esta obra</button>`:''}</div>
  </article>`).join('');
  return `<div class="stack">

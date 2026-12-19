@@ -81,6 +81,8 @@ Esta copia combina el frontend React, TypeScript y Tailwind con el [motor de Odi
 
 [Medir productividad por especialidad y unidad](pruebas/validacion-b6/README.md)
 
+[Verificar disponibilidad de materiales por promesa](pruebas/validacion-b7/README.md)
+
 Controller digital de obra del equipo Avance a la Vista para la Hackatón CChC 2026. Ayuda al dueño a contrastar una promesa de recuperación con el avance validado, la fecha probable de entrega y la utilidad proyectada.
 
 [Probar el controller proactivo con los cuatro gemelos](mvp/README.md#investigación-de-h05).
