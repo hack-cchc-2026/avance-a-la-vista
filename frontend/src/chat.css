@@ -1157,3 +1157,41 @@ main.marco-chat {
 .ch-equipos span { font-size: 13px; margin-top: 8px; }
 .ch-equipos strong { font-size: 19px; }
 .ch-equipos small { font-size: 13px; color: var(--mid); }
+
+.ch-referencia {
+  display:inline-block;
+  font: 600 13px var(--mono);
+  color:var(--navy);
+  background:var(--wash);
+  padding:4px 6px;
+  margin-inline:2px;
+  border-radius:6px;
+}
+.ch-referencia[aria-expanded=true], .ch-referencia:hover {
+  color:white;
+  background:var(--navy);
+}
+.ch-detalle {
+  margin-block:14px;
+  padding:12px;
+  border:1px solid var(--edge);
+  border-radius:12px;
+  background:var(--wash);
+  font-size:14px;
+  max-height:48vh;
+  overflow:auto;
+}
+.ch-detalle strong, .ch-detalle b { display:block; margin-block:9px }
+.ch-detalle summary { cursor:pointer; padding:7px 0 }
+.ch-turno, .ch-evidencia { overflow-wrap:anywhere }
+.ch-evidencia > div:has(details) { grid-template-columns:minmax(0,1fr);gap:0 }
+.ch-evidencia dd:has(details) { text-align:left; margin:0; padding-left:8px }
+.ch-balance {
+  display:flex;
+  flex-wrap:wrap;
+  gap:4px 14px;
+  font-size:13px;
+  color:var(--muted);
+  margin-top:12px;
+}
+.ch-balance span:first-child { color:var(--navy);font-weight:600 }
