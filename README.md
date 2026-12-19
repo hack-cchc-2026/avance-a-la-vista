@@ -9,6 +9,10 @@ Repositorio del equipo **Avance a la Vista** en el Hack 2026 CChC (18 al 20 de d
 # OdinIA
 
 [Guion de presentación](docs/ENSAYO_A6.md) · [Evidencia con Flash y reglas locales](pruebas/ensayo-a6/README.md) · [Generar respaldo local](pruebas/respaldo_a6.py)
+[Importar presupuesto y programa CChC desde Mis obras](pruebas/importacion-b1/README.md)
+
+[Solicitar evidencia y resolver contradicciones en el Controller](pruebas/evidencia-b2/README.md)
+
 
 Controller digital de obra del equipo Avance a la Vista para la Hackatón CChC 2026. Ayuda al dueño a contrastar una promesa de recuperación con el avance validado, la fecha probable de entrega y la utilidad proyectada.
 

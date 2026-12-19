@@ -55,7 +55,7 @@ function tarjeta(o){
 }
 function cartera(){
  const activas=datos.obras.filter(o=>!o.archivada),historicas=datos.obras.filter(o=>o.archivada);
- pantalla(`<div class="between title"><div><div class="over">Cartera · ${activas.length} activas</div><h1>Mis obras</h1></div>${admin?boton('nueva','+ Nueva obra','primary'):''}</div>
+ pantalla(`<div class="between title"><div><div class="over">Cartera · ${activas.length} activas</div><h1>Mis obras</h1></div>${admin?'<div class="line">'+boton('cchc','Importar CChC')+boton('nueva','+ Nueva obra','primary')+'</div>':''}</div>
  <div class="stack">${admin?opcionesSemanales():''}${activas.length?`<div class="three">${activas.map(tarjeta).join('')}</div>`:`<section class="card vacia"><h2>${admin?'Crea tu primera obra':'Sin obras activas'}</h2>
  <p class="muted">${admin?'Define el contrato, crea las partidas y conecta las actividades del programa.':'El administrador puede asignarte obras desde Usuarios.'}</p>${admin?boton('nueva','Crear obra desde cero'):''}</section>`}
  ${admin||datos.demo?`<section class="card between demo"><div><div class="over">Entorno de prueba · DEMO-01</div><h2>Centro de servicios</h2>
@@ -97,6 +97,7 @@ function partida(p={}){
  ${entero('avance','Avance en unidades',p.avance)}${entero('real','Costo real · CLP',p.real)}
  ${entero('pendiente','Costo pendiente · CLP',p.pendiente)}${entero('dias','Duración · días',p.dias??1,1)}
  ${campo('pre','Predecesoras separadas por coma',p.pre?.join(', '),'text','placeholder="P01, P02"','ancho')}
+ ${p.desfase!=null?entero('desfase','Desfase en días corridos',p.desfase,-36500):''}
  </div>${boton('quitar','Eliminar partida','small')}</details>`;
 }
 function resumen(o){
@@ -109,6 +110,7 @@ function editar(o={}){
  const solo=o.archivada||datos.yo.rol==='lector';
  pantalla(`<div class="between title"><div><div class="over">${o.id?'Obra '+o.id+' · v'+o.revision:'Cartera'}</div>
  <h1>${esc(o.nombre||'Nueva obra')}</h1></div><div class="line">${o.partidas?.length?boton('agentes:'+o.id,'Controller','primary'):''}${boton('obras','Volver a mis obras')}</div></div>
+ ${o.cchc?'<details class="card"><summary>Línea base CChC · datos de origen</summary>'+detalleCChC(o.cchc)+'</details>':''}
  <form id="obra" class="stack ${solo?'solo':''}" novalidate>
  <section class="card"><h2>Ficha y contrato</h2>
  <div class="campos" id="cabecera">
@@ -118,7 +120,7 @@ function editar(o={}){
  ${entero('contrato','Venta neta · CLP',o.contrato)}${entero('generales','Gastos generales · CLP',o.generales)}
  </div><small>Usa cantidades enteras e importes sin IVA. El presupuesto suma cantidades por precio unitario y gastos generales.</small></section>
  <section class="card"><div class="between"><h2>Partidas y programación</h2>${solo?'':boton('agregar','+ Agregar partida')}</div>
- <p>Las partidas comienzan al inicio de la obra o al día siguiente de su última predecesora. Se cuentan días corridos.</p>
+ <p>${o.cchc?'La ficha comienza sin ejecución. Se aplican desfases en días corridos desde el fin de la última predecesora. Los hitos ocupan un día.':'Las partidas comienzan al inicio de la obra o al día siguiente de su última predecesora. Se cuentan días corridos.'}</p>
  <div id="lista">${(o.partidas||[]).map(partida).join('')}</div></section>
  <section class="card" id="calculo" ${o.id?'':'hidden'}>${o.id?resumen(o):''}</section>
  ${solo?'':`<div class="between barraGuardar"><span id="estado">${o.id?'Revisión '+o.revision:'Sin guardar'}</span>
@@ -132,7 +134,7 @@ function editar(o={}){
 function modificado(){
  $('#estado').textContent='Cambios sin guardar';
  $('#calculo').hidden=true;
- for(const d of document.querySelectorAll('.partida summary span'))d.textContent='Por calcular';
+ for(const d of document.querySelectorAll('#lista .partida summary span'))d.textContent='Por calcular';
 }
 function leerObra(){
  const leer=el=>Object.fromEntries([...el.querySelectorAll('input')].map(x=>[x.name,x.type==='number'?x.valueAsNumber:x.value]));
@@ -141,7 +143,7 @@ function leerObra(){
   const d=invalido.closest('details');if(d)d.open=true;
   invalido.reportValidity();throw Error('Revisa los campos marcados antes de continuar.');
  }
- return {...leer($('#cabecera')),partidas:[...document.querySelectorAll('.partida')].map(d=>{
+ return {...leer($('#cabecera')),partidas:[...document.querySelectorAll('#lista .partida')].map(d=>{
   const p=leer(d);p.pre=p.pre.split(',').map(s=>s.trim()).filter(Boolean);return p;
  })};
 }
@@ -156,6 +158,7 @@ async function accion(a,el){
  if(k==='perfil')pantalla(`<form id="clave" class="usuarios card stack"><h1>Mi cuenta</h1><p>${esc(datos.yo.usuario)} · ${datos.yo.rol}</p>
  ${campo('actual','Contraseña actual','','password')}${clave('Contraseña nueva · mínimo 12 caracteres')}
  <button class="primary">Cambiar contraseña y cerrar sesiones</button></form>`,'perfil');
+ if(k==='cchc')importarCChC();
  if(k==='obras')await cargar();
  if(k==='retomar')retomarConsulta(id,el.dataset.obra);
  if(k==='todaCartera')retomarConsulta(null);
@@ -198,7 +201,7 @@ async function accion(a,el){
  if(k==='calcular'){
   const x=await api('/calcular',{obra:leerObra()});
   $('#calculo').hidden=false;$('#calculo').innerHTML='<h2>Vista previa</h2>'+resumen(x);
-  document.querySelectorAll('.partida summary').forEach((s,i)=>{
+  document.querySelectorAll('#lista .partida summary').forEach((s,i)=>{
    const p=x.partidas[i];s.querySelector('span').textContent=fechas(p);
    s.querySelector('b').textContent=p.codigo+' · '+p.actividad;
   });
@@ -206,6 +209,7 @@ async function accion(a,el){
  }
 }
 async function enviar(form){
+ if(form.id==='cchc')return revisarCChC(form);
  if(form.matches('.simularFrente'))return simularFrente(form);
  if(form.id==='consultaEjecutiva'){
   const flash=!!form.elements.flash?.checked;

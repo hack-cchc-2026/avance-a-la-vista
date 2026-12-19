@@ -161,13 +161,16 @@ def entrar(con,b,sid):
     return token
 
 
-def guardar(con,b,u):
+def guardar(con,b,u,origen=None):
     oid = b.get("id")
     accion = b.get("accion")
     permitir(u["rol"]!="lector")
     if oid is None:
         permitir(admin(u) and accion=="guardar")
-        contenido = json.dumps(validar(b.get("obra")),ensure_ascii=False)
+        nueva = validar(b.get("obra"))
+        if origen:
+            nueva["cchc"] = origen
+        contenido = json.dumps(nueva,ensure_ascii=False)
         oid = con.execute("INSERT INTO proyectos VALUES(NULL,1,0,?)",(contenido,)).lastrowid
         rev = 1
     else:
@@ -179,6 +182,9 @@ def guardar(con,b,u):
         if accion=="guardar":
             permitir(not antes["archivada"])
             nueva = validar(b.get("obra"))
+            base = json.loads(antes["contenido"]).get("cchc")
+            if base:
+                nueva["cchc"] = base
             agentes_obra.proteger(con,oid,nueva)
             contenido = json.dumps(nueva,ensure_ascii=False)
         else:
@@ -266,6 +272,15 @@ def operar(metodo,ruta,cuerpo,sid):
             elif ruta=="/api/gestion/semanal":
                 import semanal
                 return semanal.operar(con,b,u),None
+            elif ruta=="/api/gestion/cchc":
+                permitir(admin(u))
+                import cchc
+                base, ficha = cchc.preparar(b)
+                if b.get("accion")=="vista":
+                    return base,None
+                exigir(b.get("accion")=="confirmar","Acción de importación inválida.")
+                oid = guardar(con,dict(accion="guardar",obra=ficha),u,origen=base)
+                return dict(id=oid),None
             elif ruta=="/api/gestion/obra":
                 return dict(id=guardar(con,b,u)),None
             elif ruta=="/api/gestion/calcular":
@@ -299,7 +314,7 @@ def atender(metodo,target,cuerpo=b"",cabecera=""):
             cookie = None if token is None else (
                 f"{COOKIE}={token}; HttpOnly; SameSite=Strict; Path=/; Max-Age={VIGENCIA if token else 0}")
             return (*instalacion.respuesta(datos),cookie)
-        if metodo=="GET" and ruta in {"/","/gestion.js","/semanal.js","/agentes.js","/gestion.css","/style.css","/marca.svg",
+        if metodo=="GET" and ruta in {"/","/gestion.js","/cchc.js","/semanal.js","/agentes.js","/gestion.css","/style.css","/marca.svg",
                                      "/DMSans.woff","/DMSans-Bold.woff","/DMMono.woff"}:
             p = instalacion.ROOT/"web"/("gestion.html" if ruta=="/" else ruta[1:])
             return 200,mimetypes.guess_type(p.name)[0],p.read_bytes(),None,None
