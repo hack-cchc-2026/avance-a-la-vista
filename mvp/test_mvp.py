@@ -113,4 +113,33 @@ class Pruebas(unittest.TestCase):
         self.accion('vencer')
         self.accion('validar',409,clave='personal',valor=True)
         self.assertNotIn('responsable',self.accion('rechazar',**args)['estado']['decision'])
+    def test_recibo_identificado(self):
+        anterior=self.accion('dotacion',personas=12)['propuesta_id']
+        self.accion('dotacion',personas=8)
+        self.accion('dotacion',personas=12)
+        for k in api.CHECKS:
+            x=self.accion('validar',clave=k,valor=True)
+        b=dict(version=self.v,id_decision='solicitud-1',propuesta_id=x['propuesta_id'],
+               motivo='Oferta comprobada',rol='jefatura')
+        self.accion('aprobar',409,**dict(b,propuesta_id=anterior))
+        self.accion('aprobar',403,**dict(b,rol='consulta'))
+        primero=self.accion('aprobar',**b)
+        self.assertFalse(primero['repetida'])
+        self.assertTrue(primero['recibo']['tarea_id'])
+        self.assertEqual(self.accion('aprobar',**b)['recibo'],primero['recibo'])
+        self.accion('aprobar',409,**dict(b,motivo='Motivo distinto'))
+        self.accion('rechazar',409,**b)
+        self.accion('aprobar',403,**dict(b,rol='consulta'))
+        self.reiniciar()
+        api.preparar()
+        v=self.v
+        repetida=self.accion('aprobar',**b)
+        self.assertEqual(self.v,v)
+        self.assertTrue(repetida['repetida'])
+        self.assertEqual(repetida['recibo'],primero['recibo'])
+        self.assertIsNone(repetida['estado']['decision'])
+        rechazo=dict(b,version=v,propuesta_id=repetida['propuesta_id'],id_decision='solicitud-2')
+        self.assertNotIn('tarea_id',self.accion('rechazar',**rechazo)['recibo'])
+        self.assertTrue(self.accion('rechazar',**rechazo)['repetida'])
+
 if __name__=='__main__':unittest.main()
