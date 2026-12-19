@@ -132,7 +132,10 @@ class Arranque(unittest.TestCase):
         with servidor(raiz, False, db) as api:
             self.assertTrue(api()["inicial"])
             api("/registro", dict(cuenta, nombre="Prueba de arranque"))
-            self.assertFalse(api()["demo"])
+            inicial = api()
+            self.assertFalse(inicial["demo"])
+            self.assertFalse(inicial["flash"])
+            self.assertEqual(inicial["obras"], [])
             api("/obra", dict(accion="guardar", obra=obra, corte="2030-01-11"))
             api("/demo", {})
             antes = api()
