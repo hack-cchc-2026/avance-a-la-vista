@@ -31,9 +31,15 @@ Para conservar esta trazabilidad al integrar en GitHub, selecciona **Create a me
 
 ## Ramas abiertas al migrar
 
-Estos cambios se presentan por separado para revisión.
+Los cambios de estas dos ramas se integraron por separado mediante los PR oficiales [#2](https://github.com/hack-cchc-2026/avance-a-la-vista/pull/2) y [#3](https://github.com/hack-cchc-2026/avance-a-la-vista/pull/3), tras la [migración inicial](https://github.com/hack-cchc-2026/avance-a-la-vista/pull/1).
 
 | PR original | Cambio | Último commit al migrar |
 | --- | --- | --- |
 | [OdinIA 20](https://github.com/fsmw/odinia/pull/20) | Registrar 12 cortes semanales de carga manual fuera de DEMO-01 | [6e20445](https://github.com/fsmw/odinia/commit/6e20445be1c0110c9775cbf51a38cc638291b7a8) |
 | [OdinIA 21](https://github.com/fsmw/odinia/pull/21) | Controller ejecutivo de cartera con prioridades, evidencia y acceso a la partida | [e12643c](https://github.com/fsmw/odinia/commit/e12643c7ea60444724670d6ef087b05cd29f5553) |
+
+## Continuidad en el repositorio oficial
+
+La memoria ejecutiva y los informes diarios proceden del [PR del fork de desarrollo](https://github.com/fsmw/avance-a-la-vista/pull/1). Se conservan [el commit de la funcionalidad](https://github.com/hack-cchc-2026/avance-a-la-vista/commit/f80ead7593522d103cb2bd9c835be4a811ba68bb) y [el merge original de los cortes semanales](https://github.com/hack-cchc-2026/avance-a-la-vista/commit/395cfd0955c8707e5ba00b33193c4f5062308971).
+
+Las ramas [vicente/simulador](https://github.com/hack-cchc-2026/avance-a-la-vista/tree/vicente/simulador) y [vicente-ignacio](https://github.com/hack-cchc-2026/avance-a-la-vista/tree/vicente-ignacio) conservan los trabajos independientes del equipo. Los cambios nuevos parten de la rama principal del repositorio oficial.

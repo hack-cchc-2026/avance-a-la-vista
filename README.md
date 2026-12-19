@@ -20,12 +20,13 @@ Abre el [Controller ejecutivo de cartera](mvp/README.md#controller-ejecutivo-de-
 
 ## Cómo contribuir
 
-El destino de los cambios es [Avance a la Vista](https://github.com/hack-cchc-2026/avance-a-la-vista), rama `main`. Cada integrante trabaja en su propia rama y solicita revisión a Fernando (@fsmw). La integración requiere permisos de escritura en el repositorio oficial.
+El repositorio oficial es [hack-cchc-2026/avance-a-la-vista](https://github.com/hack-cchc-2026/avance-a-la-vista). La rama de integración es `main`. Trabajamos en ramas propias y enviamos los cambios por PR. Fernando (@fsmw) revisa los PR del equipo.
 
-1. Crea un fork del repositorio oficial y clónalo. Agrega el remoto oficial una vez con `git remote add oficial https://github.com/hack-cchc-2026/avance-a-la-vista.git`.
-2. Con el árbol limpio, ejecuta `git fetch oficial` y `git switch --no-track -c feat/mi-cambio oficial/main`.
-3. Revisa el diff, ejecuta las pruebas y sube tu rama con `git push -u origin HEAD`. Excluye credenciales y datos privados.
-4. Abre el PR hacia `hack-cchc-2026/avance-a-la-vista:main`. Documenta cómo reproducir y probar el cambio.
+1. Clona el repositorio oficial con `git clone https://github.com/hack-cchc-2026/avance-a-la-vista.git`. Si ya tienes una copia, verifica que `git remote get-url origin` apunte al repositorio oficial.
+2. Con el árbol limpio, ejecuta `git fetch origin` y `git switch --no-track -c feat/mi-cambio origin/main`.
+3. Revisa el diff, ejecuta las pruebas, confirma tus cambios y sube la rama con `git push -u origin HEAD`. Excluye credenciales, bases locales y datos privados. Si solo tienes acceso de lectura, sube la rama a tu fork.
+4. Abre el PR hacia `hack-cchc-2026/avance-a-la-vista:main`. Documenta cómo reproducir y probar el cambio. Solicita revisión a @fsmw y espera la aprobación antes de integrar.
+5. Integra con **Create a merge commit** para conservar el historial. Para el siguiente cambio, parte de `origin/main` actualizado.
 
 ## Plan vigente
 
