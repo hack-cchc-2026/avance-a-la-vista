@@ -230,3 +230,9 @@ La respuesta incluye `historial` privado y `diarios` por fecha. Con una `pregunt
 En `POST /api/gestion/obra`, la acción `guardar` admite `corte` opcional en formato AAAA-MM-DD junto a `obra`. Solo las obras con partidas ajenas a los ensayos permiten registrar fechas manualmente. La revisión y su fecha se confirman juntas. Los ensayos reciben fechas del CSV.
 
 `POST /api/gestion/evolucion` recibe `id` y `revision` vigente. Devuelve `cortes` ordenados por fecha, con indicadores, referencias de memoria por revisión y `cambio` desde el segundo corte. Las diferencias de margen y avance se expresan en puntos porcentuales y la entrega en días corridos. Los datos no calculables se devuelven como `null`. Se exige sesión, obra activa y permiso de consulta. Una revisión desactualizada devuelve 409.
+
+### Diagnóstico entre cortes
+
+Cada elemento de `cortes` de `/api/gestion/evolucion` y de la consulta semanal incluye `analisis`. La tarjeta de `/api/gestion/ejecutivo` incluye el último análisis en `tendencia`, o `null` si aún no hay cortes. La consulta ejecutiva aplica los permisos y el alcance de la sesión.
+
+El análisis contiene `id`, `fecha`, `revision`, `alertas` y `faltantes`. Cuando hay un corte anterior también indica `desde` y `revision_anterior`. Cada alerta conserva tipo, estado, motivo, valores anterior y actual, inicio, base y número de cambios consecutivos. El margen se expresa en porcentaje, el atraso en días, la meta en fecha ISO y la ruta como lista de códigos. La clave única de SQLite es el par de obra y revisión final. Los casos del seguimiento por partida mantienen su propia identidad.

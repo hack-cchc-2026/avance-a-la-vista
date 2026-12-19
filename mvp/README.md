@@ -47,6 +47,17 @@ En **Controller ejecutivo → Evolución por fecha de corte**, selecciona una ob
 
 Los informes diarios siguen agrupando por día de ejecución del servidor. La evolución usa las fechas de obra y permanece disponible independientemente de la ventana de 30 días.
 
+### Cambios entre cortes
+
+Cada corte confirmado genera automáticamente un análisis local. En **Controller ejecutivo** despliega **Último corte** en la tarjeta de una obra. En **Evolución por fecha de corte** o **Ver semanas**, revisa el historial de **Cambios entre cortes**. Cada comparación muestra ambas fechas, revisiones, valores y el motivo. Las fuentes se pueden contrastar en la misma vista. Un análisis anterior se identifica por su fecha y versión aunque la ficha tenga cambios posteriores.
+
+- El primer corte sirve de referencia. Desde el segundo, el Controller compara el margen publicado con dos decimales, el atraso en días y el conjunto de partidas críticas. Los cambios consecutivos en el mismo sentido muestran el valor inicial de la serie. Una pausa o una inversión del sentido corta la secuencia.
+- Una caída del margen se muestra en puntos porcentuales. Si la venta neta cambia, la comparación lo indica. Si falta una base positiva, el margen queda sin conclusión.
+- Con la misma fecha contractual, el descenso del atraso indica recuperación parcial y llegar a cero indica plazo recuperado. El aumento del atraso indica deterioro. Una modificación de la meta se registra por separado.
+- El cambio de ruta identifica los frentes que entran o salen del conjunto sin holgura. En los ensayos se excluye el hito común de recepción.
+
+Los análisis tienen una identidad por obra y revisión. Se reconstruyen al actualizar instalaciones con cortes anteriores. Consultar, reintentar o reiniciar conserva los análisis y evita crear casos repetidos. Las reglas detectan variaciones y dejan la investigación de causas para una etapa posterior. Este cálculo no envía datos a proveedores ni interviene en la prioridad de los casos de partida.
+
 ### Memoria ejecutiva e informes diarios
 
 **Historial privado** conserva las últimas 20 preguntas explícitas de cada cuenta y un resumen de la respuesta. Abrir o actualizar la cartera no agrega preguntas. **Continuar en esta obra** toma la obra destacada en una respuesta anterior y vuelve a calcular sus indicadores para la nueva pregunta. Por ejemplo, consulta «¿Qué obras tienen sobrecostos?», elige continuar en la obra priorizada y pregunta «¿Y sus plazos?». **Preguntar por toda la cartera** amplía el alcance de la próxima consulta. Flash solo recibe la pregunta actual y, si corresponde, los indicadores de esta consulta. No se envía el historial.

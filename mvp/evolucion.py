@@ -2,6 +2,8 @@
 from datetime import date
 import json
 
+import tendencias
+
 from obras import cadena, exigir, numero
 
 
@@ -13,6 +15,7 @@ def preparar(con):
         CREATE INDEX IF NOT EXISTS cambios_revision ON cambios(obra,revision);
         CREATE INDEX IF NOT EXISTS fuentes_revision ON memoria_obra(obra,revision,tipo);
     """)
+    tendencias.preparar(con,serie)
 
 
 def marcar(con,oid,rev,valor,obra):
@@ -31,7 +34,8 @@ def marcar(con,oid,rev,valor,obra):
 
 def indicadores(obra,criticas):
     margen = round(100*obra["utilidad"]/obra["contrato"],2) if obra["contrato"] else None
-    return dict(avance=obra["avance_pct"],costo=obra["costo"],utilidad=obra["utilidad"],
+    return dict(termino=obra["termino"],atraso=obra["atraso"],contrato=obra["contrato"],
+                avance=obra["avance_pct"],costo=obra["costo"],utilidad=obra["utilidad"],
                 margen=margen,entrega=obra["entrega"],criticas=criticas)
 
 
@@ -78,10 +82,18 @@ def serie(con,oid):
         cortes.append(dict(fecha=h["fecha"],revision=rev,fuentes=fuentes.get(rev,[]),
                            origen="CSV semanal" if ensayo else "Ficha de obra",
                            **indicadores(obra,criticas)))
+    por_revision = {c["revision"]:c for c in cortes}
+    for r in con.execute("SELECT id,revision,datos FROM analisis_cortes WHERE obra=?",(oid,)):
+        if r["revision"] in por_revision:
+            por_revision[r["revision"]]["analisis"] = dict(json.loads(r["datos"]),id=r["id"])
     cortes.sort(key=lambda x:x["fecha"])
     for anterior,actual in zip(cortes,cortes[1:]):
         actual["cambio"] = comparar(actual,anterior)
     return cortes
+
+
+def analizar(con,oid):
+    tendencias.sincronizar(con,oid,serie(con,oid))
 
 
 def consultar(con,b,u):

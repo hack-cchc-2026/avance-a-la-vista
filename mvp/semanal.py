@@ -114,4 +114,5 @@ def operar(con,b,u):
                           **{k:obra[k] for k in ("avance_pct","entrega","atraso","costo","utilidad")}))
     con.execute("UPDATE ensayos_semana SET revision=?,historial=? WHERE obra=?",
                 (rev+1,json.dumps(historial),oid))
+    evolucion.analizar(con,oid)
     return dict(id=oid)
