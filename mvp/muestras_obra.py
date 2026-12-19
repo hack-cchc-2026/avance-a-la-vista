@@ -6,7 +6,10 @@ from obras import cadena, exigir, numero
 
 
 def sintetico(con, oid):
-    return bool(con.execute("SELECT 1 FROM ensayos_semana WHERE obra=?", (oid,)).fetchone())
+    if con.execute("SELECT 1 FROM ensayos_semana WHERE obra=?", (oid,)).fetchone():
+        return True
+    fila = con.execute("SELECT contenido FROM proyectos WHERE id=?", (oid,)).fetchone()
+    return bool(fila and "cchc" in json.loads(fila[0]))
 
 
 def fecha_corte(con, oid, revision):
@@ -21,6 +24,9 @@ def emitir(con, b, u, p, datos, local):
     exigir(not corte or datos["meta"] > corte, "La meta debe ser posterior al corte de emisión.")
     datos.update(corte=corte, sintetico=sintetico(con,b["id"]),
                  cantidad=p["cantidad"], unidad=p["unidad"])
+    if b.get("humano_plazo") is not None:
+        exigir(corte, "Registra un corte fechado para guardar el pronóstico humano.")
+        local["humano_plazo"] = numero(b["humano_plazo"],0,100)
     if not b.get("decision"):
         return
     gestion.permitir(gestion.admin(u), "Solo administración puede aprobar una intervención.")
@@ -40,6 +46,7 @@ def emitir(con, b, u, p, datos, local):
 
 
 def verificar(con, b, p, promesa, datos):
+    exigir("humano_plazo" not in b,"El pronóstico solo se registra al emitir la promesa.")
     emision = promesa["datos"]
     corte = fecha_corte(con,b["id"],b["revision"])
     if emision.get("corte"):
@@ -86,7 +93,10 @@ def resumen(con, oid):
         decision = emision.get("decision")
         if decision:
             decision = dict(decision,recomendacion=inicio["recomendacion"])
+        previsto = emision.get("pronostico",{})
         muestras.append(dict(obra=oid, partida=partida, promesa=pid, resultado=evento,
+            humano=inicio.get("humano_plazo"), modelo=previsto.get("indice"),
+            frecuencia=previsto.get("historico"), version_modelo=previsto.get("modelo"),
             sintetico=origen, corte=emision["corte"], revision=rev, meta=emision["meta"],
             cantidad=emision["cantidad"], unidad=emision["unidad"], variables=emision["variables"],
             decision=decision, fecha=d["fecha"], cumplida=d["estado"]=="cumplida",

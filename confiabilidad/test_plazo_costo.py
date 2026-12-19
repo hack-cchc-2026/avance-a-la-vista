@@ -37,6 +37,14 @@ class PlazoCosto(unittest.TestCase):
         justo["costo_final_clp"] += 1
         self.assertEqual(resultado(p, justo, "costo", True)[0], 0)
 
+    def test_no_aceptada_con_respaldo(self):
+        p = dict(emision="2030-01-01",meta="2030-01-15")
+        r = dict(sin_aceptacion="1",evidencia_plazo="Acta 42",verificado_plazo=p["meta"])
+        self.assertEqual(resultado(p,r,"plazo",False)[0],0)
+        for cambio in (dict(verificado_plazo=p["emision"]),dict(aceptacion=p["meta"]),
+                       dict(evidencia_plazo=""),dict(sin_aceptacion="")):
+            self.assertIsNone(resultado(p,dict(r,**cambio),"plazo",False))
+
     def test_origen_y_obra_normalizados(self):
         p, r, g = self.filas[0]
         for codigo in ("syn-001", "demo-01", " SYN-001", "   "):
@@ -84,6 +92,9 @@ class PlazoCosto(unittest.TestCase):
             self.assertEqual(r["casos"], 359)
             self.assertEqual(r["comparacion_humana"]["casos"], 180)
             self.assertEqual(r["comparacion_humana"]["brier_humano"], 0.25)
+            self.assertEqual(r["cobertura_pareada_total"],0.5)
+            for k in ("bandas_modelo","bandas_frecuencia","bandas_humano"):
+                self.assertEqual(sum(b["casos"] for b in r["comparacion_humana"][k]),180)
             self.assertEqual(evaluar(filas, "costo", sintetico=False)["grupos"]["prueba"], 0)
             with (carpeta / "resultados.csv").open("a") as archivo:
                 archivo.write("promesa_sin_origen\n")

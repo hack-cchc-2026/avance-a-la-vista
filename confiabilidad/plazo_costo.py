@@ -49,6 +49,14 @@ def resultado(p, r, dimension, sintetico):
         return None
     try:
         if dimension == "plazo":
+            # Una no aceptación verificada al vencer también es una etiqueta.
+            if not sintetico and not r.get("aceptacion") and r.get("sin_aceptacion")=="1":
+                conocida = fecha(r["verificado_plazo"])
+                if conocida < fecha(p["meta"]) or not str(r.get("evidencia_plazo") or "").strip():
+                    return None
+                return 0, conocida
+            if r.get("sin_aceptacion")=="1":
+                return None
             aceptacion = fecha(r["aceptacion"])
             valor = int(aceptacion <= fecha(p["meta"]))
             conocida = min(aceptacion, fecha(p["meta"])) if sintetico else fecha(r["verificado_plazo"])
@@ -111,6 +119,17 @@ def metricas(y, prob, frecuencia):
                 brier_frecuencia=float(brier_score_loss(y, [frecuencia] * len(y))))
 
 
+def calibracion(y,prob):
+    bandas = []
+    for i in range(5):
+        pares = [(a, b) for a, b in zip(prob, y) if min(int(a*5), 4) == i]
+        if pares:
+            a, b = zip(*pares)
+            bandas.append(dict(desde=i/5, casos=len(a), prevista=sum(a)/len(a),
+                                           observada=sum(b)/len(b)))
+    return bandas
+
+
 def evaluar(filas, dimension, *, sintetico):
     if dimension not in ("plazo", "costo") or type(sintetico) is not bool:
         raise ValueError("Indica dimensión y origen")
@@ -138,6 +157,9 @@ def evaluar(filas, dimension, *, sintetico):
                    grupos={g: len(v) for g, v in grupos.items()}, excluidas=motivos,
                    prueba_total=total, cobertura_evaluable=len(grupos["prueba"])/total if total else None,
                    comparacion_humana=None, abstencion=None)
+    humanos = sum(h is not None for _,_,h in grupos["prueba"])
+    informe["cobertura_humana"] = humanos/len(grupos["prueba"]) if grupos["prueba"] else None
+    informe["cobertura_pareada_total"] = 0 if total else None
     for g, minimo in zip(GRUPOS, MINIMOS):
         if len(grupos[g]) < minimo or len({f[1] for f in grupos[g]}) < 2:
             informe["abstencion"] = f"Faltan {minimo} casos o ambas clases en {g}"
@@ -151,24 +173,22 @@ def evaluar(filas, dimension, *, sintetico):
     prob = [1 / (1 + exp(-max(-700, float(z)))) for z in logits]
     frecuencia = sum(y) / len(y)
     informe.update(metricas(yt, prob, frecuencia), bandas=[])
-    for i in range(5):
-        pares = [(a, b) for a, b in zip(prob, yt) if min(int(a*5), 4) == i]
-        if pares:
-            a, b = zip(*pares)
-            informe["bandas"].append(dict(desde=i/5, casos=len(a), prevista=sum(a)/len(a),
-                                           observada=sum(b)/len(b)))
+    informe["bandas"] = calibracion(yt,prob)
     comunes = [(a, b, c) for a, b, c in zip(yt, prob, personas) if c is not None]
-    informe["cobertura_humana"] = len(comunes) / len(yt)
+    informe["cobertura_pareada_total"] = len(comunes)/total
     if comunes:
         obs, pred, hum = zip(*comunes)
         informe["comparacion_humana"] = dict(**metricas(obs, pred, frecuencia),
-                                              brier_humano=float(brier_score_loss(obs, hum)))
+                                              brier_humano=float(brier_score_loss(obs, hum)),
+                                              bandas_modelo=calibracion(obs,pred),
+                                              bandas_humano=calibracion(obs,hum),
+                                              bandas_frecuencia=calibracion(obs,[frecuencia]*len(obs)))
     if informe["brier_modelo"] >= informe["brier_frecuencia"]:
         informe["abstencion"] = "Sin mejora frente a la frecuencia histórica"
     elif sintetico:
         informe["abstencion"] = "Solo simulación"
-    elif not comunes:
-        informe["abstencion"] = "Faltan pronósticos humanos para contrastar"
+    elif len(comunes)<MINIMOS[2] or len({fila[0] for fila in comunes})<2:
+        informe["abstencion"] = "Faltan cierres comparables con pronóstico humano y ambas clases"
     return informe
 
 
