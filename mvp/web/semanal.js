@@ -40,7 +40,7 @@ async function verSemanas(o){
  <input type="hidden" name="ensayo" value="${o.id}"><input type="hidden" name="semana" value="${n}">
  <label>${s.escenario}-0${n}.example.csv<input type="file" name="archivo" accept=".csv" required></label>
  <button>Aplicar archivo y analizar</button></form>`:'<p>Vuelve a Mis obras para probar otra alternativa.</p>'}</section>
- ${s.cortes.length?`<section class="card"><h2>Evolución por fecha de corte</h2>${evolucionCortes(s.cortes)}</section>`:''}
+ ${s.cortes.length?`<section class="card"><h2>Evolución por fecha de corte</h2>${evolucionCortes(s.cortes,o)}</section>`:''}
  ${s.historial.map((h,i)=>resumenCorte(h,i,s.historial[i-1]||s.base,i===n-2,o.id)).reverse().join('')}
  </div>`);
 }
@@ -55,7 +55,7 @@ async function subirSemana(fd){
  await aplicarSemana(datos.obras.find(x=>x.id===Number(fd.get('ensayo'))),Number(fd.get('semana')),await f.text());
 }
 
-function evolucionCortes(cortes){
+function evolucionCortes(cortes,o){
  if(!cortes.length)return '<p>Sin cortes registrados. Al guardar la obra puedes indicar su fecha de corte.</p>';
  const num=n=>n.toLocaleString('es-CL',{maximumFractionDigits:2});
  const pct=n=>n==null?'Sin base':num(n)+' %';
@@ -83,12 +83,12 @@ function evolucionCortes(cortes){
  <table><thead><tr><th>Corte</th><th>Avance</th><th>Costo proyectado</th><th>Utilidad</th><th>Margen</th><th>Entrega</th><th>Críticas</th></tr></thead>
  <tbody>${filas}</tbody></table></div>
  <section class="stack diagnosticos"><div class="between"><h3>Cambios entre cortes</h3><small>Controller · Análisis local</small></div>
- ${[...cortes].reverse().map(c=>diagnosticoCorte(c.analisis)).join('')}</section>
+ ${[...cortes].reverse().map(c=>diagnosticoCorte(c.analisis,o)).join('')}</section>
  <details><summary>Fuentes por revisión</summary>${cortes.map(c=>`<div class="ledger"><b>${fechaCorta(c.fecha)} · v${c.revision}</b>
  <p>${c.fuentes.map(f=>esc(f.partida||'Programa')+' #'+f.id+(f.grail?' · GRAIL verificada':' · Local')).join(' / ')||'Sin registros de memoria'}</p></div>`).join('')}</details></div>`;
 }
 
-function diagnosticoCorte(a){
+function diagnosticoCorte(a,o){
  if(!a)return '<p>Diagnóstico pendiente</p>';
  const valor=(tipo,x)=>{
   if(tipo==='margen')return x.toLocaleString('es-CL')+' %';
@@ -104,8 +104,53 @@ function diagnosticoCorte(a){
   return `<div class="senalCorte ${esc(h.estado)}">
   <div class="between"><strong>${esc(h.titulo)}</strong><b>${mostrar(h.antes)} → ${mostrar(h.despues)}</b></div>
   <p>${esc(h.motivo)}</p>
-  ${h.seguidos>1?`<small>${h.seguidos} cambios consecutivos desde el ${fechaCorta(h.inicio)} · ${mostrar(h.base)} → ${mostrar(h.despues)}</small>`:''}</div>`;
+  ${h.seguidos>1?`<small>${h.seguidos} cambios consecutivos desde el ${fechaCorta(h.inicio)} · ${mostrar(h.base)} → ${mostrar(h.despues)}</small>`:''}
+  <div class="causaCorte" data-obra="${o.id}" data-rev="${o.revision}" data-analisis="${a.id}" data-tipo="${esc(h.tipo)}">
+  ${boton('causa:ver','Ver investigación','small')}
+  <div aria-live="polite" class="resultadoCausa"></div></div></div>`;
  }).join('')}
  ${a.faltantes.map(x=>`<p class="muted">${esc(x)}</p>`).join('')}
  ${!a.faltantes.length&&!a.alertas.length?'<p class="muted">Sin cambios de margen, atraso o partidas críticas.</p>':''}</article>`;
+}
+
+async function investigarCorte(el,accion){
+ const panel=el.closest('.causaCorte'),d=panel.dataset;
+ const destino=panel.querySelector('.resultadoCausa');
+ if(accion==='cerrar'){
+  destino.innerHTML='';
+  panel.querySelector('button').hidden=false;
+  return;
+ }
+ const flash=accion==='flash';
+ if(flash&&!panel.querySelector('input')?.checked)throw Error('Autoriza esta consulta antes de usar Flash.');
+ const texto=el.textContent;
+ el.disabled=true;
+ el.textContent=flash?'Consultando GRAIL y Flash…':'Consultando fuentes…';
+ try{
+  const r=await api('/investigar',{id:Number(d.obra),revision:Number(d.rev),analisis:Number(d.analisis),
+   tipo:d.tipo,accion,consentimiento:flash});
+  destino.innerHTML=informeCausa(r);
+  panel.querySelector('button').hidden=true;
+ }finally{el.disabled=false;el.textContent=texto}
+}
+function informeCausa(r){
+ const plan=r.plan.map(k=>esc(r.roles[k])).join(' → ');
+ const citas=r.pasos.flatMap(p=>p.citas);
+ const verificadas=citas.filter(c=>c.grail).length;
+ return `<section class="card stack">
+ <div class="between"><div class="over">Obra #${r.obra} · ${esc(r.nombre)} · ${esc(r.partida)}</div>${boton('causa:cerrar','Cerrar','small')}</div>
+ <div><h3>Hechos comprobados en los cortes</h3>${r.hechos.map(t=>`<p>${esc(t)}</p>`).join('')}</div>
+ <div><h3>Hipótesis por verificar · ${esc(r.roles[r.prioridad])}</h3><p>${esc(r.indicio)} ${esc(r.hipotesis)}</p>
+ ${r.incertidumbres.map(t=>`<small>${esc(t)}</small>`).join('')}</div>
+ <div><div class="over">${esc(r.modo)} · ${r.llamadas.length} llamadas · ${verificadas}/${citas.length} respaldos en GRAIL</div>
+ <p><b>Plan</b> · ${plan}</p>
+ ${r.propuesta.length?`<small>Selección de Flash · ${r.propuesta.map(k=>esc(r.roles[k])).join(' → ')}</small>`:''}
+ ${r.llamadas.map(l=>`<small>${esc(l.modelo)} · ${esc(l.tokens)} tokens · ${esc(l.id)}</small>`).join('')}</div>
+ <div class="cols">${r.pasos.map(p=>`<div class="ledger"><b>${fechaCorta(p.fecha)} · v${p.revision} · ${esc(r.partida)}</b>
+ ${r.plan.map(k=>`<p><b>${esc(r.roles[k])}</b> · ${esc(p.fichas[k])}</p>`).join('')}
+ ${p.citas.map(c=>`<small>${esc(c.tipo)} #${c.evento} ${esc(c.referencias.join(' '))} · ${c.grail?'GRAIL '+esc(c.grail):'Local'}</small>`).join('')}</div>`).join('')}</div>
+ <div class="line">${boton('causa:local','Contrastar con GRAIL','small')}</div>
+ ${datos.yo.rol==='lector'?'':`<div class="between"><label><input type="checkbox"> Autorizar a Flash por esta investigación · alerta, fechas e indicadores de los gemelos</label>
+ ${boton('causa:flash','Investigar con Flash','small primary')}</div>`}
+ </section>`;
 }

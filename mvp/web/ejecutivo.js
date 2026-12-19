@@ -8,7 +8,7 @@ function fichaEjecutiva(o,primera){
  <small>Desvío de costo · ${o.desvio>0?'+':''}${moneda(o.desvio)}</small>
  <small>Plazo · ${o.verificadas?o.cumplidas+' de '+o.verificadas+' cumplidas':'Sin resultados verificados'}</small></div>
  ${o.tendencia?`<details class="resumenTendencia"><summary>Último corte · ${fechaCorta(o.tendencia.fecha)} · ${esc(o.tendencia.alertas.map(x=>x.titulo).join(' · ')|| (o.tendencia.faltantes.length?'Datos insuficientes':'Sin variaciones detectadas'))}</summary>
- ${diagnosticoCorte(o.tendencia)}</details>`:''}
+ ${diagnosticoCorte(o.tendencia,o)}</details>`:''}
  ${a?`<div><b>${esc(a.partida)} · ${esc(a.actividad)}</b><p>${esc(a.detalle)}</p></div>
  <div class="ledger"><b>Siguiente acción</b><p>${esc(a.paso)}</p></div>
  <details><summary>Evidencia · ${Object.keys(a.gemelos).length} gemelos · ${a.caso?'Caso #'+a.caso:'Detección al consultar'}</summary>
@@ -55,7 +55,7 @@ async function consultarCartera(b){
    destino.textContent='Consultando cortes…';
    try{
     const serie=await api('/evolucion',{id:o.id,revision:o.revision});
-    if(numero===solicitud)destino.innerHTML=evolucionCortes(serie.cortes);
+    if(numero===solicitud)destino.innerHTML=evolucionCortes(serie.cortes,o);
    }catch(e){if(numero===solicitud)destino.textContent=e.message}
   }
   panel.ontoggle=()=>{if(panel.open)cargarSerie()};

@@ -11,6 +11,7 @@ import time
 import instalacion
 import agentes_obra
 import evolucion
+import causas_corte
 from obras import exigir, cadena, numero, validar
 
 ROLES = ("administrador","editor","lector")
@@ -57,6 +58,7 @@ def preparar(al_abrir=None):
         agentes_obra.preparar(con)
         import semanal
         semanal.preparar(con)
+        causas_corte.preparar(con)
         evolucion.preparar(con)
         import memoria_ejecutiva
         memoria_ejecutiva.preparar(con)
@@ -212,6 +214,8 @@ def panel(con,u):
 
 
 def operar(metodo,ruta,cuerpo,sid):
+    if ruta=="/api/gestion/investigar" and metodo=="POST":
+        return causas_corte.operar(json.loads(cuerpo),sid),None
     if ruta=="/api/gestion/ejecutivo" and metodo=="POST":
         import ejecutivo
         return ejecutivo.operar(json.loads(cuerpo),sid),None
