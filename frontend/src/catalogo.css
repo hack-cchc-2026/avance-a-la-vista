@@ -1,0 +1,130 @@
+.cifra-cat,
+.editor-partida .edit-grid input {
+  font-family: var(--mono);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.03em;
+  white-space: nowrap;
+}
+
+.lista td.cifra-cat {
+  font-size: clamp(0.8rem, 1.03vw, 0.91rem);
+}
+.lista .cuota .cifra-cat {
+  margin-left: auto;
+}
+
+/* La marca ocupa el borde de la celda sin desplazar el contenido de la tabla. */
+.lista tbody tr.selected {
+  box-shadow: none;
+}
+.lista tbody td:first-child {
+  position: relative;
+}
+.lista tbody td:first-child::before {
+  position: absolute;
+  content: '';
+  inset: 0 auto 0 0;
+  width: 3px;
+  background: var(--amber);
+  transform: scaleY(0);
+}
+.lista tbody .selected td:first-child::before {
+  transform: scaleY(1);
+}
+.lista td button:focus-visible {
+  border-radius: 5px;
+  outline-offset: 0;
+}
+
+.lista .micro i,
+.ficha .micro i {
+  transform-origin: left center;
+}
+.ficha-desktop .ficha-top h2 {
+  min-height: 2lh;
+  max-width: 85%;
+  display: flex;
+  align-items: center;
+  margin-block: 12px 8px;
+}
+.ficha .vbtn,
+.editor-partida .vbtn,
+.editor-partida .linkbtn {
+  min-height: 44px;
+}
+.editor-partida .linkbtn {
+  white-space: normal;
+  text-align: left;
+  justify-content: flex-start;
+}
+.ficha-desktop .ficha {
+  animation: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .lista tbody td:first-child::before {
+    transition: transform 150ms var(--ease);
+  }
+  .ficha .micro i {
+    transition: transform 200ms var(--ease);
+  }
+  .ficha-desktop .texto-ficha {
+    animation: ficha-actualizada 200ms var(--ease);
+  }
+  @keyframes ficha-actualizada {
+    from {
+      opacity: 0.55;
+      transform: translateX(6px);
+    }
+  }
+}
+
+@media (max-width: 625px) {
+  .lista tbody td.cifra-cat,
+  .lista .cuota .cifra-cat {
+    font-size: clamp(0.75rem, 3.3vw, 0.81rem);
+  }
+  .lista td button > span {
+    overflow-wrap: anywhere;
+  }
+  .ficha-mobile .iconBtn,
+  .inventario .paginar .iconBtn {
+    width: 44px;
+    height: 44px;
+  }
+}
+@media (max-height: 825px) {
+  .ficha-mobile .dialog-inner > header {
+    margin-block: 0 10px;
+  }
+  .ficha-mobile .ficha-top h2 {
+    margin-block: 12px 6px;
+    max-width: 90%;
+    font-size: 1.2rem;
+  }
+  .ficha-mobile .ficha-top,
+  .ficha-mobile .ficha-contenido {
+    padding-block: 14px;
+  }
+  .ficha-mobile .costos > div {
+    padding-block: 9px;
+  }
+  .ficha-mobile .referencias {
+    margin-bottom: 2px;
+    padding-top: 10px;
+  }
+}
+@media (max-width: 375px) {
+  .ficha-mobile .ficha-contenido {
+    padding-inline: 13px;
+  }
+  .ficha-mobile .costos > div {
+    flex-wrap: wrap;
+    gap: 3px 8px;
+  }
+  .ficha-mobile .costos dd {
+    margin-left: auto;
+  }
+  .editor-partida .end .vbtn {
+    padding-inline: 11px;
+  }
+}

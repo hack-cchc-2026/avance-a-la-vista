@@ -1,0 +1,249 @@
+// Solo para la copia local de QA, con base nueva. Nunca consulta modelos externos.
+const assert = require('node:assert/strict')
+const { randomUUID } = require('node:crypto')
+const { chromium } = require('playwright')
+const url = process.env.PANEL_TEST
+assert.equal(url, 'http://127.0.0.1:18898')
+assert.equal(process.env.ENSAYO_TEMPORAL, 'SI')
+const gestion = url + '/api/gestion'
+const agentes = gestion + '/agentes'
+
+async function probar() {
+  const browser = await chromium.launch({ executablePath: process.env.CHROME })
+  try {
+    const p = await browser.newPage({
+      locale: 'es-CL',
+      viewport: { width: 1280, height: 850 },
+      reducedMotion: 'reduce',
+    })
+    const errores = []
+    p.setDefaultTimeout(6500)
+    p.on('pageerror', (e) => errores.push(e.message))
+    await p.route('**/*', (r) => {
+      const req = r.request()
+      if (!req.url().startsWith(url + '/') && !req.url().startsWith('blob:')) return r.abort()
+      if (req.url() === agentes) {
+        const body = req.postDataJSON()
+        if (
+          body.accion === 'chat' &&
+          (body.proveedor !== 'reglas' || body.consentimiento !== false)
+        ) {
+          errores.push('Proveedor no autorizado')
+          return r.abort()
+        }
+      }
+      return r.continue()
+    })
+    const estado = async () => (await p.request.get(gestion)).json()
+    const recuperarFoco = async () => {
+      const [sesion] = await Promise.all([
+        p.waitForResponse((r) => r.url() === gestion),
+        p.evaluate(() => {
+          window.dispatchEvent(new Event('focus'))
+        }),
+      ])
+      await sesion.finished()
+      await p.evaluate(
+        () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))),
+      )
+    }
+    assert((await estado()).inicial, 'Requiere una base efímera sin cuentas.')
+    async function post(ruta, data) {
+      const r = await p.request.post(gestion + '/' + ruta, { data })
+      assert.equal(r.status(), 200, 'Error en ' + ruta + ' · ' + r.status())
+      return r.json()
+    }
+    await post('registro', { usuario: 'qa.obras', nombre: 'Ensayo de obra', clave: randomUUID() })
+    for (const nombre of ['Proyecto Norte', 'Proyecto Sur']) {
+      await post('obra', {
+        accion: 'guardar',
+        obra: {
+          nombre,
+          inicio: '2030-04-01',
+          termino: '2030-05-01',
+          contrato: 1000,
+          generales: 100,
+          partidas: [
+            {
+              codigo: 'P001',
+              actividad: 'Estructura',
+              cantidad: 120,
+              avance: 6,
+              unidad: 'm²',
+              real: 40,
+              pendiente: 860,
+              precio: 8,
+              dias: 12,
+              pre: [],
+            },
+          ],
+        },
+      })
+    }
+    const boton = (name) => p.getByRole('button', { name, exact: true })
+    const clic = async (name) => boton(name).click()
+    const esperar = async (name, status = 200) => {
+      const [r] = await Promise.all([p.waitForResponse((r) => r.url() === agentes), clic(name)])
+      assert.equal(r.status(), status, name + ' · ' + r.status())
+      await p.locator('.ao[aria-busy="false"]').waitFor()
+      return r.json()
+    }
+    const abrir = async (nombre) => {
+      await p
+        .locator('.ct-fila')
+        .filter({ hasText: nombre })
+        .getByRole('button', { name: 'Controller', exact: true })
+        .click()
+      await p.locator('.ao[aria-busy="false"]').waitFor()
+      await p.getByRole('heading', { name: nombre, exact: true }).waitFor()
+    }
+    const adjuntar = async (n, fecha = '2030-04-15') => {
+      await p.locator('[name=corte]').fill(fecha)
+      await p.locator('[name=archivo]').setInputFiles({
+        name: 'turno-' + n + '.txt',
+        mimeType: 'text/plain',
+        buffer: Buffer.from('P001. Terreno confirma ' + n + ' personas.'),
+      })
+      return esperar('Archivar y contrastar')
+    }
+    const ancho = async () =>
+      assert(
+        await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1),
+        'Hay desborde horizontal.',
+      )
+    await p.goto(url)
+    await abrir('Proyecto Norte')
+    await clic('Actas')
+    await adjuntar(8)
+    const v = await adjuntar(12)
+    const contraste = p.locator('.ao-contraste')
+    await contraste.waitFor()
+    assert.equal(await contraste.locator('blockquote').count(), 2)
+    for (const n of [8, 12])
+      assert.match(await contraste.innerText(), new RegExp('confirma ' + n + ' personas'))
+    await ancho()
+    await p.setViewportSize({ width: 375, height: 812 })
+    await ancho()
+    if (process.env.CAPTURA_18) await p.screenshot({ path: process.env.CAPTURA_18, fullPage: true })
+    const distinto = await adjuntar(10, '2030-04-16')
+    assert.equal(distinto.registros[0].datos.diferencias.length, 0)
+    assert.equal(await contraste.count(), 1)
+    await clic('Consultar')
+    await p.locator('[name=pregunta]').fill('¿Qué contradicciones indican las actas?')
+    // La sesión se renueva mientras la consulta local está en vuelo.
+    await p.route(
+      agentes,
+      async (r) => {
+        assert.equal(r.request().postDataJSON().accion, 'chat')
+        await recuperarFoco()
+        return r.fallback()
+      },
+      { times: 1 },
+    )
+    const chat = await esperar('Consultar P001')
+    assert.equal(chat.chat.at(-1).proveedor, 'reglas')
+    await p.getByText('Fuentes y ejecución').click()
+    await clic('Gemelos')
+    assert.equal(await p.locator('.ao article').count(), 4)
+    await clic('Promesas')
+    await p.locator('[name=responsable]').fill('Turno simulado')
+    await p.locator('[name=meta]').fill('2030-04-13')
+    await p.locator('[name=evidencia]').fill('Referencia simulada')
+    const promesa = await esperar('Registrar promesa')
+    assert(promesa.abierta.id)
+    await p.locator('[name=estado]').selectOption('incumplida')
+    await p.locator('[name=fecha]').fill('2030-04-15')
+    await p.locator('[name=evidencia]').fill('Control simulado')
+    assert.equal((await esperar('Guardar verificación')).abierta, null)
+    await clic('Memoria')
+    await contraste.waitFor()
+    await ancho()
+    await clic('← Mis obras')
+    await abrir('Proyecto Sur')
+    assert.equal(await p.locator('.ao article').count(), 0)
+    await clic('Actas')
+    await p.getByText('Sin actas para P001.').waitFor()
+    const sur = await adjuntar(6)
+    assert.notEqual(sur.id, v.id)
+    assert.equal(sur.registros[0].datos.diferencias.length, 0)
+    assert.equal(sur.registros.filter((r) => r.tipo === 'acta').length, 1)
+    await clic('Memoria')
+    assert.equal(await contraste.count(), 0)
+    assert.doesNotMatch(
+      await p.locator('.ao').innerText(),
+      /turno-(8|12)\.txt|Turno simulado|contradicciones indican/,
+    )
+    await post('agentes', {
+      accion: 'promesa',
+      id: sur.id,
+      revision: sur.revision,
+      partida: 'P001',
+      cursor: sur.cursor,
+      meta: '2030-04-14',
+      responsable: 'Equipo sur',
+      evidencia: 'Fuente QA',
+    })
+    await clic('Consultar')
+    await p.locator('[name=pregunta]').fill('¿Cómo va la obra?')
+    await esperar('Consultar P001', 409)
+    await p.getByRole('alert').filter({ hasText: 'Cambió la memoria' }).waitFor()
+    p.once('dialog', (d) => d.accept())
+    await esperar('Actualizar')
+    await clic('Promesas')
+    await p.getByText(/Verificar promesa #.*Equipo sur/).waitFor()
+    const borrador = 'Acta pendiente de verificación'
+    const evidencia = p.locator('[name=evidencia]')
+    await evidencia.fill(borrador)
+    const otraSesion = (await estado()).obras.find((o) => o.id === sur.id)
+    await post('obra', {
+      accion: 'guardar',
+      id: sur.id,
+      revision: sur.revision,
+      obra: { ...otraSesion, nombre: 'Proyecto Sur actualizado' },
+    })
+    await recuperarFoco()
+    await p
+      .getByRole('alert')
+      .filter({ hasText: 'Otra sesión guardó una revisión nueva' })
+      .waitFor()
+    assert.equal(await evidencia.inputValue(), borrador)
+    assert(await boton('Guardar verificación').isDisabled())
+    p.once('dialog', (d) => d.dismiss())
+    await clic('Recargar obra')
+    assert.equal(await evidencia.inputValue(), borrador)
+    p.once('dialog', (d) => d.accept())
+    const actual = await esperar('Recargar obra')
+    assert.equal(actual.revision, sur.revision + 1)
+    await p.getByRole('heading', { name: 'Proyecto Sur actualizado' }).waitFor()
+    const lector = { usuario: 'qa.lector', clave: randomUUID() }
+    await post('usuario', {
+      ...lector,
+      nombre: 'Solo lectura',
+      rol: 'lector',
+      activa: true,
+      obras: [v.id],
+    })
+    await post('salir', {})
+    await post('entrar', lector)
+    await p.reload()
+    await p.getByRole('heading', { name: 'Mis obras', exact: true }).waitFor()
+    assert.equal(await p.locator('.ct-fila').filter({ hasText: 'Proyecto Sur' }).count(), 0)
+    await abrir('Proyecto Norte')
+    assert.equal(await p.locator('.ao form').count(), 0)
+    await clic('Actas')
+    await contraste.waitFor()
+    assert.equal(await p.locator('.ao form').count(), 0)
+    await clic('Promesas')
+    assert.equal(await p.locator('.ao form').count(), 0)
+    assert.deepEqual(errores, [])
+    console.log(
+      'PR 18 OK · dos obras P001 aisladas · contraste 8/12 por fecha · reglas locales · gemelos · promesas · memoria y cursor · foco y borrador en conflicto · perfil lector · 375 y 1280 px',
+    )
+  } finally {
+    await browser.close()
+  }
+}
+probar().catch((e) => {
+  console.error(e)
+  process.exitCode = 1
+})

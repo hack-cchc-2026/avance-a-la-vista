@@ -58,3 +58,18 @@ ejemplos/
 *.csv
 
 !/pruebas/cortes-semanales/*.example.csv
+
+# Panel React, pruebas y artefactos de desarrollo
+node_modules/
+.vite/
+coverage/
+test-results/
+playwright-report/
+Evidencia/
+qa/
+*.tsbuildinfo
+
+# Los ejemplos sintéticos existentes quedan versionados por nombre.
+# Ignorar cualquier otra planilla o base que se copie a estas carpetas.
+*.sqlite3.*
+*.tar.gz

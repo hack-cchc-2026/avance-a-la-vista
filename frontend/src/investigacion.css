@@ -1,0 +1,365 @@
+.investigacion {
+  --inv-pad: clamp(16px, 1.8vw, 24px);
+  overflow-wrap: anywhere;
+}
+.inv-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-rows: auto 1fr;
+  gap: var(--espacio-resumen);
+  align-items: start;
+}
+.inv-grid .juntos {
+  flex-wrap: wrap;
+  gap: 8px 12px;
+}
+.inv-grid small {
+  display: block;
+  font-size: 0.875rem;
+  font-weight: 425;
+  color: var(--muted);
+}
+.investigacion .vbtn,
+.inv-grid .linkbtn {
+  min-height: 44px;
+  white-space: normal;
+}
+.inv-grid .vbtn {
+  padding: 8px 16px;
+}
+.inv-grid .inv-informe {
+  --inv-senal: var(--warning-on-dark);
+  padding: var(--inv-pad);
+  border: 0;
+  border-top: 3px solid var(--inv-senal);
+  background: var(--fondo-controller);
+}
+.inv-informe[data-tono='listo'] {
+  --inv-senal: var(--ok-on-dark);
+}
+.inv-informe[data-tono='bloqueo'] {
+  --inv-senal: var(--error-on-dark);
+}
+.inv-grid .inv-informe .plano {
+  opacity: 0.36;
+}
+.inv-contexto,
+.inv-senal,
+.inv-estado,
+.inv-nota,
+.inv-alertas strong {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.inv-contexto {
+  flex-wrap: wrap;
+  gap: 6px 16px;
+}
+.inv-senal {
+  color: var(--inv-senal);
+  font-size: 0.92rem;
+  font-weight: 600;
+}
+.inv-informe .microtitle {
+  font-family: var(--mono);
+  text-transform: uppercase;
+  letter-spacing: 0.035em;
+}
+.inv-informe h2 {
+  margin: 12px 0 8px;
+  font-size: clamp(1.5rem, 2.2vw, 2rem);
+  line-height: 1.15;
+}
+.inv-informe p {
+  font-size: 1.045rem;
+  line-height: 1.45;
+  max-width: 62ch;
+}
+.inv-grid .inv-informe small {
+  color: var(--texto-oscuro);
+  margin-top: 12px;
+}
+.inv-informe dl {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 12px 44px;
+  border-top: 1px solid var(--borde-oscuro);
+  margin-top: 20px;
+  padding-top: 16px;
+}
+.inv-informe dt {
+  font-size: 0.9rem;
+  color: var(--texto-oscuro);
+}
+.inv-informe dd {
+  font-size: clamp(1.3rem, 2vw, 1.85rem);
+  font-weight: 555;
+  letter-spacing: -0.03em;
+  line-height: 1.25;
+  font-variant-numeric: proportional-nums;
+  margin-top: 4px;
+}
+
+/* Una sola superficie para la respuesta vigente o la revisión de jefatura. */
+.inv-panel {
+  grid-row: 1 / 3;
+  grid-column: 2;
+}
+.inv-tareas > header,
+.inv-tareas > footer,
+.inv-cambio,
+.inv-cierre {
+  padding: 16px var(--inv-pad);
+}
+.inv-tareas > header p,
+.inv-alertas p {
+  font-size: 0.94rem;
+  color: var(--mid);
+  margin-top: 4px;
+}
+.inv-tareas > footer {
+  padding-block: 12px;
+}
+.inv-solicitud,
+.inv-respaldos li,
+.inv-cierre,
+.inv-tareas > footer {
+  border-top: 1px solid var(--edge);
+}
+.inv-cierre {
+  display: grid;
+  gap: 16px;
+}
+.inv-cierre > .vbtn {
+  justify-self: end;
+}
+.inv-respaldos button,
+.inv-solicitud summary {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  gap: 10px;
+  min-height: 52px;
+  text-align: left;
+  padding: 10px var(--inv-pad);
+  color: var(--ink);
+}
+.inv-respaldos button > span:first-of-type,
+.inv-solicitud summary strong {
+  flex: 1;
+  font-size: 1rem;
+}
+.inv-respaldos button .ico:first-child {
+  color: var(--ok);
+}
+.inv-respaldos button:hover,
+.inv-solicitud summary:hover,
+.inv-solicitud[open] summary {
+  background: var(--light);
+  color: var(--navy);
+}
+.inv-respaldos button:focus-visible,
+.inv-solicitud summary:focus-visible {
+  outline-offset: -4px;
+}
+.inv-estado {
+  gap: 6px;
+  font-size: 0.875rem;
+  font-weight: 550;
+  color: var(--warning);
+}
+.inv-estado::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+}
+.inv-estado[data-respuesta='si'],
+.inv-cambio [data-signo='1'] {
+  color: var(--ok);
+}
+.inv-estado[data-respuesta='no'],
+.inv-cambio [data-signo='-1'] {
+  color: var(--error);
+}
+.inv-solicitud form {
+  display: grid;
+  gap: 12px;
+  padding: 16px var(--inv-pad);
+}
+.inv-solicitud form > p {
+  color: var(--ink);
+  font-size: 1.06rem;
+  line-height: 1.4;
+  font-weight: 485;
+}
+.inv-solicitud form > label,
+.inv-solicitud legend {
+  color: var(--mid);
+  font-size: 0.92rem;
+  font-weight: 530;
+}
+.inv-solicitud form > label {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+.inv-solicitud form > label input {
+  border-radius: 6px;
+  background: var(--surface);
+  border: 1px solid var(--control-edge);
+  padding: 8px 12px;
+  width: 100%;
+  min-height: 44px;
+  font-size: 1rem;
+  color: var(--ink);
+  font-weight: 425;
+}
+.inv-solicitud form > label input::placeholder {
+  color: var(--muted);
+}
+.inv-solicitud fieldset {
+  min-width: 0;
+}
+.inv-nota {
+  align-items: flex-start;
+  font-size: 0.92rem;
+  color: var(--mid);
+}
+.inv-nota .ico {
+  margin-top: 2px;
+  color: var(--navy);
+}
+
+/* Las cifras del contraste económico y del acta se leen por columna. */
+.inv-cifras > div {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 16px;
+  padding-block: 8px;
+  color: var(--mid);
+}
+.inv-cifras > div + div {
+  border-top: 1px solid var(--edge);
+}
+.inv-cifras dd {
+  flex-shrink: 0;
+  max-width: 56%;
+  font-family: var(--mono);
+  font-variant-numeric: tabular-nums;
+  font-weight: 550;
+  font-size: 0.96rem;
+  text-align: right;
+}
+.inv-cifras .inv-brecha[data-deficit] {
+  color: var(--ok);
+  font-weight: 600;
+}
+.inv-cifras .inv-brecha[data-deficit='true'] {
+  color: var(--warning);
+}
+.inv-panel,
+.inv-antecedentes {
+  display: grid;
+  gap: var(--espacio-resumen);
+}
+.inv-cambio h2,
+.inv-alertas h2,
+.inv-indice h2 {
+  font-size: 1.1rem;
+}
+.inv-cambio strong {
+  font-size: 1.15rem;
+}
+.inv-cambio dl,
+.inv-cambio small,
+.inv-indice small {
+  margin-top: 4px;
+}
+.inv-alertas,
+.inv-indice {
+  padding: 4px var(--inv-pad);
+}
+.inv-alertas li {
+  display: grid;
+  grid-template-columns: 88px minmax(0, 1fr);
+  gap: 12px;
+  margin-top: 12px;
+  font-size: 0.98rem;
+  line-height: 1.45;
+  color: var(--mid);
+}
+.inv-alertas strong {
+  align-self: start;
+  font-weight: 570;
+  color: var(--mid);
+}
+.inv-alertas [data-tipo='riesgo'] {
+  color: var(--warning);
+}
+.inv-alertas [data-tipo='tarea'] {
+  color: var(--navy);
+}
+@media (max-width: 920px) {
+  .inv-grid {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto;
+  }
+  .inv-panel {
+    grid-area: auto;
+  }
+}
+@media (max-width: 767px) {
+  .investigacion .cabecera {
+    gap: 10px;
+  }
+  .investigacion .cabecera > div:first-child {
+    display: block;
+  }
+  .inv-informe dl {
+    margin-top: 12px;
+    padding-top: 12px;
+    column-gap: 16px;
+  }
+  .inv-informe dt {
+    font-size: 0.82rem;
+  }
+  .inv-informe dd {
+    font-size: clamp(1.06rem, 4.8vw, 1.35rem);
+  }
+}
+@media (max-width: 490px) {
+  .inv-grid .vbtn {
+    width: 100%;
+  }
+  .inv-tareas .etiqueta {
+    font-size: 0.81rem;
+    padding-inline: 6px;
+  }
+  .inv-solicitud summary {
+    flex-wrap: wrap;
+    gap: 4px 8px;
+  }
+  .inv-solicitud summary strong {
+    flex-basis: 120px;
+  }
+  .inv-solicitud form .juntos {
+    gap: 4px 8px;
+  }
+  .inv-grid .inv-solicitud .vbtn {
+    width: auto;
+    flex: 1 1 150px;
+    padding-inline: 8px;
+  }
+  .inv-informe p {
+    font-size: 1rem;
+  }
+  .inv-alertas li {
+    grid-template-columns: 1fr;
+    gap: 4px;
+  }
+}

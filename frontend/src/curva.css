@@ -1,0 +1,491 @@
+/* Lectura por fecha, al margen del trazado. Los índices del pie siempre son los del corte. */
+.surface.chart {
+  container-type: inline-size;
+  --sombra-lectura: 0 6px 24px rgb(27 48 80 / 12%), 0 1px 3px rgb(27 48 80 / 6%);
+  padding: 16px clamp(14px, 1.7vw, 26px);
+}
+.chart .chart-readout dd,
+.chart .chart-calendar time,
+.chart .chart-tip-date time,
+.chart .chart-foot button strong,
+.chart .guide span,
+.chart .chart-tooltip b,
+.chart .chart-gaps b,
+.chart-detalle td,
+.chart-detalle th[scope='row'],
+.chart-detalle dd {
+  font-family: var(--mono);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+}
+.chart .chart-info {
+  margin: 1px 0 0;
+  gap: 0 10px;
+  flex-wrap: wrap;
+}
+.chart .legend {
+  gap: 12px;
+}
+.chart .legend button,
+.chart .linkbtn {
+  min-height: 44px;
+}
+.chart .scope {
+  background: none;
+  color: var(--muted);
+  font-weight: 450;
+  padding-inline: 0;
+}
+.chart .legend button:first-child i {
+  border-top-style: dotted;
+}
+.chart .legend button:last-child i {
+  border-top-style: dashed;
+}
+.chart .legend button[aria-disabled='true'] {
+  cursor: default;
+}
+.chart .graph {
+  user-select: none;
+  height: clamp(130px, 17vh, 210px);
+  min-height: 130px;
+  margin: 29px 16px 37px 48px;
+}
+.chart .graph:focus-visible {
+  outline-width: 3px;
+  outline-offset: 3px;
+}
+.chart .axis {
+  text-transform: capitalize;
+  top: calc(100% + 10px);
+}
+.chart .marker span {
+  top: -22px;
+}
+.chart .point {
+  box-shadow: none;
+}
+.chart .point.ganado {
+  border-radius: 1px;
+}
+.chart .negative {
+  color: var(--warning);
+}
+.chart .chart-cursor {
+  position: absolute;
+  inset-block: 0;
+  border-left: 1px solid var(--navy);
+  pointer-events: none;
+}
+/* La lectura se coloca siempre al lado libre del cursor. */
+.chart .chart-tooltip {
+  --ancho: 16rem;
+  --distancia: clamp(0.5rem, 3%, 2rem);
+  position: absolute;
+  z-index: 2;
+  pointer-events: none;
+  inset-block-start: 50%;
+  transform: translateY(-50%);
+  left: min(calc(var(--fecha-x) + var(--distancia)), 100% - var(--ancho));
+  width: var(--ancho);
+  background: var(--surface);
+  box-shadow: var(--sombra-lectura);
+  border: 1px solid var(--field-edge);
+  border-radius: 10px;
+  padding: 7px 12px;
+  color: var(--ink);
+  font-size: 0.805rem;
+  line-height: 1.3;
+}
+.chart .chart-tooltip.izquierda {
+  left: max(0px, var(--fecha-x) - var(--ancho) - var(--distancia));
+}
+.chart-tip-date,
+.chart-tip-row,
+.chart-tip-row > span,
+.chart-gaps > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+.chart-tip-date {
+  margin-bottom: 4px;
+  font-weight: 600;
+}
+.chart-tip-date span {
+  font-size: 0.75rem;
+  font-weight: 480;
+  color: var(--muted);
+}
+.chart-tip-row > span,
+.chart-gaps > div > span {
+  color: var(--mid);
+}
+.chart-tip-row > span i {
+  width: 11px;
+  border-top: 2px solid var(--line);
+}
+.chart-tip-row:nth-child(2) i {
+  border-top-style: dotted;
+}
+.chart-tip-row:nth-child(4) i {
+  width: 8px;
+  height: 8px;
+  margin-inline: 1.5px;
+  border: 2px solid var(--line);
+  border-radius: 50%;
+}
+.chart-tip-row b {
+  font-weight: 520;
+}
+.chart .chart-gaps {
+  margin-top: 4px;
+  padding-top: 4px;
+  border-top: 1px solid var(--edge);
+}
+.chart .chart-gaps > div > span {
+  font-weight: 550;
+}
+.chart .chart-gaps .favorable {
+  color: var(--ok);
+}
+.chart .sin-dato {
+  color: var(--muted);
+  font-weight: 450;
+}
+.chart .chart-readout > .chart-gaps {
+  display: none;
+}
+.chart .chart-readout {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin-bottom: 14px;
+  padding-top: 5px;
+  border-top: 1px solid var(--edge);
+  color: var(--ink);
+}
+.chart .chart-calendar {
+  display: grid;
+  grid-template-columns: 44px minmax(94px, auto) 44px;
+  align-items: center;
+}
+.chart .chart-calendar button {
+  min-height: 44px;
+  display: grid;
+  place-items: center;
+  border-radius: 6px;
+  color: var(--deep);
+  font-size: 0.84rem;
+  font-weight: 580;
+}
+.chart .chart-calendar button:hover:not([aria-disabled='true']) {
+  background: var(--wash-hover);
+}
+.chart .chart-calendar button[aria-disabled='true'] {
+  color: var(--muted);
+  cursor: default;
+}
+.chart .chart-calendar button:focus-visible {
+  outline-offset: -3px;
+}
+.chart .chart-readout dl,
+.chart .chart-readout dl > div {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.chart .chart-readout dl {
+  flex: 1;
+  gap: 8px;
+}
+.chart .chart-readout dl > div {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0;
+}
+.chart .chart-readout dt {
+  font-size: 0.805rem;
+  color: var(--muted);
+}
+.chart .chart-readout dd {
+  text-align: left;
+  font-size: 0.86rem;
+  line-height: 1.4;
+  font-weight: 500;
+  white-space: nowrap;
+}
+.chart .chart-foot {
+  padding-top: 13px;
+}
+.chart .chart-foot button {
+  min-height: 44px;
+}
+@container (max-width: 710px) {
+  .chart .chart-hint {
+    display: none;
+  }
+  .chart .chart-readout dl {
+    padding: 6px 0;
+  }
+  .chart .chart-readout dd {
+    font-size: 0.84rem;
+  }
+  .chart .chart-readout dt {
+    font-size: 0.77rem;
+  }
+  .chart .chart-foot span {
+    font-size: 0.81rem;
+  }
+  .chart .chart-foot button {
+    padding-left: 13px;
+  }
+  .chart .chart-foot strong {
+    font-size: 1.12rem;
+  }
+  .chart .chart-foot button:nth-child(2) {
+    flex: 1.2;
+  }
+}
+/* Si el trazado no admite el globo a un costado, la banda conserva los cinco datos. */
+@container (max-width: 38rem) {
+  .chart .chart-tooltip {
+    display: none;
+  }
+  .chart .chart-readout {
+    flex-wrap: wrap;
+    gap: 0 8px;
+    padding: 0;
+  }
+  .chart .chart-readout.inspeccion time {
+    text-decoration: underline;
+    text-underline-offset: 4px;
+  }
+  .chart .chart-readout > .chart-gaps {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 0.81rem;
+    flex: 0 0 100%;
+    margin: 0;
+    gap: 6px;
+    padding-block: 7px;
+  }
+}
+@container (max-width: 526px) {
+  .chart .chart-info {
+    margin-top: 7px;
+  }
+  .chart .chart-hint {
+    display: inline;
+  }
+  .chart .legend {
+    width: 100%;
+    justify-content: space-between;
+    gap: 3px;
+  }
+  .chart .legend button {
+    font-size: 0.77rem;
+    gap: 5px;
+    height: 44px;
+  }
+  .chart .legend i {
+    width: 13px;
+  }
+  .chart .chart-readout {
+    display: block;
+    padding: 0;
+  }
+  .chart .chart-calendar {
+    grid-template-columns: 44px 1fr 44px;
+  }
+  .chart .chart-calendar button {
+    font-size: 0.88rem;
+  }
+  .chart .chart-readout dl {
+    padding: 0 0 8px;
+    gap: 4px;
+  }
+  .chart .chart-readout dd {
+    font-size: clamp(0.735rem, 3.9cqi, 0.86rem);
+  }
+  .chart .chart-readout > .chart-gaps {
+    font-size: clamp(0.735rem, 3.9cqi, 0.86rem);
+  }
+  .chart .chart-readout > .chart-gaps > div {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 2px;
+  }
+  .chart .chart-foot strong {
+    font-size: 0.94rem;
+  }
+  .chart .chart-foot span {
+    font-size: 0.745rem;
+  }
+  .chart .chart-foot small {
+    display: block;
+    margin-left: 0;
+  }
+  .chart .scope {
+    display: none;
+  }
+  .chart .chart-foot button {
+    padding-left: 8px;
+  }
+  .chart .chart-foot button:nth-child(2) {
+    flex: 1.25;
+  }
+  .chart .graph {
+    margin: 29px 11px 34px 38px;
+    min-height: 146px;
+  }
+  .chart .guide span {
+    right: calc(100% + 7px);
+  }
+  .chart .axis,
+  .chart .guide span {
+    font-size: 0.705rem;
+  }
+  .chart .marker span {
+    font-size: 0.74rem;
+  }
+}
+@container (max-width: 310px) {
+  .chart .chart-readout {
+    padding-inline: 6px;
+  }
+  .chart .chart-readout dl {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 2px;
+  }
+  .chart .chart-readout dl > div {
+    flex-direction: row;
+    align-items: baseline;
+    gap: 5px;
+  }
+  .chart .chart-readout dd {
+    text-align: right;
+    font-size: 0.82rem;
+  }
+  .chart .chart-foot {
+    align-items: stretch;
+  }
+  .chart .chart-foot button {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+  }
+  .chart .chart-foot .cut-key + button {
+    flex: 1.52;
+  }
+  .chart .chart-foot strong {
+    font-size: 0.81rem;
+  }
+  .chart .legend button {
+    font-size: 0.71rem;
+    gap: 3px;
+  }
+  .chart .legend i {
+    width: 10px;
+  }
+}
+
+/* Vista Análisis. La altura pertenece al área de datos, sin ejes ni controles. */
+.espacio51 .surface.curva-analisis {
+  width: 100%;
+  min-width: 0;
+  padding: clamp(24px, 2.5vw, 32px);
+}
+.espacio51 .curva-analisis .curva-encabezado {
+  display: grid;
+  grid-template-columns: 1fr 310px auto;
+  gap: 12px 24px;
+  align-items: center;
+}
+.espacio51 .curva-analisis .selector button {
+  font-size: 0.85rem;
+  line-height: 1.25;
+}
+.espacio51 .curva-analisis .chart-info {
+  margin-top: 12px;
+  flex-wrap: wrap;
+}
+.espacio51 .curva-analisis .chart-hint {
+  display: inline-block;
+}
+.espacio51 .curva-analisis .graph {
+  height: 310px;
+  min-height: 0;
+  flex: none;
+  margin-block: 36px 46px;
+}
+.espacio51 .curva-analisis .marker span {
+  top: -28px;
+}
+.espacio51 .curva-analisis .marker.extremo span {
+  transform: translateX(-100%);
+}
+.espacio51 .curva-analisis .chart-readout {
+  padding-top: 12px;
+  margin-bottom: 24px;
+  column-gap: clamp(20px, 6cqi, 96px);
+}
+.espacio51 .curva-analisis .chart-foot {
+  padding-top: 22px;
+}
+.espacio51 .curva-analisis .nombre-breve {
+  display: none;
+}
+@container (max-width: 740px) {
+  .espacio51 .curva-analisis .curva-encabezado {
+    grid-template-columns: 1fr auto;
+    gap: 10px;
+  }
+  .espacio51 .curva-analisis .selector {
+    grid-row: 2;
+    grid-column: 1 / -1;
+    width: min(100%, 330px);
+  }
+  .espacio51 .curva-analisis .graph {
+    height: 220px;
+    margin-block: 32px 40px;
+  }
+  .espacio51 .curva-analisis .chart-readout {
+    column-gap: 8px;
+    padding-top: 4px;
+  }
+}
+@container (max-width: 360px) {
+  .espacio51 .curva-analisis .nombre-breve {
+    display: inline;
+  }
+  .espacio51 .curva-analisis .nombre-serie {
+    display: none;
+  }
+  .espacio51 .curva-analisis .selector button {
+    font-size: 0.8rem;
+    text-wrap: balance;
+  }
+  .espacio51 .curva-analisis .axis {
+    font-size: 0.68rem;
+  }
+  .espacio51 .curva-analisis .chart-foot {
+    display: block;
+  }
+  .espacio51 .curva-analisis .chart-foot button {
+    width: 100%;
+    flex-direction: row;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0;
+    border: none;
+  }
+  .espacio51 .curva-analisis .chart-foot strong {
+    font-size: 0.92rem;
+  }
+}

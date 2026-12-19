@@ -1,0 +1,149 @@
+/* Mismo chat, acoplado a la obra. La altura y el ancho los fija el contenedor. */
+.ch-area.ch-acoplado {
+  --ch-gutter: 18px;
+  display: flex;
+  min-width: 0;
+  min-height: 0;
+  height: 100%;
+}
+.ch-acoplado .ch-dialogo {
+  width: 100%;
+  min-width: 0;
+  border: 0;
+  border-left: 1px solid var(--edge);
+  border-radius: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.ch-acoplado .ch-cab {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 0 5px;
+  padding: 9px;
+  min-height: 64px;
+}
+.ch-acoplado .ch-movil {
+  display: inline-flex;
+}
+.ch-acoplado .ch-cab > button {
+  grid-area: 1 / 1 / 3;
+}
+.ch-acoplado .ch-cab h2 {
+  align-self: end;
+  margin: 0;
+  font-size: 17px;
+  line-height: 1.25;
+  letter-spacing: -0.025em;
+}
+.ch-acoplado .ch-modelo {
+  grid-column: 2;
+  align-self: start;
+  border: 0;
+  padding: 0;
+  font-size: 12px;
+}
+.ch-acoplado .ch-herramientas {
+  grid-area: 1 / 3 / 3;
+}
+.ch-acoplado .ch-error {
+  font-size: 13px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+.ch-acoplado .ch-error button {
+  max-width: 112px;
+}
+.ch-acoplado .ch-inicio {
+  padding-block: 22px;
+}
+.ch-acoplado .ch-saludo :is(img, p, .ch-rotulo) {
+  display: none;
+}
+.ch-acoplado .ch-saludo h2,
+.ch-acoplado .ch-revision h2 {
+  font-size: 23px;
+  letter-spacing: -0.03em;
+}
+.ch-acoplado .ch-ideas {
+  grid-template-columns: 1fr;
+  gap: 0;
+  margin: 18px 0 5px;
+  border-block: 1px solid var(--edge);
+}
+.ch-acoplado .ch-ideas button {
+  flex-direction: row;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 4px;
+  border-radius: 0;
+  border: none;
+  transform: none;
+}
+.ch-acoplado .ch-ideas button + button {
+  border-top: 1px solid var(--edge);
+}
+.ch-acoplado .ch-ideas button > .ico {
+  position: static;
+  margin-left: auto;
+}
+.ch-acoplado .ch-ideas button > span {
+  color: var(--navy);
+  background: var(--light);
+}
+.ch-acoplado .ch-ideas b {
+  font-size: 15px;
+}
+.ch-acoplado .ch-ideas small {
+  margin-top: 2px;
+}
+.ch-acoplado .ch-ejemplo {
+  font-size: 13px;
+}
+.ch-acoplado .ch-comparar {
+  gap: 8px;
+  margin-block: 12px;
+  font-size: 14px;
+}
+.ch-acoplado .ch-comparar > div + div {
+  padding-left: 12px;
+}
+.ch-acoplado .ch-comparar strong {
+  font-size: 19px;
+}
+.ch-acoplado .ch-ruta,
+.ch-acoplado .ch-botones,
+.ch-acoplado .ch-traza li {
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.ch-acoplado .ch-traza li details {
+  min-width: min(100%, 220px);
+}
+.ch-acoplado .ch-mensajes {
+  overflow-wrap: anywhere;
+}
+.ch-acoplado .ch-neto {
+  gap: 6px 16px;
+  padding: 12px;
+}
+.ch-acoplado .ch-neto b {
+  font-size: 21px;
+}
+.ch-acoplado .ch-neto small {
+  margin-left: 0;
+}
+.ch-acoplado .ch-compositor {
+  padding: 12px 12px 9px;
+  border-radius: 12px;
+  box-shadow: none;
+}
+.ch-acoplado .ch-compositor textarea {
+  max-height: 85px;
+}
+.ch-acoplado .ch-botones .ch-enviar {
+  min-width: 92px;
+  padding-inline: 11px;
+}
+.ch-acoplado .ch-privacidad {
+  font-size: 12px;
+}

@@ -1,0 +1,304 @@
+import React from 'react'
+import { I } from './ui'
+import { type Evento, type Datos, type Turno } from './chat'
+import { fecha, numero, pesos, textoLocal } from './formato'
+import simbolo from './assets/simbolo.svg'
+
+const herramientas: Record<string, string> = {
+  DOC: 'Documento',
+  C01: 'Costos',
+  P02: 'Dirección',
+  R04: 'Terreno',
+  B03: 'Bodega',
+  T06: 'Administración',
+  S05: 'Simulador',
+  GRAIL: 'Memoria',
+}
+const firma = (clave: string) => clave + ' · ' + (herramientas[clave] ?? 'Fuente')
+const segundos = (ms: number) => numero(ms / 1000) + ' s'
+const cambio = (valor: number) => (valor > 0 ? '+' : '') + pesos(valor)
+function valor(k: string, v: unknown) {
+  if (v === null || v === undefined) return 'Sin dato'
+  if (typeof v === 'boolean') return v ? 'Sí' : 'No'
+  if (typeof v === 'number')
+    return [
+      'utilidad',
+      'extension',
+      'costo',
+      'extension_evitada',
+      'refuerzo_adicional',
+      'variacion_clp',
+    ].includes(k)
+      ? pesos(v)
+      : numero(v)
+  return typeof v === 'string' ? textoLocal(v) : JSON.stringify(v)
+}
+function Evidencia({ datos }: { datos: Datos }) {
+  return (
+    <dl className="ch-evidencia">
+      {Object.entries(datos).map(([k, v]) => (
+        <div key={k}>
+          <dt>{k.replaceAll('_', ' ')}</dt>
+          <dd>{valor(k, v)}</dd>
+        </div>
+      ))}
+    </dl>
+  )
+}
+function titulo(e: Evento): string {
+  switch (e.tipo) {
+    case 'cierre':
+      return 'Cierre v' + e.version + ' · Ensayo ' + e.ensayo
+    case 'documento':
+      return (
+        (e.clase === 'texto' ? 'Lectura de acta' : 'Planilla sin aplicar') +
+        ' · ' +
+        e.fragmentos +
+        ' ref.'
+      )
+    case 'contraste':
+      return (
+        'Comparación con GRAIL · ' +
+        e.cantidad +
+        (e.cantidad === 1 ? ' diferencia' : ' diferencias')
+      )
+    case 'consulta':
+      return 'Consulta a Flash · Ronda ' + e.ronda
+    case 'proveedor':
+      return 'Flash respondió' + (e.tokens ? ' · ' + numero(e.tokens) + ' tokens' : '')
+    case 'plan':
+      return 'Selección para ' + e.partida + ' · ' + e.herramientas?.join(', ')
+    case 'herramienta':
+      return firma(e.codigo ?? '') + ' · ' + e.partida
+    case 'verificacion':
+      return 'Comprobación de cifras y fuentes'
+    case 'correccion':
+      return 'Respuesta descartada. Se pidió una corrección.'
+    case 'fin':
+      return 'Comprobación terminada'
+    default:
+      return 'Consulta'
+  }
+}
+function Cronologia({ eventos, viva }: { eventos: Evento[]; viva: boolean }) {
+  return (
+    <details className="ch-traza" open={viva}>
+      <summary>
+        <I name="ListChecks" size={17} />
+        {viva ? 'Ejecución en vivo' : 'Cronología de la ejecución'}{' '}
+        <I name="ChevronDown" size={16} />
+      </summary>
+      <ol>
+        {eventos.map((e, i) => (
+          <li key={i}>
+            {e.datos ? (
+              <details>
+                <summary>
+                  {titulo(e)} <I name="ChevronDown" size={15} />
+                </summary>
+                <Evidencia datos={e.datos} />
+              </details>
+            ) : (
+              <span>{titulo(e)}</span>
+            )}
+            <time>+{segundos(e.ms)}</time>
+          </li>
+        ))}
+      </ol>
+    </details>
+  )
+}
+export function Intercambio({
+  t,
+  version,
+  vivo = false,
+  repetir,
+  abrirArchivo,
+}: {
+  t: Turno
+  version: number
+  vivo?: boolean
+  repetir?: (s: string) => void
+  abrirArchivo?: () => void
+}) {
+  const r = t.respuesta,
+    o = r?.operacion,
+    imp = t.impacto
+  const sim = r?.pasos.flatMap((p) => (p.datos.S05 ? [p.datos.S05] : []))[0]
+  return (
+    <article className="ch-turno">
+      <div className="ch-yo">
+        {t.documento && (
+          <small>
+            <I name="Paperclip" size={14} />
+            {t.documento}
+          </small>
+        )}
+        {t.pregunta}
+      </div>
+      <div className="ch-firma">
+        <img src={simbolo} alt="" />
+        OdinIA <span>DeepSeek Flash</span>
+        <small>
+          v{t.version}
+          {t.version !== version ? ' · Cierre anterior' : ''}
+          {r
+            ? ' · ' +
+              r.llamadas.length +
+              (r.llamadas.length === 1 ? ' llamada' : ' llamadas') +
+              ' · ' +
+              segundos(r.ms)
+            : ''}
+        </small>
+      </div>
+      {vivo && (
+        <div className="ch-progreso" role="status">
+          <i />
+          {t.eventos.length
+            ? titulo(t.eventos[t.eventos.length - 1])
+            : 'Conectando con el Controller…'}
+        </div>
+      )}
+      {t.error && (
+        <div role="alert" className="ch-error">
+          <I name="CircleAlert" />
+          <span>
+            {t.error} {t.documento && 'Revisa el adjunto antes de volver a enviar.'}
+          </span>
+          {repetir && (
+            <button type="button" onClick={() => repetir(t.pregunta)}>
+              Reintentar
+            </button>
+          )}
+        </div>
+      )}
+      {r && (
+        <>
+          {imp && (
+            <div className="ch-neto" data-negativo={imp.utilidad < 0}>
+              <div>
+                <span>Impacto de la planilla</span>
+                <b>{cambio(imp.utilidad)}</b>
+              </div>
+              <div>
+                <span>Entrega proyectada</span>
+                <strong>
+                  {fecha(imp.antes.entrega)} → {fecha(imp.despues.entrega, true)}
+                </strong>
+              </div>
+              <small>
+                <I name="FileSpreadsheet" size={15} />
+                Simulación sin aplicar al consultar
+              </small>
+            </div>
+          )}
+          {o && (
+            <div className="ch-neto" data-negativo={o.motor < 0}>
+              <div>
+                <span>Beneficio neto {imp ? 'sobre la vista previa' : 'proyectado'}</span>
+                <b>{cambio(o.motor)}</b>
+              </div>
+              {sim && (
+                <div>
+                  <span>
+                    {String(sim.equipo_base)} → {String(sim.personas)} personas
+                  </span>
+                  <strong>
+                    {fecha(String(sim.entrega_base))} → {fecha(String(sim.entrega), true)}
+                  </strong>
+                </div>
+              )}
+              <small>
+                <I name="ShieldCheck" size={16} />
+                Cálculo coincidente con el motor
+              </small>
+              <div className="ch-desglose">
+                Extensión evitada {pesos(o.extension)} · Refuerzo adicional {pesos(o.refuerzo)}
+              </div>
+            </div>
+          )}
+          <p className="ch-texto">{textoLocal(r.texto)}</p>
+          {!!r.discrepancias?.length && (
+            <section className="ch-discrepancias" aria-label="Discrepancias documentales">
+              <h3>
+                <I name="TriangleAlert" /> Discrepancias documentales
+              </h3>
+              {r.discrepancias.map((d, i) => (
+                <p key={i}>{textoLocal(d)}</p>
+              ))}
+              <small>Revisa las fuentes con jefatura antes de decidir.</small>
+              {abrirArchivo && (
+                <button className="linkbtn" onClick={abrirArchivo}>
+                  Ver fuentes originales <I name="ArrowRight" size={16} />
+                </button>
+              )}
+            </section>
+          )}
+          {r.citas?.map((c) => (
+            <blockquote key={c.id}>
+              <strong>
+                {c.id} · {c.origen}
+              </strong>
+              {c.texto}
+            </blockquote>
+          ))}
+          <div className="ch-fuentes">
+            {r.fuentes.map((k, i) => (
+              <span key={i}>{firma(k)}</span>
+            ))}
+          </div>
+          <small className="ch-criterio">
+            El motor comprueba cifras. La interpretación requiere revisión humana.
+          </small>
+        </>
+      )}
+      {t.eventos.length > 0 && <Cronologia viva={vivo} eventos={t.eventos} />}
+      {r && (
+        <details className="ch-traza">
+          <summary>
+            <I name="FileText" size={16} />
+            Ver ejecución y fuentes
+            <I name="ChevronDown" size={16} />
+          </summary>
+          {o && <Evidencia datos={{ DeepSeek: pesos(o.deepseek), Motor: pesos(o.motor) }} />}
+          {r.pasos.map((p, i) => (
+            <div key={i}>
+              <b>
+                Ronda {p.ronda} · {p.solicitud.partida}
+              </b>
+              {Object.entries(p.datos).map(([k, d]) => (
+                <details key={k}>
+                  <summary>
+                    {firma(k)}
+                    <I name="ChevronDown" size={15} />
+                  </summary>
+                  <Evidencia datos={d} />
+                </details>
+              ))}
+            </div>
+          ))}
+          <details>
+            <summary>
+              Salida estructurada de Flash
+              <I name="ChevronDown" size={15} />
+            </summary>
+            <pre>{JSON.stringify(r.salida_modelo, null, 2)}</pre>
+          </details>
+          <details>
+            <summary>
+              Registro de llamadas
+              <I name="ChevronDown" size={15} />
+            </summary>
+            {r.llamadas.map((l, i) => (
+              <p key={i}>
+                {l.modelo} ·{' '}
+                {l.tokens == null ? 'Tokens sin informar' : numero(l.tokens) + ' tokens'}
+                {l.id && ' · ' + l.id}
+              </p>
+            ))}
+          </details>
+        </details>
+      )}
+    </article>
+  )
+}

@@ -1,0 +1,43 @@
+import { defineConfig } from 'vite'
+const target = 'http://127.0.0.1:8768'
+export default defineConfig({
+  base: '/',
+  server: {
+    host: '127.0.0.1',
+    port: 5173,
+    strictPort: true,
+    cors: false,
+    proxy: Object.fromEntries(
+      [
+        '/api',
+        '/operacion',
+        '/gestion.js',
+        '/gestion.css',
+        '/semanal.js',
+        '/agentes.js',
+        '/ejecutivo.js',
+        '/ejemplos',
+        '/odinia.html',
+        '/chat.js',
+        '/app.js',
+        '/marca.svg',
+        '/style.css',
+        '/DMMono.woff',
+        '/DMSans.woff',
+        '/DMSans-Bold.woff',
+      ].map((ruta) => [
+        ruta,
+        {
+          target,
+          changeOrigin: true,
+          headers: { Origin: target },
+          bypass(req: { headers: { origin?: string } }) {
+            const origen = req.headers.origin
+            if (origen && origen !== 'http://127.0.0.1:5173') return false
+            return undefined
+          },
+        },
+      ]),
+    ),
+  },
+})
