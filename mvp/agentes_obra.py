@@ -14,6 +14,7 @@ import gateway
 import extraccion_obra
 import indice_obra
 import indice_costo
+import productividad
 import muestras_obra
 import validacion_plazo
 import efectividad
@@ -191,6 +192,9 @@ def guardar(con,b,u,p,registros,doc=None):
         local = dict(responsable=cadena(b.get("responsable"),2),evidencia=cadena(b.get("evidencia"),3,300))
         muestras_obra.emitir(con,b,u,p,datos,local)
         indice_costo.emitir(con,oid,p,datos)
+        productividad.emitir(con,b,p,datos)
+    elif accion=="productividad":
+        datos,local = productividad.medir(con,b,p,registros)
     elif accion=="costo_final":
         datos,local = indice_costo.verificar(con,b,p,registros)
     elif accion=="resultado":
@@ -279,6 +283,8 @@ def investigar(o,p,registros):
             detalle = f"{d['campo']} · #{d['fuentes'][0]} y #{d['fuentes'][1]} · {d['estado']}"
         elif r["tipo"]=="decision":
             detalle = f"aprobada · meta {d['meta']} al {d['fecha']} · tope {pesos(d['tope'])}"
+        elif r["tipo"]=="productividad":
+            detalle = f"promesa #{d['promesa']} · {d['real']:.4f} {d['unidad']}/HH · {d['estado']}"
         elif r["tipo"]=="costo_final":
             detalle = f"promesa #{d['promesa']} · {d['estado']} · {pesos(d['real'])}"
         elif r["tipo"]=="control":
@@ -296,6 +302,11 @@ def investigar(o,p,registros):
                   if ultimo else "Sin respaldo documental de suministro para esta partida."),
         "memoria":" | ".join(memoria) or "Sin observaciones verificadas en GRAIL.",
     }
+    medicion = next((r for r in registros if r["tipo"]=="productividad"),None)
+    if medicion:
+        m = medicion["datos"]
+        fichas["terreno"] += (f" Medición #{medicion['id']} al {m['corte']} · {m['real']:.4f} "
+                              f"{m['unidad']}/HH frente a meta {m['meta']} · {m['estado']}.")
     pronostico = vigente["datos"].get("pronostico",{}).get("indice") if vigente else None
     if pronostico is not None:
         fichas["direccion"] += f" Índice experimental de plazo al emitir la promesa {pronostico}/100."
@@ -306,6 +317,7 @@ def vista(con,b,u,o,p,registros):
     fichas,alertas = investigar(o,p,registros)
     indice = indice_obra.estado(con,b["id"],abierta(registros))
     muestras = muestras_obra.resumen(con,b["id"])
+    indice["productividad"] = productividad.estado(con,b["id"],p,registros)
     indice["costo"] = indice_costo.estado(con,b["id"])
     indice["validacion"] = validacion_plazo.evaluar(muestras)
     chat = [json.loads(r[0]) for r in con.execute("""SELECT turno FROM dialogos
@@ -329,7 +341,7 @@ def consultar(b,v,revisar):
     alertas = v["alertas"]
     buscar = archivo.normalizar(pregunta)
     temas = {"direccion":r"plazo|\bfin\b|fecha|promesa|atraso|programa|termino|entrega|ruta|holgura",
-             "terreno":"avance|saldo|terreno|personal|dotacion|trabajad|operari",
+             "terreno":"productividad|rendimiento|avance|saldo|terreno|personal|dotacion|trabajad|operari",
              "administracion":"presupuesto|costo|utilidad|dinero|margen",
              "bodega":"suministro|material|despacho|bodega|stock",
              "memoria":"documento|memoria|grail|acta|contradic|discrepan"}

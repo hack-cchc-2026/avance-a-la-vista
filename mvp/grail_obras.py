@@ -42,7 +42,7 @@ def observacion(r):
         destino = f"EVENTO_{oid}_{previo}"
         entidades.append(dict(name=destino,type="EVENTO",description="Antecedente"))
         enlaces.append(dict(source=nombre,target=destino,relationship_type=(
-            "VERIFICA" if r["tipo"] in ("resultado","costo_final") else relaciones[previo]),description="Misma partida"))
+            "VERIFICA" if r["tipo"] in ("resultado","costo_final","productividad") else relaciones[previo]),description="Misma partida"))
     return dict(title=f"{obra} · v{r['revision']} · {r['tipo']}",slug=f"obra-{oid}-evento-{evento}",
                 category=f"obra-{oid}/evento-{evento}",source=f"memoria_obra:{evento}",
                 observed_at=r["fecha"].replace(" ","T")+"Z",tags=[f"obra-{oid}",r["tipo"]],
