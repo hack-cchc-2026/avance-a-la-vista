@@ -20,3 +20,10 @@ export function textoLocal(texto: string) {
       (dato, entero, decimal) => (dato.startsWith('$') ? dato : entero + ',' + decimal),
     )
 }
+
+// Los diagnósticos del proveedor no forman parte de la interfaz ni del historial exportado.
+export function mensajePublico(mensaje: string) {
+  return /deepseek|\bflash\b|openai|api[_ -]?key|traceback|https?:\/\//i.test(mensaje)
+    ? 'El servicio no pudo completar la consulta. Revisa los datos o usa las reglas locales.'
+    : mensaje
+}

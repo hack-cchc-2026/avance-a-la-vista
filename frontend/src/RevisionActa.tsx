@@ -73,7 +73,7 @@ export function RevisionActa({
         ? 'Actualizando lectura local…'
         : accion === 'archivar'
           ? 'Archivando el acta…'
-          : 'Flash está leyendo el acta y revisando diferencias con los gemelos…',
+          : 'El servicio externo está leyendo el acta y revisando diferencias con los gemelos…',
     )
     const { token, version } = adjunto
     try {
@@ -111,7 +111,7 @@ export function RevisionActa({
         if (r.version !== version || r.propuesta?.corte !== corte) return invalidar()
         comprobarPropuesta(r.propuesta, fragmentos)
         if (!r.token || !Array.isArray(r.llamadas) || !Number.isInteger(r.descartados))
-          throw new Error('La lectura de Flash está incompleta. Se conserva la vista anterior.')
+          throw new Error('La lectura del servicio externo está incompleta. Se conserva la vista anterior.')
         reemplazar({
           ...adjunto,
           token: r.token,
@@ -178,7 +178,7 @@ export function RevisionActa({
             <p>
               <b>
                 {cantidad(locales, 'hecho local', 'hechos locales')} y{' '}
-                {cantidad(seleccion.length, 'propuesta de Flash', 'propuestas de Flash')}
+                {cantidad(seleccion.length, 'propuesta del servicio externo', 'propuestas del servicio externo')}
               </b>{' '}
               pasarán a la memoria de obra. Las diferencias se recalcularán con esos datos.
             </p>
@@ -232,7 +232,7 @@ export function RevisionActa({
             </div>
             {!!sugerencias.length && (
               <p>
-                Marca solo las sugerencias de Flash que respaldan las citas. Los hechos locales se
+                Marca solo las sugerencias del servicio externo que respaldan las citas. Los hechos locales se
                 incluyen al archivar.
               </p>
             )}
@@ -262,9 +262,9 @@ export function RevisionActa({
                 </summary>
                 {llamadas.map((l, i) => (
                   <small key={i}>
-                    {i ? 'Priorización' : 'Extracción'} · {l.modelo} ·{' '}
+                    {i ? 'Priorización' : 'Extracción'} ·{' '}
                     {l.tokens == null ? 'Tokens sin informar' : numero(l.tokens) + ' tokens'}
-                    {l.id && ' · ' + l.id}
+
                   </small>
                 ))}
               </details>
@@ -274,7 +274,7 @@ export function RevisionActa({
                 {flash ? (
                   <>
                     <p>
-                      Flash puede recibir la fecha, el texto y datos de diferencias y gemelos en
+                      El servicio externo puede recibir la fecha, el texto y datos de diferencias y gemelos en
                       hasta dos llamadas con costo. Usa solo datos simulados.
                     </p>
                     <label>
@@ -284,18 +284,18 @@ export function RevisionActa({
                         disabled={ocupado}
                         onChange={(e) => autorizar(e.currentTarget.checked)}
                       />{' '}
-                      Autorizo el envío a Flash para esta extracción.
+                      Autorizo el envío al servicio externo para esta extracción.
                     </label>
                     <button
                       className="vbtn dark"
                       disabled={!permiso || ocupado}
                       onClick={() => void operar('extraer')}
                     >
-                      Extraer e investigar con Flash
+                      Extraer e investigar con asistencia externa
                     </button>
                   </>
                 ) : (
-                  <p>Flash no está disponible. Puedes archivar la lectura local.</p>
+                  <p>El servicio externo no está disponible. Puedes archivar la lectura local.</p>
                 )}
               </div>
             )}

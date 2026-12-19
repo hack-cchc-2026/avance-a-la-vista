@@ -1,3 +1,4 @@
+import { mensajePublico } from './formato'
 import { fetchPanel } from './sesion'
 import type { Impacto } from './carga'
 
@@ -193,7 +194,7 @@ export async function conversar(
         if (e.tipo === 'error') {
           if (e.codigo === 409)
             throw new CambioCierre('El cierre cambió o la vista previa venció. Vuelve a consultar.')
-          throw new Error(e.error || 'No se pudo verificar la respuesta de Flash.')
+          throw new Error(mensajePublico(e.error || 'No se pudo verificar la respuesta del servicio externo.'))
         }
         if (
           (e.tipo === 'cierre' || e.tipo === 'resultado') &&

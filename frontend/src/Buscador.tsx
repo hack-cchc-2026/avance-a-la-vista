@@ -57,7 +57,7 @@ const vistas: [Vista, IconName, string, string][] = [
   [
     'Chat',
     'MessageSquareText',
-    'Chat de obra con DeepSeek',
+    'Chat de obra',
     'preguntar adjuntar documentos inteligencia artificial conversar chat en vivo',
   ],
   ['Gemelos', 'Box', 'Condiciones por rol', 'terreno direccion administracion bodega evidencia'],

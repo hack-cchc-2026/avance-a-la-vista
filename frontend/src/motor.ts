@@ -1,3 +1,4 @@
+import { mensajePublico } from './formato'
 import { fetchPanel } from './sesion'
 import type { Partida } from './tipos'
 import type { Impacto, Previa, Fila } from './carga'
@@ -148,6 +149,7 @@ type Registro = {
   }
 }
 type Respuesta = {
+  sugerencias: string[]
   propuesta_id: string
   recibo?: NonNullable<Estado['decision']>
   repetida?: boolean
@@ -420,7 +422,7 @@ async function peticion(ruta: string, contenido?: object) {
       (r.status === 403
         ? 'No tienes permiso para esta operación.'
         : 'El motor no pudo completar la operación.')
-    throw new Error(r.status + ' · ' + mensaje)
+    throw new Error(r.status + ' · ' + mensajePublico(mensaje))
   }
   return r
 }

@@ -1,3 +1,4 @@
+import { mensajePublico } from './formato'
 import { fetchPanel } from './sesion'
 
 export type Cuenta = {
@@ -89,7 +90,7 @@ export class ErrorGestion extends Error {
     public codigo: number,
     mensaje: string
   ) {
-    super(mensaje)
+    super(mensajePublico(mensaje))
   }
 }
 

@@ -64,7 +64,7 @@ export function ValidacionPlazo({ v }: { v: Validacion }) {
       <summary>Validación de plazo · {v.comunes} cierres comparables</summary>
       <div className="b54">
         <small>
-          Experimental · {v.origen} · {v.modelo}
+          Experimental · {v.origen}
         </small>
         <dl className="b54-montos">
           {(Object.keys(titulos) as Fuente[]).map((k) => (

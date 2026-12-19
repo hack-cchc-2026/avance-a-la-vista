@@ -122,16 +122,6 @@ export function Memoria({ p }: { p: Panel }) {
     </section>
   )
 }
-const sugerencias = [
-  '¿Cuál es la utilidad prevista?',
-  'Comparar dotaciones de P165',
-  '¿Qué determina la ruta crítica?',
-  '¿Qué falta para aprobar?',
-  '¿Qué alertas hay?',
-  '¿Qué indica Bodega para P165?',
-  '¿Cuál es el estado de las últimas promesas?',
-  '¿Qué recuerda GRAIL?',
-]
 type Perfil = { id: string; modelo: string; externo: boolean }
 
 export function Consulta({
@@ -143,7 +133,8 @@ export function Consulta({
   recargar: () => Promise<void>
   cerrar: () => void
 }) {
-  const [texto, editar] = useState(sugerencias[0])
+  const sugerencias = p.sugerencias
+  const [texto, editar] = useState(sugerencias[0] ?? '')
   const [respuesta, mostrar] = useState<Respuesta | null>(null)
   const [ocupado, esperar] = useState(false)
   const [error, fallo] = useState('')
@@ -238,7 +229,7 @@ export function Consulta({
               <option value="reglas">Reglas locales</option>
               {opciones.map((o) => (
                 <option key={o.id} value={o.id}>
-                  {o.id === 'deepseek' ? 'DeepSeek Flash' : o.id + ' · ' + o.modelo} ·{' '}
+                  Consulta asistida ·{' '}
                   {o.id === 'deepseek' || o.externo ? 'externo' : 'local'}
                 </option>
               ))}
@@ -254,13 +245,13 @@ export function Consulta({
               onChange={(e) => permitir(e.target.checked)}
               disabled={ocupado || vencida}
             />
-            Autorizo enviar esta pregunta completa a {perfil?.id}. Usaré solo datos simulados, sin
+            Autorizo enviar esta pregunta completa al servicio externo. Usaré solo datos simulados, sin
             información personal ni claves.
           </label>
         )}
         <div className="juntos consulta-pie">
           <span>
-            {perfil?.id === 'deepseek' ? 'DeepSeek Flash' : (perfil?.id ?? 'Reglas locales')} · Una
+            {perfil ? 'Consulta asistida' : 'Reglas locales'} · Una
             partida por pregunta
           </span>
           <button
@@ -292,9 +283,7 @@ export function Consulta({
             <strong>
               {respuesta.origen === 'reglas'
                 ? 'Reglas locales'
-                : respuesta.origen === 'deepseek'
-                  ? 'DeepSeek Flash'
-                  : respuesta.origen}{' '}
+                : 'Consulta asistida'}{' '}
               · Ensayo {respuesta.ensayo} · v{respuesta.version}
             </strong>
             {respuesta.aviso && <p>{respuesta.aviso}</p>}

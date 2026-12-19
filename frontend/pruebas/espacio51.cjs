@@ -78,7 +78,8 @@ async function prueba() {
     await foto('acoplado')
     await p.locator('.ch-ideas button').first().click()
     const borrador = await campo.inputValue()
-    assert.match(borrador, /12 personas/)
+    const vigente = await estado()
+    assert.equal(borrador, vigente.sugerencias[0])
     await click('Ampliar chat')
     assert.equal(await campo.inputValue(), borrador)
     await click('Revisar localmente')
@@ -237,7 +238,7 @@ async function prueba() {
         .locator('.causaCorte[data-tipo="ruta"]')
       const [r] = await Promise.all([
         p.waitForResponse(base + '/api/gestion/investigar'),
-        cambio.getByRole('button', { name: 'Ver investigación' }).click(),
+        cambio.getByRole('button', { name: '¿Qué explica el cambio en la ruta crítica al 20/01/2030?' }).click(),
       ])
       assert.equal(r.status(), 200)
       const informe = await r.json()
@@ -269,7 +270,7 @@ async function prueba() {
         assert.deepEqual(paso.citas.map((c) => c.tipo).sort(), ['acta', 'programa'])
         for (const cita of paso.citas) assert(fuentes.includes(cita.tipo + ' #' + cita.evento))
       }
-      assert(texto.includes('Reglas locales · 0 llamadas'))
+      assert(texto.includes('Análisis local · 0 llamadas'))
       return informe
     }
     const informe = await revisarCambio()

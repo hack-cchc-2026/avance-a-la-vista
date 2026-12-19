@@ -156,7 +156,7 @@ function Fuentes({ informe }: { informe: Informe }) {
         </section>
       ))}
       <div className="ic-traza">
-        <h4>{informe.modo}</h4>
+        <h4>{modoVisible(informe.modo)}</h4>
         <p>
           El motor Python calcula los importes y las fechas. La hipótesis orienta la revisión de
           jefatura.
@@ -172,7 +172,7 @@ function Fuentes({ informe }: { informe: Informe }) {
         )}
         {informe.propuesta.length > 0 && (
           <p>
-            Selección de Flash ·{' '}
+            Selección del servicio externo ·{' '}
             {informe.propuesta.map((rol) => informe.roles[rol] ?? rol).join(' → ')}
           </p>
         )}
@@ -183,9 +183,9 @@ function Fuentes({ informe }: { informe: Informe }) {
         </p>
         {informe.llamadas.map((llamada, i) => (
           <small key={i}>
-            {i + 1}. {llamada.modelo} ·{' '}
+            {i + 1}. Consulta asistida ·{' '}
             {llamada.tokens == null ? 'Consumo sin informar' : numero(llamada.tokens) + ' tokens'}
-            {llamada.id && ' · ' + llamada.id}
+
           </small>
         ))}
       </div>
@@ -303,7 +303,7 @@ function Consulta({ obra, cuenta, analisis, tipo, onCerrar, onConflicto }: Props
         mostrar(datos)
         if (operacion !== 'ver') {
           anunciar(
-            datos.modo +
+            modoVisible(datos.modo) +
               (lector
                 ? ' · Consulta personal, sin cambios en el informe compartido.'
                 : ' · Informe actualizado.')
@@ -408,9 +408,9 @@ function Consulta({ obra, cuenta, analisis, tipo, onCerrar, onConflicto }: Props
                       onChange={(e) => autorizar(e.target.checked)}
                     />
                     <span>
-                      Autorizar a Flash solo para esta investigación
+                      Autorizar al servicio externo solo para esta investigación
                       <small>
-                        Se enviarán la alerta, indicios, fechas y fichas de los gemelos a DeepSeek.
+                        Se enviarán la alerta, indicios, fechas y fichas de los gemelos al servicio externo.
                         Hasta dos llamadas con costo. Se registrará la consulta y se actualizará el
                         informe compartido.
                       </small>
@@ -425,7 +425,7 @@ function Consulta({ obra, cuenta, analisis, tipo, onCerrar, onConflicto }: Props
                     }}
                   >
                     <I name="Search" />{' '}
-                    {accion === 'flash' ? 'Investigando…' : 'Investigar con Flash'}
+                    {accion === 'flash' ? 'Investigando…' : 'Investigar con asistencia externa'}
                   </button>
                 </div>
               )}
@@ -447,7 +447,7 @@ function Consulta({ obra, cuenta, analisis, tipo, onCerrar, onConflicto }: Props
               <>
                 <span>{grail ? 'GRAIL activo' : 'GRAIL desactivado'}</span>
                 <span>
-                  {lector ? 'Solo lectura' : flash ? 'Flash configurado' : 'Flash desactivado'}
+                  {lector ? 'Solo lectura' : flash ? 'Servicio externo configurado' : 'Servicio externo desactivado'}
                 </span>
               </>
             ) : estado === 'cargando' ? (
@@ -471,4 +471,9 @@ export function InformeCorte(props: Props) {
       {...props}
     />
   )
+}
+
+function modoVisible(modo: string) {
+  if (modo === 'Reglas locales') return modo
+  return modo.includes('reglas locales') ? 'Sin respuesta válida · reglas locales' : 'Consulta asistida'
 }

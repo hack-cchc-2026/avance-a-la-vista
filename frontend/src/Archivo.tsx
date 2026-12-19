@@ -196,7 +196,7 @@ function ArchivoActual({ p, irChat, actualizar, lector }: Props) {
                   Terreno confirma 8 personas».
                 </p>
                 <p>
-                  Para texto libre, revisa el acta en el chat y autoriza la lectura con Flash solo
+                  Para texto libre, revisa el acta en el chat y autoriza la lectura con asistencia externa solo
                   si deseas usarla.
                 </p>
               </details>

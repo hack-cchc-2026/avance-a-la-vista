@@ -1,3 +1,4 @@
+import { Mediciones, Metas } from './MedicionesObra'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { ErrorGestion, type Obra } from './carteraDatos'
 import { archivo, consultar, type Acta, type Vista } from './AgentesObraDatos'
@@ -71,7 +72,7 @@ function Historial({ v, panel }: { v: Vista; panel: Panel }) {
         : r.tipo === 'promesa' ||
           r.tipo === 'resultado' ||
           r.tipo === 'costo_final' ||
-          r.tipo === 'productividad')
+          r.tipo === 'suministro' || r.tipo === 'productividad')
   )
   if (!registros.length)
     return (
@@ -142,6 +143,7 @@ function Historial({ v, panel }: { v: Vista; panel: Panel }) {
               )}
             </>
           )}
+          {r.tipo === 'suministro' && <p>Promesa #{r.datos.promesa} · {r.datos.estado} · {r.datos.fecha} · {r.evidencia}</p>}
           {r.tipo === 'productividad' && (
             <>
               <b>
@@ -185,7 +187,7 @@ function Dialogo({ v }: { v: Vista }) {
       {[...v.chat].reverse().map((t, i) => (
         <article key={v.chat.length - i}>
           <small>
-            {t.proveedor === 'reglas' ? 'Reglas locales' : t.proveedor} · Revisión {t.revision} ·
+            {t.proveedor === 'reglas' ? 'Reglas locales' : 'Consulta asistida'} · Revisión {t.revision} ·
             Memoria #{t.cursor}
             {(v.cursor !== t.cursor || v.revision !== t.revision) && ' · Antecedentes anteriores'}
           </small>
@@ -206,7 +208,7 @@ function Dialogo({ v }: { v: Vista }) {
             ))}
             {t.llamadas.map((x, k) => (
               <p key={k}>
-                {x.modelo} · {x.tokens} tokens
+                Consulta asistida · {x.tokens} tokens
               </p>
             ))}
           </details>
@@ -217,13 +219,14 @@ function Dialogo({ v }: { v: Vista }) {
 }
 
 function Pregunta({ v, enviando }: { v: Vista; enviando: boolean }) {
-  const [modelo, elegir] = useState('reglas')
+  const [texto, cambiar] = useState('')
   const [permiso, autorizar] = useState(false)
-  useEffect(() => {
-    if (enviando) autorizar(false)
-  }, [enviando])
+  useEffect(() => { autorizar(false) }, [enviando, v.cursor])
   return (
     <>
+      {v.sugerencias.length ? v.sugerencias.map(q =>
+        <button type="button" className="linkbtn" key={q} onClick={() => { cambiar(q); autorizar(false) }}>{q}</button>
+      ) : <small>Agrega avance, costos o fechas para obtener sugerencias.</small>}
       <label className="ct-campo">
         Pregunta al Controller
         <input
@@ -232,46 +235,23 @@ function Pregunta({ v, enviando }: { v: Vista; enviando: boolean }) {
           minLength={2}
           maxLength={500}
           placeholder="¿Qué pone en riesgo el plazo?"
-          onChange={() => autorizar(false)}
+          value={texto} onChange={e => { cambiar(e.target.value); autorizar(false) }}
         />
       </label>
       <div className="ao-linea">
-        {v.proveedores.length ? (
-          <label className="ct-campo">
-            Fuente de la consulta
-            <select
-              name="proveedor"
-              value={modelo}
-              onChange={(e) => {
-                autorizar(false)
-                elegir(e.target.value)
-              }}
-            >
-              <option value="reglas">Reglas locales</option>
-              {v.proveedores.map((x) => (
-                <option key={x.id} value={x.id}>
-                  {x.modelo}
-                </option>
-              ))}
-            </select>
-          </label>
-        ) : (
-          <small>Reglas locales · Sin envío a proveedores</small>
-        )}
-        <button className="vbtn primary" disabled={modelo !== 'reglas' && !permiso}>
+        <button className="vbtn primary">
           Consultar {v.partida}
         </button>
       </div>
-      {modelo !== 'reglas' && (
+      {v.proveedores.length > 0 && (
         <label className="ct-check">
           <input
             name="consentimiento"
             type="checkbox"
             checked={permiso}
-            required
             onChange={(e) => autorizar(e.target.checked)}
           />
-          Autorizo enviar al proveedor elegido esta pregunta, los indicadores, las evidencias de los
+          Autorizo enviar al servicio externo esta pregunta, los indicadores, las evidencias de los
           gemelos, las alertas y los resúmenes de memoria pertinentes. Hasta dos llamadas con costo.
           Solo datos simulados.
         </label>
@@ -335,6 +315,7 @@ function Promesas({ v, partida }: { v: Vista; partida: Obra['partidas'][number] 
           </small>
         </label>
       )}
+      {!a && v.corte && <Metas v={v} />}
       {a?.datos.decision && (
         <label className="ct-campo">
           ¿Se ejecutó la medida aprobada?
@@ -431,7 +412,7 @@ export function AgentesObra({
           : v.abierta
             ? 'resultado'
             : 'promesa')
-    const proveedor = String(datos.get('proveedor') || 'reglas')
+    const proveedor = datos.has('consentimiento') ? v.proveedores[0]?.id ?? 'reglas' : 'reglas'
     const consentimiento = proveedor !== 'reglas' && datos.has('consentimiento')
     if (proveedor !== 'reglas' && !consentimiento) return
     const peticion = new AbortController()
@@ -444,6 +425,12 @@ export function AgentesObra({
       if (datos.get('humano_plazo')) campos.humano_plazo = Number(datos.get('humano_plazo'))
       else delete campos.humano_plazo
       if (datos.has('ejecutada')) campos.ejecutada = datos.get('ejecutada') === 'si'
+      if (accion === 'promesa' && campos.especialidad)
+        campos.productividad = {tipo: campos.especialidad, previo: campos.previo, meta: campos.objetivo}
+      if (accion === 'promesa' && (campos.material || campos.necesidad || campos.pedido_confirmado))
+        campos.abastecimiento = {material: campos.material, necesidad: campos.necesidad, pedido_confirmado: datos.has('pedido_confirmado')}
+      if (accion === 'suministro') campos.total = datos.has('total')
+      if (accion === 'productividad') campos.produccion = Number(campos.produccion)
       if (accion === 'costo_final') campos.real = Number(datos.get('real'))
       if (accion === 'control') {
         campos.decision = Number(datos.get('decision'))
@@ -463,6 +450,8 @@ export function AgentesObra({
                 promesa:
                   accion === 'costo_final'
                     ? v.costo_pendiente?.id
+                    : accion === 'suministro' || accion === 'productividad'
+                      ? Number(campos.promesa)
                     : accion === 'resultado'
                       ? v.abierta?.id
                       : undefined,
@@ -590,6 +579,7 @@ export function AgentesObra({
                 <Diferencias v={v} enviar={enviar} editar={() => editar(true)} lector={lector} />
               </>
             )}
+            {panel === 'Promesas' && <Mediciones v={v} lector={lector} enviar={enviar} editar={() => editar(true)} />}
             {panel === 'Promesas' && v.costo_pendiente && (
               <section className="b54 b54-tarea">
                 <h3>Verificación financiera · Promesa #{v.costo_pendiente.id}</h3>

@@ -163,8 +163,8 @@ export function Hechos({
             <small>
               {indice >= 0
                 ? seleccion
-                  ? 'Propuesta de Flash'
-                  : 'Flash · Aceptada'
+                  ? 'Propuesta del servicio externo'
+                  : 'Servicio externo · Aceptada'
                 : 'Lectura local'}
               {' · '}
               {h.ref} · {cita.origen}
@@ -272,7 +272,7 @@ export function Diferencias({
               {x.partida} · {magnitudes[x.campo]}
             </h3>
             <small>
-              {informe?.prioritario && <b>Prioridad de Flash · </b>}
+              {informe?.prioritario && <b>Prioridad del servicio externo · </b>}
               {fecha(doc.corte, true)}
             </small>
           </div>

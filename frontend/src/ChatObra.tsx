@@ -1,3 +1,4 @@
+import { mensajePublico } from './formato'
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { Panel } from './motor'
 import { EstadoServidor, useEstadoServidor } from './EstadoServidor'
@@ -46,31 +47,8 @@ function Inicio({
   elegir: (texto: string) => void
   ejemploRuta: () => void
 }) {
-  const otra = p.activo.personas === 12 ? 8 : 12
-  const opciones: [IconName, string, string, string][] = [
-    [
-      'ChartNoAxesCombined',
-      'Comparar dotaciones',
-      p.activo.personas + ' → ' + otra + ' personas en P165',
-      '¿Conviene pasar de ' +
-        p.activo.personas +
-        ' a ' +
-        otra +
-        ' personas en P165? Calcula el beneficio neto y revisa riesgos.',
-    ],
-    [
-      'Route',
-      'Revisar la ruta crítica',
-      'Plazo de entrega de H05',
-      '¿Qué partidas controlan la entrega de H05?',
-    ],
-    [
-      'ListChecks',
-      'Contrastar respaldos',
-      'Cuatro gemelos y memoria',
-      'Consulta los cuatro gemelos y GRAIL. ¿Qué falta confirmar?',
-    ],
-  ]
+  const iconos: IconName[] = ['ChartNoAxesCombined', 'Route', 'ListChecks']
+  const opciones = p.sugerencias.slice(0, 3)
   return (
     <div className="ch-inicio">
       <div className="ch-saludo">
@@ -82,14 +60,14 @@ function Inicio({
         <img src={imagen} alt="" width="172" height="120" />
       </div>
       <div className="ch-ideas">
-        {opciones.map(([icono, titulo, sub, pregunta]) => (
-          <button key={titulo} onClick={() => elegir(pregunta)}>
+        {!opciones.length && <p>Agrega partidas y fechas para obtener sugerencias o escribe tu pregunta.</p>}
+        {opciones.map((pregunta, i) => (
+          <button key={pregunta} onClick={() => elegir(pregunta)}>
             <span>
-              <I name={icono} size={21} />
+              <I name={iconos[i]} size={21} />
             </span>
             <div>
-              <b>{titulo}</b>
-              <small>{sub}</small>
+              <b>{pregunta}</b>
             </div>
             <I name="ArrowUpRight" size={16} />
           </button>
@@ -208,12 +186,19 @@ function ChatActual({
       resaltar(false)
     }
   }, [visible])
+  const sugerida = useRef('')
+  useEffect(() => {
+    if (sugerida.current) editar('')
+    autorizar(false)
+  }, [p.version])
   function editar(s: string) {
+    sugerida.current = ''
     escribir(s)
     autorizar(false)
   }
   function elegir(s: string) {
     editar(s)
+    if (p.sugerencias.includes(s)) sugerida.current = s
     campo.current?.focus()
   }
   function quitar() {
@@ -314,7 +299,7 @@ function ChatActual({
       const a = await prepararAdjunto(p, lote)
       adjuntar(a)
       if (!archivos && a.token)
-        editar('¿Cómo afecta la planilla a H05 y a la utilidad? ¿Qué debe revisar Dirección?')
+        editar('¿Cómo afecta la planilla a la entrega y a la utilidad? ¿Qué debe revisar Dirección?')
       if (a.error?.startsWith('409')) void actualizar()
     } catch {
       avisar('No se pudo abrir la planilla de ejemplo. Vuelve a adjuntarla.')
@@ -347,7 +332,7 @@ function ChatActual({
       impacto: adjunto?.impacto,
     }
     const previas = actual.turnos
-      .filter((t) => !t.local && t.respuesta)
+      .filter((t) => !t.local && t.version === version && t.respuesta?.version === version && t.respuesta.ensayo === ensayo)
       .slice(-6)
       .map((t) => t.pregunta)
     const compartir_texto = adjunto?.tipo === 'texto' && permiso
@@ -578,7 +563,7 @@ function ChatActual({
                 ? 'Reglas locales'
                 : perfil === null
                   ? 'Consultando…'
-                  : 'DeepSeek Flash'}
+                  : 'Consulta asistida'}
           </span>
           <div className="ch-herramientas">
             {hilo && (
@@ -589,7 +574,12 @@ function ChatActual({
                   className="ch-icon"
                   onClick={() =>
                     guardarBlob(
-                      new Blob([JSON.stringify(hilo, null, 2)], { type: 'application/json' }),
+                      new Blob([JSON.stringify(hilo, (clave, valor) => {
+                        if (['modelo', 'proveedor', 'salida_modelo', 'llamadas', 'deepseek'].includes(clave)) return undefined
+                        if (clave === 'error' && typeof valor === 'string') return mensajePublico(valor)
+                        if (clave === 'tipo' && valor === 'proveedor') return 'respuesta'
+                        return valor
+                      }, 2)], { type: 'application/json' }),
                       'odinia-ensayo-' + ensayo + '-v' + p.version + '.json'
                     )
                   }
@@ -733,6 +723,12 @@ function ChatActual({
                     abrirArchivo={abrirArchivo}
                   />
                 ))}
+                {!lector && !ocupado && !adjunto && p.sugerencias.length > 0 && (
+                  <details key={p.version}>
+                    <summary>Preguntas del cierre · v{p.version}</summary>
+                    {p.sugerencias.map(q => <button type="button" key={q} className="linkbtn" onClick={() => elegir(q)}>{q}</button>)}
+                  </details>
+                )}
                 {turno && <Intercambio t={turno} vivo version={p.version} />}
               </div>
             )}
@@ -860,7 +856,7 @@ function ChatActual({
                   }}
                 >
                   <option value="reglas">Reglas locales</option>
-                  <option value="flash">DeepSeek Flash</option>
+                  <option value="flash">Consulta asistida</option>
                 </select>
               )}
               <span>
@@ -924,14 +920,14 @@ function ChatActual({
       )}
       {modal === 'datos' && (
         <Modal
-          title="Qué se envía a DeepSeek"
+          title="Qué se envía al servicio externo"
           sub="Chat de obra · Solo lectura"
           close={() => abrir(null)}
         >
           <div className="stack">
             <p>
-              Con reglas locales, cada pregunta queda en este equipo. Flash recibe la pregunta
-              completa, hasta seis preguntas anteriores enviadas a Flash, el contexto del cierre y
+              Con reglas locales, cada pregunta queda en este equipo. El servicio externo recibe la pregunta
+              completa, hasta seis preguntas autorizadas de este mismo cierre, el contexto del cierre y
               datos seleccionados de las herramientas.
             </p>
             <p>
@@ -940,7 +936,7 @@ function ChatActual({
               historial local y su descarga.
             </p>
             <p>
-              El archivo queda en el servidor local. Flash puede recibir los hechos verificados y
+              El archivo queda en el servidor local. El servicio externo puede recibir los hechos verificados y
               las diferencias de GRAIL si la consulta los requiere.
             </p>
             <p>

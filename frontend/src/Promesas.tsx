@@ -323,7 +323,7 @@ function Ficha({ promesa: t, accion, ocupado }: Omit<Props, 'p'> & { promesa: Pr
             <strong className="numero">{t.indice.toFixed(1).replace('.', ',')} / 100</strong>
           </div>
           <p>
-            {t.modelo} · Estimación sintética de plazo. En los rangos bajos puede sobreestimar el
+            Estimación sintética de plazo. En los rangos bajos puede sobreestimar el
             cumplimiento. No autoriza acciones.
           </p>
         </div>

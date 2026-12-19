@@ -16,6 +16,7 @@ export type Acta = Base & {
     diferencias: { anterior: number; ref_anterior: string; ref: string }[]
   }
 }
+type Hito = 'despacho' | 'recepcion_parcial' | 'disponible'
 type Promesa = Base & {
   tipo: 'promesa'
   responsable: string
@@ -23,6 +24,7 @@ type Promesa = Base & {
   humano_plazo?: number
   datos: {
     corte?: string
+    productividad?: {tipo: string; unidad: string; meta: number; previo: number; indice: number | null; aviso: string}
     costo?: { presupuesto: number; previsto: number; indice: number | null; aviso: string }
     meta: string
     inicio: string
@@ -30,6 +32,7 @@ type Promesa = Base & {
   }
 }
 export type Registro =
+  | (Base & {tipo: 'suministro'; evidencia: string; datos: {promesa: number; fecha: string; estado: string}})
   | (Base & {
       tipo: 'productividad'
       datos: {
@@ -77,7 +80,13 @@ export type Vista = {
   registros: Registro[]
   costo_pendiente?: Promesa
   abierta: Promesa | null
+  sugerencias: string[]
   indice: {
+    productividad: {tipos: string[]; unidad: string | null; pendiente: Promesa | null}
+    abastecimiento: {
+      material: string; promesa: number; emision: string; necesidad: string; pedido_confirmado: boolean
+      estado: string; cumple: boolean | null; siguientes: Hito[]; hitos: {hito: Hito; fecha: string}[]
+    }[]
     validacion: Validacion
     verificadas: number
     cumplidas: number

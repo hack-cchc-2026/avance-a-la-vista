@@ -16,7 +16,7 @@ const iconos: Record<Rol, IconName> = {
   terreno: 'HardHat',
   bodega: 'Box',
 }
-const motores = { reglas: 'Reglas locales', deepseek: 'DeepSeek Flash' }
+const motores = { reglas: 'Reglas locales', deepseek: 'Consulta asistida' }
 type Motor = keyof typeof motores
 type Fuente = {
   rol: Rol
@@ -174,12 +174,12 @@ function Resultado({ r }: { r: Informe }) {
 }
 
 const estadoFlash = {
-  comprobando: 'Comprobando la disponibilidad de DeepSeek Flash…',
+  comprobando: 'Comprobando la disponibilidad del servicio externo…',
   ausente:
-    'DeepSeek Flash sin configurar. Con Flash, cada ciclo puede generar hasta dos llamadas externas de pago.',
-  error: 'No se pudo comprobar la disponibilidad de Flash. Puedes usar las reglas locales.',
+    'Consulta asistida sin configurar. Cada ciclo puede generar hasta dos llamadas externas de pago.',
+  error: 'No se pudo comprobar la disponibilidad del servicio externo. Puedes usar las reglas locales.',
   disponible:
-    'DeepSeek Flash puede recibir alertas, indicadores y estados de los cuatro gemelos. Hasta dos llamadas externas con costo por ciclo.',
+    'El servicio externo puede recibir alertas, indicadores y estados de los cuatro gemelos. Hasta dos llamadas externas con costo por ciclo.',
 }
 
 function Ciclo({
@@ -276,7 +276,7 @@ function Ciclo({
             className={ocupado ? 'animate-spin' : ''}
             size={17}
           />
-          {ocupado ? 'Revisando…' : autorizado ? 'Investigar con DeepSeek Flash' : 'Revisar localmente'}
+          {ocupado ? 'Revisando…' : autorizado ? 'Investigar con asistencia externa' : 'Revisar localmente'}
         </button>
       </div>
       <div role="status" className={ocupado ? 'ic-cargando' : 'sr-only'}>

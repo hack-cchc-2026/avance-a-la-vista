@@ -279,7 +279,7 @@ function Contenido(props: Props) {
             onChange={(e) => autorizar(e.currentTarget.checked)}
           />
           <span>
-            Enviar el texto a Flash en esta consulta. Las citas quedarán en este navegador.
+            Enviar el texto al servicio externo en esta consulta. Las citas quedarán en este navegador.
           </span>
         </label>
         {revisar && (
@@ -313,7 +313,7 @@ function Contenido(props: Props) {
       </button>
       {!analizado && flash && (
         <div className="adjunto-nota">
-          Flash recibe medidas y cambios. Los respaldos libres permanecen en el servidor.
+          El servicio externo recibe medidas y cambios. Los respaldos libres permanecen en el servidor.
         </div>
       )}
     </>

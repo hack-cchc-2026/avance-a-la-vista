@@ -1,3 +1,4 @@
+import { mensajePublico } from './formato'
 import React from 'react'
 import { I } from './ui'
 import { type Evento, type Datos, type Turno } from './chat'
@@ -63,9 +64,9 @@ function titulo(e: Evento): string {
         (e.cantidad === 1 ? ' diferencia' : ' diferencias')
       )
     case 'consulta':
-      return 'Consulta a Flash · Ronda ' + e.ronda
+      return 'Consulta al servicio externo · Ronda ' + e.ronda
     case 'proveedor':
-      return 'Flash respondió' + (e.tokens ? ' · ' + numero(e.tokens) + ' tokens' : '')
+      return 'El servicio respondió' + (e.tokens ? ' · ' + numero(e.tokens) + ' tokens' : '')
     case 'plan':
       return 'Selección para ' + e.partida + ' · ' + e.herramientas?.join(', ')
     case 'herramienta':
@@ -134,7 +135,7 @@ export function Intercambio({
           <p className="ao-nota">Cierre anterior · vuelve a consultar para actualizar.</p>
         )}
         {vivo && <p role="status">Consultando el motor…</p>}
-        {t.error && <p role="alert">{t.error}</p>}
+        {t.error && <p role="alert">{mensajePublico(t.error)}</p>}
         {t.bloques?.map((b, i) => (
           <div key={i} className="b54-respuesta">
             <p>{b.texto}</p>
@@ -165,7 +166,7 @@ export function Intercambio({
       </div>
       <div className="ch-firma">
         <img src={simbolo} alt="" />
-        OdinIA <span>DeepSeek Flash</span>
+        OdinIA <span>Consulta asistida</span>
         <small>
           v{t.version}
           {t.version !== version ? ' · Cierre anterior' : ''}
@@ -190,7 +191,7 @@ export function Intercambio({
         <div role="alert" className="ch-error">
           <I name="CircleAlert" />
           <span>
-            {t.error} {t.documento && 'Revisa el adjunto antes de volver a enviar.'}
+            {mensajePublico(t.error)} {t.documento && 'Revisa el adjunto antes de volver a enviar.'}
           </span>
           {repetir && (
             <button type="button" onClick={() => repetir(t.pregunta)}>
@@ -287,7 +288,7 @@ export function Intercambio({
             Ver ejecución y fuentes
             <I name="ChevronDown" size={16} />
           </summary>
-          {o && <Evidencia datos={{ DeepSeek: pesos(o.deepseek), Motor: pesos(o.motor) }} />}
+          {o && <Evidencia datos={{ Asistencia: pesos(o.deepseek), Motor: pesos(o.motor) }} />}
           {r.pasos.map((p, i) => (
             <div key={i}>
               <b>
@@ -306,7 +307,7 @@ export function Intercambio({
           ))}
           <details>
             <summary>
-              Salida estructurada de Flash
+              Salida estructurada del servicio externo
               <I name="ChevronDown" size={15} />
             </summary>
             <pre>{JSON.stringify(r.salida_modelo, null, 2)}</pre>
@@ -318,9 +319,8 @@ export function Intercambio({
             </summary>
             {r.llamadas.map((l, i) => (
               <p key={i}>
-                {l.modelo} ·{' '}
+                Consulta asistida ·{' '}
                 {l.tokens == null ? 'Tokens sin informar' : numero(l.tokens) + ' tokens'}
-                {l.id && ' · ' + l.id}
               </p>
             ))}
           </details>

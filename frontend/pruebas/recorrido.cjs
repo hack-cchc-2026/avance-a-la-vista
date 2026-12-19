@@ -118,7 +118,7 @@ async function ensayo() {
   }
   async function preguntar(tema, esperado) {
     await click('Consultar al Controller')
-    if (tema) await click(tema)
+    await p.locator('.consulta textarea').fill(tema || '¿Cuál es la utilidad prevista?')
     const [r] = await Promise.all([
       p.waitForResponse((r) => r.url() === url + '/api/controller'),
       click('Consultar'),
@@ -216,6 +216,7 @@ async function ensayo() {
     ])
     await p.keyboard.press('Escape')
     await click('Consultar al Controller')
+    await p.locator('.consulta textarea').fill('¿Cuál es la utilidad prevista?')
     await click('Consultar')
     await p.locator('.consulta article').first().waitFor()
     assert.match(await p.locator('.consulta').innerText(), /42\.176\.426/)

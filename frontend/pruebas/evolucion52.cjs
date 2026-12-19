@@ -66,7 +66,7 @@ async function prueba() {
         req.url().includes('/api/chat/eventos') ||
         (req.url() === api + '/investigar' && req.postDataJSON().accion === 'flash')
       ) {
-        errores.push('Solicitud externa o consulta a Flash')
+        errores.push('Solicitud externa o consulta al servicio externo')
         return ruta.abort()
       }
       return ruta.continue()
@@ -152,7 +152,7 @@ async function prueba() {
       )
     }
     async function comprobarFlashSimulado(informe) {
-      // Solo el navegador ve Flash configurado. Tanto éxito como caída se interceptan
+      // Solo el navegador ve Servicio externo configurado. Tanto éxito como caída se interceptan
       // antes del servidor. Fuera de esta prueba, la ruta global rechaza cualquier envío.
       const envios = []
       const version = base + '/api/version'
@@ -177,8 +177,8 @@ async function prueba() {
       await p.route(endpoint, simularConsulta)
       try {
         await actualizar()
-        const permiso = dialogo.getByRole('checkbox', { name: /Autorizar a Flash/ })
-        const enviar = boton('Investigar con Flash')
+        const permiso = dialogo.getByRole('checkbox', { name: /Autorizar al servicio externo/ })
+        const enviar = boton('Investigar con asistencia externa')
         await permiso.waitFor()
         const hechos = await dialogo.locator('.ic-hechos').innerText()
         assert(await enviar.isDisabled())
@@ -186,12 +186,13 @@ async function prueba() {
         await permiso.uncheck()
         assert(await enviar.isDisabled())
         assert.equal(envios.length, 0)
-        for (const modo of ['DeepSeek Flash', 'Flash sin respuesta válida · reglas locales']) {
+        for (const modo of ['Consulta asistida', 'Sin respuesta válida · reglas locales']) {
           const previas = envios.length
           await permiso.check()
           assert.equal(envios.length, previas)
-          await solicitar('investigar', 'flash', 'Investigar con Flash')
+          await solicitar('investigar', 'flash', 'Investigar con asistencia externa')
           await dialogo.getByText(modo, { exact: true }).waitFor()
+          assert.doesNotMatch(await dialogo.innerText(), /deepseek|flash/i)
           assert.equal(envios.length, previas + 1)
           assert.deepEqual(envios.at(-1), {
             accion: 'flash',
@@ -204,7 +205,7 @@ async function prueba() {
           assert.equal(await permiso.isChecked(), false)
           assert(await enviar.isDisabled())
           assert.equal(await dialogo.locator('.ic-hechos').innerText(), hechos)
-          if (previas === 0) await dialogo.getByText(/Flash simulado · 42 tokens/).waitFor()
+          if (previas === 0) await dialogo.getByText(/Consulta asistida · 42 tokens/).waitFor()
           else await dialogo.getByText('0 llamadas registradas', { exact: true }).waitFor()
         }
       } finally {
@@ -212,9 +213,9 @@ async function prueba() {
         await p.unroute(version, simularVersion)
         await actualizar()
       }
-      await dialogo.getByText('Flash desactivado', { exact: true }).waitFor()
+      await dialogo.getByText('Servicio externo desactivado', { exact: true }).waitFor()
       console.log(
-        '✓ Flash simulado en A3 · permiso por consulta y recuperación local sin proveedor real'
+        '✓ Servicio externo simulado en A3 · permiso por consulta y recuperación local sin proveedor real'
       )
     }
     async function investigar(caso, id) {
@@ -261,8 +262,8 @@ async function prueba() {
       if (caso.tipo === 'margen') assert.match(informe.hechos.join(' '), /2\.700\.000.*1\.500\.000/)
       await dialogo.getByText('Hechos comprobados', { exact: true }).waitFor()
       await dialogo.getByText('Hipótesis por verificar', { exact: true }).waitFor()
-      await dialogo.getByText('Flash desactivado', { exact: true }).waitFor()
-      assert.equal(await boton('Investigar con Flash').count(), 0)
+      await dialogo.getByText('Servicio externo desactivado', { exact: true }).waitFor()
+      assert.equal(await boton('Investigar con asistencia externa').count(), 0)
       await captura('informe-' + caso.id, 1440)
       if (caso.id === 'ruta') {
         await captura('informe-movil', 390)

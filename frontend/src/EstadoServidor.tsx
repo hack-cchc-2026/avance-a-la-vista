@@ -147,9 +147,9 @@ export function EstadoServidor() {
             <span
               className="estado52-servicio"
               data-activo={flash}
-              title="La configuración se verifica en el servidor sin contactar con DeepSeek."
+              title="La configuración se verifica en el servidor sin contactar con el servicio externo."
             >
-              Flash {flash ? 'configurado' : 'inactivo'}
+              Servicio externo {flash ? 'configurado' : 'inactivo'}
             </span>
           </>
         ) : (

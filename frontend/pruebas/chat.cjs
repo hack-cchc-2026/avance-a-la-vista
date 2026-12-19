@@ -145,7 +145,7 @@ async function ensayo() {
         if (extraccion && req.method() === 'POST' && destino.pathname === '/api/chat/extraer') {
           lecturas.push(req.postDataJSON())
           return lecturas.length === 1
-            ? route.fulfill({ status: 503, json: { error: 'Flash simulado sin conexión.' } })
+            ? route.fulfill({ status: 503, json: { error: 'DeepSeek Flash sin conexión.' } })
             : route.fulfill({ json: extraccion })
         }
         if (extraccion && req.method() === 'POST' && destino.pathname === '/api/accion') {
@@ -235,7 +235,7 @@ async function ensayo() {
       .waitFor()
     await p.keyboard.press('Escape')
     await p.setViewportSize({ width: 1366, height: 768 })
-    await pie.getByText('Flash configurado').waitFor()
+    await pie.getByText('Servicio externo configurado').waitFor()
     await pie.getByText('GRAIL inactivo').waitFor()
     version = null
     await p.evaluate(() => window.dispatchEvent(new Event('focus')))
@@ -244,9 +244,9 @@ async function ensayo() {
     version = { commit: '', flash: false, grail: false }
     await p.evaluate(() => window.dispatchEvent(new Event('online')))
     await pie.getByText('Sin SHA').waitFor()
-    await pie.getByText('Flash inactivo').waitFor()
+    await pie.getByText('Servicio externo inactivo').waitFor()
     await campo.fill('¿Qué utilidad proyecta la obra?')
-    assert(await boton('Enviar').isEnabled()) // Reglas locales funcionan sin Flash.
+    assert(await boton('Enviar').isEnabled()) // Reglas locales funcionan sin Servicio externo.
     await click('Enviar')
     await p.locator('.b54-respuesta').first().waitFor()
     assert.equal(consultas.length, 0)
@@ -329,6 +329,7 @@ async function ensayo() {
     assert(await boton('Enviar').isDisabled())
     const [descarga] = await Promise.all([p.waitForEvent('download'), click('Descargar JSON')])
     const texto = await fs.readFile(await descarga.path(), 'utf8')
+    assert.doesNotMatch(texto, /deepseek|flash|"modelo"/i)
     const historial = JSON.parse(texto)
     assert(historial && texto.includes(respuestaRuta) && texto.includes(respuestaActa))
     assert(texto.includes(cita))
@@ -389,12 +390,12 @@ async function ensayo() {
     extraccion = { token, version: libre.version, propuesta, descartados: 1, llamadas: [] }
     await click('Revisar acta')
     const dialogo = p.getByRole('dialog')
-    const extraer = boton('Extraer e investigar con Flash')
+    const extraer = boton('Extraer e investigar con asistencia externa')
     assert(await extraer.isDisabled())
     const autorizacion = dialogo.getByRole('checkbox', { name: /Autorizo el envío/ })
     await autorizacion.check()
     await extraer.click()
-    await ver('503 · Flash simulado sin conexión.')
+    await ver('503 · El servicio no pudo completar la consulta. Revisa los datos o usa las reglas locales.')
     assert(!(await autorizacion.isChecked()))
     assert(await extraer.isDisabled())
     await autorizacion.check()
@@ -524,6 +525,24 @@ async function ensayo() {
     console.log(
       '✓ Corte, versión divergente, conflicto 409 y eliminación sin escrituras ni llamadas externas'
     )
+    await p.getByLabel('Motor del chat').selectOption('flash')
+    await enviar('acta', 'Pregunta exclusiva del cierre original', [])
+    await ver(respuestaActa)
+    const cambio = await p.request.post(origen + '/api/accion', {
+      data: {version: inicio.version, accion: 'dotacion', personas: 12}
+    })
+    assert.equal(cambio.status(), 200)
+    const nuevo = await estado()
+    assert.notEqual(nuevo.version, inicio.version)
+    await p.reload()
+    await ver(respuestaActa)
+    await p.getByLabel('Motor del chat').selectOption('flash')
+    await campo.fill('¿Cuál es el nuevo plazo?')
+    siguiente = {caso: 'acta', flujo: eventos(nuevo, 'acta')}
+    await Promise.all([p.waitForResponse(origen + '/api/chat/eventos'), click('Enviar')])
+    assert.equal(consultas.at(-1).version, nuevo.version)
+    assert.deepEqual(consultas.at(-1).previas, [])
+    console.log('✓ El cierre nuevo conserva el historial sin reenviar preguntas anteriores')
   } finally {
     await navegador.close()
   }
