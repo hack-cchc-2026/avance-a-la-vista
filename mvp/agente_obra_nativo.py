@@ -1,0 +1,135 @@
+"""Herramientas de lectura sobre una única revisión de una obra propia."""
+from contextlib import closing
+import json
+
+import agentes_obra
+import consulta_grail
+import gestion
+from harness import Herramienta, investigar
+import muestras_obra
+from obras import exigir, numero, validar
+
+ROLES = {"direccion":"P02", "terreno":"R04", "bodega":"B03", "administracion":"T06"}
+DIMENSIONES = {"plazo":"pronostico", "costo":"costo", "productividad":"productividad",
+               "abastecimiento":"abastecimiento"}
+
+
+def indice(datos, dimension, sintetico, fuente):
+    campos = ("modelo", "indice", "aviso", "brier", "referencia", "verificadas", "prueba", "entrenamiento")
+    r = {k:datos[k] for k in campos if k in datos}
+    r.setdefault("indice", None)
+    if dimension == "abastecimiento":
+        r["aviso"] = "Solo hitos de suministro. Sin modelo supervisado para esta dimensión."
+    elif r["indice"] is None:
+        r.setdefault("aviso", "Sin pronóstico emitido para esta dimensión.")
+    return dict(r, dimension=dimension, sintetico=sintetico, fuente=fuente, escala="0 a 100",
+                incertidumbre="Experimental, sin intervalo de confianza ni validación independiente.")
+
+
+def resumen(o):
+    return dict(entrega=o["entrega"], atraso_dias=o["atraso"], utilidad_clp=o["utilidad"],
+                costo_clp=o["costo"], criticas=[p["codigo"] for p in o["partidas"] if not p["holgura"]])
+
+
+def capacidades(sid, oid, revision):
+    def leer(con):
+        usuario = gestion.actual(con, sid)
+        gestion.permitir(usuario, "Inicia sesión.", 401)
+        gestion.permitir(gestion.acceso(usuario, oid) and usuario["rol"] != "lector")
+        fila = con.execute("SELECT * FROM proyectos WHERE id=?", (oid,)).fetchone()
+        gestion.permitir(fila and not fila["archivada"])
+        gestion.permitir(fila["revision"] == revision, "Cambió la obra.", 409)
+        cursor = con.execute("SELECT MAX(id) FROM memoria_obra WHERE obra=?", (oid,)).fetchone()[0]
+        return usuario["id"], cursor, fila["contenido"]
+
+    with closing(gestion.conectar()) as con:
+        con.execute("BEGIN")
+        uid, cursor, contenido = leer(con)
+        obra = validar(json.loads(contenido))
+        sintetico = muestras_obra.sintetico(con, oid)
+    fuente = dict(obra=oid, revision=revision, evento=cursor, sintetico=sintetico)
+
+    def vigente():
+        with closing(gestion.conectar()) as con:
+            con.execute("BEGIN")
+            gestion.permitir(leer(con)[:2] == (uid, cursor), "Cambió la memoria de obra.", 409)
+
+    def contexto(partida):
+        with closing(gestion.conectar()) as con:
+            con.execute("BEGIN")
+            gestion.permitir(leer(con)[:2] == (uid, cursor), "Cambió la memoria de obra.", 409)
+            b = dict(id=oid, revision=revision, accion="ver", partida=partida)
+            return agentes_obra.contexto(con, b, sid)[1:]
+
+    def gemelo(rol, partida):
+        o, p, registros = contexto(partida)
+        fichas, alertas = agentes_obra.investigar(o, p, registros)
+        return dict(fuente=fuente, partida=p["codigo"], unidad=p["unidad"], moneda="CLP",
+                    rol=rol, datos=fichas[rol], alertas=[a["detalle"] for a in alertas if a["rol"] == rol][:8])
+
+    def pronostico(partida, dimension):
+        _, _, registros = contexto(partida)
+        abierta = agentes_obra.abierta(registros)
+        datos = abierta["datos"] if abierta else {}
+        origen = dict(fuente, partida=partida, promesa=abierta["id"] if abierta else None)
+        return indice(datos.get(DIMENSIONES[dimension], {}), dimension, datos.get("sintetico", sintetico), origen)
+
+    def simular(partida, dias, pendiente_clp=None):
+        filas = [dict(p) for p in obra["partidas"]]
+        p = next((p for p in filas if p["codigo"] == partida), None)
+        exigir(p, "Partida ajena a esta obra.")
+        p["dias"] = dias
+        if pendiente_clp is not None:
+            p["pendiente"] = pendiente_clp
+        proyectada = validar(dict(obra, partidas=filas))
+        return dict(fuente=fuente, original=resumen(obra), simulacion=resumen(proyectada),
+                    partida=partida, duracion_dias=dias, pendiente_clp=p["pendiente"],
+                    supuesto="Costos pendientes sin cambios" if pendiente_clp is None else "Costo hipotético sin validar",
+                    variacion_utilidad_clp=proyectada["utilidad"]-obra["utilidad"])
+
+    def cierre(desde=0):
+        return dict(resumen(obra), fuente=fuente, termino=obra["termino"], partidas=len(obra["partidas"]),
+                    codigos=[p["codigo"] for p in obra["partidas"][desde:desde+50]])
+
+    catalogo = {
+        "cierre": Herramienta("Entrega, costos y códigos de partidas de la obra. Páginas de 50 desde cero.",
+                              dict(desde=dict(type="integer", minimum=0, maximum=999)), (), cierre, "C01"),
+        "buscar_grail": Herramienta("Consulta antecedentes verificados de la obra por entidad.",
+            dict(entidad=dict(type="string", maxLength=120)), (),
+            lambda **kw: consulta_grail.buscar_obra(sid=sid, obra=oid, revision=revision, **kw), "GRAIL")
+    }
+    if obra["partidas"]:
+        codigo = dict(partida=dict(type="string", maxLength=20))
+        for rol, clave in ROLES.items():
+            catalogo["consultar_"+rol] = Herramienta(agentes_obra.ROLES[rol]+" de una partida del cierre.",
+                codigo, ("partida",), lambda partida, r=rol: gemelo(r, partida), clave)
+        catalogo["simular_programa"] = Herramienta("Recalcula la red cambiando duración total y costo pendiente opcional.",
+            dict(codigo, dias=dict(type="integer", minimum=1, maximum=3650),
+                 pendiente_clp=dict(type="integer", minimum=0, maximum=10**12)),
+            ("partida","dias"), simular, "S05")
+        catalogo["consultar_indice"] = Herramienta("Pronóstico experimental de la promesa abierta al emitir.",
+            dict(codigo, dimension=dict(type="string", enum=list(DIMENSIONES))),
+            ("partida","dimension"), pronostico, "I07")
+    return catalogo, vigente
+
+
+def transmitir(b, sid):
+    exigir(isinstance(b, dict) and b.get("consentimiento") is True, "Autoriza la consulta externa.")
+    pregunta = b.get("pregunta")
+    exigir(isinstance(pregunta, str) and 0 < len(pregunta.strip()) <= 800, "Revisa la pregunta.")
+    oid, revision = numero(b.get("id"), 1), numero(b.get("revision"), 1)
+    catalogo, vigente = capacidades(sid, oid, revision)
+
+    def flujo():
+        try:
+            for e in investigar(pregunta, [], catalogo, vigente):
+                yield (json.dumps(dict(e, obra=oid, revision=revision))+"\n").encode()
+            return
+        except gestion.Acceso as exc:
+            codigo = exc.codigo
+        except ValueError:
+            codigo = 422
+        except Exception:
+            codigo = 500
+        yield (json.dumps(dict(tipo="error", codigo=codigo, error="Investigación interrumpida."))+"\n").encode()
+    return flujo()

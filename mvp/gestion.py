@@ -340,6 +340,10 @@ def atender(metodo,target,cuerpo=b"",cabecera=""):
     sid = sesion(cabecera)
     try:
         permitir(len(cuerpo)<=instalacion.MAX,"Solicitud demasiado grande.",413)
+        if metodo=="POST" and ruta=="/api/gestion/chat/eventos":
+            import agente_obra_nativo
+            flujo = agente_obra_nativo.transmitir(json.loads(cuerpo),sid)
+            return 200,"application/x-ndjson; charset=utf-8",flujo,None,None
         if ruta=="/api/gestion" or ruta.startswith("/api/gestion/"):
             datos,token = operar(metodo,ruta,cuerpo,sid)
             cookie = None if token is None else (
