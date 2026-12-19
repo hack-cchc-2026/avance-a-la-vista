@@ -76,7 +76,10 @@ def particiones(filas, sintetico):
     fechas = {g: [] for g in GRUPOS}
     for p, r, g in filas:
         obra, clave = p["obra_id"], p["promesa_id"]
-        if not obra or obra == "DEMO-01" or obra.startswith("SYN-") != sintetico:
+        if not isinstance(obra,str) or not obra.strip() or obra != obra.strip():
+            raise ValueError("Identificador de obra inválido")
+        obra = obra.upper()
+        if obra == "DEMO-01" or obra.startswith("SYN-") != sintetico:
             raise ValueError("Mezcla de orígenes o proyecto sin identificar")
         if not clave or clave in ids or (r and r["promesa_id"] != clave):
             raise ValueError("Promesa repetida o cierre mal vinculado")

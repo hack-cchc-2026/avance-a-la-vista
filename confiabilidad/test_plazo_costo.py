@@ -37,6 +37,16 @@ class PlazoCosto(unittest.TestCase):
         justo["costo_final_clp"] += 1
         self.assertEqual(resultado(p, justo, "costo", True)[0], 0)
 
+    def test_origen_y_obra_normalizados(self):
+        p, r, g = self.filas[0]
+        for codigo in ("syn-001", "demo-01", " SYN-001", "   "):
+            with self.assertRaises(ValueError):
+                evaluar([(dict(p, obra_id=codigo), r, g)], "plazo", sintetico=False)
+        p2, r2, _ = self.filas[-1]
+        with self.assertRaises(ValueError):
+            evaluar([(dict(p, obra_id="Obra1"), r, g),
+                     (dict(p2, obra_id="obra1"), r2, "prueba")], "costo", sintetico=False)
+
     def test_aislamiento(self):
         p, r, g = self.filas[0]
         with self.assertRaises(ValueError):
