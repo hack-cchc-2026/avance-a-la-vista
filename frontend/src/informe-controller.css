@@ -1,0 +1,234 @@
+dialog.ic-dialog {
+  --ic-pad: clamp(16px, 2.5vw, 24px);
+  width: min(940px, 95vw);
+  max-height: 92dvh;
+  overflow-wrap: anywhere;
+  scrollbar-width: thin;
+}
+.ic-dialog .dialog-inner {
+  padding: 0 var(--ic-pad) var(--ic-pad);
+}
+.ic-dialog .dialog-inner > header {
+  margin: 0;
+  padding: 16px 0 8px;
+  background: var(--surface);
+}
+.ic-dialog .eyebrow {
+  margin-bottom: 2px;
+  color: var(--navy);
+}
+.ic-dialog .iconBtn {
+  width: 44px;
+  height: 44px;
+}
+.ic-alcance,
+.ic-controles label,
+.ic-conclusion [data-memoria],
+.ic-prueba strong {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.ic-alcance {
+  margin-bottom: 8px;
+  font-size: 0.9rem;
+  color: var(--mid);
+}
+.ic-controles {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  padding: 10px 16px 6px;
+  margin-bottom: 12px;
+  background: var(--light);
+  border-radius: 12px;
+  font-size: 0.91rem;
+}
+.ic-controles p {
+  line-height: 1.4;
+  color: var(--mid);
+}
+.ic-controles p:only-child {
+  padding-bottom: 4px;
+}
+.ic-controles label {
+  font-weight: 540;
+  min-height: 44px;
+  cursor: pointer;
+}
+.ic-controles input {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  accent-color: var(--navy);
+}
+.ic-controles .vbtn {
+  flex: none;
+  min-height: 44px;
+  padding: 8px 14px;
+}
+.ic-cargando {
+  display: grid;
+  place-items: center;
+  min-height: 12rem;
+  color: var(--mid);
+  text-align: center;
+}
+.ic-ciclo .ic-conclusion {
+  padding: 14px 20px;
+  background: var(--fondo-controller);
+  border-radius: 12px;
+}
+.ic-conclusion .juntos {
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  margin-bottom: 8px;
+}
+.ic-conclusion h3,
+.ic-conclusion [data-memoria],
+.ic-prueba strong {
+  font-size: 0.88rem;
+  font-weight: 550;
+}
+.ic-conclusion h3,
+.ic-conclusion [data-memoria] {
+  color: var(--glow);
+}
+.ic-conclusion [data-memoria='Verificada'] {
+  color: var(--positivo-oscuro);
+}
+.ic-dialog .ic-conclusion > p {
+  color: var(--surface);
+  font-size: 1.1rem;
+  font-weight: 480;
+  line-height: 1.4;
+  text-wrap: pretty;
+}
+.ic-prueba {
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--borde-oscuro);
+}
+.ic-prueba p {
+  margin-top: 4px;
+  font-size: 0.95rem;
+}
+.ic-columnas {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px var(--ic-pad);
+  margin-top: 16px;
+}
+.ic-columnas h3 {
+  margin-bottom: 8px;
+}
+.ic-columnas details {
+  border-top: 1px solid var(--edge);
+}
+.ic-columnas summary {
+  min-height: 44px;
+  padding: 8px 4px;
+  line-height: 1.3;
+  font-size: 0.95rem;
+  gap: 8px;
+}
+.ic-columnas summary:hover {
+  background: var(--light);
+}
+.ic-columnas summary:focus-visible {
+  outline-offset: -2px;
+}
+.ic-columnas details > div {
+  padding: 0 4px 12px;
+}
+.ic-columnas p {
+  font-size: 0.95rem;
+  color: var(--mid);
+  line-height: 1.4;
+}
+.ic-columnas p + p,
+.ic-columnas small {
+  margin-top: 6px;
+}
+.ic-columnas strong {
+  color: var(--ink);
+  font-weight: 560;
+}
+.ic-columnas small {
+  display: block;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+.ic-fuente summary strong {
+  flex: 1;
+}
+.ic-fuente .numero {
+  font-size: 0.84rem;
+  color: var(--muted);
+}
+.ic-fuente [data-estado] {
+  font-size: 0.84rem;
+  color: var(--muted);
+}
+.ic-fuente [data-estado='Confirmado'] {
+  color: var(--ok);
+}
+.ic-fuente [data-estado='Bloqueado'],
+.ic-fuente [data-estado='Oferta vencida'] {
+  color: var(--accent-text);
+}
+.ic-columnas .ic-pendientes {
+  background: var(--light);
+  border: 0;
+  border-radius: 8px;
+}
+.ic-pendientes summary,
+.ic-columnas .ic-pendientes > div {
+  padding-inline: 12px;
+}
+@media (min-height: 550px) {
+  .ic-dialog .dialog-inner > header {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+  }
+  dialog.ic-dialog {
+    scroll-padding-top: 6rem;
+  }
+}
+@media (max-width: 790px) {
+  .ic-columnas {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .ic-controles {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    padding: 12px;
+  }
+  .ic-controles .vbtn {
+    white-space: normal;
+  }
+  .ic-ciclo .ic-conclusion {
+    padding: 16px;
+  }
+  .ic-dialog .ic-conclusion > p {
+    font-size: 1.02rem;
+  }
+}
+@media (max-width: 450px) {
+  .ic-fuente summary {
+    display: grid;
+    grid-template-columns: auto auto 1fr auto;
+    gap: 2px 8px;
+  }
+  .ic-fuente [data-estado] {
+    grid-column: 3;
+  }
+  .ic-fuente summary > .ico:last-child {
+    grid-area: 1 / 4 / 3;
+  }
+  .ic-dialog .numero {
+    white-space: normal;
+  }
+}

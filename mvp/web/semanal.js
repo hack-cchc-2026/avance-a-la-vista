@@ -150,7 +150,7 @@ function informeCausa(r){
  ${r.plan.map(k=>`<p><b>${esc(r.roles[k])}</b> · ${esc(p.fichas[k])}</p>`).join('')}
  ${p.citas.map(c=>`<small>${esc(c.tipo)} #${c.evento} ${esc(c.referencias.join(' '))} · ${c.grail?'GRAIL '+esc(c.grail):'Local'}</small>`).join('')}</div>`).join('')}</div>
  <div class="line">${boton('causa:local','Contrastar con GRAIL','small')}</div>
- ${datos.yo.rol==='lector'?'':`<div class="between"><label><input type="checkbox"> Autorizar a Flash por esta investigación · alerta, fechas e indicadores de los gemelos</label>
+ ${datos.yo.rol==='lector'?'':!datos.flash?'<small>Flash sin configurar · Revisión local disponible</small>':`<div class="between"><label><input type="checkbox"> Autorizar a Flash por esta investigación · alerta, fechas e indicadores de los gemelos</label>
  ${boton('causa:flash','Investigar con Flash','small primary')}</div>`}
  </section>`;
 }

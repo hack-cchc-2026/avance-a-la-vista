@@ -85,7 +85,8 @@ def cargar(con,oid,analisis,tipo):
         pasos.append(dict(fecha=dia,revision=rev,citas=citas,fichas=fichas,
                           personal=valores.get("personal"),suministro=valores.get("suministro",valores.get("placa")),
                           fin=p["fin"] if p else None,
-                          avance=p["avance"] if p else None,costo=costo(p),
+                          avance=p["avance"] if p else None,unidad=p.get("unidad") if p else None,
+                          costo=costo(p),
                           holgura=p["holgura"] if p else None))
     previo,actual = obras
     hechos = [alerta["motivo"]]

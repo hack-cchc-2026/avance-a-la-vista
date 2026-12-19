@@ -119,7 +119,8 @@ function plazoImpacto(n){
 function impactoEjecutivo(o){
  if(!o.partidas)return '';
  const t=o.tendencia,x=o.impacto;
- if(!x)return `<small>Utilidad proyectada · ${moneda(o.utilidad)}. Se necesitan dos cortes para medir el cambio.</small>`;
+ const posterior=t&&o.revision!==t.revision?`<p>El último corte es v${t.revision}. La ficha vigente v${o.revision} tiene cambios posteriores.</p>`:'';
+ if(!x)return `<small>Utilidad proyectada · ${moneda(o.utilidad)}. Se necesitan dos cortes para medir el cambio.</small>${posterior}`;
  const a=x.antes,b=x.despues;
  return `<div class="impactoDueno">
  <div class="over">Cambio calculado en la obra · ${fechaCorta(t.desde)} → ${fechaCorta(t.fecha)}</div>
@@ -128,7 +129,7 @@ function impactoEjecutivo(o){
  <div><strong>${plazoImpacto(x.dias)}</strong><small>Entrega · ${fechaCorta(a.entrega)} → ${fechaCorta(b.entrega)}</small></div></div>
  <small>Variación de venta ${montoImpacto(x.venta)} · variación de costo ${montoImpacto(x.costo)}. El cambio corresponde a toda la obra.</small>
  ${a.termino!==b.termino?`<p>Cambió la meta contractual de ${fechaCorta(a.termino)} a ${fechaCorta(b.termino)}. El cambio de atraso por sí solo no acredita una recuperación.</p>`:''}
- ${o.revision!==t.revision?`<p>El último corte es v${t.revision}. La ficha vigente v${o.revision} tiene cambios posteriores.</p>`:''}</div>`;
+ ${posterior}</div>`;
 }
 
 function alternativaEjecutiva(o,a){

@@ -6,6 +6,66 @@ Repositorio del equipo **Avance a la Vista** en el Hack 2026 CChC (18 al 20 de d
 
 [Historial de desarrollo y enlaces a los PR originales de OdinIA](HISTORIAL.md)
 
+## Panel integrado P165 v5.4
+
+[Guía de prueba de la versión 5.4](docs/REVISION.md#recorrido-de-la-versión-54) · [Pruebas automatizadas](docs/REVISION.md#pruebas)
+
+El acceso muestra Plano flotante sobre blanco. El símbolo se mantiene estático cuando el navegador no ofrece WebGL2 o se prefiere reducir el movimiento. La instalación desde Git compila el frontend al primer arranque.
+
+**¿Conviene reforzar una cuadrilla para recuperar plazo?** OdinIA compara la utilidad y la entrega proyectadas, identifica qué partida condiciona el término y reúne los respaldos para que jefatura decida. Los ejemplos son sintéticos y los importes están en CLP sin IVA.
+
+### Probar el panel
+
+Necesitas Python 3.10 o posterior con SQLite y, para compilar el frontend, Node.js 22.12 o posterior con npm. Desde la raíz del paquete ejecuta lo siguiente.
+
+```bash
+python3 iniciar.py
+```
+
+En Windows, abre `iniciar.bat` o ejecuta `py -3 iniciar.py`. El lanzador comprueba la huella de las fuentes, archivos compilados, recursos y dependencias. Si coinciden, basta Python. Si faltan archivos o cambiaron las fuentes, necesita Node y npm para reconstruir el panel. Para forzar la compilación usa `python3 iniciar.py --compilar`.
+
+1. Abre [OdinIA local](http://127.0.0.1:8771/) si el navegador no se abre solo. Deja la terminal abierta.
+2. Crea la primera cuenta administradora con una contraseña exclusiva de al menos 12 caracteres. No existe un usuario inicial compartido.
+3. En **Mis obras**, pulsa **Cargar datos demo**. En accesos posteriores, el botón dice **Abrir demo**.
+4. Comprueba que aparecen **$43.926.426**, entrega **4 de septiembre de 2030** y **8 personas**. La demo ya incluye 200 partidas, 22 tablas y 7 ejemplos. No requiere importar un ZIP.
+
+La demo se carga solo al pulsar el botón. Para empezar por las tendencias, abre **Evolución → Nuevo ensayo**. Las obras propias y los ensayos semanales funcionan antes de cargar DEMO-01. El comparador de 6, 8 y 12 personas es exclusivo de P165 en DEMO-01.
+
+La terminal identifica la base en uso. Por defecto React utiliza `.local/ensayos.sqlite3` y el arranque nativo usa `mvp/ensayos.sqlite3`. Para conservar la misma cartera en ambos, consulta [Selección de base con OBRA_DB](docs/REVISION.md#selección-de-base-con-obra_db).
+
+Si el puerto está ocupado, usa `python3 iniciar.py --puerto 8772`. Para detener el servidor pulsa Ctrl+C. Está limitado a la máquina local. Utiliza únicamente datos de prueba.
+
+### Recorrido de revisión
+
+En **Hoy**, abre **Ver desglose del impacto** y luego **Comparar escenarios**. Consultar las alternativas conserva el cierre activo. Al simular una nueva dotación se reinician los respaldos correspondientes. Comienza cada fila de la tabla con **Nuevo ensayo → Restaurar base**.
+
+| Caso de DEMO-01 | 8 personas | 12 personas | Diferencia de utilidad |
+|---|---|---|---|
+| Base del 15 de abril | $43.926.426 · 4 sep | $44.726.426 · 31 ago | +$800.000 |
+| Importar y aplicar 01 + 02 + 03 | $41.376.426 · 7 sep | $42.176.426 · 3 sep | +$800.000 |
+| Importar y aplicar 04 | $38.526.426 · 16 sep | $37.526.426 · 16 sep | −$1.000.000 |
+
+- **Decisión y control.** En el caso base, abre **Consultar a Terreno**. Registra referencias simuladas para personal, materiales, fabricación y atribuciones. En **Decisión → Jefatura**, revisa el escenario, aprueba o rechaza y escribe un motivo. Revisa la bitácora. Si se aprueba, registra el control de 268 m² frente a la meta de 270 m².
+- **Carga múltiple.** En **Importar**, elige el ejemplo de carga múltiple. Revisa la vista previa antes de confirmar. En **Hoy** despliega la partida P165 y pasa de 8 a 12 personas. Se recuperan cuatro días y quedan tres de atraso.
+- **Cambio de ruta.** Tras confirmar el ejemplo 04, P040 determina la fecha. Compara las 12 personas en **Decisión**. La aplicación muestra el costo adicional y bloquea el refuerzo que no recupera días.
+- **Evidencia.** En el chat adjunta y archiva por separado las dos actas de [demo-documental](mvp/demo-documental/) con fecha 2030-04-15. Revisa en **Archivo** las diferencias de personal y materiales. La revisión humana resuelve la discrepancia.
+- **Otras obras.** Desde **Mis obras** crea una obra con partidas y abre su Controller. Para vigilancia y ensayos semanales abre **Seguimiento y cortes semanales**. El [guion de cuatro semanas](pruebas/cortes-semanales/README.md) usa otra obra y sus propios CSV. En esa misma vista, **Controller ejecutivo** permite comparar las obras y consultar los informes diarios. El enlace de OdinIA vuelve a la cartera.
+
+### Alcance técnico
+
+Esta copia combina el frontend React, TypeScript y Tailwind con el [motor de OdinIA de la rama oficial](mvp/). La interfaz P165 y la vista nativa de seguimiento comparten sesión y API. Los cálculos, permisos, control de versiones y escrituras se resuelven en Python.
+
+| Carpeta o archivo | Contenido |
+|---|---|
+| [iniciar.py](iniciar.py) | Arranque integrado y comparación de alternativas con el motor |
+| [frontend](frontend/) | Panel, marca Plano flotante, paleta Amber Slate, pruebas y [licencias de terceros](frontend/LICENCIAS.txt) |
+| [mvp](mvp/) | Motor, API, cuentas, Controller, datos sintéticos y panel de seguimiento |
+| [confiabilidad](confiabilidad/) | Experimento de predicción del plazo |
+| [pruebas](pruebas/) | CSV de cortes semanales y ensayo de memoria |
+| [Guía técnica](docs/REVISION.md) | Entorno de desarrollo, validación reproducible y opciones |
+
+**Modo local por defecto.** Se puede evaluar la demo, registrar documentos y consultar las reglas sin claves. El chat generativo y la extracción con Flash requieren habilitar un proveedor en el servidor, usan internet y pueden generar costos. GRAIL y el índice de la demo son opcionales. La maqueta de P165 es ilustrativa. Las cifras son proyecciones y la aprobación de jefatura se simula.
+
 # OdinIA
 
 [Guion de presentación](docs/ENSAYO_A6.md) · [Evidencia con Flash y reglas locales](pruebas/ensayo-a6/README.md) · [Generar respaldo local](pruebas/respaldo_a6.py)
@@ -25,7 +85,7 @@ Controller digital de obra del equipo Avance a la Vista para la Hackatón CChC 2
 
 [Probar el controller proactivo con los cuatro gemelos](mvp/README.md#investigación-de-h05).
 
-## Iniciar y configurar la obra
+## Iniciar y configurar la obra con la interfaz nativa
 
 Desde `mvp/` ejecuta `python3 iniciar.py` y abre [OdinIA local](http://127.0.0.1:8765/). Crea la primera cuenta administradora en tu equipo. En **Mis obras** puedes comenzar desde cero o pulsar **Cargar datos demo**. En **Usuarios** asigna los roles y las obras disponibles para cada persona. La [guía local](mvp/README.md#abrir-en-el-notebook-del-equipo) explica los cálculos y el alcance de cada rol.
 

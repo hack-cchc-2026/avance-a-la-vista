@@ -1,0 +1,151 @@
+.adjunto-chat {
+  width: min(100%, 750px);
+  min-width: 0;
+  max-height: min(32dvh, 272px);
+  margin-inline: auto;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  overflow-wrap: anywhere;
+  font-size: 0.875rem;
+  line-height: 1.4;
+  color: var(--mid);
+  background: var(--light);
+  border: 1px solid var(--field-edge);
+  border-radius: 12px;
+  text-align: left;
+  scroll-padding-block: 8px;
+}
+.adjunto-chat .adjunto-cab {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 12px;
+  font-size: 0.8125rem;
+  background: var(--wash);
+  color: var(--navy);
+}
+.adjunto-chat .adjunto-cab b {
+  display: block;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: 0.9375rem;
+  color: var(--ink);
+}
+.adjunto-chat .linkbtn,
+.adjunto-chat summary,
+.adjunto-chat label {
+  min-height: 44px;
+  font-size: inherit;
+}
+.adjunto-chat .linkbtn {
+  gap: 4px;
+}
+.adjunto-chat > .linkbtn {
+  padding-inline: 12px;
+}
+.adjunto-chat .linkbtn:disabled {
+  color: var(--muted);
+}
+.adjunto-chat :is(summary, button):focus-visible {
+  outline-offset: -3px;
+}
+.adjunto-chat summary,
+.adjunto-chat label {
+  padding: 4px 12px;
+}
+.adjunto-chat details[open] summary {
+  position: sticky;
+  top: 0;
+  background: var(--light);
+}
+.adjunto-chat label {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--ink);
+  cursor: pointer;
+}
+.adjunto-chat input[type='checkbox'] {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  accent-color: var(--navy);
+  cursor: inherit;
+}
+.adjunto-chat label:has(:disabled) {
+  color: var(--mid);
+  cursor: not-allowed;
+}
+.adjunto-chat summary:hover,
+.adjunto-chat label:has(:enabled):hover {
+  background: var(--wash);
+}
+.adjunto-chat summary:active,
+.adjunto-chat label:has(:enabled):active {
+  background: var(--wash-hover);
+}
+.adjunto-chat .adjunto-fila,
+.adjunto-chat .adjunto-error {
+  padding: 8px 12px;
+}
+.adjunto-chat .adjunto-fila {
+  border-top: 1px solid var(--edge);
+  background: var(--surface);
+}
+.adjunto-chat .adjunto-fila b {
+  color: var(--navy);
+}
+.adjunto-chat .adjunto-par {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0 8px;
+  padding-block: 2px;
+}
+.adjunto-chat .adjunto-par span:last-child,
+.adjunto-chat summary b {
+  color: var(--ink);
+  font-family: var(--mono);
+  font-size: 0.8125rem;
+}
+.adjunto-chat .adjunto-par span:last-child {
+  margin-left: auto;
+}
+.adjunto-chat summary b,
+.adjunto-chat summary .adjunto-aviso {
+  display: inline-block;
+  max-width: 100%;
+}
+.adjunto-chat .adjunto-aviso {
+  color: var(--warning);
+}
+.adjunto-chat .adjunto-error {
+  color: var(--error-hover);
+}
+.adjunto-chat .adjunto-nota {
+  padding: 0 12px 8px;
+}
+.adjunto-revisar {
+  display: flex;
+  align-items: center;
+  gap: 0 10px;
+  padding-inline: 12px;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  border-bottom: 1px solid var(--edge);
+}
+.adjunto-revisar span {
+  color: var(--mid);
+  font-size: 0.84rem;
+}
+.adjunto-chat .ad-referencias .adjunto-fila {
+  padding: 8px 12px;
+}
+@media (max-width: 440px) {
+  .adjunto-revisar span {
+    margin-bottom: 6px;
+  }
+}

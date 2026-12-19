@@ -1,0 +1,369 @@
+// Recorrido de admisión, obra, decisión, actas y lector. Exige base local nueva, sin proveedor.
+const assert = require('node:assert/strict')
+const { chromium } = require('playwright')
+const { randomUUID } = require('node:crypto')
+const url = process.env.PANEL_TEST
+if (!/^http:\/\/127\.0\.0\.1:18\d{3}$/.test(url) || process.env.ENSAYO_TEMPORAL !== 'SI')
+  throw new Error('Se requiere una base de pruebas en un puerto 18xxx.')
+async function probar() {
+  const browser = await chromium.launch({ executablePath: process.env.CHROME })
+  const p = await browser.newPage({
+    viewport: { width: 1440, height: 925 },
+    locale: 'es-CL',
+    reducedMotion: 'reduce',
+  })
+  const errores = []
+  const guardados = []
+  p.setDefaultTimeout(7500)
+  p.on('pageerror', (e) => errores.push(e.message))
+  p.on('request', (r) => {
+    if (r.url() === url + '/api/gestion/obra' && r.method() === 'POST')
+      guardados.push(r.postDataJSON())
+    if (r.url().includes('/api/chat/eventos') || r.url().includes('/api/chat/extraer'))
+      errores.push('Invocación inesperada')
+  })
+  await p.route('**/*', (r) => {
+    if (
+      r
+        .request()
+        .url()
+        .startsWith(url + '/') ||
+      r.request().url().startsWith('blob:')
+    )
+      return r.continue()
+    errores.push('Petición externa')
+    return r.abort()
+  })
+  const query = (s) => p.locator(s)
+  const btn = (name) => p.getByRole('button', { name, exact: true })
+  const clic = (n) => btn(n).click()
+  const texto = (t) => p.getByText(t, { exact: true }).first().waitFor()
+  const campos = async (valores) => {
+    for (const [k, v] of Object.entries(valores)) await query('[name=' + k + ']').fill(v)
+  }
+  const peticion = async (ruta, n) => {
+    const [r] = await Promise.all([
+      p.waitForResponse((r) => r.url() === url + '/api/' + ruta && r.request().method() === 'POST'),
+      clic(n),
+    ])
+    assert.equal(r.status(), 200, ruta + ' · ' + r.status())
+    return r.json()
+  }
+  const get = async (ruta) => (await p.request.get(url + '/api/' + ruta)).json()
+  const cortes = async ({ id, revision }) => {
+    const r = await p.request.post(url + '/api/gestion/evolucion', { data: { id, revision } })
+    assert.equal(r.status(), 200)
+    return (await r.json()).cortes
+  }
+  const original = () => get('estado')
+  const ajustar = async (width) => {
+    await p.setViewportSize({ width, height: width < 500 ? 844 : 925 })
+    await p.evaluate(async () => {
+      await document.fonts.ready
+      await new Promise((f) => requestAnimationFrame(() => requestAnimationFrame(f)))
+    })
+    const ancho = await p.evaluate(() => document.documentElement.scrollWidth)
+    assert.equal(
+      ancho,
+      width,
+      (await p.locator('h1').first().innerText()) + ' · ' + ancho + ' vs ' + width
+    )
+  }
+  const captura = async (nombre, anchos = [320, 390, 768, 1080, 1280, 1440]) => {
+    for (const w of anchos) {
+      await ajustar(w)
+      if (w === 390 || w === 1440)
+        await p.screenshot({
+          path: '../.local/pruebas/' + nombre + '-' + w + '.png',
+          fullPage: true,
+          animations: 'disabled',
+          style:
+            '.flotante:not(.error){display:none!important}#root{position:relative}.pie-movil{position:absolute!important}',
+        })
+    }
+  }
+  const admin = { nombre: 'Dirección de obra', usuario: 'direccion.demo', clave: randomUUID() }
+  const lector = { nombre: 'Revisión local', usuario: 'lectura.demo', clave: randomUUID() }
+  try {
+    assert((await get('gestion')).inicial)
+    await p.goto(url)
+    await texto('Crear administrador')
+    await captura('01-Ingreso')
+    await p.locator('.ct-vidrio').waitFor()
+    await campos(admin)
+    await peticion('gestion/registro', 'Crear cuenta y entrar')
+    await btn('Nueva obra').waitFor()
+    await captura('02-Cartera')
+    await clic('Nueva obra')
+    await campos({
+      nombre: 'Centro deportivo · Simulación',
+      inicio: '2030-04-01',
+      termino: '2030-05-15',
+      contrato: '6800000',
+      generales: '100000',
+    })
+    const fechaCorte = p.getByLabel('Fecha de corte', { exact: true })
+    assert.equal(await fechaCorte.inputValue(), '')
+    await fechaCorte.fill('2030-04-15')
+    await clic('Guardar obra')
+    await texto('Agrega una partida o quita la fecha de corte.')
+    assert.equal(guardados.length, 0)
+    await clic('Agregar partida')
+    await campos({
+      codigo: 'E01',
+      actividad: 'Fundaciones',
+      cantidad: '10',
+      precio: '200000',
+      avance: '5',
+      dias: '6',
+      real: '900000',
+      pendiente: '1000000',
+    })
+    await fechaCorte.fill('2030-03-31')
+    await clic('Guardar obra')
+    await texto('El corte debe ser igual o posterior al inicio de la obra.')
+    assert.equal(guardados.length, 0)
+    await fechaCorte.fill('2030-04-15')
+    const calculo = await peticion('gestion/calcular', 'Calcular impacto')
+    await texto('Vista previa')
+    assert.equal((await get('gestion')).obras.length, 0)
+    await captura('03-Obra')
+    await peticion('gestion/obra', 'Guardar obra')
+    await btn('Abrir obra').waitFor()
+    assert.equal((await get('gestion')).obras[0].partidas[0].fin, calculo.partidas[0].fin)
+    assert.equal(guardados.length, 1)
+    assert.equal(guardados[0].corte, '2030-04-15')
+    assert(!('corte' in guardados[0].obra))
+    const primera = (await get('gestion')).obras[0]
+    const serie = await cortes(primera)
+    assert.deepEqual(
+      serie.map((c) => c.fecha),
+      ['2030-04-15']
+    )
+    assert.equal(serie[0].utilidad, calculo.utilidad)
+    await clic('Abrir obra')
+    await query('[name=corte][min="2030-04-16"]').waitFor()
+    assert.equal(await fechaCorte.inputValue(), '')
+    await query('.ct-partida summary').click()
+    await campos({ pendiente: '1100000' })
+    for (const corte of ['2030-04-14', '2030-04-15']) {
+      await fechaCorte.fill(corte)
+      await clic('Guardar obra')
+      assert.equal(await fechaCorte.getAttribute('aria-invalid'), 'true')
+      assert.equal(await query('[name=pendiente]').inputValue(), '1100000')
+      assert.equal(guardados.length, 1)
+      // La API también rechaza la fecha si se omite la validación del formulario.
+      const rechazo = await p.request.post(url + '/api/gestion/obra', {
+        data: { ...guardados[0], id: primera.id, revision: primera.revision, corte },
+      })
+      assert.equal(rechazo.status(), 422)
+      assert.match((await rechazo.json()).error, /posterior al último corte/)
+    }
+    assert.equal((await get('gestion')).obras[0].revision, primera.revision)
+    await clic('Quitar fecha de corte')
+    const segunda = await peticion('gestion/calcular', 'Calcular impacto')
+    await fechaCorte.fill('2030-04-22')
+    await texto('Vista previa')
+    assert.equal((await cortes(primera)).length, 1)
+    await peticion('gestion/obra', 'Guardar obra')
+    await btn('Abrir obra').waitFor()
+    const actual = (await get('gestion')).obras[0]
+    const historial = await cortes(actual)
+    assert.equal(actual.id, primera.id)
+    assert.equal(actual.revision, primera.revision + 1)
+    assert.deepEqual(
+      historial.map((c) => c.fecha),
+      ['2030-04-15', '2030-04-22']
+    )
+    assert.equal(historial[0].utilidad, calculo.utilidad)
+    assert.equal(historial[1].utilidad, segunda.utilidad)
+    assert.equal(historial[1].cambio.utilidad, -100000)
+    assert(
+      historial[1].analisis.alertas.some((a) => a.tipo === 'margen' && a.estado === 'deterioro')
+    )
+    await clic('Abrir obra')
+    await query('[name=corte][min="2030-04-23"]').waitFor()
+    await campos({ ubicacion: 'Sector de ensayo' })
+    await peticion('gestion/obra', 'Guardar obra')
+    await btn('Abrir obra').waitFor()
+    assert.equal(guardados.length, 3)
+    assert(!('corte' in guardados[2]))
+    assert.equal((await cortes((await get('gestion')).obras[0])).length, 2)
+    console.log(
+      '✓ Dos cortes manuales, fecha inválida sin escritura, caída de margen y edición sin corte'
+    )
+    assert.equal((await get('gestion')).demo, false)
+    await clic('Cargar datos demo')
+    await texto('Resumen ejecutivo')
+    let base = await original()
+    assert.equal(base.calculo.utilidad, 43926426)
+    assert.equal(base.calculo.entrega, '2030-09-04')
+    assert.equal(base.calculo.partidas.length, 200)
+    await clic('Configurar obra')
+    await p.getByLabel('Nombre de la obra').fill('Centro de servicios · Norte')
+    await p.route('**/api/gestion', (r) => r.abort(), { times: 1 })
+    await p.evaluate(() => window.dispatchEvent(new Event('focus')))
+    await clic('Volver a conectar')
+    await query('.v5-bloqueo').waitFor({ state: 'detached' })
+    assert.equal(
+      await p.getByLabel('Nombre de la obra').inputValue(),
+      'Centro de servicios · Norte'
+    )
+    await peticion('ficha', 'Guardar ficha')
+    await p.reload()
+    await texto('Centro de servicios · Norte')
+    await captura(
+      '04-Hoy',
+      [
+        320, 360, 390, 768, 960, 1079, 1080, 1120, 1270, 1299, 1300, 1366, 1440, 1480, 1611, 1920,
+        1440,
+      ]
+    )
+    console.log(
+      '✓ Administrador, cartera, vista previa sin persistencia, guardado de obra, demo de 200 partidas y ficha conservada tras desconexión'
+    )
+    await clic('Decisión')
+    const alternativa = (n) => query('.cp-option').filter({ hasText: n + ' personas' })
+    await alternativa(6).click()
+    assert.match(await alternativa(6).innerText(), /880\.000/)
+    await alternativa(12).click()
+    assert.match(await alternativa(12).innerText(), /44\.726\.426/)
+    await query('#ruta-consultada').getByText(/P165/).first().waitFor()
+    await captura('05-Comparacion')
+    const sinCambios = await original()
+    assert.equal(sinCambios.version, base.version)
+    assert.equal(sinCambios.calculo.personas, 8)
+    assert.deepEqual(sinCambios.estado.checks, base.estado.checks)
+    assert.equal(await query('[data-frente=paralela]').count(), 2)
+    const prueba = await peticion('accion', 'Simular con 12 personas')
+    assert.equal(prueba.calculo.entrega, '2030-08-31')
+    assert.equal(prueba.calculo.utilidad, 44726426)
+    await clic('Nuevo ensayo')
+    base = await peticion('accion', 'Restaurar base')
+    await texto('Resumen ejecutivo')
+    assert.equal(base.calculo.personas, 8)
+    console.log(
+      '✓ A2 proyecta 31 de agosto y $44.726.426 en un ensayo nuevo. Dos frentes críticos en paralelo visibles.'
+    )
+    await clic('Archivo')
+    await btn('Adjuntar en el chat').waitFor()
+    for (let i = 1; i <= 2; i++) {
+      await clic('Adjuntar en el chat')
+      await query('#archivo-chat').setInputFiles('../mvp/demo-documental/acta-' + i + '.txt')
+      await clic('Revisar acta')
+      assert.equal(await p.getByLabel('Fecha de referencia').inputValue(), '2030-04-15')
+      if (i === 2) {
+        await texto('Posibles contradicciones · 2')
+        await captura('06-Lectura')
+      }
+      await clic('Archivar evidencia')
+      await peticion('accion', 'Confirmar archivo')
+      await texto('Memoria documental')
+      await query('.ad-doc')
+        .nth(i - 1)
+        .waitFor()
+    }
+    const despues = await original()
+    assert.equal(despues.calculo.utilidad, base.calculo.utilidad)
+    assert.equal(despues.calculo.entrega, base.calculo.entrega)
+    assert.equal(despues.calculo.personas, 8)
+    assert.equal(despues.version, base.version + 2)
+    const grail = process.env.GRAIL === 'SI'
+    const contrastes = query('[data-contraste=P165]')
+    await contrastes.nth(1).waitFor()
+    assert.equal(await contrastes.count(), 2)
+    if (grail) await query('[data-contraste=P165]:enabled').nth(1).waitFor({ timeout: 55000 })
+    const { documentos } = await get('archivo')
+    assert.equal(documentos.length, 2)
+    assert(documentos.every((d) => d.verificado === grail))
+    await captura('07-Archivo')
+    await clic('Bitácora')
+    await query('.bitacora article').filter({ hasText: '2 diferencias' }).first().waitFor()
+    await clic('Archivo')
+    if (grail) {
+      await contrastes.first().click()
+      await p.waitForFunction(() =>
+        document.querySelector('.ch-pie textarea')?.value.includes('P165')
+      )
+      console.log(
+        '✓ Dos actas con dos diferencias, GRAIL verificada, pregunta precargada sin envío'
+      )
+    } else {
+      await contrastes.nth(1).waitFor()
+      assert.equal(await query('[data-contraste=P165]:disabled').count(), 2)
+      await clic('Adjuntar en el chat')
+      console.log('✓ Dos actas con dos diferencias en SQLite, verificación GRAIL pendiente')
+    }
+    await query('#archivo-chat').setInputFiles('../mvp/demo/ejemplos/04_ruta.xlsx')
+    await clic('Revisar en Importar')
+    await btn('Aplicar al cierre').waitFor()
+    assert.equal((await original()).version, despues.version)
+    const cierre = await peticion('aplicar', 'Aplicar al cierre')
+    assert.equal(cierre.calculo.entrega, '2030-09-16')
+    assert.equal(cierre.calculo.utilidad, 38526426)
+    const doce = cierre.calculo.escenarios.find((e) => e.personas === 12)
+    assert.equal(doce.impacto.utilidad, -1000000)
+    assert.equal(doce.entrega, '2030-09-16')
+    assert(doce.criticas.includes('P040'))
+    await clic('Decisión')
+    await alternativa(12).click()
+    assert.match(await alternativa(12).innerText(), /1\.000\.000/)
+    await query('.cp-efecto')
+      .getByText(/P040 fija la entrega/)
+      .waitFor()
+    assert.equal(await btn('Simular con 12 personas').count(), 0)
+    await captura('08-P040')
+    assert.equal((await original()).version, cierre.version)
+    console.log(
+      '✓ Archivo 04 desde el chat local, confirmación en Importar, P040 crítica y -$1.000.000 sin adelanto al consultar 12'
+    )
+    await clic('Cuenta de usuario')
+    await p.getByRole('link', { name: 'Mis obras', exact: true }).click()
+    await clic('Usuarios')
+    await clic('Nuevo usuario')
+    await campos(lector)
+    await query('select[name=rol]').selectOption('lector')
+    await query('[name=obras][value="0"]').check()
+    await peticion('gestion/usuario', 'Guardar usuario')
+    await texto('Revisión local')
+    await clic('Salir')
+    await texto('Iniciar sesión')
+    await campos({ usuario: lector.usuario, clave: lector.clave })
+    await clic('Entrar')
+    await btn('Abrir demo').waitFor()
+    assert.equal(await btn('Nueva obra').count(), 0)
+    assert.equal(await btn('Abrir obra').count(), 0)
+    await clic('Abrir demo')
+    await texto('Resumen ejecutivo')
+    assert(!(await btn('Nuevo ensayo').isVisible()))
+    await clic('Decisión')
+    await alternativa(12).click()
+    assert(!(await btn('Jefatura').isVisible()))
+    await clic('Archivo')
+    await query('.ad-doc').first().waitFor()
+    assert.equal(await btn('Adjuntar en el chat').count(), 0)
+    assert.equal(
+      (
+        await p.request.post(url + '/api/accion', {
+          data: { accion: 'dotacion', personas: 12, version: cierre.version },
+        })
+      ).status(),
+      403
+    )
+    assert.equal((await original()).version, cierre.version)
+    await clic('Cuenta de usuario')
+    await clic('Cerrar sesión')
+    await texto('Iniciar sesión')
+    assert.equal((await p.request.get(url + '/api/estado')).status(), 401)
+    assert.deepEqual(errores, [])
+    console.log(
+      '✓ Cambios de cuenta, permisos de lectura, restricción de obra, escritura denegada por el servidor y fin de sesión'
+    )
+  } finally {
+    await browser.close()
+  }
+}
+probar().catch((e) => {
+  console.error(e)
+  process.exitCode = 1
+})

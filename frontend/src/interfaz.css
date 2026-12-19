@@ -1,0 +1,350 @@
+/* Valores comparables y códigos. Los KPI conservan la métrica proporcional de Outfit. */
+.numero,
+.zoom-box output,
+.model-info .track-caption strong,
+.actual b,
+.obra strong,
+table td:not(:first-child) {
+  font-family: var(--mono);
+  letter-spacing: -0.025em;
+  font-variant-numeric: tabular-nums lining-nums;
+}
+.numero { white-space: nowrap }
+p .numero {
+  font-family: inherit;
+  font-variant-numeric: inherit;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.cifra {
+  display: inline-block;
+  vertical-align: top;
+  line-height: inherit;
+  white-space: pre;
+}
+.kpis .numero {
+  font: inherit;
+  letter-spacing: inherit;
+  font-variant-numeric: proportional-nums;
+  font-feature-settings: 'tnum' 0, 'pnum' 1;
+}
+.dc-row .numero { font-size: 0.94em }
+.dc-row small.numero { font-size: 0.825rem }
+.dc-review h3 .numero { font-size: 0.95em }
+::selection { background: var(--wash-border); color: var(--ink) }
+input, textarea { caret-color: var(--navy) }
+input::placeholder, textarea::placeholder { color: var(--muted); opacity: 1 }
+.bo-campo:focus-within, .zona:focus-within, .buscar:focus-within {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+  box-shadow: none;
+}
+#root :is(button, summary, a.vbtn, input:not([type=radio],[type=checkbox],[type=file]), select) {
+  min-height: 44px;
+}
+#root :is(button, a.vbtn) { min-width: 44px }
+#root :is(.iconBtn, .linkbtn, .acciones-barra button, .estado-respaldos) { min-height: 44px }
+#root :is(button, summary, input, select, textarea, a):focus-visible { outline-width: 3px }
+.plano-azul :focus-visible { outline-color: var(--surface) }
+.estado-respaldos:focus-visible, .barra nav button:focus-visible { outline-offset: -4px }
+#root :is(.bo-campo, .zona, .buscar, input:not([type=radio], [type=checkbox], [type=file]), select, textarea),
+.graph .marker {
+  border-color: var(--control-edge);
+}
+.bitacora.sin-eventos { padding: 0 }
+.sin-eventos .empty { min-height: 250px; padding: 24px 16px; gap: 10px }
+.sin-eventos .empty h2 { font-size: 22px }
+.sin-eventos .empty p { max-width: 48ch; text-wrap: balance; margin: 0 }
+
+/* El radio nativo cubre la etiqueta y conserva su posición de foco y su área táctil. */
+.opciones-respuesta {
+  display: grid;
+  grid-template-columns: 1fr 1fr minmax(max-content, 1.45fr);
+  gap: 8px;
+  margin-top: 8px;
+}
+.opciones-respuesta label {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 46px;
+  padding: 6px 10px;
+  color: var(--mid);
+  background: var(--surface);
+  border: 1px solid var(--control-edge);
+  border-radius: 10px;
+  font-weight: 510;
+  font-size: 0.95rem;
+  cursor: pointer;
+}
+.opciones-respuesta .ico { stroke-width: 1.5 }
+.gm-form .aviso-borrador {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  margin-top: 12px;
+  color: var(--warning);
+}
+.opciones-respuesta label[data-respuesta=si] {
+  --activo: var(--ok);
+  --fondo: var(--ok-bg);
+}
+.opciones-respuesta label[data-respuesta=no] {
+  --activo: var(--error);
+  --fondo: var(--error-bg);
+}
+.opciones-respuesta label[data-respuesta=desconocido] {
+  --activo: var(--warning);
+  --fondo: var(--warning-bg);
+  --borde: var(--warning-edge);
+}
+.opciones-respuesta label:hover { background: var(--light); color: var(--activo) }
+.opciones-respuesta label:has(:checked) {
+  color: var(--activo);
+  font-weight: 650;
+  background: var(--fondo);
+  border-color: var(--borde, var(--activo));
+  outline: 1px solid var(--borde, var(--activo));
+  outline-offset: -2px;
+}
+.opciones-respuesta label:has(:disabled) { cursor: wait }
+#root :is(.selector, .opciones-respuesta) label input[type=radio] {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: inherit;
+}
+#root :is(.selector, .opciones-respuesta) label:has(:focus-visible) {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+.selector[role=radiogroup] .sled { background: var(--navy) }
+.selector[role=radiogroup] label:has(:checked) { color: var(--surface) }
+.selector[role=radiogroup] label:has(:disabled) { text-decoration: none }
+@media (forced-colors: active) {
+  #root :is(.selector, .opciones-respuesta) label:has(:checked) {
+    border: 3px solid Highlight;
+    text-decoration: underline;
+  }
+}
+@media (max-width: 410px) {
+  .opciones-respuesta { gap: 6px }
+  .opciones-respuesta label { padding-inline: 6px; font-size: 0.875rem; gap: 4px }
+}
+@media (max-width: 355px) {
+  .opciones-respuesta { grid-template-columns: 1fr 1fr 1.6fr }
+  .opciones-respuesta label { flex-direction: column; padding: 7px 2px }
+}
+
+/* Navegación superior y franja de cierre. */
+header.superior { border: 0 }
+main.marco { margin-top: 16px }
+.acciones-barra, .buscar-global, .antes-cambio {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.buscar-global {
+  color: var(--mid);
+  font-size: 14px;
+  border-radius: 10px;
+  justify-content: center;
+  padding: 0 8px;
+}
+.buscar-global:hover { background: var(--light); color: var(--navy) }
+.buscar-global kbd {
+  background: var(--light);
+  font: 500 12px var(--mono);
+  border: 1px solid var(--edge);
+  border-radius: 6px;
+  padding: 3px 7px;
+}
+.antes-cambio {
+  border-block: 1px solid var(--edge);
+  color: var(--navy);
+  font-size: 15px;
+  padding-block: 14px;
+}
+.marca, .marca img { flex-shrink: 0 }
+.marca { letter-spacing: -0.035em }
+.marco.barra nav { position: relative }
+.carril-nav {
+  position: absolute;
+  pointer-events: none;
+  overflow: clip;
+}
+.indicador-nav {
+  display: block;
+  background: var(--cta);
+  transition: transform 215ms var(--ease);
+}
+.contexto > .juntos {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  column-gap: 10px;
+  border-top: 1px solid var(--edge);
+}
+.contexto .actual { justify-self: end; gap: 13px }
+.estado-plazo {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-weight: 530;
+  font-size: 13px;
+  line-height: 1.2;
+  border-radius: 6px;
+  padding: 4px 9px;
+  white-space: nowrap;
+}
+.estado-plazo.atraso { background: var(--warning-bg); color: var(--warning) }
+.estado-plazo.en-fecha { background: var(--ok-bg); color: var(--ok) }
+.estado-plazo.pendiente { background: var(--wash); color: var(--mid) }
+.plazo-corto, .sim-movil, .pie-movil, .contexto-movil { display: none }
+@media (min-width: 961px) and (max-height: 800px) {
+  .marco.barra nav button { height: 56px }
+  footer.marco { margin: 7px auto 4px }
+  main.marco { margin-top: 13px }
+}
+@media (max-width: 1080px) {
+  .contexto > .juntos { grid-template-columns: auto 1fr auto }
+  .estado-plazo { justify-self: center }
+  .contexto .obra, .contexto .actual { gap: 8px }
+  .contexto .obra span { padding-left: 10px; margin: 0 }
+}
+@media (max-width: 900px) {
+  .contexto .obra .ico, .plazo-largo { display: none }
+  .plazo-corto { display: inline }
+  .contexto > .juntos { font-size: 13px }
+}
+
+/* La altura real incluye el área segura y el ajuste de texto por zoom. */
+@media (width < 768px) {
+  html { scroll-padding-bottom: calc(var(--reserva-pie, 0px) + 12px) }
+  #root { padding-bottom: var(--reserva-pie, 0px) }
+  .superior .marco.barra nav[aria-label=Secciones],
+  .contexto > .juntos, .buscar-global span, .buscar-global kbd, .nuevo span { display: none }
+  .marco { width: calc(100% - 28px) }
+  main.marco { margin-top: 12px }
+  .marco.barra { flex-wrap: nowrap; min-height: 54px; gap: 6px }
+  .marca { height: 52px; gap: 5px }
+  .marca span { font-size: 18px }
+  .sim-movil { display: flex; font-size: 13px; gap: 4px; white-space: nowrap }
+  .acciones-barra { gap: 2px }
+  .acciones-barra :is(.buscar-global, .nuevo) { width: 44px; padding: 0 }
+  .acciones-barra .nuevo .ico { width: 17px; height: 17px }
+  .contexto-movil {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    border-top: 1px solid var(--edge);
+    color: var(--mid);
+    font-size: 14px;
+  }
+  .contexto-movil strong { color: var(--navy); font: 600 13px var(--mono) }
+  .contexto-movil .estado-plazo { gap: 5px; padding: 4px 6px; font-size: 13px }
+  .contexto-movil:focus-visible { outline-offset: -3px }
+  .pie-movil {
+    position: fixed;
+    inset: auto 0 0;
+    z-index: 12;
+    display: block;
+    background: var(--surface);
+    padding-bottom: env(safe-area-inset-bottom);
+    box-shadow: 0 -5px 20px rgb(22 35 58 / 10%);
+  }
+  .accion-movil {
+    display: grid;
+    text-align: center;
+    gap: 7px;
+    padding: 9px 14px 10px;
+    font-size: 14px;
+    font-weight: 520;
+    color: var(--deep);
+    font-variant-numeric: tabular-nums;
+  }
+  .accion-movil .vbtn { width: 100%; white-space: normal }
+  .destinos {
+    position: relative;
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    border-top: 1px solid var(--edge);
+  }
+  .destinos i {
+    position: absolute;
+    left: 0;
+    width: 20%;
+    top: 0;
+    display: grid;
+    justify-items: center;
+    transition: transform 200ms var(--ease);
+  }
+  .destinos i::before { content: ''; width: 60%; height: 3px; background: var(--navy) }
+  .destinos button {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    min-height: 58px;
+    color: var(--mid);
+    font-size: clamp(11.5px, 3.2vw, 14px);
+    padding: 9px 0 7px;
+    outline-offset: -4px;
+  }
+  .destinos [aria-current] { color: var(--deep); font-weight: 650 }
+  .destinos [aria-current] .ico { stroke-width: 2.2 }
+  .resumen-grid .pronostico .vbtn.primary,
+  #root:has(.pie-movil[data-cierre]) .inv-tareas .vbtn.primary { display: none }
+  .flotante { bottom: calc(var(--reserva-pie, 0px) + 8px); pointer-events: none }
+  .flotante.error { pointer-events: auto }
+  .aviso-resultado { display: none }
+  body:has(dialog[open], :is(textarea, select, input:not([type=radio],[type=checkbox])):focus, [contenteditable=true]:focus) .pie-movil,
+  .pie-movil[data-teclado] { visibility: hidden }
+  body:has(main form:not(dialog form), [data-chat-abierto]) .accion-movil { visibility: hidden }
+  .hoja { margin: auto auto 0; width: 100%; border-radius: 14px 14px 0 0 }
+  .hoja .dialog-inner { padding: 18px 20px calc(18px + env(safe-area-inset-bottom)) }
+  .hoja .dialog-inner > header { margin-bottom: 15px }
+  .otras-vistas button, .detalle-cierre > div {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    min-height: 52px;
+    border-top: 1px solid var(--edge);
+    text-align: left;
+    color: var(--navy);
+    font-weight: 520;
+  }
+  .otras-vistas [aria-current] { font-weight: 650; background: var(--wash) }
+  .otras-vistas .ico:last-child:not(:first-child), .detalle-cierre dd { margin-left: auto }
+  .detalle-cierre dt { color: var(--mid) }
+  .detalle-cierre dd { font: 500 14px var(--mono) }
+  .detalle-cierre + p { margin-top: 8px }
+}
+@media (width < 360px) {
+  .rotulo-corte { display: none }
+  .marco { width: calc(100% - 20px) }
+  .sim-movil { font-size: 12px }
+  .sim-movil .ico { display: none }
+  .contexto-movil { font-size: 13px; gap: 3px }
+  .contexto-movil strong, .contexto-movil .estado-plazo { font-size: 12px }
+  .accion-movil { font-size: 13px; padding-inline: 10px }
+}
+@media (500px <= width < 768px) and (max-height: 480px) {
+  .accion-movil {
+    grid-template-columns: minmax(0, 1fr) minmax(165px, 39%);
+    align-items: center;
+    padding-block: 5px;
+  }
+  .destinos button { padding-block: 5px; gap: 2px }
+}
+@media (forced-colors: active) {
+  .destinos i::before, .indicador-nav { background: Highlight }
+}

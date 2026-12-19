@@ -1,0 +1,547 @@
+import React, { useEffect, useState } from 'react'
+import { fecha, pesos } from './formato'
+import type { Costos } from './motor'
+import { I, Selector } from './ui'
+
+function serie(costos: Costos) {
+  const datos = costos.datos
+  const puntos = datos.curva_s
+  const corte = puntos.findIndex((p) => p.fecha === costos.corte)
+  return { datos, puntos, corte }
+}
+const series = [
+  { label: 'Planificado', corto: 'Plan', key: 'pv_clp', sigla: 'PV', color: 'var(--plan)' },
+  { label: 'Valor ganado', corto: 'Ganado', key: 'ev_clp', sigla: 'EV', color: 'var(--earned)' },
+  { label: 'Costo real', corto: 'Real', key: 'ac_clp', sigla: 'AC', color: 'var(--actual)' },
+] as const
+const mes = new Intl.DateTimeFormat('es-CL', { month: 'short', timeZone: 'UTC' })
+const monto = (valor: number | null) => (valor === null ? 'Sin cierre' : pesos(valor))
+type Punto = Costos['datos']['curva_s'][number]
+const brechas = [
+  { clave: 'cv_clp', sigla: 'CV', nombre: 'Desvío de costo', corto: 'Ganado − Real' },
+  { clave: 'sv_clp', sigla: 'SV', nombre: 'Desvío de plazo', corto: 'Ganado − Plan' },
+] as const
+
+// Se reciben brechas valorizadas por fecha. Los cierres futuros no equivalen a cero.
+function desvio(punto: Punto, valor: number | null) {
+  if (valor === null) return punto.ev_clp === null ? 'Sin cierre' : 'Sin dato'
+  return (valor > 0 ? '+' : '') + pesos(valor)
+}
+
+function Brechas({ punto }: { punto: Punto }) {
+  return (
+    <div className="chart-gaps">
+      {brechas.map(({ clave, sigla, nombre, corto }) => {
+        const v = punto[clave]
+        return (
+          <div key={clave}>
+            <span>
+              <span className="sr-only">{nombre} · </span>
+              {sigla} · {corto}
+            </span>
+            <b className={v === null ? 'sin-dato' : v < 0 ? 'negative' : v > 0 ? 'favorable' : ''}>
+              {desvio(punto, v)}
+            </b>
+          </div>
+        )
+      })}
+    </div>
+  )
+}
+
+function LecturaFlotante({ punto, posicion }: { punto: Punto; posicion: number }) {
+  return (
+    <div
+      className={'chart-tooltip' + (posicion > 50 ? ' izquierda' : '')}
+      style={{ '--fecha-x': posicion + '%' } as React.CSSProperties}
+      aria-hidden="true"
+    >
+      <div className="chart-tip-date">
+        <time dateTime={punto.fecha}>{fecha(punto.fecha, true)}</time>
+        <span>CLP sin IVA</span>
+      </div>
+      {series.map((s) => (
+        <div key={s.key} className="chart-tip-row">
+          <span>
+            <i style={{ '--line': s.color } as React.CSSProperties} />
+            {s.label}
+          </span>
+          <b className={punto[s.key] === null ? 'sin-dato' : ''}>{monto(punto[s.key])}</b>
+        </div>
+      ))}
+      <Brechas punto={punto} />
+    </div>
+  )
+}
+
+// Interpolación visual entre los cierres. Solo hay valores interactivos en fechas informadas.
+function tramo(xs: number[], py: number[]) {
+  const delta = py.slice(1).map((y, i) => (y - py[i]) / (xs[i + 1] - xs[i]))
+  const slope = py.map((_, i) =>
+    i === 0
+      ? delta[0]
+      : i === py.length - 1
+        ? delta[i - 1]
+        : delta[i] * delta[i - 1] <= 0
+          ? 0
+          : 2 / (1 / delta[i] + 1 / delta[i - 1]),
+  )
+  return py.reduce((d, y, i) => {
+    if (!i) return 'M' + xs[i] + ' ' + y
+    const dx = (xs[i] - xs[i - 1]) / 3
+    return (
+      d +
+      ' C' +
+      (xs[i - 1] + dx) +
+      ' ' +
+      (py[i - 1] + slope[i - 1] * dx) +
+      ' ' +
+      (xs[i] - dx) +
+      ' ' +
+      (y - slope[i] * dx) +
+      ' ' +
+      xs[i] +
+      ' ' +
+      y
+    )
+  }, '')
+}
+
+// Una medición ausente deja una interrupción, sin desplazar las fechas posteriores.
+function trazo(xs: number[], vals: (number | null)[], altura: (v: number) => number) {
+  const segmentos: string[] = []
+  let alturas: number[] = []
+  vals.forEach((valor, i) => {
+    if (valor !== null) alturas.push(altura(valor))
+    if (alturas.length && (valor === null || i === vals.length - 1)) {
+      const fin = valor === null ? i : i + 1
+      segmentos.push(tramo(xs.slice(fin - alturas.length, fin), alturas))
+      alturas = []
+    }
+  })
+  return segmentos.join(' ')
+}
+
+// Interacción inspirada en Metric Card (Kokonut) e Interactive Line Chart (Pace UI).
+export function Curva({ details, costos }: { details: () => void; costos: Costos }) {
+  const { datos, puntos: programa, corte } = serie(costos)
+  const [hastaCorte, acotar] = useState(false)
+  const puntos = hastaCorte && corte >= 0 ? programa.slice(0, corte + 1) : programa
+  const dias = puntos.map((p) => Date.parse(p.fecha))
+  const lapso = dias[dias.length - 1] - dias[0]
+  const xs = dias.map((d) => (lapso ? (100 * (d - dias[0])) / lapso : 0))
+  // Solo cambia la escala del eje. Ninguna serie ni brecha se recalcula en el navegador.
+  const maximo = Math.max(0, ...puntos.flatMap((p) => series.map((s) => p[s.key] ?? 0)))
+  const paso = Math.max(1, Math.ceil(maximo / 1_000_000_000)) * 250
+  const divisiones = Math.max(3, Math.ceil(maximo / (paso * 1_000_000)))
+  const marks = Array.from({ length: divisiones + 1 }, (_, n) => (divisiones - n) * paso)
+  const altura = (v: number) => 100 - (100 * v) / (marks[0] * 1_000_000)
+  const rutas = series.map((s) =>
+    trazo(
+      xs,
+      puntos.map((p) => p[s.key]),
+      altura,
+    ),
+  )
+  const [seleccion, seleccionar] = useState<number | null>(null)
+  const [exploracion, explorar] = useState<number | null>(null)
+  const [inspeccion, inspeccionar] = useState(false)
+  const abierta = inspeccion || exploracion !== null
+  const [anuncio, anunciar] = useState('')
+  const [show, setShow] = useState([true, true, true])
+  const [destacada, destacar] = useState<number | null>(null)
+  const opacidad = (n: number) =>
+    destacada === null || destacada === n || !show[destacada] ? 1 : 0.14
+  const i = Math.min(puntos.length - 1, exploracion ?? seleccion ?? corte)
+  const punto = puntos[i]
+  const toggle = (index: number) => setShow((s) => s.map((v, n) => (index === n ? !v : v)))
+  const lectura = (indice: number) => {
+    const valor = puntos[indice]
+    return [
+      fecha(valor.fecha, true),
+      ...series.map((s) => s.label + ' ' + monto(valor[s.key])),
+      ...brechas.map((b) => b.nombre + ' ' + desvio(valor, valor[b.clave])),
+    ].join(', ')
+  }
+  const indiceEn = (e: React.PointerEvent<HTMLDivElement>) => {
+    const box = e.currentTarget.getBoundingClientRect()
+    const pct = (100 * (e.clientX - box.left)) / box.width
+    return xs.reduce((idx, x, k) => (Math.abs(x - pct) < Math.abs(xs[idx] - pct) ? k : idx), 0)
+  }
+  // El ratón previsualiza. Un clic, un toque o el teclado fijan la fecha en la banda.
+  function elegir(indice: number, desdeBoton = false) {
+    const siguiente = Math.min(puntos.length - 1, Math.max(0, indice))
+    explorar(null)
+    inspeccionar(true)
+    seleccionar(siguiente)
+    anunciar(desdeBoton ? lectura(siguiente) : '')
+  }
+  useEffect(() => {
+    if (!abierta && (seleccion === null || seleccion === corte)) return
+    function restablecer(e: KeyboardEvent) {
+      if (e.key !== 'Escape' || e.defaultPrevented || document.querySelector('dialog[open]')) return
+      inspeccionar(false)
+      seleccionar(null)
+      explorar(null)
+      anunciar('')
+    }
+    document.addEventListener('keydown', restablecer)
+    return () => document.removeEventListener('keydown', restablecer)
+  }, [abierta, corte, seleccion])
+  if (corte < 0) {
+    return (
+      <section className="surface chart curva-analisis">
+        <h2>Curva S de la obra</h2>
+        <p>Sin medición para el corte del {fecha(costos.corte, true)}.</p>
+      </section>
+    )
+  }
+  return (
+    <section className="surface chart curva-analisis">
+      <div className="curva-encabezado">
+        <h2>
+          Curva S de la obra <span className="scope">{datos.partidas_conciliadas} partidas</span>
+        </h2>
+        <Selector
+          aria="Rango del gráfico"
+          labels={['Programa completo', 'Hasta el corte']}
+          values={[0, 1]}
+          current={Number(hastaCorte)}
+          select={(modo) => {
+            acotar(modo === 1)
+            if (modo === 1 && seleccion !== null && seleccion > corte) seleccionar(null)
+            explorar(null)
+            inspeccionar(false)
+            anunciar('')
+          }}
+        />
+        <button onClick={details} className="linkbtn" aria-haspopup="dialog">
+          <I name="Table2" size={16} />
+          Ver datos
+        </button>
+      </div>
+      <div className="chart-info">
+        <span>
+          Millones de CLP{' '}
+          <span className="chart-hint">
+            · {fecha(puntos[0].fecha)} – {fecha(puntos[puntos.length - 1].fecha, true)}
+          </span>
+        </span>
+        <div className="legend" role="group" aria-label="Series visibles en el gráfico">
+          {series.map((s, n) => (
+            <button
+              type="button"
+              key={s.key}
+              style={{ '--line': s.color } as React.CSSProperties}
+              onClick={() => {
+                destacar(null)
+                if (!show[n] || show.filter(Boolean).length > 1) toggle(n)
+              }}
+              onPointerEnter={(e) => {
+                if (e.pointerType === 'mouse') destacar(n)
+              }}
+              onPointerLeave={() => destacar(null)}
+              onFocus={(e) => {
+                if (e.currentTarget.matches(':focus-visible')) destacar(n)
+              }}
+              onBlur={() => destacar(null)}
+              aria-disabled={show[n] && show.filter(Boolean).length === 1}
+              aria-pressed={show[n]}
+              aria-label={s.label}
+            >
+              <i />
+              <span className="nombre-serie">{s.label}</span>
+              <span className="nombre-breve">{s.corto}</span>
+            </button>
+          ))}
+        </div>
+      </div>
+      <span id="curva-teclado" className="sr-only">
+        Usa las flechas para recorrer las fechas, Inicio y Fin para ir a los extremos y Escape para
+        volver al corte.
+      </span>
+      <div
+        className="graph"
+        role="slider"
+        aria-label="Consultar valores de la curva por fecha"
+        aria-describedby="curva-teclado"
+        aria-valuemin={1}
+        aria-valuemax={puntos.length}
+        aria-valuenow={i + 1}
+        aria-valuetext={lectura(i)}
+        tabIndex={0}
+        onFocus={(e) => {
+          if (e.currentTarget.matches(':focus-visible')) inspeccionar(true)
+        }}
+        onBlur={() => inspeccionar(false)}
+        onPointerEnter={(e) => {
+          if (e.pointerType === 'mouse') explorar(indiceEn(e))
+        }}
+        onPointerMove={(e) => {
+          if (!e.isPrimary) return
+          if (e.pointerType === 'mouse' && e.buttons === 1) elegir(indiceEn(e))
+          else explorar(indiceEn(e))
+        }}
+        onPointerDown={(e) => {
+          if (!e.isPrimary || e.button !== 0) return
+          e.currentTarget.setPointerCapture(e.pointerId)
+          if (e.pointerType === 'mouse') elegir(indiceEn(e))
+          else explorar(indiceEn(e))
+        }}
+        onPointerUp={(e) => {
+          // Con tacto o lápiz, el navegador puede cancelar el gesto para desplazar la página.
+          if (e.isPrimary && e.button === 0 && e.pointerType !== 'mouse') elegir(indiceEn(e))
+        }}
+        onPointerLeave={(e) => {
+          explorar(null)
+          if (e.pointerType === 'mouse') inspeccionar(false)
+        }}
+        onPointerCancel={() => {
+          inspeccionar(false)
+          explorar(null)
+        }}
+        onKeyDown={(e) => {
+          const k: Record<string, number> = {
+            ArrowLeft: i - 1,
+            ArrowRight: i + 1,
+            ArrowUp: i + 1,
+            ArrowDown: i - 1,
+            Home: 0,
+            End: puntos.length - 1,
+          }
+          if (typeof k[e.key] === 'number') {
+            e.preventDefault()
+            elegir(k[e.key])
+          }
+        }}
+      >
+        {marks.map((m, n) => (
+          <div className="guide" key={n} style={{ top: (n * 100) / divisiones + '%' }}>
+            <span>{m.toLocaleString('es-CL')}</span>
+          </div>
+        ))}
+        <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+          {show[0] && puntos.length > 1 && (
+            <path d={rutas[0] + ' L100 100 L0 100Z'} fill="var(--wash)" opacity={opacidad(0)} />
+          )}
+          {[1, 2, 0].map(
+            (n) =>
+              show[n] && (
+                <path
+                  d={rutas[n]}
+                  key={n}
+                  opacity={opacidad(n)}
+                  stroke={series[n].color}
+                  strokeWidth={n === 1 ? 3.5 : 2.25}
+                  fill="none"
+                  strokeDasharray={n === 0 ? '1 6' : n === 2 ? '8 5' : undefined}
+                  strokeLinecap="round"
+                  vectorEffect="non-scaling-stroke"
+                />
+              ),
+          )}
+        </svg>
+        {show[2] &&
+          puntos.map(
+            (p, j) =>
+              p.ac_clp !== null &&
+              j !== i && (
+                <i
+                  className="point sample"
+                  key={p.fecha}
+                  aria-hidden="true"
+                  style={{ left: xs[j] + '%', top: altura(p.ac_clp) + '%', opacity: opacidad(2) }}
+                />
+              ),
+          )}
+        <div
+          aria-hidden="true"
+          className={'marker' + (xs[corte] === 100 ? ' extremo' : '')}
+          style={{ left: xs[corte] + '%' }}
+        >
+          <span>Corte · {fecha(costos.corte)}</span>
+        </div>
+        {(i !== corte || abierta) && (
+          <div aria-hidden="true" className="chart-cursor" style={{ left: xs[i] + '%' }} />
+        )}
+        {puntos.map(
+          (p, j) =>
+            (j !== corte || hastaCorte) && (
+              <span key={j} className="axis" style={{ left: xs[j] + '%' }}>
+                {mes.format(new Date(p.fecha)).replace('.', '')}
+              </span>
+            ),
+        )}
+        {series.map(
+          (s, n) =>
+            show[n] &&
+            punto[s.key] !== null && (
+              <i
+                key={n}
+                className={n === 2 ? 'point sample selected' : n === 1 ? 'point ganado' : 'point'}
+                style={{
+                  left: xs[i] + '%',
+                  top: altura(punto[s.key]!) + '%',
+                  opacity: opacidad(n),
+                  background: n === 2 ? 'var(--surface)' : s.color,
+                }}
+              />
+            ),
+        )}
+        {abierta && <LecturaFlotante punto={punto} posicion={xs[i]} />}
+      </div>
+      <div
+        className={'chart-readout' + (abierta ? ' inspeccion' : '')}
+        onBlur={(e) => {
+          if (!(e.relatedTarget instanceof Element && e.relatedTarget.matches('.graph')))
+            inspeccionar(false)
+        }}
+      >
+        <div className="chart-calendar" role="group" aria-label="Cambiar fecha del gráfico">
+          <button
+            type="button"
+            aria-label="Fecha anterior"
+            aria-disabled={i === 0}
+            onClick={() => i > 0 && elegir(i - 1, true)}
+          >
+            <I name="ChevronLeft" size={17} />
+          </button>
+          <button
+            type="button"
+            aria-label={'Volver al corte · Fecha seleccionada ' + fecha(punto.fecha, true)}
+            title="Volver al corte"
+            onClick={() => elegir(corte, true)}
+          >
+            <time dateTime={punto.fecha}>{fecha(punto.fecha, true)}</time>
+          </button>
+          <button
+            type="button"
+            aria-label="Fecha siguiente"
+            aria-disabled={i === puntos.length - 1}
+            onClick={() => i < puntos.length - 1 && elegir(i + 1, true)}
+          >
+            <I name="ChevronRight" size={17} />
+          </button>
+        </div>
+        <dl>
+          {series.map((s) => (
+            <div key={s.key}>
+              <dt>
+                <span aria-hidden="true">{s.corto}</span>
+                <span className="sr-only">{s.label}</span>
+              </dt>
+              <dd>{monto(punto[s.key])}</dd>
+            </div>
+          ))}
+        </dl>
+        <Brechas punto={punto} />
+        <span role="status" className="sr-only">
+          {anuncio}
+        </span>
+      </div>
+      <div
+        className="chart-foot"
+        role="group"
+        aria-label={'Indicadores de toda la obra al ' + fecha(costos.corte, true)}
+      >
+        <span className="cut-key" aria-hidden="true">
+          Indicadores al {fecha(costos.corte)}
+        </span>
+        <button onClick={details}>
+          <span>
+            Desvío de costo <small>CV</small>
+          </span>
+          <strong className={datos.obra.cv_clp !== null && datos.obra.cv_clp < 0 ? 'negative' : ''}>
+            {datos.obra.cv_clp === null ? 'Sin dato' : pesos(datos.obra.cv_clp)}
+          </strong>
+        </button>
+        <button onClick={details}>
+          <span>
+            Índice de plazo <small>SPI</small>
+          </span>
+          <strong>{datos.spi?.toFixed(3).replace('.', ',') ?? 'Sin dato'}</strong>
+        </button>
+        <button onClick={details}>
+          <span>
+            Índice de costo <small>CPI</small>
+          </span>
+          <strong>{datos.cpi?.toFixed(3).replace('.', ',') ?? 'Sin dato'}</strong>
+        </button>
+      </div>
+    </section>
+  )
+}
+
+export function DetalleCurva({ costos }: { costos: Costos }) {
+  const { datos, puntos, corte } = serie(costos)
+  return (
+    <div className="stack chart-detalle">
+      <p>
+        Costos directos acumulados en pesos chilenos sin IVA. Al {fecha(costos.corte)} se
+        conciliaron {datos.partidas_conciliadas} partidas. Solo el plan se extiende más allá del
+        corte.
+      </p>
+      <div
+        className="scrollTable"
+        tabIndex={0}
+        role="region"
+        aria-label="Tabla desplazable de costos por cierre"
+      >
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">Fecha</th>
+              {series.map((s) => (
+                <th key={s.key} scope="col">
+                  {s.label} · {s.sigla}
+                </th>
+              ))}
+              {brechas.map((b) => (
+                <th key={b.clave} scope="col">
+                  {b.nombre} · {b.sigla}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {puntos.map((p, i) => (
+              <tr key={p.fecha} className={i === corte ? 'chosen' : ''}>
+                <th scope="row">{fecha(p.fecha)}</th>
+                {series.map((s) => (
+                  <td key={s.key}>{monto(p[s.key])}</td>
+                ))}
+                {brechas.map((b) => (
+                  <td key={b.clave}>{desvio(p, p[b.clave])}</td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <h3>Obra completa · {fecha(costos.corte, true)}</h3>
+      <dl className="pairs">
+        {[
+          [
+            'Desvío de plazo · EV − PV',
+            datos.obra.sv_clp === null ? 'Sin dato' : pesos(datos.obra.sv_clp),
+          ],
+          [
+            'Desvío de costo · EV − AC',
+            datos.obra.cv_clp === null ? 'Sin dato' : pesos(datos.obra.cv_clp),
+          ],
+          ['Índice de plazo · EV / PV', datos.spi?.toFixed(3).replace('.', ',') ?? 'Sin dato'],
+          ['Índice de costo · EV / AC', datos.cpi?.toFixed(3).replace('.', ',') ?? 'Sin dato'],
+        ].map(([a, b]) => (
+          <div key={a}>
+            <dt>{a}</dt>
+            <dd>{b}</dd>
+          </div>
+        ))}
+      </dl>
+      <p className="note">
+        Los puntos futuros solo tienen planificación. Las brechas corresponden a cada fecha
+        disponible.
+      </p>
+    </div>
+  )
+}

@@ -1,0 +1,140 @@
+import type { Obra } from './carteraDatos'
+import { ErrorGestion } from './carteraDatos'
+import { fetchPanel } from './sesion'
+
+import type { Diferencia, Tarea, Validacion } from './Seguimiento54'
+type Base = { id: number; revision: number; autor: string; verificada: boolean }
+export type Acta = Base & {
+  tipo: 'acta'
+  nombre: string
+  fragmentos: Record<string, { origen: string; texto: string }>
+  datos: {
+    sustituye?: number
+    dotacion_plan?: number
+    corte: string
+    hechos: unknown[]
+    diferencias: { anterior: number; ref_anterior: string; ref: string }[]
+  }
+}
+type Promesa = Base & {
+  tipo: 'promesa'
+  responsable: string
+  evidencia: string
+  humano_plazo?: number
+  datos: {
+    corte?: string
+    costo?: { presupuesto: number; previsto: number; indice: number | null; aviso: string }
+    meta: string
+    inicio: string
+    decision?: { tipo: string }
+  }
+}
+export type Registro =
+  | (Base & {
+      tipo: 'productividad'
+      datos: {
+        estado: string
+        promesa: number
+        real: number
+        meta: number
+        unidad: string
+        corte: string
+      }
+    })
+  | Acta
+  | (Base & {
+      tipo: 'decision' | 'control' | 'solicitud' | 'resolucion'
+      motivo?: string
+      datos: { estado: string }
+    })
+  | Promesa
+  | (Base & {
+      tipo: 'costo_final'
+      evidencia: string
+      datos: { estado: string; real: number; promesa: number; corte: string; desvio: number }
+    })
+  | (Base & {
+      tipo: 'investigacion'
+      datos: { caso: number; estado: 'abierto' | 'revisado' | 'superado' }
+      evidencia?: string
+    })
+  | (Base & {
+      tipo: 'resultado'
+      evidencia: string
+      datos: { promesa: number; estado: string; fecha: string }
+    })
+  | (Base & { tipo: 'programa'; datos: { partidas: number; entrega: string | null } })
+export type Vista = {
+  id: number
+  revision: number
+  partida: string
+  tareas: Tarea[]
+  conflictos: Diferencia[]
+  reemplazos: Record<number, number>
+  corte?: string
+  cursor: number
+  pendientes: number
+  registros: Registro[]
+  costo_pendiente?: Promesa
+  abierta: Promesa | null
+  indice: {
+    validacion: Validacion
+    verificadas: number
+    cumplidas: number
+    aviso: string
+    emision?: { indice: number | null; aviso: string }
+  }
+  roles: Record<string, string>
+  gemelos: Record<string, string>
+  alertas: { rol: string; detalle: string; paso: string }[]
+  proveedores: { id: string; modelo: string }[]
+  chat: {
+    pregunta: string
+    proveedor: string
+    revision: number
+    cursor: number
+    conclusion: string
+    siguiente: string
+    pasos: { rol: string; dato: string }[]
+    llamadas: { modelo: string; tokens: number }[]
+  }[]
+}
+
+export async function consultar(
+  obra: Pick<Obra, 'id' | 'revision'>,
+  partida: string,
+  accion: string,
+  datos: object = {},
+  signal?: AbortSignal
+) {
+  const r = await fetchPanel('/api/gestion/agentes', {
+    method: 'POST',
+    credentials: 'same-origin',
+    redirect: 'error',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ ...datos, id: obra.id, revision: obra.revision, partida, accion }),
+    signal,
+  })
+  const v = await r.json()
+  if (!r.ok) throw new ErrorGestion(r.status, v.error || 'No se pudo consultar la obra.')
+  if (
+    v.id !== obra.id ||
+    v.partida !== partida ||
+    v.revision !== obra.revision ||
+    !Number.isInteger(v.cursor)
+  )
+    throw new ErrorGestion(409, 'La obra cambió. Vuelve a abrirla desde Mis obras.')
+  return v as Vista
+}
+
+export async function archivo(f: File) {
+  if (!f.size || f.size > 2_000_000)
+    throw new Error('Selecciona un documento con contenido de hasta 2 MB.')
+  const lector = new FileReader()
+  const base64 = await new Promise<string>((resolve, reject) => {
+    lector.onload = () => resolve(String(lector.result).split(',')[1])
+    lector.onerror = () => reject(new Error('No se pudo leer el documento.'))
+    lector.readAsDataURL(f)
+  })
+  return { nombre: f.name, base64 }
+}

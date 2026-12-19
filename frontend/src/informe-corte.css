@@ -1,0 +1,371 @@
+/* El diálogo padre gestiona el foco. Solo se desplaza el contenido del informe. */
+.ic-panel {
+  --ic-pad: clamp(16px, 5vw, 28px);
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  height: 100%;
+  color: var(--ink);
+  background: var(--surface);
+  overflow-wrap: anywhere;
+  font-size: 0.95rem;
+  line-height: 1.48;
+}
+
+.ic-panel small {
+  display: block;
+  font-size: 0.85rem;
+  line-height: 1.44;
+  color: var(--muted);
+}
+
+.ic-barra {
+  display: flex;
+  gap: 16px;
+  align-items: flex-start;
+  justify-content: space-between;
+  padding: max(20px, env(safe-area-inset-top)) var(--ic-pad) 17px;
+  border-bottom: 1px solid var(--edge);
+}
+
+.ic-barra .iconBtn {
+  margin: -5px -8px 0 0;
+}
+
+.ic-barra small,
+.ic-panel h3 {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.ic-barra small {
+  color: var(--navy);
+  font: 550 0.76rem var(--mono);
+  letter-spacing: 0.015em;
+}
+
+.ic-barra h2 {
+  margin-top: 8px;
+  font-size: clamp(1.42rem, 5.3vw, 1.72rem);
+  letter-spacing: -0.038em;
+  line-height: 1.13;
+}
+
+.ic-barra p {
+  color: var(--muted);
+  font-size: 0.9rem;
+  margin-top: 4px;
+}
+
+.ic-cuerpo {
+  padding: 20px var(--ic-pad) max(20px, env(safe-area-inset-bottom));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--edge-hover) transparent;
+}
+
+.ic-cuerpo h3 {
+  font-size: 1rem;
+  letter-spacing: -0.01em;
+  font-weight: 600;
+}
+
+.ic-panel .ico {
+  color: var(--navy);
+}
+
+.ic-barra small .ico,
+.ic-hechos .ico {
+  color: var(--amber);
+}
+
+.ic-hechos p {
+  color: var(--mid);
+  margin-top: 7px;
+  text-wrap: pretty;
+}
+
+.ic-hechos p:first-of-type {
+  color: var(--ink);
+  font-size: 1.02rem;
+  font-weight: 495;
+}
+
+.ic-panel .monto-en-texto {
+  font: 525 0.9em var(--mono);
+  font-variant-numeric: tabular-nums;
+  color: var(--deep);
+  letter-spacing: -0.03em;
+}
+
+.ic-indicio {
+  padding: 16px 19px;
+  margin: 20px 0;
+  border-radius: 12px;
+  color: var(--surface);
+  background: var(--slate-dark);
+  box-shadow:
+    inset 0 1px var(--line-inverse),
+    0 3px 10px var(--dialog-shadow);
+}
+
+.ic-indicio h3,
+.ic-indicio .ico {
+  color: var(--glow);
+}
+
+.ic-indicio h3 {
+  font-size: 0.9rem;
+  letter-spacing: 0;
+}
+
+.ic-indicio p {
+  color: var(--surface);
+  margin: 6px 0 9px;
+  font-size: 1.02rem;
+  text-wrap: pretty;
+}
+
+.ic-indicio small {
+  color: var(--on-slate);
+}
+
+.ic-matriz {
+  table-layout: fixed;
+  white-space: normal;
+  font-size: 0.88rem;
+}
+
+.ic-matriz :is(th, td) {
+  padding: 8px 2px;
+  vertical-align: middle;
+}
+
+.ic-matriz :is(th, td):first-child {
+  width: 29%;
+  color: var(--mid);
+  font-weight: 485;
+}
+
+.ic-matriz thead {
+  background: transparent;
+  color: var(--ink);
+  font-size: 0.9rem;
+}
+
+.ic-matriz thead small {
+  font-size: 0.78rem;
+  font-family: var(--mono);
+}
+
+.ic-matriz thead strong {
+  display: block;
+  color: var(--navy);
+  font-family: var(--mono);
+}
+
+.ic-matriz td {
+  font-family: var(--mono);
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+  color: var(--mid);
+}
+
+.ic-matriz td strong {
+  color: var(--deep);
+  background: var(--wash);
+  padding: 2px 0;
+  box-shadow:
+    4px 0 var(--wash),
+    -4px 0 var(--wash);
+  border-radius: 2px;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+}
+
+.ic-dudas {
+  display: grid;
+  gap: 5px;
+  margin: 16px 0 18px;
+  padding-left: 17px;
+  color: var(--muted);
+  list-style: disc;
+  font-size: 0.88rem;
+}
+
+.ic-dudas li::marker {
+  color: var(--edge-hover);
+}
+
+.ic-bloque {
+  border-top: 1px solid var(--edge);
+}
+
+.ic-bloque summary {
+  min-height: 51px;
+  color: var(--navy);
+  font-size: 0.96rem;
+}
+
+.ic-bloque summary span {
+  color: var(--muted);
+  font: 500 0.82rem var(--mono);
+}
+
+.ic-bloque :is(h4, .ic-fuentes b) {
+  font-size: 0.91rem;
+  font-weight: 575;
+}
+
+.ic-bloque p,
+.ic-fuentes span {
+  font-size: 0.89rem;
+  color: var(--mid);
+}
+
+.ic-rol,
+.ic-fuentes {
+  position: relative;
+  padding: 2px 0 16px 20px;
+  margin-left: 8px;
+  border-left: 1px solid var(--wash-border);
+}
+
+.ic-rol::before,
+.ic-fuentes::before {
+  content: '';
+  position: absolute;
+  inset: 9px auto auto -4px;
+  width: 7px;
+  height: 7px;
+  background: var(--navy);
+  border-radius: 50%;
+  box-shadow: 0 0 0 3px var(--surface);
+}
+
+.ic-rol h4 small {
+  display: inline;
+  margin-left: 10px;
+  color: var(--accent-text);
+}
+
+.ic-rol time,
+.ic-fuentes span {
+  display: block;
+  color: var(--muted);
+  font: 500 0.79rem/1.55 var(--mono);
+}
+
+.ic-rol p,
+.ic-fuentes div {
+  margin-top: 10px;
+}
+
+.ic-traza {
+  margin-block: 4px 14px;
+  border-radius: 8px;
+  padding: 12px 16px;
+  background: var(--light);
+}
+
+.ic-traza > * + * {
+  margin-top: 4px;
+}
+
+.ic-servicios {
+  border-top: 1px solid var(--edge);
+  padding-top: 20px;
+}
+
+.ic-servicios p {
+  color: var(--mid);
+  margin-top: 5px;
+  font-size: 0.92rem;
+}
+
+.ic-servicios .vbtn {
+  width: 100%;
+  margin: 12px 0 8px;
+  min-height: 44px;
+}
+
+.ic-servicios .ico {
+  color: inherit;
+}
+
+.ic-flash {
+  margin-top: 16px;
+}
+
+.ic-flash label {
+  cursor: pointer;
+  display: flex;
+  gap: 10px;
+  font-weight: 550;
+}
+
+.ic-flash input[type='checkbox'] {
+  margin-top: 3px;
+  width: 18px;
+  height: 18px;
+  flex: none;
+  accent-color: var(--navy);
+}
+
+.ic-flash small {
+  margin-top: 3px;
+  font-weight: 430;
+}
+
+.ic-servicios [role='status']:not(:empty) {
+  padding: 10px 12px;
+  border-radius: 9px;
+  background: var(--light);
+  color: var(--deep);
+}
+
+.ic-fallo p {
+  margin-bottom: 12px;
+  color: var(--error-hover);
+}
+
+.ic-pie {
+  display: flex;
+  gap: 6px 20px;
+  flex-wrap: wrap;
+  color: var(--muted);
+  margin-top: 16px;
+  font-size: 0.84rem;
+}
+
+@media (max-width: 430px) {
+  .ic-barra {
+    padding-block: max(15px, env(safe-area-inset-top)) 14px;
+  }
+
+  .ic-cuerpo {
+    padding-top: 16px;
+  }
+
+  .ic-panel .monto-en-texto {
+    font: 525 0.9em var(--mono);
+    font-variant-numeric: tabular-nums;
+    color: var(--deep);
+    letter-spacing: -0.03em;
+  }
+
+  .ic-indicio {
+    padding: 14px 16px;
+    margin-block: 16px;
+  }
+
+  .ic-matriz :is(th, td) {
+    font-size: 0.82rem;
+    line-height: 1.4;
+  }
+
+  .ic-matriz td:not(:first-child) {
+    font-size: clamp(0.73rem, 3.4vw, 0.83rem);
+  }
+}
