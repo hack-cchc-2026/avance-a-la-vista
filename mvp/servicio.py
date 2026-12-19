@@ -33,6 +33,8 @@ def preparar():
     with closing(sqlite3.connect(DB)) as con,con:
         con.execute('CREATE TABLE IF NOT EXISTS eventos(version INTEGER PRIMARY KEY AUTOINCREMENT, fecha TEXT DEFAULT CURRENT_TIMESTAMP, tipo TEXT, estado TEXT, detalle TEXT)')
         con.execute('BEGIN IMMEDIATE')
+        con.execute("""CREATE TABLE IF NOT EXISTS recibos_decision(
+            id TEXT PRIMARY KEY, solicitud TEXT NOT NULL, version INTEGER NOT NULL)""")
         archivo_doc.preparar(con)
         memoria.preparar(con)
         promesas.preparar(con)
@@ -62,7 +64,25 @@ def panel(con):
     calculo=m.calcular(s)
     compromisos=promesas.listar(con,s["ronda"])
     caso=hist[0]["detalle"].get("investigacion") or investigacion.evaluar(s,calculo,compromisos,v)
-    return dict(version=v,estado=s,calculo=calculo,historial=hist,condiciones=CHECKS,promesas=compromisos,investigacion=caso)
+    return dict(version=v,propuesta_id=propuesta(s,v,calculo),estado=s,calculo=calculo,historial=hist,condiciones=CHECKS,promesas=compromisos,investigacion=caso)
+
+def propuesta(s,v,calculo):
+    return f"{s['ronda']}-v{v}-{calculo['id']}"
+
+
+def recibo(con,b):
+    requiere(b.get("rol")=="jefatura","Solo jefatura puede decidir en esta simulación.",403)
+    clave = b.get("id_decision")
+    requiere(isinstance(clave,str) and 1<=len(clave)<=100 and clave.isprintable() and clave.strip(),
+             "Identificador de decisión inválido.")
+    solicitud = json.dumps(b,sort_keys=True)
+    fila = con.execute("""SELECT r.solicitud,e.estado FROM recibos_decision r
+                          JOIN eventos e ON e.version=r.version WHERE r.id=?""",(clave,)).fetchone()
+    if fila:
+        requiere(fila[0]==solicitud,"El identificador ya se utilizó con otros datos.",409)
+        return json.loads(fila[1])["decision"]
+
+
 def modificar(s,b):
     accion=b.get('accion')
     if accion=='reiniciar':
@@ -116,6 +136,13 @@ def modificar(s,b):
         requiere(isinstance(motivo,str) and 5<=len(motivo.strip())<=300,'Escribe un motivo de 5 a 300 caracteres.')
         c=m.calcular(s)
         decision=dict(resultado=accion,motivo=motivo.strip(),escenario=c['id'],rol='Jefatura')
+        if "id_decision" in b or "propuesta_id" in b:
+            requiere(b.get("propuesta_id")==propuesta(s,b["version"],c),"La propuesta cambió.",409)
+            decision["propuesta_id"] = b["propuesta_id"]
+        if "id_decision" in b:
+            decision["id_decision"] = b["id_decision"]
+            if accion=="aprobar":
+                decision["tarea_id"] = "ADM-01-"+decision["propuesta_id"]
         if accion=='aprobar':
             requiere(s['reloj']=='inicio' and len(s['checks'])==4,'Comprueba los cuatro respaldos y la vigencia.',409)
             requiere(c['optima']==c['id'] and c['dias']>0,'Selecciona la alternativa de menor costo disponible con P165 abierta.',409)
@@ -191,6 +218,12 @@ def guardar(url,b):
     with LOCK,closing(sqlite3.connect(DB)) as con,con:
         con.execute('BEGIN IMMEDIATE')
         v,s=ultimo(con)
+        identificada = (url=="/api/accion" and b.get("accion") in ("aprobar","rechazar")
+                        and "id_decision" in b)
+        if identificada:
+            anterior = recibo(con,b)
+            if anterior:
+                return dict(panel(con),recibo=anterior,repetida=True)
         requiere(type(b.get('version')) is int and b.get('version')==v,'La versión cambió. Recarga y comprueba el cierre.',409)
         if url in ['/api/previsualizar','/api/aplicar']:
             requiere(s['decision'] is None,'Decisión cerrada. Inicia otro ensayo.',409)
@@ -233,9 +266,14 @@ def guardar(url,b):
             promesas.guardar(con,s,b,anotar)
         elif url=='/api/accion':
             nombre,s,det=modificar(s,b)
-            anotar(con,nombre,s,det)
+            nueva = anotar(con,nombre,s,det)
+            if identificada:
+                con.execute("INSERT INTO recibos_decision VALUES(?,?,?)",
+                            (b["id_decision"],json.dumps(b,sort_keys=True),nueva))
         else:raise Falla(404,'Ruta desconocida.')
         PREV.clear()
+        if identificada:
+            return dict(panel(con),recibo=s["decision"],repetida=False)
         return panel(con)
 
 def responder(method,target,body=b''):

@@ -113,6 +113,12 @@ function resumen(){
  ${card('Entrega estimada',date(c.entrega)+' '+c.entrega.slice(0,4),gap(c.atraso)+' · Meta 31 ago')}
  ${card('Costo al término',money(c.costo),'Medida y extensión '+money(c.extra))}
  </div>
+ <section class="card"><div class="between"><b>Presupuesto con gastos generales · ${money(c.presupuesto)}</b><span>Índice de utilidad conservada · ${num(c.conservada,1)} / 100</span></div>
+ <details id="fuentesCierre" class="sp"><summary>Origen de las cifras y alcance del ensayo</summary>
+ <p>Fecha contractual · obras.example.csv, termino_plan. Entrega calculada con dependencias_cpm.csv y supuestos_ruta.csv.</p>
+ <p>Dotación de P165 · ofertas_refuerzo.csv y supuestos_ruta.csv, RC-04 y RC-05. La dotación elegida y las respuestas de cada rol son simuladas.</p>
+ <p>Costo proyectado · cierres_directos.example.csv, costos_por_terminar.csv, gastos generales, ofertas_refuerzo.csv y tarifas_extension.csv. Los cambios del ensayo se pueden revisar en Bitácora.</p>
+ <p>OdinIA integra el cálculo de la ruta, la comparación, la decisión y el seguimiento sobre datos sintéticos. El historial Git documenta las contribuciones del equipo. La utilidad proyectada no acredita ahorro real.</p></details></section>
  <section class="card between alerta-caso"><div><div class="over">Controller · Investigación de H05 · ${esc(caso.fase)}</div>
  <h3>${esc(caso.recomendacion)}</h3>
  ${caso.tareas.length?`<small>${esc(caso.tareas[0].nombre)} · ${esc(caso.tareas[0].pregunta)}</small>`:''}</div>
@@ -214,11 +220,12 @@ function escenarios(){
  <button class="sp" id="tension">${stress?'Cerrar prueba':'Probar 8,5 h/m² sin guardar'}</button>
  ${stress?`<div class="notice sp"><b>Prueba independiente · 8,5 h/m²</b>${stress.escenarios.map(e=>row(e.id+' · '+date(e.entrega),money(e.utilidad))).join('')}</div>`:''}</section>
  <section class="card"><div class="between"><h2>Verificación de condiciones</h2>${btn('gemelos','Ver respuestas por rol','small sp')}${tag(Object.keys(s.checks).length+' de 4')}</div><p class="muted">Respuestas simuladas. Bodega informa un faltante base de ${num(c.placa,3)} m² de placa. La reposición está incluida en el costo pendiente inicial.</p>
+ ${!s.checks.material&&!d?'<p class="notice warn">Falta el comprobante de recepción o reposición de placa de Bodega.</p>':''}
  ${Object.entries(data.condiciones).map(([k,n])=>`<label class="task"><input type="checkbox" data-check="${k}" ${d||t!=='inicio'||Object.values(s.reportes||{}).some(r=>r.clave===k)?'disabled':''} ${s.checks[k]?'checked':''}>${n}<small>${q[k]}</small></label>`).join('')}
  </section></div>
- <section class="card"><div class="between"><h2>Decisión de jefatura · ${c.id}</h2>${tag(t==='inicio'?'16 abr · 06:15':t==='vencida'?'Oferta vencida':'18 abr · 15:01',t!=='inicio')}</div>
+ <section class="card"><div class="between"><h2>Decisión de jefatura · ${c.id}</h2><small>${d?'Decisión registrada':'Propuesta'} · ${esc(d?.propuesta_id||data.propuesta_id)}</small>${tag(t==='inicio'?'16 abr · 06:15':t==='vencida'?'Oferta vencida':'18 abr · 15:01',t!=='inicio')}</div>
  ${d?`<p><b>${d.resultado==='aprobar'?'Aprobada':'Rechazada'}.</b> ${esc(d.motivo)}</p>
- ${d.resultado==='aprobar'?`<div class="notice sp ${t==='sin_acta'?'warn':''}"><b>${s.control?'Acta registrada · '+s.control.avance+' m². ':t==='sin_acta'?'Alerta · falta el acta de avance. ':''}ADM-01 · verificar ${d.meta} m² el 18 abr a las 15:00.</b><p>Ahorro real por conciliar.</p>${!s.control&&t==='inicio'?'<button class="sp" data-action="sin_acta">Avanzar sin acta</button>':''}</div>`:'<p>Sin tarea asignada.</p>'}`:
+ ${d.resultado==='aprobar'?`<div class="notice sp ${t==='sin_acta'?'warn':''}"><b>${s.control?'Acta registrada · '+s.control.avance+' m². ':t==='sin_acta'?'Alerta · falta el acta de avance. ':''}ADM-01 · verificar ${d.meta} m² el 18 abr a las 15:00.</b><p>Ahorro real por conciliar.</p>${d.tarea_id?`<small>Tarea · ${esc(d.tarea_id)}</small>`:''}${!s.control&&t==='inicio'?'<button class="sp" data-action="sin_acta">Avanzar sin acta</button>':''}</div>`:'<p>Sin tarea asignada.</p>'}`:
  `<div class="line sp"><label>Rol de prueba &nbsp;<select id="rol"><option value="consulta">Consulta</option><option value="jefatura" ${rol==='jefatura'?'selected':''}>Jefatura</option></select></label><small>Simulación local de permisos</small></div>
  <textarea id="motivo" placeholder="Motivo de la decisión" maxlength="300" rows="2">${esc(motivo)}</textarea>
  <div class="actions"><button data-action="aprobar" class="primary" ${ok?'':'disabled'}>Aprobar y asignar</button><button data-action="rechazar" ${rol==='jefatura'?'':'disabled'}>Rechazar</button><button data-action="vencer" ${t!=='inicio'?'disabled':''}>Simular vencimiento</button></div>
@@ -296,6 +303,7 @@ document.addEventListener('click',ev=>{
   }
   if(el.id==='reset'&&confirm('¿Volver al cierre original con 8 personas? El historial de ensayos se conserva.'))return action('reiniciar',{confirmar:'NUEVO_ENSAYO'});
   if(el.id==='tension'){stress=stress?null:await api('tension');if(stress&&stress.version!==data.version){await cargar();throw Error('El cierre cambió. Vuelve a probar.')}render();return}
+  if(a==='aprobar'||a==='rechazar')return action(a,{motivo,rol,propuesta_id:data.propuesta_id,id_decision:'web-'+data.propuesta_id});
   if(a)return action(a,{motivo,rol});
  })
 });
