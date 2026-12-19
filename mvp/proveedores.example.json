@@ -1,0 +1,5 @@
+{
+  "deepseek": {"base":"https://api.deepseek.com/v1","modelo":"deepseek-flash","clave_env":"DEEPSEEK_KEY","timeout":25,"thinking":"disabled"},
+  "ollama": {"base":"http://127.0.0.1:11434/v1","modelo":"qwen2.5-coder:7b","timeout":60,"esquema":true},
+  "openai": {"base":"https://api.openai.com/v1","modelo":"gpt-4.1-mini","clave_env":"OPENAI_API_KEY","limitar_tokens":false}
+}

@@ -1,0 +1,9 @@
+codigo,unidad,valor,aplica_a,detalle
+RC-01,día corrido,90,FAB123,Plazo de fabricación y entrega a partir del día posterior a la medición final de P165. Incluido en el suministro de R123-01. Hipótesis del ejercicio.
+RC-02,día corrido,10,PRU123,Puesta en marcha posterior al montaje de P123. Su costo base está cubierto por la obra.
+RC-03,día corrido,3,RECEP,Inspección final posterior a la última rama. La fecha comprometida coincide con termino_plan.
+RC-04,persona,2,P165,CUA22 tiene 4 titulares. El escenario supone 2 apoyos ordinarios ya disponibles y 3 parejas equilibradas. Las otras partidas de esa cuadrilla son subcontratos o se han cerrado.
+RC-05,m2 por jornada-persona,1,P165,"APU A165 con 0,5 jornadas de maestro y 0,5 de ayudante por m². Se asumen frentes paralelos, turnos rotativos y productividad lineal al reiniciar."
+RC-06,persona,2,P160,"Escenario de dos personas por turno, igual a la asignación de referencia T01. Requiere confirmación de los materiales y la liberación de la malla a tiempo."
+RC-07,día,0,toda_la_red,Sin feriados ni desfases. El inicio programado es la fecha mínima de cada partida. Para otros frentes abiertos se conserva el ritmo de diseño. Sin nivelación entre frentes.
+RC-08,m2,4.686,P165,La reposición de placa se asume disponible el 18 de abril a precio de OC-025. Es una condición de las tres alternativas y su importe ya forma parte del costo pendiente.

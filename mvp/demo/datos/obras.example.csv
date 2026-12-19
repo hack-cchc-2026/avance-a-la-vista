@@ -1,0 +1,2 @@
+obra_id,nombre,modo,moneda,fecha_inicio,corte,termino_plan,presupuesto_id,costo_directo_clp,gg_clp,costo_con_gg_clp,porcentaje_gg,porcentaje_herramientas,porcentaje_leyes_sociales,porcentaje_utilidad_sobre_directo,iva_compra_pct
+DEMO-01,Centro de servicios · simulación 01,sintetico,CLP,2030-01-01,2030-04-15,2030-08-31,BUD01,1493131584,149313158,1642444742,10,3,30,5,19

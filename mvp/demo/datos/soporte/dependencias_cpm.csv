@@ -1,0 +1,320 @@
+obra_id,predecesora_id,sucesora_id,relacion,desfase_dias,origen,motivo
+DEMO-01,P055,P001,fin_inicio,0,programa,Secuencia original
+DEMO-01,P122,P002,fin_inicio,0,programa,Secuencia original
+DEMO-01,P039,P003,fin_inicio,0,programa,Secuencia original
+DEMO-01,P196,P004,fin_inicio,0,programa,Secuencia original
+DEMO-01,P101,P005,fin_inicio,0,programa,Secuencia original
+DEMO-01,P030,P006,fin_inicio,0,programa,Secuencia original
+DEMO-01,P055,P007,fin_inicio,0,programa,Secuencia original
+DEMO-01,P020,P008,fin_inicio,0,programa,Secuencia original
+DEMO-01,P039,P009,fin_inicio,0,programa,Secuencia original
+DEMO-01,P196,P010,fin_inicio,0,programa,Secuencia original
+DEMO-01,P095,P011,fin_inicio,0,programa,Secuencia original
+DEMO-01,P030,P012,fin_inicio,0,programa,Secuencia original
+DEMO-01,P026,P014,fin_inicio,0,programa,Secuencia original
+DEMO-01,P039,P015,fin_inicio,0,programa,Secuencia original
+DEMO-01,P136,P016,fin_inicio,0,programa,Secuencia original
+DEMO-01,P071,P017,fin_inicio,0,programa,Secuencia original
+DEMO-01,P042,P018,fin_inicio,0,programa,Secuencia original
+DEMO-01,P133,P019,fin_inicio,0,programa,Secuencia original
+DEMO-01,P069,P021,fin_inicio,0,programa,Secuencia original
+DEMO-01,P196,P022,fin_inicio,0,programa,Secuencia original
+DEMO-01,P030,P024,fin_inicio,0,programa,Secuencia original
+DEMO-01,P181,P025,fin_inicio,0,programa,Secuencia original
+DEMO-01,P069,P027,fin_inicio,0,programa,Secuencia original
+DEMO-01,P076,P028,fin_inicio,0,programa,Secuencia original
+DEMO-01,P042,P030,fin_inicio,0,programa,Secuencia original
+DEMO-01,P133,P031,fin_inicio,0,programa,Secuencia original
+DEMO-01,P122,P032,fin_inicio,0,programa,Secuencia original
+DEMO-01,P196,P034,fin_inicio,0,programa,Secuencia original
+DEMO-01,P095,P035,fin_inicio,0,programa,Secuencia original
+DEMO-01,P030,P036,fin_inicio,0,programa,Secuencia original
+DEMO-01,P103,P037,fin_inicio,0,programa,Secuencia original
+DEMO-01,P122,P038,fin_inicio,0,programa,Secuencia original
+DEMO-01,P159,P039,fin_inicio,0,programa,Secuencia original
+DEMO-01,P076,P040,fin_inicio,0,programa,Secuencia original
+DEMO-01,P119,P041,fin_inicio,0,programa,Secuencia original
+DEMO-01,P031,P043,fin_inicio,0,programa,Secuencia original
+DEMO-01,P140,P044,fin_inicio,0,programa,Secuencia original
+DEMO-01,P159,P045,fin_inicio,0,programa,Secuencia original
+DEMO-01,P154,P046,fin_inicio,0,programa,Secuencia original
+DEMO-01,P119,P047,fin_inicio,0,programa,Secuencia original
+DEMO-01,P030,P048,fin_inicio,0,programa,Secuencia original
+DEMO-01,P140,P050,fin_inicio,0,programa,Secuencia original
+DEMO-01,P095,P053,fin_inicio,0,programa,Secuencia original
+DEMO-01,P030,P054,fin_inicio,0,programa,Secuencia original
+DEMO-01,P031,P055,fin_inicio,0,programa,Secuencia original
+DEMO-01,P122,P056,fin_inicio,0,programa,Secuencia original
+DEMO-01,P039,P057,fin_inicio,0,programa,Secuencia original
+DEMO-01,P119,P059,fin_inicio,0,programa,Secuencia original
+DEMO-01,P030,P060,fin_inicio,0,programa,Secuencia original
+DEMO-01,P055,P061,fin_inicio,0,programa,Secuencia original
+DEMO-01,P122,P062,fin_inicio,0,programa,Secuencia original
+DEMO-01,P196,P064,fin_inicio,0,programa,Secuencia original
+DEMO-01,P089,P065,fin_inicio,0,programa,Secuencia original
+DEMO-01,P055,P067,fin_inicio,0,programa,Secuencia original
+DEMO-01,P140,P068,fin_inicio,0,programa,Secuencia original
+DEMO-01,P075,P069,fin_inicio,0,programa,Secuencia original
+DEMO-01,P196,P070,fin_inicio,0,programa,Secuencia original
+DEMO-01,P030,P072,fin_inicio,0,programa,Secuencia original
+DEMO-01,P055,P073,fin_inicio,0,programa,Secuencia original
+DEMO-01,P122,P074,fin_inicio,0,programa,Secuencia original
+DEMO-01,P142,P076,fin_inicio,0,programa,Secuencia original
+DEMO-01,P095,P077,fin_inicio,0,programa,Secuencia original
+DEMO-01,P066,P078,fin_inicio,0,programa,Secuencia original
+DEMO-01,P055,P079,fin_inicio,0,programa,Secuencia original
+DEMO-01,P122,P080,fin_inicio,0,programa,Secuencia original
+DEMO-01,P039,P081,fin_inicio,0,programa,Secuencia original
+DEMO-01,P023,P083,fin_inicio,0,programa,Secuencia original
+DEMO-01,P066,P084,fin_inicio,0,programa,Secuencia original
+DEMO-01,P181,P085,fin_inicio,0,programa,Secuencia original
+DEMO-01,P140,P086,fin_inicio,0,programa,Secuencia original
+DEMO-01,P196,P088,fin_inicio,0,programa,Secuencia original
+DEMO-01,P017,P089,fin_inicio,0,programa,Secuencia original
+DEMO-01,P084,P090,fin_inicio,0,programa,Secuencia original
+DEMO-01,P055,P091,fin_inicio,0,programa,Secuencia original
+DEMO-01,P026,P092,fin_inicio,0,programa,Secuencia original
+DEMO-01,P076,P094,fin_inicio,0,programa,Secuencia original
+DEMO-01,P161,P095,fin_inicio,0,programa,Secuencia original
+DEMO-01,P066,P096,fin_inicio,0,programa,Secuencia original
+DEMO-01,P163,P097,fin_inicio,0,programa,Secuencia original
+DEMO-01,P092,P098,fin_inicio,0,programa,Secuencia original
+DEMO-01,P058,P100,fin_inicio,0,programa,Secuencia original
+DEMO-01,P133,P103,fin_inicio,0,programa,Secuencia original
+DEMO-01,P140,P104,fin_inicio,0,programa,Secuencia original
+DEMO-01,P117,P105,fin_inicio,0,programa,Secuencia original
+DEMO-01,P196,P106,fin_inicio,0,programa,Secuencia original
+DEMO-01,P095,P107,fin_inicio,0,programa,Secuencia original
+DEMO-01,P030,P108,fin_inicio,0,programa,Secuencia original
+DEMO-01,P031,P109,fin_inicio,0,programa,Secuencia original
+DEMO-01,P020,P110,fin_inicio,0,programa,Secuencia original
+DEMO-01,P190,P112,fin_inicio,0,programa,Secuencia original
+DEMO-01,P095,P113,fin_inicio,0,programa,Secuencia original
+DEMO-01,P030,P114,fin_inicio,0,programa,Secuencia original
+DEMO-01,P055,P115,fin_inicio,0,programa,Secuencia original
+DEMO-01,P122,P116,fin_inicio,0,programa,Secuencia original
+DEMO-01,P196,P118,fin_inicio,0,programa,Secuencia original
+DEMO-01,P042,P120,fin_inicio,0,programa,Secuencia original
+DEMO-01,P055,P121,fin_inicio,0,programa,Secuencia original
+DEMO-01,P188,P122,fin_inicio,0,programa,Secuencia original
+DEMO-01,P039,P123,fin_inicio,0,programa,Secuencia original
+DEMO-01,P076,P124,fin_inicio,0,programa,Secuencia original
+DEMO-01,P083,P125,fin_inicio,0,programa,Secuencia original
+DEMO-01,P030,P126,fin_inicio,0,programa,Secuencia original
+DEMO-01,P055,P127,fin_inicio,0,programa,Secuencia original
+DEMO-01,P068,P128,fin_inicio,0,programa,Secuencia original
+DEMO-01,P039,P129,fin_inicio,0,programa,Secuencia original
+DEMO-01,P076,P130,fin_inicio,0,programa,Secuencia original
+DEMO-01,P095,P131,fin_inicio,0,programa,Secuencia original
+DEMO-01,P066,P132,fin_inicio,0,programa,Secuencia original
+DEMO-01,P069,P135,fin_inicio,0,programa,Secuencia original
+DEMO-01,P142,P136,fin_inicio,0,programa,Secuencia original
+DEMO-01,P095,P137,fin_inicio,0,programa,Secuencia original
+DEMO-01,P150,P138,fin_inicio,0,programa,Secuencia original
+DEMO-01,P103,P139,fin_inicio,0,programa,Secuencia original
+DEMO-01,P095,P143,fin_inicio,0,programa,Secuencia original
+DEMO-01,P168,P144,fin_inicio,0,programa,Secuencia original
+DEMO-01,P055,P145,fin_inicio,0,programa,Secuencia original
+DEMO-01,P068,P146,fin_inicio,0,programa,Secuencia original
+DEMO-01,P039,P147,fin_inicio,0,programa,Secuencia original
+DEMO-01,P196,P148,fin_inicio,0,programa,Secuencia original
+DEMO-01,P095,P149,fin_inicio,0,programa,Secuencia original
+DEMO-01,P055,P151,fin_inicio,0,programa,Secuencia original
+DEMO-01,P008,P152,fin_inicio,0,programa,Secuencia original
+DEMO-01,P051,P153,fin_inicio,0,programa,Secuencia original
+DEMO-01,P082,P154,fin_inicio,0,programa,Secuencia original
+DEMO-01,P095,P155,fin_inicio,0,programa,Secuencia original
+DEMO-01,P030,P156,fin_inicio,0,programa,Secuencia original
+DEMO-01,P122,P158,fin_inicio,0,programa,Secuencia original
+DEMO-01,P196,P160,fin_inicio,0,programa,Secuencia original
+DEMO-01,P071,P161,fin_inicio,0,programa,Secuencia original
+DEMO-01,P030,P162,fin_inicio,0,programa,Secuencia original
+DEMO-01,P133,P163,fin_inicio,0,programa,Secuencia original
+DEMO-01,P026,P164,fin_inicio,0,programa,Secuencia original
+DEMO-01,P099,P165,fin_inicio,0,programa,Secuencia original
+DEMO-01,P095,P167,fin_inicio,0,programa,Secuencia original
+DEMO-01,P042,P168,fin_inicio,0,programa,Secuencia original
+DEMO-01,P055,P169,fin_inicio,0,programa,Secuencia original
+DEMO-01,P122,P170,fin_inicio,0,programa,Secuencia original
+DEMO-01,P039,P171,fin_inicio,0,programa,Secuencia original
+DEMO-01,P082,P172,fin_inicio,0,programa,Secuencia original
+DEMO-01,P095,P173,fin_inicio,0,programa,Secuencia original
+DEMO-01,P030,P174,fin_inicio,0,programa,Secuencia original
+DEMO-01,P163,P175,fin_inicio,0,programa,Secuencia original
+DEMO-01,P104,P176,fin_inicio,0,programa,Secuencia original
+DEMO-01,P069,P177,fin_inicio,0,programa,Secuencia original
+DEMO-01,P076,P178,fin_inicio,0,programa,Secuencia original
+DEMO-01,P095,P179,fin_inicio,0,programa,Secuencia original
+DEMO-01,P030,P180,fin_inicio,0,programa,Secuencia original
+DEMO-01,P133,P181,fin_inicio,0,programa,Secuencia original
+DEMO-01,P122,P182,fin_inicio,0,programa,Secuencia original
+DEMO-01,P039,P183,fin_inicio,0,programa,Secuencia original
+DEMO-01,P071,P185,fin_inicio,0,programa,Secuencia original
+DEMO-01,P160,P186,fin_inicio,0,programa,Secuencia original
+DEMO-01,P055,P187,fin_inicio,0,programa,Secuencia original
+DEMO-01,P039,P189,fin_inicio,0,programa,Secuencia original
+DEMO-01,P052,P190,fin_inicio,0,programa,Secuencia original
+DEMO-01,P095,P191,fin_inicio,0,programa,Secuencia original
+DEMO-01,P030,P192,fin_inicio,0,programa,Secuencia original
+DEMO-01,P055,P193,fin_inicio,0,programa,Secuencia original
+DEMO-01,P044,P194,fin_inicio,0,programa,Secuencia original
+DEMO-01,P039,P195,fin_inicio,0,programa,Secuencia original
+DEMO-01,P154,P196,fin_inicio,0,programa,Secuencia original
+DEMO-01,P095,P197,fin_inicio,0,programa,Secuencia original
+DEMO-01,P042,P198,fin_inicio,0,programa,Secuencia original
+DEMO-01,P133,P199,fin_inicio,0,programa,Secuencia original
+DEMO-01,P122,P200,fin_inicio,0,programa,Secuencia original
+DEMO-01,P165,FAB123,fin_inicio,0,supuesto_demo,La medición de la estructura terminada fija las dimensiones de los accesorios para Z4.
+DEMO-01,FAB123,P123,fin_inicio,0,supuesto_demo,Los 56 accesorios de REQ-373 y REQ-374 deben llegar para iniciar el montaje.
+DEMO-01,P123,PRU123,fin_inicio,0,supuesto_demo,Pruebas y puesta en marcha del equipamiento de Z4.
+DEMO-01,P001,RECEP,fin_inicio,0,supuesto_demo,La recepción requiere terminar todas las ramas.
+DEMO-01,P002,RECEP,fin_inicio,0,supuesto_demo,La recepción requiere terminar todas las ramas.
+DEMO-01,P003,RECEP,fin_inicio,0,supuesto_demo,La recepción requiere terminar todas las ramas.
+DEMO-01,P004,RECEP,fin_inicio,0,supuesto_demo,La recepción requiere terminar todas las ramas.
+DEMO-01,P005,RECEP,fin_inicio,0,supuesto_demo,La recepción requiere terminar todas las ramas.
+DEMO-01,P006,RECEP,fin_inicio,0,supuesto_demo,La recepción requiere terminar todas las ramas.
+DEMO-01,P007,RECEP,fin_inicio,0,supuesto_demo,La recepción requiere terminar todas las ramas.
+DEMO-01,P009,RECEP,fin_inicio,0,supuesto_demo,La recepción requiere terminar todas las ramas.
+DEMO-01,P010,RECEP,fin_inicio,0,supuesto_demo,La recepción requiere terminar todas las ramas.
+DEMO-01,P011,RECEP,fin_inicio,0,supuesto_demo,La recepción requiere terminar todas las ramas.
+DEMO-01,P012,RECEP,fin_inicio,0,supuesto_demo,La recepción requiere terminar todas las ramas.
+DEMO-01,P013,RECEP,fin_inicio,0,supuesto_demo,La recepción requiere terminar todas las ramas.
+DEMO-01,P014,RECEP,fin_inicio,0,supuesto_demo,La recepción requiere terminar todas las ramas.
+DEMO-01,P015,RECEP,fin_inicio,0,supuesto_demo,La recepción requiere terminar todas las ramas.
+DEMO-01,P016,RECEP,fin_inicio,0,supuesto_demo,La recepción requiere terminar todas las ramas.
+DEMO-01,P018,RECEP,fin_inicio,0,supuesto_demo,La recepción requiere terminar todas las ramas.
+DEMO-01,P019,RECEP,fin_inicio,0,supuesto_demo,La recepción requiere terminar todas las ramas.
+DEMO-01,P021,RECEP,fin_inicio,0,supuesto_demo,La recepción requiere terminar todas las ramas.
+DEMO-01,P022,RECEP,fin_inicio,0,supuesto_demo,La recepción requiere terminar todas las ramas.
+DEMO-01,P024,RECEP,fin_inicio,0,supuesto_demo,La recepción requiere terminar todas las ramas.
+DEMO-01,P025,RECEP,fin_inicio,0,supuesto_demo,La recepción requiere terminar todas las ramas.
+DEMO-01,P027,RECEP,fin_inicio,0,supuesto_demo,La recepción requiere terminar todas las ramas.
+DEMO-01,P028,RECEP,fin_inicio,0,supuesto_demo,La recepción requiere terminar todas las ramas.
+DEMO-01,P029,RECEP,fin_inicio,0,supuesto_demo,La recepción requiere terminar todas las ramas.
+DEMO-01,P032,RECEP,fin_inicio,0,supuesto_demo,La recepción requiere terminar todas las ramas.
+DEMO-01,P033,RECEP,fin_inicio,0,supuesto_demo,La recepción requiere terminar todas las ramas.
+DEMO-01,P034,RECEP,fin_inicio,0,supuesto_demo,La recepción requiere terminar todas las ramas.
+DEMO-01,P035,RECEP,fin_inicio,0,supuesto_demo,La recepción requiere terminar todas las ramas.
+DEMO-01,P036,RECEP,fin_inicio,0,supuesto_demo,La recepción requiere terminar todas las ramas.
+DEMO-01,P037,RECEP,fin_inicio,0,supuesto_demo,La recepción requiere terminar todas las ramas.
+DEMO-01,P038,RECEP,fin_inicio,0,supuesto_demo,La recepción requiere terminar todas las ramas.
+DEMO-01,P040,RECEP,fin_inicio,0,supuesto_demo,La recepción requiere terminar todas las ramas.
+DEMO-01,P041,RECEP,fin_inicio,0,supuesto_demo,La recepción requiere terminar todas las ramas.
+DEMO-01,P043,RECEP,fin_inicio,0,supuesto_demo,La recepción requiere terminar todas las ramas.
+DEMO-01,P045,RECEP,fin_inicio,0,supuesto_demo,La recepción requiere terminar todas las ramas.
+DEMO-01,P046,RECEP,fin_inicio,0,supuesto_demo,La recepción requiere terminar todas las ramas.
+DEMO-01,P047,RECEP,fin_inicio,0,supuesto_demo,La recepción requiere terminar todas las ramas.
+DEMO-01,P048,RECEP,fin_inicio,0,supuesto_demo,La recepción requiere terminar todas las ramas.
+DEMO-01,P049,RECEP,fin_inicio,0,supuesto_demo,La recepción requiere terminar todas las ramas.
+DEMO-01,P050,RECEP,fin_inicio,0,supuesto_demo,La recepción requiere terminar todas las ramas.
+DEMO-01,P053,RECEP,fin_inicio,0,supuesto_demo,La recepción requiere terminar todas las ramas.
+DEMO-01,P054,RECEP,fin_inicio,0,supuesto_demo,La recepción requiere terminar todas las ramas.
+DEMO-01,P056,RECEP,fin_inicio,0,supuesto_demo,La recepción requiere terminar todas las ramas.
+DEMO-01,P057,RECEP,fin_inicio,0,supuesto_demo,La recepción requiere terminar todas las ramas.
+DEMO-01,P059,RECEP,fin_inicio,0,supuesto_demo,La recepción requiere terminar todas las ramas.
+DEMO-01,P060,RECEP,fin_inicio,0,supuesto_demo,La recepción requiere terminar todas las ramas.
+DEMO-01,P061,RECEP,fin_inicio,0,supuesto_demo,La recepción requiere terminar todas las ramas.
+DEMO-01,P062,RECEP,fin_inicio,0,supuesto_demo,La recepción requiere terminar todas las ramas.
+DEMO-01,P063,RECEP,fin_inicio,0,supuesto_demo,La recepción requiere terminar todas las ramas.
+DEMO-01,P064,RECEP,fin_inicio,0,supuesto_demo,La recepción requiere terminar todas las ramas.
+DEMO-01,P065,RECEP,fin_inicio,0,supuesto_demo,La recepción requiere terminar todas las ramas.
+DEMO-01,P067,RECEP,fin_inicio,0,supuesto_demo,La recepción requiere terminar todas las ramas.
+DEMO-01,P070,RECEP,fin_inicio,0,supuesto_demo,La recepción requiere terminar todas las ramas.
+DEMO-01,P072,RECEP,fin_inicio,0,supuesto_demo,La recepción requiere terminar todas las ramas.
+DEMO-01,P073,RECEP,fin_inicio,0,supuesto_demo,La recepción requiere terminar todas las ramas.
+DEMO-01,P074,RECEP,fin_inicio,0,supuesto_demo,La recepción requiere terminar todas las ramas.
+DEMO-01,P077,RECEP,fin_inicio,0,supuesto_demo,La recepción requiere terminar todas las ramas.
+DEMO-01,P078,RECEP,fin_inicio,0,supuesto_demo,La recepción requiere terminar todas las ramas.
+DEMO-01,P079,RECEP,fin_inicio,0,supuesto_demo,La recepción requiere terminar todas las ramas.
+DEMO-01,P080,RECEP,fin_inicio,0,supuesto_demo,La recepción requiere terminar todas las ramas.
+DEMO-01,P081,RECEP,fin_inicio,0,supuesto_demo,La recepción requiere terminar todas las ramas.
+DEMO-01,P085,RECEP,fin_inicio,0,supuesto_demo,La recepción requiere terminar todas las ramas.
+DEMO-01,P086,RECEP,fin_inicio,0,supuesto_demo,La recepción requiere terminar todas las ramas.
+DEMO-01,P087,RECEP,fin_inicio,0,supuesto_demo,La recepción requiere terminar todas las ramas.
+DEMO-01,P088,RECEP,fin_inicio,0,supuesto_demo,La recepción requiere terminar todas las ramas.
+DEMO-01,P090,RECEP,fin_inicio,0,supuesto_demo,La recepción requiere terminar todas las ramas.
+DEMO-01,P091,RECEP,fin_inicio,0,supuesto_demo,La recepción requiere terminar todas las ramas.
+DEMO-01,P093,RECEP,fin_inicio,0,supuesto_demo,La recepción requiere terminar todas las ramas.
+DEMO-01,P094,RECEP,fin_inicio,0,supuesto_demo,La recepción requiere terminar todas las ramas.
+DEMO-01,P096,RECEP,fin_inicio,0,supuesto_demo,La recepción requiere terminar todas las ramas.
+DEMO-01,P097,RECEP,fin_inicio,0,supuesto_demo,La recepción requiere terminar todas las ramas.
+DEMO-01,P098,RECEP,fin_inicio,0,supuesto_demo,La recepción requiere terminar todas las ramas.
+DEMO-01,P100,RECEP,fin_inicio,0,supuesto_demo,La recepción requiere terminar todas las ramas.
+DEMO-01,P102,RECEP,fin_inicio,0,supuesto_demo,La recepción requiere terminar todas las ramas.
+DEMO-01,P105,RECEP,fin_inicio,0,supuesto_demo,La recepción requiere terminar todas las ramas.
+DEMO-01,P106,RECEP,fin_inicio,0,supuesto_demo,La recepción requiere terminar todas las ramas.
+DEMO-01,P107,RECEP,fin_inicio,0,supuesto_demo,La recepción requiere terminar todas las ramas.
+DEMO-01,P108,RECEP,fin_inicio,0,supuesto_demo,La recepción requiere terminar todas las ramas.
+DEMO-01,P109,RECEP,fin_inicio,0,supuesto_demo,La recepción requiere terminar todas las ramas.
+DEMO-01,P110,RECEP,fin_inicio,0,supuesto_demo,La recepción requiere terminar todas las ramas.
+DEMO-01,P111,RECEP,fin_inicio,0,supuesto_demo,La recepción requiere terminar todas las ramas.
+DEMO-01,P112,RECEP,fin_inicio,0,supuesto_demo,La recepción requiere terminar todas las ramas.
+DEMO-01,P113,RECEP,fin_inicio,0,supuesto_demo,La recepción requiere terminar todas las ramas.
+DEMO-01,P114,RECEP,fin_inicio,0,supuesto_demo,La recepción requiere terminar todas las ramas.
+DEMO-01,P115,RECEP,fin_inicio,0,supuesto_demo,La recepción requiere terminar todas las ramas.
+DEMO-01,P116,RECEP,fin_inicio,0,supuesto_demo,La recepción requiere terminar todas las ramas.
+DEMO-01,P118,RECEP,fin_inicio,0,supuesto_demo,La recepción requiere terminar todas las ramas.
+DEMO-01,P120,RECEP,fin_inicio,0,supuesto_demo,La recepción requiere terminar todas las ramas.
+DEMO-01,P121,RECEP,fin_inicio,0,supuesto_demo,La recepción requiere terminar todas las ramas.
+DEMO-01,P124,RECEP,fin_inicio,0,supuesto_demo,La recepción requiere terminar todas las ramas.
+DEMO-01,P125,RECEP,fin_inicio,0,supuesto_demo,La recepción requiere terminar todas las ramas.
+DEMO-01,P126,RECEP,fin_inicio,0,supuesto_demo,La recepción requiere terminar todas las ramas.
+DEMO-01,P127,RECEP,fin_inicio,0,supuesto_demo,La recepción requiere terminar todas las ramas.
+DEMO-01,P128,RECEP,fin_inicio,0,supuesto_demo,La recepción requiere terminar todas las ramas.
+DEMO-01,P129,RECEP,fin_inicio,0,supuesto_demo,La recepción requiere terminar todas las ramas.
+DEMO-01,P130,RECEP,fin_inicio,0,supuesto_demo,La recepción requiere terminar todas las ramas.
+DEMO-01,P131,RECEP,fin_inicio,0,supuesto_demo,La recepción requiere terminar todas las ramas.
+DEMO-01,P132,RECEP,fin_inicio,0,supuesto_demo,La recepción requiere terminar todas las ramas.
+DEMO-01,P134,RECEP,fin_inicio,0,supuesto_demo,La recepción requiere terminar todas las ramas.
+DEMO-01,P135,RECEP,fin_inicio,0,supuesto_demo,La recepción requiere terminar todas las ramas.
+DEMO-01,P137,RECEP,fin_inicio,0,supuesto_demo,La recepción requiere terminar todas las ramas.
+DEMO-01,P138,RECEP,fin_inicio,0,supuesto_demo,La recepción requiere terminar todas las ramas.
+DEMO-01,P139,RECEP,fin_inicio,0,supuesto_demo,La recepción requiere terminar todas las ramas.
+DEMO-01,P141,RECEP,fin_inicio,0,supuesto_demo,La recepción requiere terminar todas las ramas.
+DEMO-01,P143,RECEP,fin_inicio,0,supuesto_demo,La recepción requiere terminar todas las ramas.
+DEMO-01,P144,RECEP,fin_inicio,0,supuesto_demo,La recepción requiere terminar todas las ramas.
+DEMO-01,P145,RECEP,fin_inicio,0,supuesto_demo,La recepción requiere terminar todas las ramas.
+DEMO-01,P146,RECEP,fin_inicio,0,supuesto_demo,La recepción requiere terminar todas las ramas.
+DEMO-01,P147,RECEP,fin_inicio,0,supuesto_demo,La recepción requiere terminar todas las ramas.
+DEMO-01,P148,RECEP,fin_inicio,0,supuesto_demo,La recepción requiere terminar todas las ramas.
+DEMO-01,P149,RECEP,fin_inicio,0,supuesto_demo,La recepción requiere terminar todas las ramas.
+DEMO-01,P151,RECEP,fin_inicio,0,supuesto_demo,La recepción requiere terminar todas las ramas.
+DEMO-01,P152,RECEP,fin_inicio,0,supuesto_demo,La recepción requiere terminar todas las ramas.
+DEMO-01,P153,RECEP,fin_inicio,0,supuesto_demo,La recepción requiere terminar todas las ramas.
+DEMO-01,P155,RECEP,fin_inicio,0,supuesto_demo,La recepción requiere terminar todas las ramas.
+DEMO-01,P156,RECEP,fin_inicio,0,supuesto_demo,La recepción requiere terminar todas las ramas.
+DEMO-01,P157,RECEP,fin_inicio,0,supuesto_demo,La recepción requiere terminar todas las ramas.
+DEMO-01,P158,RECEP,fin_inicio,0,supuesto_demo,La recepción requiere terminar todas las ramas.
+DEMO-01,P162,RECEP,fin_inicio,0,supuesto_demo,La recepción requiere terminar todas las ramas.
+DEMO-01,P164,RECEP,fin_inicio,0,supuesto_demo,La recepción requiere terminar todas las ramas.
+DEMO-01,P166,RECEP,fin_inicio,0,supuesto_demo,La recepción requiere terminar todas las ramas.
+DEMO-01,P167,RECEP,fin_inicio,0,supuesto_demo,La recepción requiere terminar todas las ramas.
+DEMO-01,P169,RECEP,fin_inicio,0,supuesto_demo,La recepción requiere terminar todas las ramas.
+DEMO-01,P170,RECEP,fin_inicio,0,supuesto_demo,La recepción requiere terminar todas las ramas.
+DEMO-01,P171,RECEP,fin_inicio,0,supuesto_demo,La recepción requiere terminar todas las ramas.
+DEMO-01,P172,RECEP,fin_inicio,0,supuesto_demo,La recepción requiere terminar todas las ramas.
+DEMO-01,P173,RECEP,fin_inicio,0,supuesto_demo,La recepción requiere terminar todas las ramas.
+DEMO-01,P174,RECEP,fin_inicio,0,supuesto_demo,La recepción requiere terminar todas las ramas.
+DEMO-01,P175,RECEP,fin_inicio,0,supuesto_demo,La recepción requiere terminar todas las ramas.
+DEMO-01,P176,RECEP,fin_inicio,0,supuesto_demo,La recepción requiere terminar todas las ramas.
+DEMO-01,P177,RECEP,fin_inicio,0,supuesto_demo,La recepción requiere terminar todas las ramas.
+DEMO-01,P178,RECEP,fin_inicio,0,supuesto_demo,La recepción requiere terminar todas las ramas.
+DEMO-01,P179,RECEP,fin_inicio,0,supuesto_demo,La recepción requiere terminar todas las ramas.
+DEMO-01,P180,RECEP,fin_inicio,0,supuesto_demo,La recepción requiere terminar todas las ramas.
+DEMO-01,P182,RECEP,fin_inicio,0,supuesto_demo,La recepción requiere terminar todas las ramas.
+DEMO-01,P183,RECEP,fin_inicio,0,supuesto_demo,La recepción requiere terminar todas las ramas.
+DEMO-01,P184,RECEP,fin_inicio,0,supuesto_demo,La recepción requiere terminar todas las ramas.
+DEMO-01,P185,RECEP,fin_inicio,0,supuesto_demo,La recepción requiere terminar todas las ramas.
+DEMO-01,P186,RECEP,fin_inicio,0,supuesto_demo,La recepción requiere terminar todas las ramas.
+DEMO-01,P187,RECEP,fin_inicio,0,supuesto_demo,La recepción requiere terminar todas las ramas.
+DEMO-01,P189,RECEP,fin_inicio,0,supuesto_demo,La recepción requiere terminar todas las ramas.
+DEMO-01,P191,RECEP,fin_inicio,0,supuesto_demo,La recepción requiere terminar todas las ramas.
+DEMO-01,P192,RECEP,fin_inicio,0,supuesto_demo,La recepción requiere terminar todas las ramas.
+DEMO-01,P193,RECEP,fin_inicio,0,supuesto_demo,La recepción requiere terminar todas las ramas.
+DEMO-01,P194,RECEP,fin_inicio,0,supuesto_demo,La recepción requiere terminar todas las ramas.
+DEMO-01,P195,RECEP,fin_inicio,0,supuesto_demo,La recepción requiere terminar todas las ramas.
+DEMO-01,P197,RECEP,fin_inicio,0,supuesto_demo,La recepción requiere terminar todas las ramas.
+DEMO-01,P198,RECEP,fin_inicio,0,supuesto_demo,La recepción requiere terminar todas las ramas.
+DEMO-01,P199,RECEP,fin_inicio,0,supuesto_demo,La recepción requiere terminar todas las ramas.
+DEMO-01,P200,RECEP,fin_inicio,0,supuesto_demo,La recepción requiere terminar todas las ramas.
+DEMO-01,PRU123,RECEP,fin_inicio,0,supuesto_demo,La recepción requiere terminar todas las ramas.

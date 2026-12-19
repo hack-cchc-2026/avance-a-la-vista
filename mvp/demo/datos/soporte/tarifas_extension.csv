@@ -1,0 +1,11 @@
+tarifa_id,obra_id,rubro,costo_incremental_dia_clp,aplicacion,origen
+TG01,DEMO-01,Administración de obra,108000,por día adicional de obra después del 31 de agosto,supuesto_de_prolongacion
+TG02,DEMO-01,Instalaciones provisorias,72000,por día adicional de obra después del 31 de agosto,supuesto_de_prolongacion
+TG03,DEMO-01,Servicios básicos,36000,por día adicional de obra después del 31 de agosto,supuesto_de_prolongacion
+TG04,DEMO-01,Seguridad y señalización,58000,por día adicional de obra después del 31 de agosto,supuesto_de_prolongacion
+TG05,DEMO-01,Aseo y residuos,25000,por día adicional de obra después del 31 de agosto,supuesto_de_prolongacion
+TG06,DEMO-01,Logística,42000,por día adicional de obra después del 31 de agosto,supuesto_de_prolongacion
+TG07,DEMO-01,Control documental,15000,por día adicional de obra después del 31 de agosto,supuesto_de_prolongacion
+TG08,DEMO-01,Calidad,34000,por día adicional de obra después del 31 de agosto,supuesto_de_prolongacion
+TG09,DEMO-01,Apoyo técnico,46000,por día adicional de obra después del 31 de agosto,supuesto_de_prolongacion
+TG10,DEMO-01,Comunicaciones,14000,por día adicional de obra después del 31 de agosto,supuesto_de_prolongacion

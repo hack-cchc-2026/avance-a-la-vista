@@ -1,0 +1,80 @@
+"""Índice experimental de plazo por obra. Solo usa etiquetas verificadas de su propia cartera."""
+import json
+from math import prod
+
+VERSION = "plazo-bernoulli-1"
+MIN_ENTRENO = 30
+MIN_PRUEBA = 10
+
+
+def variables(p,meta,registros):
+    # Foto inmutable al emitir. No se usan observaciones posteriores del frente.
+    conflicto = any(r["tipo"]=="acta" and r["datos"]["diferencias"] for r in registros)
+    return [int(meta<p["fin"]),int(p["holgura"]==0),int(p["avance"]>0),int(conflicto)]
+
+
+def historial(con,oid):
+    filas = con.execute("""SELECT id,partida,tipo,resumen FROM memoria_obra
+        WHERE obra=? AND tipo IN ('promesa','resultado') ORDER BY id""",(oid,))
+    promesas = {}
+    muestras = []
+    for evento,codigo,tipo,texto in filas:
+        d = json.loads(texto)
+        if tipo=="promesa":
+            promesas[evento]=(codigo,d)
+        else:
+            pid = d["promesa"]
+            if pid in promesas and promesas[pid][0]==codigo:
+                _,emision = promesas.pop(pid)
+                y = int(d["estado"]=="cumplida" and d["fecha"]<=emision["meta"])
+                muestras.append((pid,evento,emision.get("variables"),y))
+    return muestras
+
+
+def entrenar(filas):
+    # Naive Bayes de Bernoulli con suavizado de Laplace.
+    grupos = []
+    for clase in (0,1):
+        xs = [x for _,_,x,y in filas if y==clase]
+        grupos.append(((len(xs)+1)/(len(filas)+2),
+                       [(sum(col)+1)/(len(xs)+2) for col in zip(*xs)]))
+    return grupos
+
+
+def predecir(modelo,x):
+    pesos = [prior*prod(p if v else 1-p for p,v in zip(ps,x)) for prior,ps in modelo]
+    return pesos[1]/sum(pesos)
+
+
+def evaluar(muestras,x=None):
+    n = len(muestras)
+    aciertos = sum(r[3] for r in muestras)
+    elegibles = sorted(r for r in muestras if r[2] is not None)
+    r = dict(verificadas=n,cumplidas=aciertos,historico=round(100*aciertos/n,1) if n else None,
+             elegibles=len(elegibles),modelo=VERSION,indice=None)
+    if len(elegibles)<MIN_ENTRENO+MIN_PRUEBA:
+        return dict(r,aviso="Se necesitan al menos 40 resultados con datos de emisión en esta obra.")
+    prueba = elegibles[-max(MIN_PRUEBA,len(elegibles)//4):]
+    base = [fila for fila in elegibles if fila[1]<prueba[0][0]]
+    r.update(entrenamiento=len(base),prueba=len(prueba))
+    if len(base)<MIN_ENTRENO or any(len({f[3] for f in grupo})<2 for grupo in (base,prueba)):
+        return dict(r,aviso="Faltan cierres anteriores al período de prueba o variedad de resultados.")
+    modelo = entrenar(base)
+    media = sum(f[3] for f in base)/len(base)
+    error = sum((predecir(modelo,f[2])-f[3])**2 for f in prueba)/len(prueba)
+    referencia = sum((media-f[3])**2 for f in prueba)/len(prueba)
+    r.update(brier=round(error,5),referencia=round(referencia,5))
+    if error>=referencia:
+        return dict(r,aviso="El modelo no mejora la frecuencia histórica en la prueba temporal.")
+    if x is not None:
+        r["indice"]=round(100*predecir(entrenar(elegibles),x),1)
+    return dict(r,aviso="Modelo experimental habilitado para nuevas promesas.")
+
+
+def estado(con,oid,abierta):
+    muestras = historial(con,oid)
+    r = evaluar(muestras)
+    if abierta:
+        original = abierta["datos"].get("pronostico")
+        r["emision"] = original or dict(indice=None,aviso="Promesa anterior al modelo.")
+    return r

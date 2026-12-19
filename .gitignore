@@ -1,0 +1,58 @@
+# Python y pruebas
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+build/
+dist/
+
+# Configuración local y credenciales
+.env
+.env.*
+!.env.example
+*.key
+*.pem
+*.p12
+*.pfx
+credentials*.json
+secrets*.json
+
+# Estado local de SQLite y GRAIL
+*.sqlite
+*.sqlite3
+*.sqlite-*
+*.sqlite3-*
+*.db
+*.db-*
+*.parquet
+.grail/
+grail_data/
+*.log
+
+# Datos de trabajo y evidencias sin publicar
+.local/
+*.local.*
+*.raw.*
+uploads/
+*.xlsx
+*.xls
+*.csv
+!*.example.csv
+
+# Editores y sistema
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+
+# Paquetes privados del MVP y datos de ensayo
+datos/
+ejemplos/
+*.zip
+*.csv

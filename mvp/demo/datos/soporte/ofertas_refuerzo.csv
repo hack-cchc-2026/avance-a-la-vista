@@ -1,0 +1,4 @@
+accion_id,escenario_id,partida_id,fecha,personas_base,pares_adicionales,produccion_por_par_m2_dia,prima_par_dia_clp,movilizacion_clp,vigencia_hasta_local,origen,estado
+A0,SIN_REFUERZO,P165,2030-04-15,6,0,2,0,0,2030-04-16T06:45:00,oferta_simulada,sujeta_a_disponibilidad
+A1,REFUERZO_8,P165,2030-04-15,6,1,2,45000,380000,2030-04-16T06:45:00,oferta_simulada,sujeta_a_disponibilidad
+A2,REFUERZO_12,P165,2030-04-15,6,3,2,55000,600000,2030-04-16T06:45:00,oferta_simulada,sujeta_a_disponibilidad
