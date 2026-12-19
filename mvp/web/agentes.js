@@ -156,8 +156,9 @@ function mostrarAgentes(){
  if(tipo)tipo.onchange=()=>{
   const medida=$('#opcionMedida');
   medida.hidden=!tipo.value;
-  medida.querySelectorAll('input').forEach(x=>x.required=!!tipo.value);
+  medida.querySelectorAll('input').forEach(x=>{x.disabled=!tipo.value;x.required=!!tipo.value});
  };
+ if(tipo)tipo.onchange();
  const acta=$('[data-agente=acta]');
  if(acta){
   const limpiar=()=>{$('#propuestas').replaceChildren();delete acta.dataset.token};
