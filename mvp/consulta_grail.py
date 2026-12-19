@@ -6,6 +6,8 @@ from pathlib import Path
 import re
 import sqlite3
 
+import indice_grail
+
 
 def _resultado(estado, evidencias=None, **datos):
     return dict(estado=estado, evidencias=evidencias or [], **datos)
@@ -42,7 +44,8 @@ def _cartera(con, sid, obra, revision):
         FROM memoria_obra WHERE obra=? ORDER BY id DESC""", (obra,)).fetchall()
 
 
-def _consultar(db, registros, etiqueta, entidad, categoria, limite, obra=None, observacion=None):
+def _consultar(db, registros, etiqueta, entidad, categoria, limite, obra=None, observacion=None, consulta=None, modo="cascade"):
+    indice_grail.validar(consulta, modo)
     db = Path(db).resolve()
     try:
         with closing(sqlite3.connect(db.as_uri()+"?mode=ro", uri=True)) as con:
@@ -74,7 +77,7 @@ def _consultar(db, registros, etiqueta, entidad, categoria, limite, obra=None, o
             if (ruta/".escribiendo").exists():
                 return _resultado("pendiente")
             try:
-                resultado = _recuperar(ruta, filas, etiqueta, entidad, categoria, limite, obra)
+                resultado = _recuperar(ruta, filas, etiqueta, entidad, categoria, limite, obra, consulta, modo)
             except Exception:
                 # El SDK es opcional. No exponer errores de archivos ni usar SQLite como sustituto.
                 return _resultado("no_disponible")
@@ -85,7 +88,7 @@ def _consultar(db, registros, etiqueta, entidad, categoria, limite, obra=None, o
         return _resultado("no_disponible")
 
 
-def _recuperar(ruta, filas, etiqueta, entidad, categoria, limite, obra):
+def _recuperar(ruta, filas, etiqueta, entidad, categoria, limite, obra, consulta, modo):
     from grail import MemoryProject
     from pyarrow.parquet import ParquetFile
 
@@ -93,7 +96,7 @@ def _recuperar(ruta, filas, etiqueta, entidad, categoria, limite, obra):
     # En 0.1.7 category también filtra comunidades de entidades. Combinar los
     # filtros mediante la pertenencia real de cada unidad al documento.
     respuesta = asyncio.run(proyecto.recall(tag=etiqueta, entity=entidad,
-                                             category=None if entidad else categoria,
+                                             category=None if entidad or consulta else categoria,
                                              limit=len(filas)+1))
     if not respuesta.ok:
         return _resultado("no_disponible")
@@ -110,7 +113,7 @@ def _recuperar(ruta, filas, etiqueta, entidad, categoria, limite, obra):
         columns=["id","document_id","entity_ids","relationship_ids"]).to_pylist()
     vinculadas = {}
     for u in unidades:
-        if not entidad or entidad in u["entity_ids"]:
+        if consulta or not entidad or entidad in u["entity_ids"]:
             vinculadas.setdefault(u["document_id"], []).append(u)
     documentos = ParquetFile(ruta/"output/final_docs.parquet").read(
         columns=["id","category","source","raw_content"]).to_pylist()
@@ -119,10 +122,11 @@ def _recuperar(ruta, filas, etiqueta, entidad, categoria, limite, obra):
         return _resultado("inconsistente")
 
     evidencias = []
+    documentos_indice = []
     presupuesto = 22000
     for f in filas:
         cat, oid, evento = f["categoria"], f["observacion"], f["evento"]
-        if categoria and cat != categoria:
+        if not consulta and categoria and cat != categoria:
             continue
         d = por_id.get(oid)
         if not d or por_categoria.get(cat) != oid or d["category"] != cat:
@@ -145,21 +149,32 @@ def _recuperar(ruta, filas, etiqueta, entidad, categoria, limite, obra):
         evidencia = dict(id=cat, categoria=cat, observacion=oid, version=f["version"],
                          fuente=fuente, tipo=f["tipo"], contenido=texto[:2000],
                          truncado=len(texto)>2000, unidad=unidad["id"], relaciones=relaciones[:12])
+        if consulta:
+            entidades = {ent for u in vinculadas[oid] for ent in u["entity_ids"]
+                         if not ent.startswith("EVENTO_") and ent != f"OBRA_{obra}"}
+            evidencia["contenido"] = texto
+            elegible = (not categoria or cat == categoria) and (
+                not entidad or any(entidad in u["entity_ids"] for u in vinculadas[oid]))
+            evidencia["_elegible"] = elegible
+            documentos_indice.append((evidencia, json.loads(f["resumen"]), entidades, evento))
+            continue
         presupuesto -= len(json.dumps(evidencia, ensure_ascii=False))
         if len(evidencias) == limite or presupuesto < 0:
             return _resultado("verificada", evidencias, parcial=True)
         evidencias.append(evidencia)
+    if consulta:
+        return indice_grail.recuperar(str(ruta), documentos_indice, consulta, modo, limite)
     return _resultado("verificada" if evidencias else "sin_resultados", evidencias)
 
 
-def buscar(db, *, ensayo, version, entidad=None, categoria=None, limite=8, observacion=None):
+def buscar(db, *, ensayo, version, entidad=None, categoria=None, limite=8, observacion=None, consulta=None, modo="cascade"):
     """DEMO-01. El servidor proporciona la ruta, el ensayo y la versión del turno."""
     _validar(ensayo, version, entidad, categoria, limite)
     return _consultar(db, lambda con: _demo(con, ensayo, version), f"ensayo-{ensayo}",
-                      entidad.strip().upper() if entidad else None, categoria, limite, observacion=observacion)
+                      entidad.strip().upper() if entidad else None, categoria, limite, observacion=observacion, consulta=consulta, modo=modo)
 
 
-def buscar_obra(*, sid, obra, revision, entidad=None, categoria=None, limite=8, observacion=None):
+def buscar_obra(*, sid, obra, revision, entidad=None, categoria=None, limite=8, observacion=None, consulta=None, modo="cascade"):
     """La sesión es interna. Acepta el código de partida o el nombre de entidad completo."""
     import gestion
     _validar(obra, revision, entidad, categoria, limite)
@@ -168,4 +183,4 @@ def buscar_obra(*, sid, obra, revision, entidad=None, categoria=None, limite=8, 
         if not entidad.startswith(("OBRA_", "EVENTO_")):
             entidad = f"OBRA_{obra}_{entidad}"
     return _consultar(gestion.ruta_gestion(), lambda con: _cartera(con, sid, obra, revision),
-                      f"obra-{obra}", entidad, categoria, limite, obra, observacion)
+                      f"obra-{obra}", entidad, categoria, limite, obra, observacion, consulta, modo)
