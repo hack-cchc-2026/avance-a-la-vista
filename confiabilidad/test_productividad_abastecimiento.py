@@ -46,6 +46,15 @@ class ConfiabilidadTerreno(unittest.TestCase):
             self.assertEqual(estado_material(r), "disponible")
             self.assertEqual(cierre(p, r, "abastecimiento")[1], esperado)
 
+    def test_hitos_invertidos(self):
+        p, _, _ = self.filas[0]
+        antes, despues = p["emision"], p["necesidad"]
+        for r in (dict(despacho=despues, disponible=antes),
+                  dict(despacho=despues, recepcion_parcial=antes),
+                  dict(recepcion_parcial=despues, disponible=antes)):
+            with self.assertRaisesRegex(ValueError, "fuera de orden"):
+                cierre(p, r, "abastecimiento")
+
     def test_abstencion_por_tipo_y_mediciones(self):
         otras = []
         for i, (p, r, g) in enumerate(self.filas):

@@ -30,11 +30,14 @@ class MaterialPendiente(ValueError):
 
 def estado_material(r):
     """Los hitos son fechas. Solo disponible significa totalidad utilizable."""
-    for campo in ("disponible", "recepcion_parcial", "despacho"):
+    previo, estado = None, "sin_evidencia"
+    for campo in ("despacho", "recepcion_parcial", "disponible"):
         if r.get(campo) not in (None, ""):
-            fecha(r[campo])
-            return campo
-    return "sin_evidencia"
+            actual = fecha(r[campo])
+            if previo and actual < previo:
+                raise ValueError("Hitos de suministro fuera de orden")
+            previo, estado = actual, campo
+    return estado
 
 
 def entradas(p, dimension):
