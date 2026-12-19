@@ -834,6 +834,7 @@ dialog.ev-informe::backdrop {
     grid-column: 1/-1;
   }
   .ct-barra nav {
+    flex-wrap: wrap;
     justify-content: space-between;
     gap: 0;
   }
