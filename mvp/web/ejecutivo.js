@@ -7,6 +7,7 @@ function fichaEjecutiva(o,primera){
  <div class="line"><small>${o.entrega?'Entrega '+o.entrega+' · '+o.atraso+' días de atraso':'Faltan partidas'}</small>
  <small>Desvío de costo · ${o.desvio>0?'+':''}${moneda(o.desvio)}</small>
  <small>Plazo · ${o.verificadas?o.cumplidas+' de '+o.verificadas+' cumplidas':'Sin resultados verificados'}</small></div>
+ ${o.tareas.map(t=>tareaObra(t,o)).join('')}
  ${impactoEjecutivo(o)}
  ${o.tendencia?`<details class="resumenTendencia"><summary>Último corte · ${fechaCorta(o.tendencia.fecha)} · ${esc(o.tendencia.alertas.map(x=>x.titulo).join(' · ')|| (o.tendencia.faltantes.length?'Datos insuficientes':'Sin variaciones detectadas'))}</summary>
  ${diagnosticoCorte(o.tendencia,o)}</details>`:''}
@@ -132,6 +133,7 @@ function impactoEjecutivo(o){
 
 function alternativaEjecutiva(o,a){
  const p=a.alternativa;
+ if(o.tareas.some(t=>t.partida===a.partida&&!t.cierre))return '<small>Hay una tarea abierta en esta partida. Revisa su acta antes de aprobar otra intervención.</small>';
  if(!p.saldo)return '<p>Partida terminada. Verifica el costo real y el acta de recepción antes de cerrar el caso.</p>';
  return `<details class="alternativasDueno"><summary>Comparar alternativas · ${a.caso?'Caso #'+a.caso:'Entrada #'+a.fuente} · ${esc(a.partida)}</summary>
  <p><b>Mantener el plan · v${o.revision}</b></p>
@@ -150,12 +152,13 @@ function alternativaEjecutiva(o,a){
 
 document.addEventListener('input',e=>{
  const form=e.target.closest('.simularFrente');
- if(form)form.querySelector('.resultadoImpacto').replaceChildren();
+ if(form){form.querySelector('.resultadoImpacto').replaceChildren();form.parentElement.querySelector('.aprobarDecision')?.remove()}
 });
 async function simularFrente(form){
  const d=form.dataset,destino=form.querySelector('.resultadoImpacto');
  const supuestos=()=>({reducir:form.elements.reducir.valueAsNumber,pendiente:form.elements.pendiente.valueAsNumber});
  const valores=supuestos();
+ form.parentElement.querySelector('.aprobarDecision')?.remove();
  destino.textContent='Recalculando el programa…';
  try{
   const r=await api('/simular',{id:Number(d.obra),revision:Number(d.revision),partida:d.partida,fuente:Number(d.fuente),caso:Number(d.caso)||null,...valores});
@@ -169,5 +172,50 @@ async function simularFrente(form){
    ${r.reducir> -r.dias&&r.dias<0?`<p>Recortar ${r.reducir} días en ${esc(r.partida)} adelantaría la obra solo ${-r.dias} día${r.dias===-1?'':'s'}. Revisa los frentes paralelos antes de autorizar el refuerzo.</p>`:''}
    ${r.reducir&&r.dias===0?'<p>Acortar esta partida no adelanta la entrega. Revisa los demás frentes críticos antes de comprometer recursos.</p>':''}
    <small>Resultado hipotético. No acredita ahorros ni incluye beneficios indirectos por adelantar la entrega.</small></div>`;
+  prepararDecision(form,{...r,caso:Number(d.caso)||null});
  }catch(e){destino.textContent=e.message}
+}
+
+function prepararDecision(form,r){
+ if(!admin)return;
+ const panel=document.createElement('form');
+ panel.className='aprobarDecision stack sp';
+ panel.innerHTML=`<b>Autorizar intervención · ${esc(r.partida)}</b>
+ <p>Variación de costo ${montoImpacto(r.costo)} · tope total de la partida ${moneda(r.tope)}.</p>
+ ${campo('responsable','Responsable del control','','text','required minlength="2" maxlength="100"')}
+ <div class="cols">${campo('meta','Meta acumulada ('+esc(r.unidad)+')',r.cantidad,'number','required step="1" min="'+(r.avance+1)+'" max="'+r.cantidad+'"')}
+ ${campo('fecha','Fecha de control','','date','required min="'+r.desde+'"')}</div>
+ <small>Avance actual ${r.avance} de ${r.cantidad}. El control requiere acta con avance y costo real acumulados.</small>
+ <label><input type="checkbox" name="aprobar" required> Apruebo esta alternativa y su costo. Se creará una tarea sin modificar la ficha de obra.</label>
+ <div><button class="primary">Aprobar y crear tarea</button></div>`;
+ panel.simulacion=r;
+ form.after(panel);
+}
+async function aprobarDecision(form){
+ const r=form.simulacion,f=form.elements;
+ const x=await api('/decision',{id:r.id,revision:r.revision,fuente:r.fuente,caso:r.caso,partida:r.partida,
+  reducir:r.reducir,pendiente:r.pendiente,meta:f.meta.valueAsNumber,fecha:f.fecha.value,
+  responsable:f.responsable.value,aprobar:f.aprobar.checked});
+ await consultarCartera({});
+ document.querySelector('[data-tarea="'+x.tarea+'"]')?.scrollIntoView({block:'center'});
+}
+function tareaObra(t,o,solo){
+ const r=t.decision,d=r.datos,c=t.cierre,x=c?.datos;
+ const estado=c?x.estado:t.actas.length?'Validación pendiente':'Acta pendiente';
+ return `<section class="card stack" data-tarea="${r.id}">
+ <div class="between"><b>Tarea #${r.id} · ${esc(d.partida)}</b><span class="tag ${x?.estado==='cumplida'?'':'warn'}">${estado}</span></div>
+ <div><b>${esc(r.responsable)}</b> · ${d.meta} ${esc(d.unidad)} al ${fechaCorta(d.fecha)}
+ <p>Recorte aprobado de ${d.reducir} días · variación de costo ${montoImpacto(d.costo)} · tope ${moneda(d.tope)}.</p>
+ <small>Aprobó ${esc(r.autor)} · ${r.fecha} UTC · ${r.verificada?'GRAIL verificada':'GRAIL pendiente'}</small></div>
+ ${t.corregida?'<p>El acta usada en el cierre fue sustituida. Valida nuevamente la tarea.</p>':''}
+ ${c?`<div><b>Acta #${x.acta} · ${fechaCorta(x.fecha)}</b>
+ <p>Avance ${x.avance} ${esc(d.unidad)} · costo real ${moneda(x.real)} · ${x.dias>0?x.dias+' días tarde':'en plazo'}.</p>
+ <small>Validó ${esc(c.autor)} · ${c.fecha} UTC · ${c.verificada?'GRAIL verificada':'GRAIL pendiente'}</small></div>`:
+ o?`<div><button data-accion="frente:${o.id}" data-revision="${o.revision}" data-partida="${esc(d.partida)}">Revisar tarea</button></div>`:
+ !t.actas.length?`<p>Registra un acta posterior a la aprobación con ambas líneas, sin discrepancias abiertas. Ejemplo de formato</p>
+ <div><code>${esc(d.partida)}. Avance validado ${d.meta} ${esc(d.unidad)}.</code><br><code>${esc(d.partida)}. Costo real ${d.tope} CLP.</code></div>`:
+ solo?'':`<form class="stack" data-agente="control" data-decision="${r.id}">
+ <label>Acta de control<select name="acta" required>${t.actas.map(a=>`<option value="${a.acta}">#${a.acta} · ${fechaCorta(a.fecha)} · ${a.avance} ${esc(d.unidad)} · ${moneda(a.real)}</option>`).join('')}</select></label>
+ <small>Se comprobarán la meta, el plazo y el tope de costo. El resultado quedará registrado.</small>
+ <div><button class="primary">Validar y cerrar tarea</button></div></form>`}</section>`;
 }

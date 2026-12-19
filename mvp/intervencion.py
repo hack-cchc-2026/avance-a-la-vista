@@ -68,7 +68,11 @@ def simular(con,b,u):
         for x in obra["partidas"]]))
     nuevas = [x["codigo"] for x,y in zip(alternativa["partidas"],obra["partidas"])
               if not x["holgura"] and y["holgura"]]
+    desde = max(p["inicio"],tendencia["fecha"] if tendencia else p["inicio"])
     return dict(id=oid,revision=rev,partida=codigo,fuente=fuente,nuevas=nuevas,
+                desde=desde,unidad=p["unidad"],cantidad=p["cantidad"],avance=p["avance"],
+                real=p["real"],tope=p["real"]+pendiente,entrega_base=obra["entrega"],
+                utilidad_base=obra["utilidad"],
                 reducir=reducir,pendiente=pendiente,entrega=alternativa["entrega"],
                 atraso=alternativa["atraso"],proyeccion=alternativa["utilidad"],
                 **variacion(obra,alternativa))

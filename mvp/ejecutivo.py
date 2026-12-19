@@ -5,6 +5,7 @@ import json
 import re
 
 import agentes_obra
+import decisiones
 import gateway
 import indice_obra
 import intervencion
@@ -51,7 +52,9 @@ def revisar(con,r,hoy,foco,informes=None):
                 continue
             texto = a["detalle"]
             exceso = p["real"]+p["pendiente"]-p["precio"]*p["cantidad"]
-            if texto.endswith("vencida sin verificación."):
+            if texto.startswith("Tarea #"):
+                nivel,motivo = 1,"Control de intervención"
+            elif texto.endswith("vencida sin verificación."):
                 nivel,motivo = 0,"Promesa vencida"
             elif a["rol"]=="direccion" and not p["holgura"]:
                 nivel,motivo = 1,"Plazo crítico"
@@ -74,7 +77,7 @@ def revisar(con,r,hoy,foco,informes=None):
         principal["grail"] = bool(con.execute(
             "SELECT observacion FROM memoria_obra WHERE obra=? AND id=?",(oid,principal["fuente"])).fetchone()[0])
     return dict(id=oid,nombre=obra["nombre"],revision=r["revision"],partidas=len(informes),
-                tendencia=tendencia,impacto=intervencion.impacto(con,oid,tendencia),
+                tareas=decisiones.cartera(con,oid),tendencia=tendencia,impacto=intervencion.impacto(con,oid,tendencia),
                 atraso=obra["atraso"],entrega=obra["entrega"],desvio=obra["costo"]-obra["presupuesto"],
                 utilidad=obra["utilidad"],cumplidas=sum(x[3] for x in historial),verificadas=len(historial),
                 alertas=len(hallazgos),revisadas=revisadas,principal=principal)

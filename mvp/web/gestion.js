@@ -210,6 +210,7 @@ async function accion(a,el){
 }
 async function enviar(form){
  if(form.id==='cchc')return revisarCChC(form);
+ if(form.matches('.aprobarDecision'))return aprobarDecision(form);
  if(form.matches('.simularFrente'))return simularFrente(form);
  if(form.id==='consultaEjecutiva'){
   const flash=!!form.elements.flash?.checked;

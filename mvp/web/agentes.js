@@ -29,6 +29,10 @@ function registroAgente(r){
   <details><summary>Ver citas originales</summary>${Object.entries(r.fragmentos).map(([k,f])=>`<p><b>${esc(k)} · ${esc(f.origen)}</b> ${esc(f.texto)}</p>`).join('')}</details>`;
  }else if(['solicitud','resolucion'].includes(r.tipo)){
   desc=`<b>${r.tipo==='solicitud'?'Solicitud de evidencia':'Resolución humana'} · #${r.datos.fuentes.join(' y #')}</b><p>${esc(r.motivo)}</p>`;
+ }else if(r.tipo==='decision'){
+  desc=`Decisión aprobada · ${esc(r.responsable)} · meta ${r.datos.meta} ${esc(r.datos.unidad)} al ${r.datos.fecha}`;
+ }else if(r.tipo==='control'){
+  desc=`Tarea #${r.datos.decision} · ${r.datos.estado} · acta #${r.datos.acta}`;
  }else if(r.tipo==='investigacion'){
   desc=`Investigación #${r.datos.caso} · ${esc(r.datos.estado)}<p>${esc(r.evidencia)}</p>`;
  }else if(r.tipo==='promesa'){
@@ -107,6 +111,7 @@ function mostrarAgentes(){
  <div><small>Memoria del frente</small><span class="tag ${v.pendientes?'warn':''}">${v.pendientes?'GRAIL · '+v.pendientes+' pendientes':'GRAIL · Verificada'}</span></div>
  <button type="button" id="sincronizar" class="small">Actualizar</button></section>
  <div class="split sp agentes"><div class="stack">
+ ${v.tareas.map(t=>tareaObra(t,null,solo)).join('')}
  ${solicitudesObra(v,solo)}
  ${seguimientoAgente(v,solo)}
  <section class="card stack"><div class="between"><h2>Investigación automática</h2><span class="tag ${v.alertas.length?'warn':''}">${v.alertas.length} alertas</span></div>
@@ -155,6 +160,7 @@ async function enviarAgente(form,extraer=false){
   b.consentimiento=b.flash;
   if(b.flash&&!confirm('¿Activar hasta una consulta automática diaria a Flash para priorizar alertas de esta obra?'))return;
  }
+ if(accion==='control'){b.decision=Number(form.dataset.decision);b.acta=Number(b.acta)}
  if(accion==='cerrar')b.caso=Number(form.dataset.caso);
  if(form.dataset.agente==='acta'){
   if(b.sustituye)b.sustituye=Number(b.sustituye);else delete b.sustituye;
@@ -189,6 +195,7 @@ async function enviarAgente(form,extraer=false){
   expediente.v=resultado;
   mostrarAgentes();
   if(['acta','solicitud','resolucion'].includes(accion))$('#solicitudes')?.scrollIntoView({block:'center'});
+  if(accion==='control')document.querySelector('[data-tarea="'+b.decision+'"]')?.scrollIntoView({block:'center'});
   if(accion==='chat')$('#turnos').scrollIntoView({block:'center'});
  }finally{
   botones.forEach((x,i)=>x.disabled=previos[i]);
