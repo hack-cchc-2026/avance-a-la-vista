@@ -65,11 +65,12 @@ def serializar(obj):
 
 CITA = re.compile(r"\[E(\d+)\]")
 FECHA = re.compile(r"\b\d{4}-\d{2}-\d{2}\b")
-CIFRA = re.compile(r"(?<!\w)[−-]?\d+(?:[.,]\d+)*(?!\w)")
+CIFRA = re.compile(r"(?<!\w)[−-]?\$?\d+(?:[.,]\d+)*(?!\w)")
 
 
 def cifras(texto):
     for valor in CIFRA.findall(texto):
+        valor = valor.replace("$", "")
         if re.fullmatch(r"[−-]?\d{1,3}(?:\.\d{3})+", valor):
             yield Decimal(valor.replace(".", "").replace("−", "-"))
         if valor.count(".") + valor.count(",") <= 1:
@@ -134,11 +135,11 @@ def investigar(pregunta, historial, catalogo, vigente, *, proveedor="deepseek", 
         yield evento("consulta", ronda=0)
         try:
             alcance = gateway.turno(proveedor, cobertura.clasificar(mensajes[1:-1], pregunta),
-                                     [], registro=registro, timeout=min(25, control()))
+                                     [cobertura.HERRAMIENTA], registro=registro, timeout=min(25, control()))
         except gateway.NoDisponible:
             raise ValueError("El proveedor no pudo determinar el alcance de la consulta.") from None
         control()
-        objetivos, alza = cobertura.interpretar(alcance.get("content"))
+        objetivos, alza = cobertura.interpretar(alcance)
         if alza is not None:
             mensajes[0]["content"] += (
                 f" El usuario pide alza_materiales={alza} en cada simulación de este turno. "

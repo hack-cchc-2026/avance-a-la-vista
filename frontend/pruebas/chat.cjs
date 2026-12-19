@@ -16,10 +16,12 @@ const privado = 'FRAGMENTO-SIMULADO-SIN-CITAR'
 const acta = {
   name: 'acta.txt',
   mimeType: 'text/plain',
-  buffer: Buffer.from(cita + '\n' + privado),
+  buffer: Buffer.from(privado + '\n' + cita),
 }
-const respuestaRuta = 'Simulación de la planilla. Revisar la ruta de P040.'
-const respuestaActa = 'Lectura simulada del acta. Confirmar disponibilidad antes de decidir.'
+const respuestaRuta = 'Revisar la ruta de P040 [E1] según la planilla simulada [E2].'
+const respuestaActa = 'Contrasta el cierre [E1] con el acta simulada [E2].'
+const respuestaCierre = 'Revisa la fecha de entrega del cierre [E1].'
+const diferenciaActa = 'Diferencia simulada · v2 F1 frente a adjunto F2'
 const descartada = 'Resultado de otra versión que nunca debe mostrarse.'
 const conflicto = 'El cierre cambió o la vista previa venció. Vuelve a consultar.'
 
@@ -49,7 +51,7 @@ function fragmentarRespuesta() {
   }
 }
 
-// Mismo formato que agente_chat.ejecutar. Los datos de la obra vienen del motor de pruebas.
+// Eventos nativos de chat_nativo. Los datos de la obra vienen del motor de pruebas.
 function eventos(panel, caso, adjunto) {
   const { version, estado, calculo } = panel
   const ensayo = estado.ronda
@@ -57,47 +59,69 @@ function eventos(panel, caso, adjunto) {
   if (caso === 'conflicto') return [{ tipo: 'error', codigo: 409, error: conflicto }]
   const planilla = !!adjunto?.impacto
   const codigo = planilla ? 'P02' : 'C01'
-  const partida = planilla ? 'P040' : 'P165'
+  const partida = planilla ? 'P040' : 'cierre'
+  const herramienta = planilla ? 'consultar_direccion' : 'cierre'
   const datos = planilla
     ? { rol: 'Dirección', criticas: adjunto.impacto.despues.criticas.join(', '), holgura: 0 }
     : { utilidad: calculo.utilidad, entrega: calculo.entrega, personas: estado.personas }
-  const solicitud = { consultar: [codigo], partida, personas: estado.personas }
+  const solicitud = { herramienta, partida, argumentos: planilla ? { partida } : {}, referencia: 'E1' }
+  const pasos = [{ ronda: 1, solicitud, datos: { [codigo]: datos } }]
+  const discrepancias = adjunto && !planilla ? [diferenciaActa] : []
+  const total = planilla ? adjunto.filas.length : Object.keys(adjunto?.fragmentos ?? {}).length
   const flujo = [inicio]
   if (adjunto)
     flujo.push({
       tipo: 'documento',
       ms: 1,
       clase: planilla ? 'planilla' : 'texto',
-      fragmentos: planilla ? adjunto.filas.length : Object.keys(adjunto.fragmentos).length,
+      fragmentos: total,
     })
-  if (caso === 'acta') flujo.push({ tipo: 'contraste', ms: 3, cantidad: 1 })
+  if (discrepancias.length) flujo.push({ tipo: 'contraste', ms: 3, cantidad: discrepancias.length })
   flujo.push(
     { tipo: 'consulta', ms: 5, ronda: 1 },
     { tipo: 'proveedor', ms: 150, ronda: 1, tokens: 100 },
-    { tipo: 'plan', ms: 151, herramientas: [codigo], partida },
+    { tipo: 'plan', ms: 151, herramientas: [herramienta], partida },
     { tipo: 'herramienta', ms: 152, codigo, partida, datos }
   )
   if (caso === 'corte') return flujo // EOF sin resultado ni evento de error.
-  const texto = caso === 'divergente' ? descartada : planilla ? respuestaRuta : respuestaActa
-  const referencia = planilla
-    ? { origen: 'planilla 1, fila ' + adjunto.filas[0].fila, texto: 'P040 · Días restantes' }
-    : adjunto?.fragmentos.F1
+  const texto = caso === 'divergente' ? descartada : planilla ? respuestaRuta : adjunto ? respuestaActa : respuestaCierre
+  const citas = []
+  if (adjunto) {
+    // El acta se consulta desde la segunda línea, sin exponer el primer fragmento.
+    const desde = planilla ? 1 : 2
+    const id = 'F' + desde
+    const fragmento = planilla
+      ? { origen: 'planilla 1, fila ' + adjunto.filas[0].fila, texto: 'P040 · Días restantes' }
+      : adjunto.fragmentos[id]
+    const doc = {
+      tipo: planilla ? 'planilla' : 'texto', total, aplicado: false,
+      fragmentos: { [id]: fragmento }, discrepancias,
+    }
+    citas.push({ id, ...fragmento })
+    pasos.push({
+      ronda: 1,
+      solicitud: { herramienta: 'leer_adjunto', partida: 'leer_adjunto', argumentos: { desde }, referencia: 'E2' },
+      datos: { DOC: doc },
+    })
+    flujo.push(
+      { tipo: 'plan', ms: 152, herramientas: ['leer_adjunto'], partida: 'leer_adjunto' },
+      { tipo: 'herramienta', ms: 153, codigo: 'DOC', partida: 'leer_adjunto', datos: doc }
+    )
+  }
   flujo.push(
     { tipo: 'consulta', ms: 153, ronda: 2 },
     { tipo: 'proveedor', ms: 300, ronda: 2, tokens: 120 },
     { tipo: 'verificacion', ms: 301 },
     {
-      tipo: 'resultado',
+      tipo: 'resultado', nativo: true,
       ms: 302,
       ensayo,
       version: caso === 'divergente' ? version + 1 : version,
       texto,
-      fuentes: planilla ? [codigo, 'DOC'] : [codigo],
-      operacion: null,
-      discrepancias: caso === 'acta' ? ['Diferencia simulada · v2 F1 frente a adjunto F1'] : [],
-      citas: referencia ? [{ id: 'F1', ...referencia }] : [],
-      salida_modelo: { texto, fuentes: [codigo], neto: null, ...(referencia && { citas: ['F1'] }) },
-      pasos: [{ ronda: 1, propuesta: solicitud, solicitud, datos: { [codigo]: datos } }],
+      fuentes: adjunto ? [codigo, 'DOC'] : [codigo],
+      referencias: pasos.map(p => p.solicitud.referencia),
+      ...(adjunto ? { discrepancias, citas } : { guardado: true }),
+      pasos,
       llamadas: [100, 120].map((tokens, i) => ({ modelo: 'simulado', tokens, id: 'prueba-' + i })),
     }
   )
@@ -155,7 +179,7 @@ async function ensayo() {
         const lectura = req.method() === 'GET' && !destino.pathname.startsWith('/api/chat/')
         const previa =
           req.method() === 'POST' &&
-          ['/api/previsualizar', '/api/chat/documentos', '/api/controller'].includes(
+          ['/api/previsualizar', '/api/chat/documentos', '/api/chat/borrar'].includes(
             destino.pathname
           )
         if (lectura || previa) return route.continue()
@@ -296,7 +320,8 @@ async function ensayo() {
     await cerrarSoporte(servidor)
     assert.doesNotMatch(await p.locator('body').innerText(), /cdcdcdcd/)
     console.log('✓ Versión, servicios, pérdida de conexión y recuperación al volver a la pestaña')
-    await p.getByRole('checkbox', { name: /Autorizar envío a/ }).check()
+    assert.equal(await p.getByRole('checkbox', { name: /Autorizar envío a/ }).count(), 0)
+    assert(await boton('Enviar').isEnabled())
     const lote = await adjuntar(ruta, 'previsualizar')
     assert.deepEqual(lote.errores, [])
     assert.deepEqual(
@@ -326,7 +351,8 @@ async function ensayo() {
     await ver(respuestaRuta)
     await ver('Cronología de la ejecución')
     await p.getByText('Ver ejecución y fuentes', { exact: true }).click()
-    await ver('Ronda 1 · P040')
+    await ver('[E1] Ronda 1 · consultar direccion')
+    await ver('[E2] Ronda 1 · leer adjunto')
     await ver('Simulación sin aplicar al consultar')
     await click('Revisar en Importar')
     await boton('Aplicar al cierre').waitFor()
@@ -347,7 +373,7 @@ async function ensayo() {
     )
 
     const doc = await adjuntar(acta, 'chat/documentos')
-    assert.equal(doc.fragmentos.F2.texto, privado)
+    assert.equal(doc.fragmentos.F1.texto, privado)
     await bandeja.getByText(/Revisar texto extraído/).click()
     await bandeja.getByText(privado).waitFor()
     const segunda = '¿Qué dice el acta?'
@@ -359,7 +385,7 @@ async function ensayo() {
     await permiso.check()
     await enviar('acta', segunda, doc)
     await ver(respuestaActa)
-    await ver('Diferencia simulada · v2 F1 frente a adjunto F1')
+    await p.locator('.ch-discrepancias').getByText(diferenciaActa, { exact: true }).waitFor()
     const traza = p.locator('.ch-turno').last().locator('.ch-traza').first()
     await traza.locator('summary').first().click()
     await ver('Comparación con GRAIL · 1 diferencia')
@@ -369,10 +395,11 @@ async function ensayo() {
     assert(await boton('Enviar').isDisabled())
     const [descarga] = await Promise.all([p.waitForEvent('download'), click('Descargar JSON')])
     const texto = await fs.readFile(await descarga.path(), 'utf8')
-    assert.doesNotMatch(texto, /deepseek|flash|"modelo"/i)
+    assert.doesNotMatch(texto, /deepseek|flash|"modelo"|"tokens"|"llamadas"/i)
     const historial = JSON.parse(texto)
     assert(historial && texto.includes(respuestaRuta) && texto.includes(respuestaActa))
-    assert(texto.includes(cita))
+    assert.deepEqual(historial.turnos[1].respuesta.citas, [{ id: 'F2', ...doc.fragmentos.F2 }])
+    assert.deepEqual(historial.turnos[1].respuesta.discrepancias, [diferenciaActa])
     for (const datos of [texto, await almacen()]) {
       sinDatosPrivados(datos)
       assert.doesNotMatch(datos, /prueba-[01]|salida_modelo|deepseek|flash|"tokens"|"modelo"/i)
@@ -412,7 +439,6 @@ async function ensayo() {
     )
 
     const ejemploLibre = path.resolve(__dirname, '../../mvp/demo-documental/acta-libre.txt')
-    await p.getByRole('checkbox', { name: /Autorizar envío a/ }).check()
     const libre = await adjuntar(ejemploLibre, 'chat/documentos')
     const propuesta = {
       ...libre.propuesta,
@@ -519,7 +545,6 @@ async function ensayo() {
         return normal.call(this, k, v)
       }
     })
-    await p.getByRole('checkbox', { name: /Autorizar envío a/ }).check()
     await enviar('corte', 'Sin espacio para guardar')
     await ver(/Sin espacio en el navegador/)
     await otra.getByRole('button', { name: 'Eliminar conversación', exact: true }).click()
@@ -529,7 +554,6 @@ async function ensayo() {
     await p.reload()
     await campo.waitFor()
     await otra.close()
-    await p.getByRole('checkbox', { name: /Autorizar envío a/ }).check()
     await enviar('corte', 'Tras eliminar el historial')
     await ver('La conexión terminó sin una respuesta verificada.')
     assert.equal(consultas.length, 7)
@@ -567,9 +591,8 @@ async function ensayo() {
     console.log(
       '✓ Corte, versión divergente, conflicto 409 y eliminación sin escrituras ni llamadas externas'
     )
-    await p.getByRole('checkbox', { name: /Autorizar envío a/ }).check()
-    await enviar('acta', 'Pregunta exclusiva del cierre original')
-    await ver(respuestaActa)
+    await enviar('cierre', 'Pregunta exclusiva del cierre original')
+    await ver(respuestaCierre)
     const cambio = await p.request.post(origen + '/api/accion', {
       data: {version: inicio.version, accion: 'dotacion', personas: 12}
     })
@@ -577,8 +600,7 @@ async function ensayo() {
     const nuevo = await estado()
     assert.notEqual(nuevo.version, inicio.version)
     await p.reload()
-    await ver(respuestaActa)
-    await p.getByRole('checkbox', { name: /Autorizar envío a/ }).check()
+    await ver(respuestaCierre)
     const flujo = eventos(nuevo, 'nativo')
     flujo.splice(1, 0, { tipo: 'cobertura', escenarios: [8, 10, 12], ms: 2 })
     flujo.splice(-1, 0, { tipo: 'correccion', ms: 301 })
@@ -596,7 +618,7 @@ async function ensayo() {
       }
     }
     Object.assign(flujo.at(-1), {
-      nativo: true, fuentes: ['I07', 'S05'], cobertura: [8, 10, 12],
+      nativo: true, fuentes: ['I07', 'S05'], referencias: ['E1', 'E3', 'E4', 'E5'], cobertura: [8, 10, 12],
       texto: 'Compara **las dotaciones [E1]**. Con 8 personas [E3] al 2030-09-04 CLP 43926426. Neto -$800000 frente a 12 [E4]. 10 personas [E5] sin oferta.',
       pasos: [{ ronda: 1, solicitud: { partida: 'P165', herramienta: 'confiabilidad',
         referencia: 'E1', argumentos: { partida: 'P165' } },
@@ -623,12 +645,13 @@ async function ensayo() {
     const sintesis = p.locator('.ch-texto').filter({ hasText: 'las dotaciones' }).first()
     assert((await sintesis.innerText()).includes('4 sep 2030 $43.926.426. Neto −$800.000'))
     assert((await almacen()).includes('2030-09-04 CLP 43926426'))
-    await click('Consultar evidencia E1')
+    const evidenciaIndice = p.locator('.ch-turno').last().getByRole('button', { name: 'Consultar evidencia E1' })
+    await evidenciaIndice.click()
     await ver('Muestra sintética')
     await click('Volver a la respuesta')
     await p.setViewportSize({ width: 360, height: 800 })
     await p.reload()
-    await click('Consultar evidencia E1')
+    await evidenciaIndice.click()
     await ver('Muestra sintética')
     assert.equal(await p.getByText('contenido privado simulado').count(), 0)
     assert(await p.locator('.ch-detalle').evaluate(el => el.scrollWidth <= el.clientWidth))
@@ -677,7 +700,6 @@ async function ensayo() {
       { tipo: 'herramienta', codigo: 'DOC', partida: 'leer_adjunto', datos: evidencia, ms: 120 },
     ]
     async function consultarActa(pregunta, respuesta) {
-      await p.getByRole('checkbox', { name: /Autorizar envío a/ }).check()
       const [previa] = await Promise.all([
         p.waitForResponse(origen + '/api/chat/documentos'),
         p.locator('#archivo-chat').setInputFiles({ ...acta, buffer: Buffer.from(fragmento.texto) }),

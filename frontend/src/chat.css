@@ -5,7 +5,7 @@
 .ch-informe,
 .ch-botones button,
 .ch-ejemplo,
-.permiso-ia button,
+.aviso-ia button,
 .ch-ultimo {
   display: inline-flex;
   align-items: center;
@@ -235,7 +235,7 @@ main.marco-chat {
 }
 .ch-informe:hover,
 .ch-ejemplo:hover,
-.permiso-ia button:hover {
+.aviso-ia button:hover {
   color: var(--accent-text);
 }
 .ch-dialogo {
@@ -569,8 +569,8 @@ main.marco-chat {
   background: var(--wash);
   color: var(--mid);
 }
-/* Separar el permiso del campo mantiene el ancho de escritura con cualquier modelo. */
-.permiso-ia {
+/* El modelo y el costo se muestran fuera del campo de escritura. */
+.aviso-ia {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
@@ -580,40 +580,18 @@ main.marco-chat {
   line-height: 1.4;
   padding-top: 4px;
 }
-.permiso-ia > span {
-  flex: 1 1 225px;
+.aviso-ia > span {
+  flex: 1 1 130px;
+  overflow-wrap: anywhere;
   padding-block: 4px;
 }
-.autorizar-agente {
-  display: inline-flex;
-  align-items: center;
-  gap: 9px;
-  min-height: 44px;
-  cursor: pointer;
-  min-width: 0;
-  overflow-wrap: anywhere;
-  font-size: var(--texto-control);
-  color: var(--ink);
-}
-.autorizar-agente b {
-  font-weight: 600;
-  color: var(--deep);
-}
-.autorizar-agente input {
-  flex: none;
-  width: 18px;
-  height: 18px;
-  margin: 0;
-  accent-color: var(--navy);
-  cursor: inherit;
-}
-.permiso-ia button {
+.aviso-ia button {
   gap: 5px;
   white-space: nowrap;
   margin-left: auto;
   font-size: inherit;
 }
-.permiso-ia button:hover {
+.aviso-ia button:hover {
   text-decoration: underline;
 }
 .ch-soltar {
@@ -1213,16 +1191,12 @@ main.marco-chat {
 .ch-balance span:first-child { color:var(--navy);font-weight:600 }
 
 @container (max-width: 590px) {
-  .permiso-ia {
+  .aviso-ia {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
     gap: 0 8px;
   }
-  .permiso-ia > span {
-    grid-row: 2;
-    grid-column: 1 / -1;
-  }
-  .permiso-ia button {
+  .aviso-ia button {
     grid-area: 1 / 2;
   }
 }

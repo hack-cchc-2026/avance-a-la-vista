@@ -1,8 +1,8 @@
 # Chat de la demo con herramientas nativas
 
 En la aplicación de la raíz, **Hoy** y **Chat IA** comparten el agente.
-El envío requiere sesión, acceso a la demo, hilo, versión y consentimiento.
-Al recargar, cambiar de cierre o perder el proveedor se revoca la autorización.
+El envío requiere sesión, acceso a la demo, hilo y versión. Al enviar una pregunta, la interfaz confirma la llamada al modelo configurado por el administrador. No hay una casilla adicional para el chat. El texto de las actas requiere permiso separado.
+El permiso para compartir texto se restablece al cambiar de cierre o perder el proveedor.
 El navegador envía la pregunta actual. El servidor recupera el historial
 permitido por usuario, obra, ensayo, versión e hilo.
 
@@ -71,10 +71,45 @@ La entrega pasó del 15 al 19 de enero solo en la simulación. En la prueba de
 cartera consultó las tres obras y priorizó el desvío de 500 CLP. En P165 leyó
 ritmo, dotación y ruta y priorizó la simulación de dotación.
 
-## Límites pendientes
+## Retiro de los flujos anteriores
 
-Los módulos históricos de clasificación y comparación permanecen en la API
-interna de compatibilidad y sus pruebas. El servidor autenticado bloquea
-las preguntas por esa ruta. Falta retirar el código antiguo y sus dependencias
-sin perder las comprobaciones de negocio. Una cita válida acredita el origen
-de una cifra, pero no garantiza que la interpretación del modelo sea correcta.
+Las preguntas de la demo pasan por el mismo agente desde web y terminal.
+Se retiraron la clasificación de temas por expresiones regulares, los planes
+en JSON libre y el generador de respuestas de sustitución. La ruta interna
+del Controller solo admite informes. El navegador exige resultados nativos
+en los turnos nuevos y conserva la lectura de historiales anteriores.
+
+Al iniciar el turno, el modelo llama a `delimitar_escenarios` con las
+dotaciones solicitadas. El servidor controla que las alternativas tengan
+simulación y cita o que el agente pida una aclaración. Sin cotización,
+el motor proyecta plazo y extensión sin inventar costo ni utilidad.
+La verificación de cifras cubre también el signo en importes como −$5.400.000.
+Una cifra presente en las fuentes citadas no demuestra que el modelo la
+haya interpretado correctamente.
+
+## Prueba de continuidad con proveedor real
+
+En **Chat IA**, con la demo sintética en su versión inicial, enviar cada
+consulta y conservar el mismo hilo. Ensayo con gpt-6.3-astra vía CLIProxyAPI.
+
+1. «¿Qué escenario me deja más margen entre ocho y doce trabajadores en P165
+   con un alza del 15 % de materiales en toda la obra? Contrasta plazo,
+   suministro y utilidad.»
+2. «y si aumento solo a 10»
+
+| Personas | Entrega proyectada | Atraso en días | Utilidad en CLP |
+| --- | --- | --- | --- |
+| 8 | 2030-09-04 | 4 | 12.778.961 |
+| 12 | 2030-08-31 | 0 | 13.578.961 |
+| 10 | 2030-09-02 | 2 | Sin cotización del refuerzo |
+
+En ambas respuestas el agente mantuvo el sobrecosto de materiales de
+31.147.465 CLP. Para diez personas identificó 900.000 CLP de extensión
+evitada frente a ocho. Ese ahorro no determina la utilidad final.
+Revisar las fuentes S05 y B03 y la cronología. El orden de herramientas
+y la redacción pueden variar entre ejecuciones.
+
+Para repetir sin red, ejecutar `python pruebas/ci.py mvp` desde la raíz y
+`npm test` desde frontend. Las pruebas simulan al proveedor y cubren
+rechazo de respuestas sin evidencia, revocación, cambios de versión,
+aislamiento entre usuarios y obras, citas y vencimiento de adjuntos.

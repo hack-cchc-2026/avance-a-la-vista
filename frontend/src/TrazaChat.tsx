@@ -23,6 +23,8 @@ const herramientas: Record<string, string> = {
   S05: 'Simulador',
   GRAIL: 'Memoria',
   I07: 'Confiabilidad',
+  ACTAS: 'Contradicciones documentales',
+  PROMESAS: 'Promesas',
 }
 const firma = (clave: string) => clave + ' · ' + (Object.hasOwn(herramientas, clave) ? herramientas[clave] : 'Fuente')
 const segundos = (ms: number) => numero(ms / 1000) + ' s'
@@ -585,7 +587,7 @@ export function Intercambio({
               ))}
             </div>
           ))}
-          {r.nativo && <details>
+          {r.nativo && r.llamadas.length > 0 && <details>
             <summary>Registro de llamadas</summary>
             {r.llamadas.map((l,i) => <p key={i}>{l.modelo} · {l.tokens ?? 'Sin datos'} tokens</p>)}
           </details>}

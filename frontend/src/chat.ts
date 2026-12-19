@@ -201,6 +201,7 @@ function resultadoVisible(r: ResultadoChat): ResultadoChat {
       // Dos páginas consultadas pueden compartir un fragmento ya validado.
       citas: citas && [...new Map(citas.map(c => [c.id, c])).values()],
       discrepancias,
+      consultas: r.consultas ?? r.llamadas.length,
       pasos: r.pasos.map(({ ronda, solicitud, datos }) => {
         const { partida, referencia, herramienta, argumentos } = solicitud
         return { ronda, solicitud: { partida, referencia, herramienta, argumentos }, datos }
@@ -413,7 +414,7 @@ export async function conversar(
         )
           throw new CambioCierre('La respuesta pertenece a otro cierre.')
         if (e.tipo === 'resultado') {
-          if (e.respaldo_local || !valido(e, datos.version, ensayo, 'motor', !!datos.documento))
+          if (e.nativo !== true || e.respaldo_local || !valido(e, datos.version, ensayo, 'motor', !!datos.documento))
             throw new Error('La respuesta no supera la comprobación de cifras y fuentes.')
           return resultadoVisible(e)
         }

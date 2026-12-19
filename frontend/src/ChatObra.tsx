@@ -42,6 +42,16 @@ type Props = {
 const costoConsulta = 'Hasta 8 llamadas con costo por consulta.'
 const preguntaDoc =
   'Analiza el adjunto, contrasta con los gemelos e identifica riesgos y próximos pasos.'
+// La traza con modelo y consumo solo se muestra en la sesión que la recibió.
+function serializarHilo(hilo: Hilo) {
+  const turnos = hilo.turnos.map(t => {
+    const r = t.respuesta
+    if (!r?.nativo) return t
+    return { ...t, respuesta: { ...r, llamadas: [], consultas: r.consultas ?? r.llamadas.length } }
+  })
+  return JSON.stringify({ ...hilo, turnos })
+}
+
 export function ChatObra(props: Props) {
   const cuenta = cuentaId()
   return (
@@ -85,24 +95,17 @@ function ChatActual({
   const [modal, abrir] = useState<'historial' | 'eliminar' | 'datos' | null>(null)
   const [pendiente, bajar] = useState(false)
   const servicios = useEstadoServidor(visible)
-  const nombreIA = servicios.modelo || 'proveedor configurado'
   const perfil = servicios.estado === 'cargando' ? null : servicios.flash
-  const [modeloAutorizado, permitirEnvio] = useState('')
-  const autorizado = modeloAutorizado === nombreIA
-  const habilitado = autorizado && perfil === true
+  const habilitado = perfil === true
   const sugerida = useRef(false)
   useEffect(() => {
-    permitirEnvio('')
     if (sugerida.current) editar('')
     autorizar(false)
     mostrarRespuesta(false)
   }, [p.version])
   useEffect(() => {
-    if (perfil !== true || !autorizado) {
-      permitirEnvio('')
-      autorizar(false)
-    }
-  }, [perfil, autorizado])
+    if (perfil !== true) autorizar(false)
+  }, [perfil, servicios.modelo])
   const campo = useRef<HTMLTextAreaElement>(null),
     archivo = useRef<HTMLInputElement>(null)
   const log = useRef<HTMLDivElement>(null),
@@ -202,10 +205,10 @@ function ChatActual({
   function vigente(h: Hilo) {
     const base = soloSesion.current.get(h.id)
     try {
-      return (
-        localStorage.getItem(claveHilo(cuenta, h)) ===
-        (base === undefined ? JSON.stringify(h) : base)
-      )
+      const guardado = localStorage.getItem(claveHilo(cuenta, h))
+      if (base !== undefined) return guardado === base
+      // Los hilos anteriores conservaban también los datos de consumo.
+      return guardado === serializarHilo(h) || guardado === JSON.stringify(h)
     } catch {
       return base === null
     }
@@ -359,11 +362,11 @@ function ChatActual({
     activar(nuevo.id)
     cambiar(null)
     try {
-      localStorage.setItem(claveHilo(cuenta, nuevo), JSON.stringify(nuevo))
+      localStorage.setItem(claveHilo(cuenta, nuevo), serializarHilo(nuevo))
       soloSesion.current.delete(nuevo.id)
     } catch {
       if (!soloSesion.current.has(nuevo.id))
-        soloSesion.current.set(nuevo.id, hilo ? JSON.stringify(hilo) : null)
+        soloSesion.current.set(nuevo.id, hilo ? serializarHilo(hilo) : null)
       avisar('Sin espacio en el navegador. Descarga el registro antes de salir.')
     }
   }
@@ -406,7 +409,7 @@ function ChatActual({
   )
   const informacionIA = modal === 'datos' && (
     <Modal
-      title="Qué se comparte al autorizar la IA"
+      title="Qué se comparte al enviar"
       sub="Chat de obra · Solo lectura"
       close={() => abrir(null)}
     >
@@ -434,23 +437,8 @@ function ChatActual({
       </div>
     </Modal>
   )
-  const permisoIA = (
-    <div className="permiso-ia">
-      {perfil === true && (
-        <label className="autorizar-agente">
-          <input
-            type="checkbox"
-            checked={autorizado}
-            disabled={ocupado}
-            aria-describedby="ch-limite"
-            onChange={(e) => {
-              permitirEnvio(e.target.checked ? nombreIA : '')
-              autorizar(false)
-            }}
-          />
-          <span>Autorizar envío a <b>{nombreIA}</b></span>
-        </label>
-      )}
+  const avisoIA = (
+    <div className="aviso-ia">
       <span id="ch-limite" role="status">
         {perfil === null
           ? 'Consultando disponibilidad de IA…'
@@ -458,7 +446,7 @@ function ChatActual({
             ? 'No se pudo comprobar la conexión con el servidor.'
             : !perfil
               ? 'Configura la IA para enviar preguntas.'
-              : 'Pregunta, historial y datos de obra. ' + costoConsulta}
+              : (servicios.modelo || 'IA configurada') + ' · ' + costoConsulta}
       </span>
       {perfil ? (
         <button type="button" onClick={() => abrir('datos')} aria-haspopup="dialog">
@@ -508,7 +496,7 @@ function ChatActual({
                 <I name={ocupado ? 'LoaderCircle' : 'ArrowUp'} size={20} />
               </button>
             </form>
-            {permisoIA}
+            {avisoIA}
             {informacionIA}
             <div className="debajo55">
               <Preguntas p={p} elegir={elegir} breve />
@@ -935,7 +923,7 @@ function ChatActual({
                 </button>
               </div>
             </form>
-            {perfil !== false && permisoIA}
+            {perfil !== false && avisoIA}
           </div>
         )}
         {visible && <EstadoServidor />}

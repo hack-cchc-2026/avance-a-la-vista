@@ -108,15 +108,10 @@ Usar el identificador de la promesa devuelta y la versión vigente para cerrar.
 
 ## Controller de solo lectura
 
-`GET /api/proveedores` publica alias, modelo y condición externa. Reglas locales está siempre disponible con el identificador `reglas`. La configuración privada y las credenciales quedan en el servidor.
-
-`POST /api/controller` recibe la versión visible y una pregunta de 3 a 500 caracteres. Ejemplo:
-
-```json
-{"version":1,"proveedor":"reglas","pregunta":"¿Conviene reforzar P165 con 12 personas?"}
-```
-
-Devuelve `obra`, `version`, `ensayo`, `origen`, `aviso` y `bloques` de tema, texto y fuente. Si la versión cambia durante la consulta responde 409. Recarga el cierre antes de preguntar otra vez. Una consulta fuera de alcance o con partida inexistente devuelve 422. Se debe mostrar el aviso de respaldo local cuando corresponda.
+`GET /api/proveedores` devuelve los perfiles configurados sin credenciales.
+`POST /api/controller` se reserva para informes con `modo: "investigar"`.
+Las preguntas libres usan el chat autenticado. Si cambia la versión durante
+una operación, actualiza el cierre antes de volver a consultar.
 
 ## Gemelos de obra
 
@@ -148,41 +143,44 @@ Si recibes HTTP 409, vuelve a leer el panel antes de responder. Una tarea de inv
 
 ## Ciclo autónomo
 
-Invoca `POST /api/controller` sin pregunta, con la versión vigente y el perfil del servidor. El perfil `reglas` opera sin red.
+Para obtener los indicadores del motor, envía la versión y el modo
+`investigar` a `POST /api/controller`. Para investigar con el modelo activo
+se requiere consentimiento para ese ciclo.
 
 ```json
-{"version":1,"modo":"investigar","proveedor":"deepseek"}
+{"version":1,"modo":"investigar","proveedor":"deepseek","consentimiento":true}
 ```
 
-La respuesta incluye `version`, `ensayo`, `partida`, `origen`, `aviso`, `memoria`, `prueba`, `simulacion`, `consultas` en orden de prioridad, `contrastes` con hecho y pregunta, `conclusion` y `pendientes`. Muestra siempre el aviso de recuperación local y la situación de GRAIL. Descarta informes de otras versiones. HTTP 409 indica un cierre obsoleto, incluso entre rondas. HTTP 422 indica, entre otros casos, que falta un frente abierto. La operación es de solo lectura. El seguimiento se activa en el cliente y puede generar consumo externo por cada versión mostrada.
+La respuesta incluye simulación, gemelos, contrastes y tareas. En el informe
+asistido, `analisis.evidencias` vincula cada referencia con el escenario
+consultado. Si el proveedor falla no se emite una conclusión asistida.
 
 ## Chat
 
-`POST /api/controller` admite una conversación de solo lectura, con el perfil de servidor `deepseek` configurado para Flash y JSON.
+La web y la terminal usan `POST /api/chat/eventos` con sesión válida.
+Genera un UUID por conversación. El servidor reconstruye el historial
+permitido y descarta las preguntas previas recibidas del cliente.
 
 ```json
-{"version":1,"modo":"chat","pregunta":"¿Y si solo tengo 6?","previas":["¿Conviene pasar de 8 a 12 personas en P165?"]}
+{"version":1,"modo":"chat","pregunta":"¿Y si solo tengo 6?","hilo":"339518ec-b456-4264-a917-53f77426729a","consentimiento":true}
 ```
 
-Se aceptan hasta seis preguntas anteriores de 800 caracteres cada una. Las respuestas anteriores no se reutilizan como evidencia. Se recalcula sobre la versión solicitada. La respuesta incluye `texto`, `fuentes`, `operacion`, `pasos`, `llamadas`, `salida_modelo`, `version`, `ensayo` y `ms`. Cada paso distingue la propuesta original del modelo, la solicitud con los valores predeterminados y los datos devueltos. HTTP 409 indica cambio de versión. HTTP 422 incluye errores de proveedor y respuestas que no superan la verificación.
-
 ## Eventos del chat
-
-La web usa `POST /api/chat/eventos` con el mismo cuerpo JSON de chat. `POST /api/controller` sigue entregando una respuesta única para la terminal y otros clientes. El servidor estándar y FastAPI transmiten `application/x-ndjson` sin caché. Desactiva el almacenamiento en búfer del proxy para esta ruta.
 
 Cada línea UTF-8 contiene un objeto. Los fragmentos de red pueden cortar una línea o agrupar varias. Los eventos incluyen `tipo` y el tiempo transcurrido `ms` desde el inicio del agente, excepto los errores.
 
 - `cierre` identifica versión y ensayo.
-- `consulta` y `proveedor` delimitan cada solicitud a Flash. El segundo informa los tokens si están disponibles.
+- `consulta` y `proveedor` delimitan cada solicitud al proveedor. El segundo informa los tokens si están disponibles.
+- `cobertura` identifica las dotaciones solicitadas antes de verificar las simulaciones.
 - `plan` enumera las herramientas seleccionadas. Cada `herramienta` incluye código, partida y datos.
 - `verificacion` inicia el control y `correccion` informa un reintento.
-- `resultado` entrega la respuesta verificada. El navegador registra el fin en la cronología y guarda el resultado por separado.
+- `resultado` incluye `nativo: true`, el texto y los pasos de ejecución. Las respuestas sin evidencia solo se admiten como aclaración. El navegador registra el fin en la cronología y guarda el resultado por separado.
 - `error` cierra el flujo con `codigo` y `error`. Tras abrir la transmisión HTTP 200, comprueba el evento terminal. Ante código 409 actualiza el cierre. Una desconexión sin resultado implica una consulta incompleta.
 
 ## Adjuntos del chat
 
 1. Para una planilla usa `POST /api/previsualizar` y conserva el token solo en memoria. Si hay errores o ninguna diferencia no hay token. Para un acta usa `POST /api/chat/documentos` con `version` y `archivo` que contiene `nombre` y `base64` sin prefijo. Se devuelven `tipo`, `fragmentos`, `version` y `token`. Muestra los fragmentos antes de solicitar el envío externo.
-2. Incluye el token en el campo `documento` de `POST /api/chat/eventos` o `POST /api/controller` en modo chat. Para actas también se exige `compartir_texto: true` por consulta. El evento `documento` identifica la clase y la cantidad de referencias. La respuesta incluye `citas` con identificador, origen y texto resueltos localmente. El identificador F se refiere al fragmento de la vista previa. En lotes las planillas se numeran por orden de aparición de archivos con cambios.
+2. Incluye el token en el campo `documento` de `POST /api/chat/eventos`. Para actas también se exige `compartir_texto: true` por consulta. El evento `documento` identifica la clase y la cantidad de referencias. La respuesta incluye `citas` con identificador, origen y texto resueltos localmente. El identificador F se refiere al fragmento de la vista previa. En lotes las planillas se numeran por orden de aparición de archivos con cambios.
 3. Aplica una propuesta de planilla únicamente tras confirmación explícita mediante `POST /api/aplicar` con la versión original y el token. Los tokens de texto no admiten esta operación. Ante 409 actualiza el cierre y solicita un adjunto nuevo. No almacenes ni exportes tokens.
 
 ## Archivo del ensayo
@@ -209,11 +207,11 @@ Para las demás operaciones conserva los campos de contexto y añade el último 
 |---|---|
 | `extraer` | `corte` ISO, `archivo` con nombre y base64 y `consentimiento: true`. Devuelve propuestas con cita y token temporal |
 | `acta` | Mismo corte y archivo. Opcionalmente `token` y `seleccion` con índices únicos desde cero |
-| `seguimiento` | Administrador. `flash` booleano y `consentimiento: true` para activar |
+| `seguimiento` | Administrador. `flash` booleano. Para activar, `consentimiento: true` y `ciclo_agente: true` para hasta cinco llamadas diarias |
 | `cerrar` | Identificador de `caso` abierto y `evidencia` de revisión |
 | `promesa` | `meta` ISO, `responsable` y `evidencia` |
 | `resultado` | id de `promesa`, `fecha` ISO, `estado` cumplida o incumplida y `evidencia` |
-| `chat` | `pregunta`, `proveedor` con valor predeterminado reglas y `consentimiento: true` por consulta a un modelo |
+| `chat` | `pregunta`, `proveedor` configurado y `consentimiento: true` por consulta a un modelo |
 
 La cuenta, los permisos y el proyecto de memoria se resuelven en el servidor. El id 0 pertenece al entorno de demostración y usa sus propias rutas.
 
@@ -221,9 +219,9 @@ Las propuestas caducan a los 15 minutos. El servidor comprueba usuario, revision
 
 ### Controller ejecutivo
 
-`POST /api/gestion/ejecutivo` admite `{}` para la consulta general o `{"pregunta":"¿Qué obras tienen sobrecostos?"}`. Solo editores y administradores pueden habilitar `"flash":true` junto con `"consentimiento":true`. El servidor calcula el alcance desde la sesión. Devuelve el foco, la prioridad por id de obra, el número de obras con pendientes, las llamadas y una ficha por obra con su hallazgo principal, partida, fuentes y siguiente acción. Si la cartera cambia durante la consulta externa responde 409 y se debe repetir la consulta.
+`POST /api/gestion/ejecutivo` admite `{}` para la consulta general o `{"foco":"administracion"}` para el filtro de costos. Las preguntas requieren `{"pregunta":"¿Qué obras tienen sobrecostos?","flash":true,"consentimiento":true}`. Solo editores y administradores pueden habilitar `"flash":true` junto con `"consentimiento":true`. El servidor calcula el alcance desde la sesión. Devuelve el foco, la prioridad por id de obra, el número de obras con pendientes, las llamadas y una ficha por obra con su hallazgo principal, partida, fuentes y siguiente acción. Si la cartera cambia durante la consulta externa responde 409 y se debe repetir la consulta.
 
-La respuesta incluye `historial` privado y `diarios` por fecha. Con una `pregunta` explícita se registra un turno. Para retomar la obra priorizada envía `{"pregunta":"¿Y sus plazos?","continuar":12}`, donde 12 es el id de un turno visible de la cuenta. Un turno ajeno, caducado o sin obra identificada devuelve 409. El cuerpo exclusivo `{"borrar":true}` elimina el historial de la sesión actual para esa cuenta en todos sus dispositivos. Los cortes de obra se mantienen.
+La respuesta incluye `historial` privado y `diarios` por fecha. Con un filtro o pregunta explícitos se registra un turno. Para retomar la obra priorizada envía `{"pregunta":"¿Y sus plazos?","continuar":12,"flash":true,"consentimiento":true}`, donde 12 es el id de un turno visible de la cuenta. Un turno ajeno, caducado o sin obra identificada devuelve 409. El cuerpo exclusivo `{"borrar":true}` elimina el historial de la sesión actual para esa cuenta en todos sus dispositivos. Los cortes de obra se mantienen.
 
 ### Evolución por fecha declarada
 
