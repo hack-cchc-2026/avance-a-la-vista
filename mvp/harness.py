@@ -90,7 +90,11 @@ def verificar(texto, evidencias):
     valores = set(cifras(origen))
     for token in CIFRA.findall(CITA.sub("", texto)):
         if not valores.intersection(cifras(token)):
-            raise ValueError(f"La cifra {token[:48]} carece de respaldo. Usa valores de las herramientas citadas.")
+            posibles = ["[E"+k+"]" for k, v in evidencias.items()
+                        if set(cifras(token)).intersection(cifras(serializar(v["datos"])))]
+            pista = ("Revisa el significado y cita la fuente pertinente entre " + " ".join(posibles)
+                     if posibles else "Consulta la herramienta correspondiente u omite la cifra.")
+            raise ValueError(f"La cifra {token[:48]} no aparece en las fuentes citadas. {pista}")
     return refs
 
 

@@ -64,6 +64,12 @@ class Ciclo(unittest.TestCase):
             harness.verificar("Entrega 2030-08-02 [E1]", fuentes)
         self.assertEqual(harness.verificar("Entrega 2030-09-02 [E1]", fuentes), ["1"])
 
+    def test_corregir_cita_omitida(self):
+        fuentes = {"1": {"datos": {"personas": 8}}, "2": {"datos": {"personas": 12}}}
+        with self.assertRaisesRegex(ValueError, r"\[E2\]"):
+            harness.verificar("12 personas [E1]", fuentes)
+        self.assertEqual(harness.verificar("12 personas [E2]", fuentes), ["2"])
+
     def test_aclaracion(self):
         eventos,_ = self.ejecutar([fin("¿Cuál es el frente que deseas revisar?")])
         self.assertTrue(eventos[-1]["aclaracion"])
