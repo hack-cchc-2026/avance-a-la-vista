@@ -189,7 +189,7 @@ def ensayar(p,base,url,salida,flash):
     assert "500.000" in card.locator(".impactoDueno").inner_text()
     card.locator(".resumenTendencia summary").click()
     caso = card.locator('.causaCorte[data-tipo="ruta"]')
-    caso.get_by_text("Ver investigación").click()
+    caso.locator('[data-accion="causa:ver"]').click()
     caso.locator(".resultadoCausa section").wait_for()
     assert "ELE" in caso.inner_text()
     foto("08-investigacion",".prioritaria .causaCorte[data-tipo=ruta]")

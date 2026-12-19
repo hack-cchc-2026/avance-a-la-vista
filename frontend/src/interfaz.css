@@ -307,7 +307,7 @@ main.marco { margin-top: 16px }
   .aviso-resultado { display: none }
   body:has(dialog[open], :is(textarea, select, input:not([type=radio],[type=checkbox])):focus, [contenteditable=true]:focus) .pie-movil,
   .pie-movil[data-teclado] { visibility: hidden }
-  body:has(main form:not(dialog form), [data-chat-abierto]) .accion-movil { visibility: hidden }
+  body:has(main form:not(dialog form, .preguntar55), [data-chat-abierto]) .accion-movil { visibility: hidden }
   .hoja { margin: auto auto 0; width: 100%; border-radius: 14px 14px 0 0 }
   .hoja .dialog-inner { padding: 18px 20px calc(18px + env(safe-area-inset-bottom)) }
   .hoja .dialog-inner > header { margin-bottom: 15px }

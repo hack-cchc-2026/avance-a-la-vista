@@ -308,6 +308,9 @@ function MisObras({
                 {o.archivada ? 'Restaurar' : 'Archivar'}
               </button>
             )}
+            {!o.partidas.length && !o.archivada && (
+              <small>Agrega partidas y fechas para obtener preguntas de obra. <a className="linkbtn" href="/operacion">Consultar cartera</a></small>
+            )}
             {o.partidas.length > 0 && (
               <button className="vbtn dark" onClick={() => ir({ pagina: 'agentes', obra: o })}>
                 Controller

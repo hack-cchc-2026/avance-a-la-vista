@@ -10,6 +10,7 @@ const frontend = path.resolve(__dirname, '..')
 const raiz = path.dirname(frontend)
 const evidencia = path.join(raiz, '.local', 'pruebas')
 const puertos = {
+  chat55: 18903,
   intervencion53: 18899,
   integracion54: 18902,
   decision53: 18901,

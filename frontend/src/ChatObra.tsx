@@ -1,9 +1,9 @@
-import { mensajePublico } from './formato'
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { Panel } from './motor'
 import { EstadoServidor, useEstadoServidor } from './EstadoServidor'
 import { type Previa, ejemplo } from './carga'
-import { I, Modal, type IconName } from './ui'
+import { createPortal } from 'react-dom'
+import { I, Modal } from './ui'
 import { fecha, pesos } from './formato'
 import { guardarBlob } from './Importar'
 import { Plano } from './Modelo'
@@ -11,6 +11,8 @@ import { prepararAdjunto, VistaAdjunto, type Adjunto } from './AdjuntoChat'
 import { fetchPanel, cuentaId } from './sesion'
 import {
   conversar,
+  exportarHilo,
+  avisoChat,
   leerHilos,
   prefijoChat,
   claveHilo,
@@ -19,12 +21,14 @@ import {
   type Hilo,
 } from './chat'
 import { Intercambio } from './TrazaChat'
-import imagen from './assets/frente.webp'
+import simbolo from './assets/simbolo.svg'
+import { Inicio, Preguntas } from './PreguntasChat'
 import './chat-lateral.css'
 
 type Props = {
   p: Panel
   visible: boolean
+  resumen?: HTMLDivElement | null
   lateral?: boolean
   cerrarLateral?: () => void
   ampliar?: () => void
@@ -38,48 +42,6 @@ type Props = {
 }
 const preguntaDoc =
   'Analiza el adjunto, contrasta con los gemelos e identifica riesgos y próximos pasos.'
-function Inicio({
-  p,
-  elegir,
-  ejemploRuta,
-}: {
-  p: Panel
-  elegir: (texto: string) => void
-  ejemploRuta: () => void
-}) {
-  const iconos: IconName[] = ['ChartNoAxesCombined', 'Route', 'ListChecks']
-  const opciones = p.sugerencias.slice(0, 3)
-  return (
-    <div className="ch-inicio">
-      <div className="ch-saludo">
-        <div>
-          <div className="ch-rotulo">Consulta de obra</div>
-          <h2>¿Qué quieres revisar?</h2>
-          <p>Compara alternativas y revisa su impacto en el plazo y la utilidad.</p>
-        </div>
-        <img src={imagen} alt="" width="172" height="120" />
-      </div>
-      <div className="ch-ideas">
-        {!opciones.length && <p>Agrega partidas y fechas para obtener sugerencias o escribe tu pregunta.</p>}
-        {opciones.map((pregunta, i) => (
-          <button key={pregunta} onClick={() => elegir(pregunta)}>
-            <span>
-              <I name={iconos[i]} size={21} />
-            </span>
-            <div>
-              <b>{pregunta}</b>
-            </div>
-            <I name="ArrowUpRight" size={16} />
-          </button>
-        ))}
-      </div>
-      <button className="ch-ejemplo" onClick={ejemploRuta}>
-        <I name="FileSpreadsheet" size={17} />
-        Probar con la planilla 04 · Cambio de ruta
-      </button>
-    </div>
-  )
-}
 export function ChatObra(props: Props) {
   const cuenta = cuentaId()
   return (
@@ -93,6 +55,7 @@ export function ChatObra(props: Props) {
 function ChatActual({
   p,
   visible,
+  resumen,
   lateral = false,
   cerrarLateral,
   ampliar,
@@ -105,6 +68,7 @@ function ChatActual({
   lector,
   cuenta,
 }: Props & { cuenta: number }) {
+  const [desplegar, mostrarRespuesta] = useState(false)
   const ensayo = p.estado.ronda
   const [inicial] = useState(() => leerHilos(cuenta, ensayo))
   const [hilos, guardar] = useState(inicial.hilos)
@@ -123,11 +87,15 @@ function ChatActual({
   const servicios = useEstadoServidor(visible)
   const nombreIA = !servicios.modelo || servicios.modelo === 'deepseek-flash' ? 'DeepSeek Flash' : servicios.modelo
   const perfil = servicios.estado === 'cargando' ? null : servicios.flash
-  const clavePrivacidad = 'odinia.chat.privado.' + cuenta
-  const [externo, elegirFlash] = useState(() => {
-    try { return localStorage.getItem(clavePrivacidad) !== '1' } catch { return false }
-  })
+  const [externo, elegirFlash] = useState(false)
   const local = !externo || perfil !== true
+  const sugerida = useRef(false)
+  useEffect(() => {
+    elegirFlash(false)
+    if (sugerida.current) editar('')
+    autorizar(false)
+    mostrarRespuesta(false)
+  }, [p.version])
   useEffect(() => {
     if (perfil === false) {
       if (borrador || adjunto) elegirFlash(false)
@@ -172,9 +140,9 @@ function ChatActual({
     }
   }, [visible, lateral, lector])
   useLayoutEffect(() => {
-    if (!visible || !log.current || !seguir.current) return
+    if (resumen || !visible || !log.current || !seguir.current) return
     const lista = log.current
-    if (lateral && !hilo && !turno) {
+    if (!hilo && !turno) {
       lista.scrollTop = 0
       return
     }
@@ -182,7 +150,7 @@ function ChatActual({
     if (!turno && respuesta && respuesta.offsetHeight > lista.clientHeight) {
       lista.scrollTop = respuesta.offsetTop
     } else lista.scrollTop = lista.scrollHeight
-  }, [turno, hilo, visible, adjunto, leyendo, modal, lateral])
+  }, [turno, hilo, visible, adjunto, leyendo, modal, lateral, resumen])
   useEffect(() => {
     if (!visible) {
       abrir(null)
@@ -190,19 +158,14 @@ function ChatActual({
       resaltar(false)
     }
   }, [visible])
-  const sugerida = useRef('')
-  useEffect(() => {
-    if (sugerida.current) editar('')
-    autorizar(false)
-  }, [p.version])
   function editar(s: string) {
-    sugerida.current = ''
+    sugerida.current = false
     escribir(s)
     autorizar(false)
   }
   function elegir(s: string) {
     editar(s)
-    if (p.sugerencias.includes(s)) sugerida.current = s
+    sugerida.current = p.sugerencias.includes(s)
     campo.current?.focus()
   }
   function quitar() {
@@ -312,7 +275,9 @@ function ChatActual({
       const a = await prepararAdjunto(p, lote)
       adjuntar(a)
       if (!archivos && a.token)
-        editar('¿Cómo afecta la planilla a la entrega y a la utilidad? ¿Qué debe revisar Dirección?')
+        editar(
+          '¿Cómo afecta la planilla a la entrega y a la utilidad? ¿Qué debe revisar Dirección?'
+        )
       if (a.error?.startsWith('409')) void actualizar()
     } catch {
       avisar('No se pudo abrir la planilla de ejemplo. Vuelve a adjuntarla.')
@@ -346,12 +311,13 @@ function ChatActual({
     }
     const previas = actual.turnos
       .filter((t) => !t.error && t.version === version &&
-        (t.local ? local && !!t.bloques : t.respuesta?.version === version && t.respuesta.ensayo === ensayo))
+        (t.local ? local && !!t.bloques : !t.respuesta?.respaldo_local && t.respuesta?.version === version && t.respuesta.ensayo === ensayo))
       .slice(-6)
       .map((t) => t.pregunta)
     const compartir_texto = adjunto?.tipo === 'texto' && permiso
     seguir.current = true
     bajar(false)
+    mostrarRespuesta(true)
     cambiar({ ...registro })
     editar('')
     const pausa = window.setTimeout(() => control.abort('tiempo'), 150000)
@@ -401,7 +367,7 @@ function ChatActual({
         : e instanceof SyntaxError || e instanceof TypeError
           ? 'La conexión terminó sin una respuesta verificada.'
           : e instanceof Error
-            ? e.message
+            ? avisoChat(e.message)
             : 'No se pudo recibir la respuesta.'
     } finally {
       clearTimeout(pausa)
@@ -438,7 +404,151 @@ function ChatActual({
     if (abrirArchivo) abrirArchivo()
     else avisar('Acta archivada. Los cálculos se mantienen.')
   }
-  if (!visible) return null
+  if (!visible || resumen === null) return null
+  const entrada = (
+    <textarea
+      rows={resumen ? 1 : 2}
+      value={borrador}
+      maxLength={local ? 500 : 800}
+      aria-label="Mensaje para OdinIA"
+      aria-describedby="ch-limite"
+      ref={campo}
+      onChange={(e) => editar(e.currentTarget.value)}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
+          e.preventDefault()
+          void enviar()
+        }
+      }}
+      placeholder={
+        resumen
+          ? 'Pregunta a OdinIA…'
+          : adjunto
+            ? 'Pregunta por el adjunto o envíalo para analizar…'
+            : 'Pregunta por una partida o arrastra un archivo…'
+      }
+    />
+  )
+  const motor =
+    perfil === true ? (
+      <select
+        aria-label="Motor del chat"
+        value={local ? 'reglas' : 'flash'}
+        disabled={ocupado}
+        onChange={(e) => {
+          elegirFlash(e.target.value === 'flash')
+          autorizar(false)
+        }}
+      >
+        <option value="reglas">Análisis local</option>
+        <option value="flash">Autorizar {nombreIA}</option>
+      </select>
+    ) : null
+  const avisoEnvio = local
+    ? perfil === null
+      ? 'Consultando servicios…'
+      : borrador.length > 500
+        ? 'Acorta la pregunta a 500 caracteres.'
+        : adjunto
+          ? 'Quita el adjunto para consultar el cierre'
+          : 'Datos simulados · Sin envío externo'
+    : 'Envío externo · Hasta 8 llamadas con costo'
+  const problema = aviso && (
+    <div className="ch-error" role="alert">
+      <span>{aviso}</span>
+      <button onClick={() => avisar('')}>Cerrar</button>
+    </div>
+  )
+  if (resumen) {
+    const ultimo = turno ?? hilo?.turnos.at(-1)
+    return createPortal(
+      <section className="hoy55" aria-label="Chat de obra">
+        {problema}
+        {adjunto || leyendo ? (
+          <button className="volver55" onClick={ampliar}>
+            <I name="Paperclip" />
+            {leyendo ? 'Preparando vista previa…' : 'Continuar con el adjunto en el chat'}{' '}
+            <I name="ArrowRight" size={17} />
+          </button>
+        ) : (
+          <>
+            <form
+              className="preguntar55"
+              onSubmit={(e) => {
+                e.preventDefault()
+                void enviar()
+              }}
+            >
+              <img src={simbolo} width="30" height="30" alt="" />
+              {entrada}
+              <div className="modo55">
+                {motor ?? (
+                  <span title="Sin envío a terceros">
+                    <I name="LockKeyhole" size={14} />
+                    <b>Análisis local</b>
+                  </span>
+                )}
+              </div>
+              <button
+                className="envio55"
+                disabled={!enviarHabilitado}
+                aria-label="Enviar"
+                title="Enviar pregunta"
+              >
+                <I name={ocupado ? 'LoaderCircle' : 'ArrowUp'} size={20} />
+              </button>
+            </form>
+            <div id="ch-limite" className={local && borrador.length <= 500 ? 'ch-sr' : 'limite55'}>
+              {avisoEnvio}
+              {!local &&
+                ' · Se comparte la pregunta, hasta 20 turnos asistidos de este hilo y cierre y datos de la obra. Solo datos simulados.'}
+            </div>
+            <div className="debajo55">
+              <Preguntas p={p} elegir={elegir} breve />
+              <button className="abrir55" onClick={ampliar}>
+                <I name="Maximize2" size={15} /> Abrir chat
+              </button>
+            </div>
+            {ultimo && (
+              <div className="ultimo55">
+                <button
+                  className="plegar55"
+                  aria-expanded={desplegar}
+                  onClick={() => mostrarRespuesta(!desplegar)}
+                >
+                  <I name="MessageSquareText" size={17} />
+                  {turno
+                    ? 'Consultando…'
+                    : desplegar
+                      ? 'Ocultar respuesta'
+                      : 'Ver última respuesta'}
+                  {ultimo.version !== p.version && ' · Cierre anterior'}
+                  <I name="ChevronDown" size={16} />
+                </button>
+                {desplegar && (
+                  <Intercambio
+                    t={ultimo}
+                    version={p.version}
+                    vivo={!!turno}
+                    repetir={ocupado ? undefined : elegir}
+                    abrirArchivo={abrirArchivo}
+                  />
+                )}
+                <span role="status" className="ch-sr">
+                  {turno
+                    ? 'Consulta en curso'
+                    : ultimo.error
+                      ? 'Consulta sin respuesta'
+                      : 'Respuesta disponible en el resumen'}
+                </span>
+              </div>
+            )}
+          </>
+        )}
+      </section>,
+      resumen
+    )
+  }
   const panel = (
     <>
       <section className="ch-obra plano-azul">
@@ -569,7 +679,7 @@ function ChatActual({
           >
             <I name={lateral ? 'History' : 'PanelLeft'} />
           </button>
-          {lateral ? <h2>Chat de obra</h2> : <h1>Chat de obra</h1>}
+          {lateral ? <h2>Chat de obra</h2> : <h1>Chat con OdinIA</h1>}
           <span className="ch-modelo">
             {lector
               ? 'Solo lectura'
@@ -588,12 +698,9 @@ function ChatActual({
                   className="ch-icon"
                   onClick={() =>
                     guardarBlob(
-                      new Blob([JSON.stringify(hilo, (clave, valor) => {
-                        if (['modelo', 'proveedor', 'salida_modelo', 'llamadas', 'deepseek'].includes(clave)) return undefined
-                        if (clave === 'error' && typeof valor === 'string') return mensajePublico(valor)
-                        if (clave === 'tipo' && valor === 'proveedor') return 'respuesta'
-                        return valor
-                      }, 2)], { type: 'application/json' }),
+                      new Blob([JSON.stringify(exportarHilo(hilo), null, 2)], {
+                        type: 'application/json',
+                      }),
                       'odinia-ensayo-' + ensayo + '-v' + p.version + '.json'
                     )
                   }
@@ -644,12 +751,7 @@ function ChatActual({
             )}
           </div>
         </div>
-        {aviso && (
-          <div className="ch-error" role="alert">
-            <span>{aviso}</span>
-            <button onClick={() => avisar('')}>Cerrar</button>
-          </div>
-        )}
+        {problema}
         {perfil === false && !lector && (
           <div className="ch-error local51" role="status">
             {servicios.estado === 'error'
@@ -737,12 +839,6 @@ function ChatActual({
                     abrirArchivo={abrirArchivo}
                   />
                 ))}
-                {!lector && !ocupado && !adjunto && p.sugerencias.length > 0 && (
-                  <details key={p.version}>
-                    <summary>Preguntas del cierre · v{p.version}</summary>
-                    {p.sugerencias.map(q => <button type="button" key={q} className="linkbtn" onClick={() => elegir(q)}>{q}</button>)}
-                  </details>
-                )}
                 {turno && <Intercambio t={turno} vivo version={p.version} />}
               </div>
             )}
@@ -762,6 +858,9 @@ function ChatActual({
         {!lector && (
           <div className="ch-pie">
             <div className="ch-adjuntos">
+              {hilo && !turno && !adjunto && !leyendo && Boolean(p.sugerencias.length) && (
+                <Preguntas p={p} elegir={elegir} breve />
+              )}
               {leyendo && (
                 <div className="ch-leyendo" role="status">
                   Validando en el servidor local…
@@ -809,26 +908,7 @@ function ChatActual({
                   e.target.value = ''
                 }}
               />
-              <textarea
-                rows={2}
-                value={borrador}
-                maxLength={local ? 500 : 800}
-                aria-label="Mensaje para OdinIA"
-                aria-describedby="ch-limite"
-                ref={campo}
-                onChange={(e) => editar(e.currentTarget.value)}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
-                    e.preventDefault()
-                    void enviar()
-                  }
-                }}
-                placeholder={
-                  adjunto
-                    ? 'Pregunta por el adjunto o envíalo para analizar…'
-                    : 'Pregunta por una partida o arrastra un archivo…'
-                }
-              />
+              {entrada}
               <div className="ch-botones">
                 <button
                   type="button"
@@ -859,32 +939,8 @@ function ChatActual({
               </div>
             </form>
             <div className="ch-privacidad" id="ch-limite">
-              {perfil === true && (
-                <button
-                  type="button"
-                  aria-pressed={local}
-                  disabled={ocupado}
-                  onClick={() => {
-                    try {
-                      if (local) localStorage.removeItem(clavePrivacidad)
-                      else localStorage.setItem(clavePrivacidad, '1')
-                    } catch {
-                      avisar('La preferencia solo durará mientras este chat esté abierto.')
-                    }
-                    elegirFlash(local)
-                    autorizar(false)
-                  }}
-                >
-                  {local ? 'Usar ' + nombreIA : 'Usar solo motor local'}
-                </button>
-              )}
-              <span>
-                {local
-                  ? adjunto
-                    ? 'Quita el adjunto para consultar el cierre'
-                    : 'Datos simulados · Sin envío externo'
-                  : nombreIA + ' · Hasta 5 llamadas con costo'}
-              </span>
+              {motor}
+              <span>{avisoEnvio}</span>
               <button type="button" onClick={() => abrir('datos')}>
                 <I name="Info" size={14} />
                 Qué se envía
@@ -939,7 +995,7 @@ function ChatActual({
       )}
       {modal === 'datos' && (
         <Modal
-          title="Qué se envía al servicio externo"
+          title="Qué se comparte al autorizar la IA"
           sub="Chat de obra · Solo lectura"
           close={() => abrir(null)}
         >
@@ -955,7 +1011,7 @@ function ChatActual({
               historial local y su descarga.
             </p>
             <p>
-              El archivo queda en el servidor local. El servicio externo puede recibir los hechos verificados y
+              El archivo queda en el servidor local. La IA puede recibir los hechos verificados y
               las diferencias de GRAIL si la consulta los requiere.
             </p>
             <p>

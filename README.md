@@ -6,9 +6,9 @@ Repositorio del equipo **Avance a la Vista** en el Hack 2026 CChC (18 al 20 de d
 
 [Historial de desarrollo y enlaces a los PR originales de OdinIA](HISTORIAL.md)
 
-## Panel integrado P165 v5.4
+## Panel integrado P165 v5.5
 
-[Guía de prueba de la versión 5.4](docs/REVISION.md#recorrido-de-la-versión-54) · [Pruebas automatizadas](docs/REVISION.md#pruebas)
+[Guía de prueba de la versión 5.5](docs/REVISION.md#recorrido-de-la-versión-55) · [Pruebas automatizadas](docs/REVISION.md#pruebas)
 
 El acceso muestra Plano flotante sobre blanco. El símbolo se mantiene estático cuando el navegador no ofrece WebGL2 o se prefiere reducir el movimiento. La instalación desde Git compila el frontend al primer arranque.
 
@@ -34,6 +34,12 @@ La demo se carga solo al pulsar el botón. Para empezar por las tendencias, abre
 La terminal identifica la base en uso. Por defecto React utiliza `.local/ensayos.sqlite3` y el arranque nativo usa `mvp/ensayos.sqlite3`. Para conservar la misma cartera en ambos, consulta [Selección de base con OBRA_DB](docs/REVISION.md#selección-de-base-con-obra_db).
 
 Si el puerto está ocupado, usa `python3 iniciar.py --puerto 8772`. Para detener el servidor pulsa Ctrl+C. Está limitado a la máquina local. Utiliza únicamente datos de prueba.
+
+### Conversar con OdinIA
+
+En **Hoy**, usa el campo **Pregunta a OdinIA** debajo de la utilidad y la entrega. Elige **Comparar dotaciones**, ajusta la pregunta y envíala. En móvil, abre **Chat IA** para ver todas las sugerencias. La respuesta y las fuentes aparecen en la misma vista. Abre **Chat IA** justo después de **Hoy** para continuar con el mismo borrador, consultar el historial o adjuntar una planilla. El acceso superior abre el panel lateral cuando hay espacio.
+
+El modo predeterminado responde con reglas del motor local. Si se habilitó un proveedor en el servidor, el selector **Autorizar IA externa** permite conversar con IA. Revisa **Qué se envía** antes de preguntar. Usa datos sintéticos. La conversación por sí sola conserva el cierre de la obra.
 
 ### Recorrido de revisión
 

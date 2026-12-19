@@ -2,16 +2,26 @@
 
 El [inicio de la raíz](../README.md) abre el panel React. El lanzador de `mvp/` sigue disponible para contrastar la implementación nativa en el puerto 8765 y usa una base independiente. No es necesario arrancar los dos servidores.
 
-## Recorrido de la versión 5.4
+## Recorrido de la versión 5.5
 
 Desde la raíz, ejecuta `python3 iniciar.py --solo-local` con Python 3.10 o superior, Node.js 22.12 o superior y npm. La primera compilación puede necesitar internet. Crea una cuenta de prueba. Usa exclusivamente ejemplos sintéticos. No se requieren credenciales de un proveedor.
+
+### Chat de DEMO-01
+
+1. En **Mis obras**, pulsa **Cargar datos demo**. En **Hoy** comprueba la utilidad de $43.926.426 y la entrega el 4 de septiembre. Elige una sugerencia y edítala. La consulta se envía únicamente al pulsar **Enviar** o Enter. Mayús + Enter inserta un salto de línea.
+2. Abre **Chat IA** en la barra lateral o en la navegación inferior. El borrador se conserva. Envía la pregunta de dotación en modo local. Para incluir las tres alternativas escribe «Compara 6, 8 y 12 personas en P165». Revisa la disponibilidad de personal y suministro antes de elegir. El caso con 12 personas proyecta $44.726.426 y entrega el 31 de agosto. Vuelve a **Hoy** y revisa la última respuesta y su fuente.
+3. En un ensayo nuevo confirma el archivo 04 desde **Importar**. La pregunta de ruta debe referirse a P040. Con 8 y 12 personas la entrega permanece el 16 de septiembre. Para probar la carga múltiple, usa otro ensayo y confirma juntos 01, 02 y 03.
+4. Con el proveedor habilitado, selecciona **Autorizar IA externa**. La ejecución muestra los pasos y las fuentes. Pueden enviarse hasta seis preguntas asistidas del mismo ensayo y versión. Si falla la comparación asistida, **Cálculo local** identifica el respaldo del motor. Se excluyen del contexto las consultas locales, las respuestas de respaldo y los cierres anteriores. Recargar la página restablece el modo local. El historial queda en el navegador por cuenta y ensayo. El registro descargable conserva evidencia y cifras verificadas y omite los diagnósticos internos.
+
+Para reproducir la comparación con sobrecosto, restaura la base y pregunta en **Hoy** «¿Qué cambia de 8 a 12 trabajadores en P165 con un sobrecosto de materiales del 15 % en toda la obra?». El alza afecta ambas alternativas. La utilidad proyectada cambia de $12.778.961 a $13.578.961 y la entrega del 4 de septiembre al 31 de agosto. En **Chat IA**, pregunta «Compara 6 y 8 personas en P165 sin sobrecosto». Con 6 personas se proyectan $880.000 menos y entrega el 8 de septiembre. Consultar mantiene el cierre.
+
+### Cartera y seguimiento
 
 1. **Mis obras → Importar CChC.** Selecciona presupuesto XLSX y programa XLSX o XML. Revisa UF, venta y distribución estimada. Descartar conserva la cartera. Confirmar crea una obra sin avance. Abre la ficha para comprobar las predecesoras, desfases y la línea base.
 2. **Evolución → Nuevo ensayo → Cambio de ruta crítica.** Confirma las semanas 1 y 2 usando los ejemplos. En ELE compara un recorte de siete días con $8.019.000 pendientes. El motor proyecta cinco días de adelanto, $300.000 menos de utilidad y EST como restricción. Simular no genera una tarea.
 3. **Autorizar intervención.** Con la cuenta administradora indica un responsable de prueba, meta 45 y control el 27 de enero de 2030. Marca la autorización y pulsa **Aprobar y crear tarea**. En **Revisar tarea → Actas** registra un TXT fechado el 27 de enero con dos líneas, `ELE. Avance validado 46 un.` y `ELE. Costo real 5888000 CLP.`. Selecciona el acta y valida el cierre. El resultado esperado es **cumplida**. La verificación de memoria es independiente y requiere GRAIL.
 4. **Actas.** Archiva dos TXT del 28 de enero de 2030 con `ELE. Terreno confirma 8 personas.` y `ELE. Terreno confirma 12 personas.`. Solicita evidencia, registra una resolución con folio y revisa el historial. La solicitud es interna y conserva las dos fuentes.
 5. **Promesas.** Registra una estimación humana opcional en una obra con corte. Al emitir se fija el pronóstico. El cierre financiero requiere otro corte, avance completo, saldo cero y comprobante. Plazo y costo se verifican por separado. En **Controller → Promesas** puedes registrar la especialidad, el rendimiento previo y la meta por hora-persona, además del material crítico y la fecha necesaria. En un corte posterior, verifica la producción y las horas con un folio. Registra los hitos de suministro. Solo la disponibilidad total confirmada determina el cumplimiento.
-6. **Mis obras → Cargar datos demo → Chat.** Consulta la utilidad y las alternativas de P165 con reglas locales. Cada pregunta es independiente. Las sugerencias corresponden al cierre activo. Cada consulta asistida puede incluir hasta seis preguntas asistidas del mismo ensayo y versión. Las consultas locales y los cierres anteriores quedan fuera del envío. Confirma el archivo 04 desde Importar y vuelve a preguntar por la ruta crítica. P040 mantiene la entrega el 16 de septiembre con ocho y doce personas. Revisa el lote 01 + 02 + 03 en un ensayo nuevo.
 
 Para obtener el par XLSX mínimo de la prueba CChC, ejecuta desde `mvp/` este ejemplo en una terminal compatible con Bash. Los archivos se generan en una carpeta temporal nueva. Las cifras sirven para probar la conciliación y no representan una obra real.
 
@@ -63,7 +73,7 @@ Con Node disponible, desde la raíz, `python3 -B pruebas/arranque.py` prueba en 
 
 ## Pruebas
 
-Desde la raíz, con Python 3.12, ejecuta las pruebas del motor. Los casos con dependencias opcionales se omiten si faltan esas dependencias.
+Para replicar el flujo de GitHub, sigue la [guía de pruebas automáticas](PRUEBAS_CI.md), incluidas las dependencias de GRAIL y respaldo. Para una comprobación básica, desde la raíz, con Python 3.12, ejecuta las pruebas del motor. Los casos con dependencias opcionales se omiten si faltan esas dependencias.
 
 ```bash
 cd mvp
@@ -82,10 +92,11 @@ npx playwright install chromium
 npm test
 ```
 
-El ejecutor compila, verifica contrastes y lanza diez recorridos con Chromium. Cada uno crea un servidor local, un administrador de prueba y una base temporal. La carpeta de capturas es `.local/pruebas/`. Se pueden indicar un ejecutable de Chrome con la variable `CHROME` y un intérprete con `PYTHON`. Reserva los puertos 18885, 18892–18896, 18898, 18899, 18901 y 18902. Las reglas locales usan el motor. Las respuestas de Flash están simuladas.
+El ejecutor compila, verifica contrastes y lanza once recorridos con Chromium. Cada uno crea un servidor local, un administrador de prueba y una base temporal. La carpeta de capturas es `.local/pruebas/`. Se pueden indicar un ejecutable de Chrome con la variable `CHROME` y un intérprete con `PYTHON`. Reserva los puertos 18885, 18892–18896, 18898, 18899, 18901–18903. Las reglas locales usan el motor. Las respuestas de Flash están simuladas.
 
 | Prueba | Comprobación |
 |---|---|
+| `chat55` | Hoy, Chat IA, consulta local y tabla de escenarios, borrador compartido, IA simulada, respaldo local, historial y descarga de evidencia |
 | `integracion54` | Chat local, importación CChC, autorización, actas, resolución, pronóstico humano y cierre financiero |
 | `intervencion53` | Dos cortes, simulación de ELE, aviso de edición sin corte, revisión obsoleta y evidencia sin gastos |
 | `decision53` | Origen de las cifras, comprobante de Bodega, respuesta interrumpida, recuperación sin duplicar y rechazo |
@@ -112,7 +123,7 @@ Para iterar en React deja el servidor integrado abierto en 8771. Desde `frontend
 Con Python 3.12, Playwright para Python y Chromium, ejecuta desde la raíz de esta distribución en una carpeta de resultados nueva.
 
 ```sh
-python3 -B pruebas/aceptacion_charter.py .local/charter-v54 --copia-local --verificador "Ensayo local"
+python3 -B pruebas/aceptacion_charter.py .local/charter-v55 --copia-local --verificador "Ensayo local"
 ```
 
 Puedes indicar el navegador instalado en `CHROME`. El guion toma una copia temporal del motor y sus recursos y espera la URL después de las rutas de base. En un clon, omitir `--copia-local` prueba el commit de HEAD mediante una exportación Git. La ejecución local se distingue por el campo de commit vacío si la copia no contiene una identidad de exportación. Los [resultados de v5.4](p165/v53/charter/resultados.json) están separados del registro original de #30.

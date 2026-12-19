@@ -219,18 +219,29 @@ function Dialogo({ v }: { v: Vista }) {
 }
 
 function Pregunta({ v, enviando }: { v: Vista; enviando: boolean }) {
+  const campo = useRef<HTMLInputElement>(null)
   const [texto, cambiar] = useState('')
   const [permiso, autorizar] = useState(false)
   useEffect(() => { autorizar(false) }, [enviando, v.cursor])
   return (
     <>
-      {v.sugerencias.length ? v.sugerencias.map(q =>
-        <button type="button" className="linkbtn" key={q} onClick={() => { cambiar(q); autorizar(false) }}>{q}</button>
-      ) : <small>Agrega avance, costos o fechas para obtener sugerencias.</small>}
+      <div className="ideas-obra55" role="group" aria-label="Preguntas de esta partida">
+        {v.sugerencias.map(q => (
+          <button key={q} type="button" onClick={() => {
+            cambiar(q)
+            autorizar(false)
+            campo.current?.focus()
+          }}>
+            <I name="ArrowUpRight" size={16} />{textoLocal(q)}
+          </button>
+        ))}
+        {!v.sugerencias.length && <small>Agrega avance, costos o fechas para obtener sugerencias.</small>}
+      </div>
       <label className="ct-campo">
         Pregunta al Controller
         <input
           name="pregunta"
+          ref={campo}
           required
           minLength={2}
           maxLength={500}

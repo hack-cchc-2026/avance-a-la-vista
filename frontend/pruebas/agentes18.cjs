@@ -129,6 +129,10 @@ async function probar() {
     assert.equal(distinto.registros[0].datos.diferencias.length, 0)
     assert.equal(await contraste.count(), 1)
     await clic('Consultar')
+    const ideas = p.getByRole('group', {name:'Preguntas de esta partida'}).getByRole('button')
+    assert((await ideas.count()) > 0 && (await ideas.count()) <= 3)
+    await ideas.first().click()
+    assert.match(await p.locator('[name=pregunta]').inputValue(), /P001/)
     await p.locator('[name=pregunta]').fill('¿Qué contradicciones indican las actas?')
     // La sesión se renueva mientras la consulta local está en vuelo.
     await p.route(

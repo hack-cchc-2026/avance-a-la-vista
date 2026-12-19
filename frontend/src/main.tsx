@@ -36,10 +36,11 @@ import { Archivo } from './Archivo'
 import { solicitarApi } from './motor'
 import './v5.css'
 import './espacio51.css'
+import './consulta55.css'
 import { VersionServidor } from './EstadoServidor'
 type Vista = keyof typeof vistas | 'Chat'
-const grupos: [string, (keyof typeof vistas)[]][] = [
-  ['Obra', ['Resumen', 'Análisis', 'Partidas', 'Importar']],
+const grupos: [string, Vista[]][] = [
+  ['Obra', ['Resumen', 'Chat', 'Análisis', 'Partidas', 'Importar']],
   ['Operación', ['Controller', 'Gemelos', 'Decisión']],
   ['Seguimiento', ['Promesas', 'Archivo', 'Bitácora']],
 ]
@@ -71,7 +72,7 @@ function Navegacion({
           <div key={grupo} className="grupo51" role="group" aria-label={grupo}>
             <span className="nombre51">{grupo}</span>
             {items.map((v) => {
-              const nombre = v === 'Resumen' ? 'Hoy' : v
+              const nombre = v === 'Resumen' ? 'Hoy' : v === 'Chat' ? 'Chat IA' : v
               return (
                 <button
                   key={v}
@@ -80,7 +81,7 @@ function Navegacion({
                   aria-current={vista === v ? 'page' : undefined}
                   onClick={() => ir(v)}
                 >
-                  <I name={vistas[v]} size={19} />
+                  <I name={v === 'Chat' ? 'MessageSquareText' : vistas[v]} size={19} />
                   <span>{nombre}</span>
                   {v === 'Importar' && conCarga && <i aria-label="Carga en borrador" />}
                 </button>
@@ -192,6 +193,8 @@ function PanelObra({
   const [compacta, plegar] = useState(false)
   const [acoplado, fijar] = useState(false)
   const lateral = acoplado && vista !== 'Chat'
+  const [huecoChat, situarChat] = useState<HTMLDivElement | null>(null)
+  const integrado = !lateral && vista === 'Resumen' && !lector
   const botonChat = useRef<HTMLButtonElement>(null)
   function guardarChat() {
     fijar(false)
@@ -675,7 +678,8 @@ function PanelObra({
                 lector={lector}
                 key={p.estado.ronda}
                 p={p}
-                visible={vista === 'Chat' || lateral}
+                visible={vista === 'Chat' || lateral || integrado}
+                resumen={integrado ? huecoChat : undefined}
                 ir={ir}
                 informe={() => informar(true)}
                 actualizar={actualizarCierre}
@@ -720,6 +724,7 @@ function PanelObra({
               )}
               {pagina === 'Resumen' && (
                 <Resumen
+                  situarChat={situarChat}
                   lector={lector}
                   comparar={() => ir('Decisión', 'comparador')}
                   p={p}
@@ -825,7 +830,7 @@ function PanelObra({
             </div>
           </main>
           <footer className="marco juntos">
-            <span>P165 v5.4 · Estudio local · Ensayo {p.estado.ronda}</span>
+            <span>P165 v5.5 · Estudio local · Ensayo {p.estado.ronda}</span>
             <span>Motor 0.2 · SQLite local · Datos sintéticos</span>
           </footer>
         </div>
