@@ -82,6 +82,30 @@ function evolucionCortes(cortes){
  <div class="scroll serieObra" tabindex="0" role="region" aria-label="Evolución por fecha de corte">
  <table><thead><tr><th>Corte</th><th>Avance</th><th>Costo proyectado</th><th>Utilidad</th><th>Margen</th><th>Entrega</th><th>Críticas</th></tr></thead>
  <tbody>${filas}</tbody></table></div>
+ <section class="stack diagnosticos"><div class="between"><h3>Cambios entre cortes</h3><small>Controller · Análisis local</small></div>
+ ${[...cortes].reverse().map(c=>diagnosticoCorte(c.analisis)).join('')}</section>
  <details><summary>Fuentes por revisión</summary>${cortes.map(c=>`<div class="ledger"><b>${fechaCorta(c.fecha)} · v${c.revision}</b>
  <p>${c.fuentes.map(f=>esc(f.partida||'Programa')+' #'+f.id+(f.grail?' · GRAIL verificada':' · Local')).join(' / ')||'Sin registros de memoria'}</p></div>`).join('')}</details></div>`;
+}
+
+function diagnosticoCorte(a){
+ if(!a)return '<p>Diagnóstico pendiente</p>';
+ const valor=(tipo,x)=>{
+  if(tipo==='margen')return x.toLocaleString('es-CL')+' %';
+  if(tipo==='plazo')return x+(x===1?' día de atraso':' días de atraso');
+  if(tipo==='ruta')return x.join(', ')||'Ninguna';
+  return fechaCorta(x);
+ };
+ const previo=a.desde?fechaCorta(a.desde)+' · v'+a.revision_anterior+' → ':'';
+ return `<article class="parCortes">
+ <div class="between"><b>${previo}${fechaCorta(a.fecha)} · v${a.revision}</b><small>Análisis #${a.id}</small></div>
+ ${a.alertas.map(h=>{
+  const mostrar=x=>esc(valor(h.tipo,x));
+  return `<div class="senalCorte ${esc(h.estado)}">
+  <div class="between"><strong>${esc(h.titulo)}</strong><b>${mostrar(h.antes)} → ${mostrar(h.despues)}</b></div>
+  <p>${esc(h.motivo)}</p>
+  ${h.seguidos>1?`<small>${h.seguidos} cambios consecutivos desde el ${fechaCorta(h.inicio)} · ${mostrar(h.base)} → ${mostrar(h.despues)}</small>`:''}</div>`;
+ }).join('')}
+ ${a.faltantes.map(x=>`<p class="muted">${esc(x)}</p>`).join('')}
+ ${!a.faltantes.length&&!a.alertas.length?'<p class="muted">Sin cambios de margen, atraso o partidas críticas.</p>':''}</article>`;
 }

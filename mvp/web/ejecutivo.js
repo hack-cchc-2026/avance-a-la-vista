@@ -3,10 +3,12 @@ function fichaEjecutiva(o,primera){
  const a=o.principal;
  return `<article class="card stack ${primera?'prioritaria':''}">
  <div class="between"><div><div class="over">Obra ${o.id} · v${o.revision} ${primera?' · Atender primero':''}</div>
- <h2>${esc(o.nombre)}</h2></div><span class="tag ${a?'warn':''}">${a?esc(a.motivo):o.partidas?'Sin alertas pendientes en este foco':'Sin programa'}</span></div>
+ <h2>${esc(o.nombre)}</h2></div><span class="tag ${a?'warn':''}">${a?esc(a.motivo):o.partidas?'Sin casos pendientes en este foco':'Sin programa'}</span></div>
  <div class="line"><small>${o.entrega?'Entrega '+o.entrega+' · '+o.atraso+' días de atraso':'Faltan partidas'}</small>
  <small>Desvío de costo · ${o.desvio>0?'+':''}${moneda(o.desvio)}</small>
  <small>Plazo · ${o.verificadas?o.cumplidas+' de '+o.verificadas+' cumplidas':'Sin resultados verificados'}</small></div>
+ ${o.tendencia?`<details class="resumenTendencia"><summary>Último corte · ${fechaCorta(o.tendencia.fecha)} · ${esc(o.tendencia.alertas.map(x=>x.titulo).join(' · ')|| (o.tendencia.faltantes.length?'Datos insuficientes':'Sin variaciones detectadas'))}</summary>
+ ${diagnosticoCorte(o.tendencia)}</details>`:''}
  ${a?`<div><b>${esc(a.partida)} · ${esc(a.actividad)}</b><p>${esc(a.detalle)}</p></div>
  <div class="ledger"><b>Siguiente acción</b><p>${esc(a.paso)}</p></div>
  <details><summary>Evidencia · ${Object.keys(a.gemelos).length} gemelos · ${a.caso?'Caso #'+a.caso:'Detección al consultar'}</summary>

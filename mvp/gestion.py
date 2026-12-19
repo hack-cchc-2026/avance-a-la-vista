@@ -189,6 +189,8 @@ def guardar(con,b,u):
     if accion=="guardar":
         evolucion.marcar(con,oid,rev,b.get("corte"),ficha)
     agentes_obra.revision(con,oid,rev,u["usuario"],ficha,accion)
+    if accion=="guardar" and b.get("corte"):
+        evolucion.analizar(con,oid)
     return oid
 
 

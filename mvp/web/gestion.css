@@ -55,3 +55,11 @@
 .serieObra td:first-child,.serieObra th:first-child{position:sticky;left:0;background:#f4f8f8}
 .serieObra th:first-child{z-index:1}
 .serieObra small{margin-top:4px}
+.parCortes{border-top:1px solid var(--line);padding-top:14px}
+.resumenTendencia .parCortes{margin-top:12px}
+.senalCorte{margin-top:10px;background:var(--lite);border-left:4px solid var(--dim);border-radius:6px;padding:12px 16px}
+.senalCorte.deterioro{background:#fff4e9;border-color:var(--red)}
+.senalCorte.deterioro strong{color:var(--red)}
+.senalCorte.mejora{background:var(--mint);border-color:var(--green)}
+.senalCorte.mejora strong{color:var(--green)}
+.senalCorte small{margin-top:5px}

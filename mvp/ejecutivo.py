@@ -8,6 +8,7 @@ import agentes_obra
 import gateway
 import indice_obra
 import seguimiento
+import tendencias
 import memoria_ejecutiva
 from obras import cadena, exigir, validar
 
@@ -67,6 +68,7 @@ def revisar(con,r,hoy,foco,informes=None):
         principal["grail"] = bool(con.execute(
             "SELECT observacion FROM memoria_obra WHERE obra=? AND id=?",(oid,principal["fuente"])).fetchone()[0])
     return dict(id=oid,nombre=obra["nombre"],revision=r["revision"],partidas=len(informes),
+                tendencia=tendencias.ultimo(con,oid),
                 atraso=obra["atraso"],entrega=obra["entrega"],desvio=obra["costo"]-obra["presupuesto"],
                 utilidad=obra["utilidad"],cumplidas=sum(x[3] for x in historial),verificadas=len(historial),
                 alertas=len(hallazgos),revisadas=revisadas,principal=principal)
