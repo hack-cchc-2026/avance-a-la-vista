@@ -7,6 +7,7 @@ import re
 import uuid
 
 import archivo
+import evidencia_obra
 import documentos
 import gateway
 import extraccion_obra
@@ -123,8 +124,8 @@ def hechos(fragmentos,p,corte):
 
 def contrastar(nuevos,registros,corte):
     diferencias = []
-    for r in registros:
-        if r["tipo"]!="acta" or r["datos"]["corte"]!=corte:
+    for r in evidencia_obra.vigentes(registros):
+        if r["datos"]["corte"]!=corte:
             continue
         for h in nuevos:
             for otro in r["datos"]["hechos"]:
@@ -152,13 +153,27 @@ def guardar(con,b,u,p,registros,doc=None):
         corte = date.fromisoformat(cadena(b.get("corte"),10,10)).isoformat()
         fragmentos = doc["fragmentos"]
         huella = hashlib.sha256(json.dumps(fragmentos).encode()).hexdigest()
-        exigir(not any(r.get("huella")==huella and r["datos"]["corte"]==corte for r in registros),
+        vigentes = evidencia_obra.vigentes(registros)
+        sustituye = b.get("sustituye")
+        if sustituye is not None:
+            numero(sustituye,1)
+            exigir(any(r["id"]==sustituye and r["datos"]["corte"]==corte and
+                       "dotacion_plan" not in r["datos"] for r in vigentes),
+                   "Selecciona un documento vigente de la misma fecha y partida.")
+        exigir(not any(r.get("huella")==huella and r["datos"]["corte"]==corte
+                       and (sustituye is None or r["id"]==sustituye) for r in vigentes),
                "Este documento ya está registrado en la misma fecha.")
         valores = hechos(fragmentos,p,corte)
         adicionales,llamadas = extraccion_obra.aceptar(con,b,u,fragmentos)
         valores.extend(adicionales)
-        datos = dict(corte=corte,hechos=valores,diferencias=contrastar(valores,registros,corte))
+        otras = [r for r in vigentes if r["id"]!=sustituye]
+        datos = dict(corte=corte,hechos=valores,diferencias=contrastar(valores,otras,corte))
+        if sustituye is not None:
+            exigir(valores,"La corrección debe aportar datos comparables de la partida.")
+            datos["sustituye"] = sustituye
         local = dict(fragmentos=fragmentos,llamadas=llamadas,huella=huella,nombre=cadena(b["archivo"]["nombre"],1,160))
+    elif accion in ("solicitud","resolucion"):
+        datos,local = evidencia_obra.movimiento(b,registros)
     elif accion=="promesa":
         exigir(not promesa,"Ya existe una promesa abierta.")
         exigir(p["avance"]<p["cantidad"],"La partida ya está terminada.")
@@ -205,11 +220,12 @@ def investigar(o,p,registros):
     presupuesto = p["precio"]*p["cantidad"]
     costo = p["real"]+p["pendiente"]
     saldo = p["cantidad"]-p["avance"]
-    actas = [r for r in registros if r["tipo"]=="acta"]
+    actas = evidencia_obra.vigentes(registros)
     suministros = [(r["datos"]["corte"],r["id"],h["ref"],h["valor"]) for r in actas
                    for h in r["datos"]["hechos"] if h["campo"] in ("suministro","placa")]
     ultimo = max(suministros,default=None)
-    verificados = [r for r in registros if r["verificada"]]
+    retiradas = evidencia_obra.reemplazos(registros)
+    verificados = [r for r in registros if r["verificada"] and r["id"] not in retiradas]
     alertas = []
     if o["atraso"] and not p["holgura"]:
         alertas.append(("direccion",f"La obra termina {o['atraso']} días después del contrato y esta partida es crítica."))
@@ -227,14 +243,14 @@ def investigar(o,p,registros):
         personal = f" Dotación al {semanal['corte']} · {cantidad} de {plan} personas previstas."
         if saldo and cantidad<plan:
             alertas.append(("terreno",personal.strip()+" Verificar rendimiento y asistencia."))
-    for acta in actas:
-        for x in acta["datos"]["diferencias"]:
-            campo = x["campo"]
-            rol = {"placa":"bodega","suministro":"bodega","ac_clp":"administracion",
-                   "etc_clp":"administracion","dias_restantes":"direccion"}.get(campo,"terreno")
-            nombre = archivo.CAMPOS.get(campo,"Suministro")
-            alertas.append((rol,f"{nombre} · {acta['datos']['corte']} · #{x['anterior']} {x['ref_anterior']} "
-                            f"indica {x['antes']} y #{acta['id']} {x['ref']} indica {x['valor']}."))
+    for caso in evidencia_obra.activos(registros):
+        x = caso["dato"]
+        campo = x["campo"]
+        rol = {"placa":"bodega","suministro":"bodega","ac_clp":"administracion",
+               "etc_clp":"administracion","dias_restantes":"direccion"}.get(campo,"terreno")
+        nombre = archivo.CAMPOS.get(campo,"Suministro")
+        alertas.append((rol,f"{nombre} · {caso['corte']} · #{x['anterior']} {x['ref_anterior']} "
+                        f"indica {x['antes']} y #{caso['actual']} {x['ref']} indica {x['valor']}."))
     memoria = []
     for r in verificados[:6]:
         d = r["datos"]
@@ -242,6 +258,8 @@ def investigar(o,p,registros):
             detalle = f"entrega {d['entrega']}, costo {pesos(d['costo'])}"
         elif r["tipo"]=="acta":
             detalle = d["corte"]+" · "+", ".join(f"{h['ref']} {h['campo']} {h['valor']}" for h in d["hechos"][:4])
+        elif r["tipo"] in ("solicitud","resolucion"):
+            detalle = f"{d['campo']} · #{d['fuentes'][0]} y #{d['fuentes'][1]} · {d['estado']}"
         elif r["tipo"]=="investigacion":
             detalle = f"caso #{d['caso']} {d['estado']}"
         else:
@@ -271,6 +289,7 @@ def vista(con,b,u,o,p,registros):
                 corte=muestras_obra.fecha_corte(con,b["id"],b["revision"]),
                 indice=indice,seguimiento=seguimiento.estado(con,b["id"],p["codigo"]),
                 gemelos=fichas,alertas=alertas,registros=registros,abierta=abierta(registros),
+                conflictos=list(evidencia_obra.conflictos(registros)),reemplazos=evidencia_obra.reemplazos(registros),
                 pendientes=sum(not r["verificada"] for r in registros),chat=chat[::-1],roles=ROLES,
                 proveedores=gateway.opciones())
 
