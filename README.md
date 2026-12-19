@@ -39,7 +39,7 @@ Si el puerto está ocupado, usa `python3 iniciar.py --puerto 8772`. Para detener
 
 En **Hoy**, usa el campo **Pregunta a OdinIA** debajo de la utilidad y la entrega. Elige **Comparar dotaciones**, ajusta la pregunta y envíala. En móvil, abre **Chat IA** para ver todas las sugerencias. La respuesta y las fuentes aparecen en la misma vista. Abre **Chat IA** justo después de **Hoy** para continuar con el mismo borrador, consultar el historial o adjuntar una planilla. El acceso superior abre el panel lateral cuando hay espacio.
 
-El modo predeterminado responde con reglas del motor local. Si se habilitó un proveedor en el servidor, el selector **Autorizar IA externa** permite conversar con IA. Revisa **Qué se envía** antes de preguntar. Usa datos sintéticos. La conversación por sí sola conserva el cierre de la obra.
+Para enviar una consulta desde **Hoy** o **Chat IA**, habilita el proveedor al arrancar y marca **Autorizar envío** junto al modelo configurado. El agente consulta las herramientas de la obra y cita cada resultado. Pulsa una referencia para revisar sus datos. Sin proveedor puedes explorar el cierre, importar archivos y comparar escenarios desde **Decisión**. El chat permanece deshabilitado. Usa datos sintéticos.
 
 ### Recorrido de revisión
 
@@ -70,7 +70,7 @@ Esta copia combina el frontend React, TypeScript y Tailwind con el [motor de Odi
 | [pruebas](pruebas/) | CSV de cortes semanales y ensayo de memoria |
 | [Guía técnica](docs/REVISION.md) | Entorno de desarrollo, validación reproducible y opciones |
 
-**El servidor arranca en modo local por defecto.** Se puede evaluar la demo, registrar documentos y consultar las reglas sin claves. El chat generativo y la extracción requieren habilitar un proveedor. Las llamadas externas pueden generar costos. El chat de obra muestra el modelo seleccionado antes de enviar. **Usar solo motor local** guarda esa preferencia para la cuenta en este navegador. Las preguntas locales no se comparten con el proveedor. Al cambiar al servicio externo, vuelve a indicar los supuestos que quieras compartir. GRAIL y el índice de la demo son opcionales. La maqueta de P165 es ilustrativa. Las cifras son proyecciones y la aprobación de jefatura se simula.
+**El servidor arranca en modo local por defecto.** Se puede evaluar la demo, registrar documentos y consultar las reglas sin claves. El chat generativo y la extracción requieren habilitar un proveedor. Las llamadas externas pueden generar costos. El chat de obra muestra el modelo antes de enviar. El consentimiento se reinicia al cambiar de cierre o recargar. GRAIL y el índice de la demo son opcionales. La maqueta de P165 es ilustrativa. Las cifras son proyecciones y la aprobación de jefatura se simula.
 
 ### Configurar el modelo de IA
 

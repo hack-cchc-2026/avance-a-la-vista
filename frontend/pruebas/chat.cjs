@@ -195,7 +195,7 @@ async function ensayo() {
       await bandeja.waitFor()
       return doc
     }
-    async function enviar(caso, pregunta, previas, adjunto) {
+    async function enviar(caso, pregunta, adjunto) {
       await campo.fill(pregunta)
       siguiente = { caso, flujo: eventos(inicio, caso, adjunto) }
       const cantidad = consultas.length
@@ -205,7 +205,8 @@ async function ensayo() {
       assert.equal(body.modo, 'chat')
       assert.equal(body.version, inicio.version)
       assert.equal(body.pregunta, pregunta)
-      assert.deepEqual(body.previas, previas)
+      assert.equal(body.consentimiento, true)
+      assert(!Object.hasOwn(body, "previas"))
       assert(body.documento === adjunto?.token, 'El identificador de documento no coincide.')
       assert.equal(!!body.compartir_texto, adjunto?.tipo === 'texto')
       assert(!JSON.stringify(body).includes(privado))
@@ -246,9 +247,8 @@ async function ensayo() {
     await pie.getByText('Sin SHA').waitFor()
     await pie.getByText('Servicio externo inactivo').waitFor()
     await campo.fill('¿Qué utilidad proyecta la obra?')
-    assert(await boton('Enviar').isEnabled()) // Reglas locales funcionan sin Servicio externo.
-    await click('Enviar')
-    await p.locator('.b54-respuesta').first().waitFor()
+    assert(await boton('Enviar').isDisabled())
+    await p.getByText(/El chat requiere un proveedor de IA configurado/).waitFor()
     assert.equal(consultas.length, 0)
     version = { commit: 'cd'.repeat(20), flash: true, grail: true }
     await p.evaluate(() => window.dispatchEvent(new Event('focus')))
@@ -256,7 +256,7 @@ async function ensayo() {
     await servidor.getByText('cdcdcdcd').waitFor()
     await pie.getByText('GRAIL activo').waitFor()
     console.log('✓ Versión, servicios, pérdida de conexión y recuperación al volver a la pestaña')
-    await p.getByLabel('Motor del chat').selectOption('flash')
+    await p.getByRole('checkbox', { name: /Autorizar envío a/ }).check()
     const lote = await adjuntar(ruta, 'previsualizar')
     assert.deepEqual(lote.errores, [])
     assert.deepEqual(
@@ -272,7 +272,7 @@ async function ensayo() {
     assert.equal(consultas.length, 0)
     assert.deepEqual(await estado(), inicio)
     const primera = '¿Qué cambia en la ruta con esta planilla?'
-    await enviar('progresivo', primera, [], lote)
+    await enviar('progresivo', primera, lote)
     await ver('Ejecución en vivo')
     await p.locator('.ch-traza summary').filter({ hasText: 'P02 · Dirección · P040' }).click()
     await p
@@ -317,7 +317,7 @@ async function ensayo() {
     await campo.press('Enter')
     assert.equal(consultas.length, 1)
     await permiso.check()
-    await enviar('acta', segunda, [primera], doc)
+    await enviar('acta', segunda, doc)
     await ver(respuestaActa)
     await ver('Diferencia simulada · v2 F1 frente a adjunto F1')
     const traza = p.locator('.ch-turno').last().locator('.ch-traza').first()
@@ -372,7 +372,7 @@ async function ensayo() {
     )
 
     const ejemploLibre = path.resolve(__dirname, '../../mvp/demo-documental/acta-libre.txt')
-    await p.getByLabel('Motor del chat').selectOption('flash')
+    await p.getByRole('checkbox', { name: /Autorizar envío a/ }).check()
     const libre = await adjuntar(ejemploLibre, 'chat/documentos')
     const propuesta = {
       ...libre.propuesta,
@@ -449,13 +449,13 @@ async function ensayo() {
     )
     await click('Nueva conversación')
     assert.equal(await p.getByText(respuestaActa).count(), 0)
-    await enviar('corte', 'Simular corte de conexión', [])
+    await enviar('corte', 'Simular corte de conexión')
     await ver('La conexión terminó sin una respuesta verificada.')
-    await enviar('divergente', 'Simular otra versión', [])
+    await enviar('divergente', 'Simular otra versión')
     await ver(/El cierre cambió\. Vuelve a consultar\.|La respuesta pertenece a otro cierre\./)
     assert.equal(await p.getByText(descartada).count(), 0)
     const nueva = await adjuntar(ruta, 'previsualizar')
-    await enviar('conflicto', 'Simular vencimiento del documento', [], nueva)
+    await enviar('conflicto', 'Simular vencimiento del documento', nueva)
     await bandeja
       .getByRole('alert')
       .filter({ hasText: /vencida|venció/ })
@@ -479,8 +479,8 @@ async function ensayo() {
         return normal.call(this, k, v)
       }
     })
-    await p.getByLabel('Motor del chat').selectOption('flash')
-    await enviar('corte', 'Sin espacio para guardar', [primera, segunda])
+    await p.getByRole('checkbox', { name: /Autorizar envío a/ }).check()
+    await enviar('corte', 'Sin espacio para guardar')
     await ver(/Sin espacio en el navegador/)
     await otra.getByRole('button', { name: 'Eliminar conversación', exact: true }).click()
     await otra.getByRole('button', { name: 'Eliminar del navegador', exact: true }).click()
@@ -489,8 +489,8 @@ async function ensayo() {
     await p.reload()
     await campo.waitFor()
     await otra.close()
-    await p.getByLabel('Motor del chat').selectOption('flash')
-    await enviar('corte', 'Tras eliminar el historial', [])
+    await p.getByRole('checkbox', { name: /Autorizar envío a/ }).check()
+    await enviar('corte', 'Tras eliminar el historial')
     await ver('La conexión terminó sin una respuesta verificada.')
     assert.equal(consultas.length, 7)
     await p.evaluate((respuesta) => {
@@ -527,8 +527,8 @@ async function ensayo() {
     console.log(
       '✓ Corte, versión divergente, conflicto 409 y eliminación sin escrituras ni llamadas externas'
     )
-    await p.getByLabel('Motor del chat').selectOption('flash')
-    await enviar('acta', 'Pregunta exclusiva del cierre original', [])
+    await p.getByRole('checkbox', { name: /Autorizar envío a/ }).check()
+    await enviar('acta', 'Pregunta exclusiva del cierre original')
     await ver(respuestaActa)
     const cambio = await p.request.post(origen + '/api/accion', {
       data: {version: inicio.version, accion: 'dotacion', personas: 12}
@@ -538,7 +538,7 @@ async function ensayo() {
     assert.notEqual(nuevo.version, inicio.version)
     await p.reload()
     await ver(respuestaActa)
-    await p.getByLabel('Motor del chat').selectOption('flash')
+    await p.getByRole('checkbox', { name: /Autorizar envío a/ }).check()
     const flujo = eventos(nuevo, 'nativo')
     flujo.splice(1, 0, { tipo: 'cobertura', escenarios: [8, 12], ms: 2 })
     flujo.splice(-1, 0, { tipo: 'correccion', ms: 301 })
@@ -555,7 +555,7 @@ async function ensayo() {
     await click('Enviar')
     await ver('1 corrección')
     assert.equal(consultas.at(-1).version, nuevo.version)
-    assert.deepEqual(consultas.at(-1).previas, [])
+    assert(!Object.hasOwn(consultas.at(-1), "previas"))
     assert(!(await almacen()).includes('contenido privado simulado'))
     console.log('✓ El cierre nuevo conserva el historial sin reenviar preguntas anteriores')
     await ver('Dotaciones evaluadas · 8, 12 personas')

@@ -85,20 +85,21 @@ function ChatActual({
   const [modal, abrir] = useState<'historial' | 'eliminar' | 'datos' | null>(null)
   const [pendiente, bajar] = useState(false)
   const servicios = useEstadoServidor(visible)
-  const nombreIA = !servicios.modelo || servicios.modelo === 'deepseek-flash' ? 'DeepSeek Flash' : servicios.modelo
+  const nombreIA = servicios.modelo || 'proveedor configurado'
   const perfil = servicios.estado === 'cargando' ? null : servicios.flash
-  const [externo, elegirFlash] = useState(false)
-  const local = !externo || perfil !== true
+  const [modeloAutorizado, permitirEnvio] = useState('')
+  const autorizado = modeloAutorizado === nombreIA
+  const habilitado = autorizado && perfil === true
   const sugerida = useRef(false)
   useEffect(() => {
-    elegirFlash(false)
+    permitirEnvio('')
     if (sugerida.current) editar('')
     autorizar(false)
     mostrarRespuesta(false)
   }, [p.version])
   useEffect(() => {
     if (perfil === false) {
-      if (borrador || adjunto) elegirFlash(false)
+      permitirEnvio('')
       autorizar(false)
     }
   }, [perfil, borrador, adjunto])
@@ -116,8 +117,7 @@ function ChatActual({
   const pregunta = borrador.trim() || (adjunto ? preguntaDoc : '')
   const enviarHabilitado =
     !lector &&
-    perfil !== null &&
-    (!local || (!adjunto && pregunta.length >= 3 && borrador.length <= 500)) &&
+    habilitado &&
     !ocupado &&
     !!pregunta &&
     (!adjunto || (!!adjunto.token && !vencido && (adjunto.tipo !== 'texto' || permiso)))
@@ -302,18 +302,13 @@ function ChatActual({
       actualizado: Date.now(),
     }
     const registro: Turno = {
-      local,
+      local: false,
       version,
       pregunta,
       eventos: [],
       documento: adjunto?.nombre,
       impacto: adjunto?.impacto,
     }
-    const previas = actual.turnos
-      .filter((t) => !t.error && t.version === version &&
-        (t.local ? local && !!t.bloques : !t.respuesta?.respaldo_local && t.respuesta?.version === version && t.respuesta.ensayo === ensayo))
-      .slice(-6)
-      .map((t) => t.pregunta)
     const compartir_texto = adjunto?.tipo === 'texto' && permiso
     seguir.current = true
     bajar(false)
@@ -322,39 +317,19 @@ function ChatActual({
     editar('')
     const pausa = window.setTimeout(() => control.abort('tiempo'), 150000)
     try {
-      if (local) {
-        const consulta = await fetchPanel('/api/controller', {
-          method: 'POST',
-          signal: control.signal,
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ pregunta, version, previas, proveedor: 'reglas' }),
-        })
-        const datos = await consulta.json()
-        if (consulta.status === 409) throw new CambioCierre('El cierre cambió. Vuelve a consultar.')
-        if (!consulta.ok) throw new Error(datos.error || 'No se pudo consultar el cierre.')
-        if (
-          control.signal.aborted ||
-          datos.origen !== 'reglas' ||
-          datos.version !== version ||
-          datos.ensayo !== ensayo
-        )
-          throw new CambioCierre('El cierre cambió. Vuelve a consultar.')
-        registro.bloques = datos.bloques
-      } else {
-        const r = await conversar(
-          { pregunta, version, previas, hilo: actual.id, documento: adjunto?.token, compartir_texto },
-          ensayo,
-          control.signal,
-          (e) => {
-            registro.eventos = [...registro.eventos, e]
-            cambiar({ ...registro })
-          }
-        )
-        if (control.signal.aborted) throw new CambioCierre('El cierre cambió. Vuelve a consultar.')
-        registro.respuesta = r
-        registro.eventos = [...registro.eventos, { tipo: 'fin', ms: r.ms }]
-        if (adjunto) analizar(true)
-      }
+      const r = await conversar(
+        { pregunta, version, consentimiento: true, hilo: actual.id, documento: adjunto?.token, compartir_texto },
+        ensayo,
+        control.signal,
+        (e) => {
+          registro.eventos = [...registro.eventos, e]
+          cambiar({ ...registro })
+        }
+      )
+      if (control.signal.aborted) throw new CambioCierre('El cierre cambió. Vuelve a consultar.')
+      registro.respuesta = r
+      registro.eventos = [...registro.eventos, { tipo: 'fin', ms: r.ms }]
+      if (adjunto) analizar(true)
     } catch (e) {
       if (e instanceof CambioCierre) {
         if (adjunto) vencer(true)
@@ -409,7 +384,7 @@ function ChatActual({
     <textarea
       rows={resumen ? 1 : 2}
       value={borrador}
-      maxLength={local ? 500 : 800}
+      maxLength={800}
       aria-label="Mensaje para OdinIA"
       aria-describedby="ch-limite"
       ref={campo}
@@ -429,30 +404,16 @@ function ChatActual({
       }
     />
   )
-  const motor =
-    perfil === true ? (
-      <select
-        aria-label="Motor del chat"
-        value={local ? 'reglas' : 'flash'}
-        disabled={ocupado}
-        onChange={(e) => {
-          elegirFlash(e.target.value === 'flash')
-          autorizar(false)
-        }}
-      >
-        <option value="reglas">Análisis local</option>
-        <option value="flash">Autorizar {nombreIA}</option>
-      </select>
-    ) : null
-  const avisoEnvio = local
-    ? perfil === null
-      ? 'Consultando servicios…'
-      : borrador.length > 500
-        ? 'Acorta la pregunta a 500 caracteres.'
-        : adjunto
-          ? 'Quita el adjunto para consultar el cierre'
-          : 'Datos simulados · Sin envío externo'
-    : 'Envío externo · Hasta 8 llamadas con costo'
+  const consentimiento = perfil === true && (
+    <label className="autorizar-agente">
+      <input type="checkbox" checked={autorizado} disabled={ocupado}
+        onChange={(e) => { permitirEnvio(e.target.checked ? nombreIA : ''); autorizar(false) }} />
+      Autorizar envío a {nombreIA}
+    </label>
+  )
+  const avisoEnvio = perfil === null ? 'Consultando servicios…'
+    : !perfil ? 'IA no disponible. Revisa la configuración con el administrador.'
+    : 'Se comparte la pregunta, el contexto del hilo y datos de la obra. Hasta 8 llamadas con costo.'
   const problema = aviso && (
     <div className="ch-error" role="alert">
       <span>{aviso}</span>
@@ -482,10 +443,10 @@ function ChatActual({
               <img src={simbolo} width="30" height="30" alt="" />
               {entrada}
               <div className="modo55">
-                {motor ?? (
+                {consentimiento || (
                   <span title="Sin envío a terceros">
                     <I name="LockKeyhole" size={14} />
-                    <b>Análisis local</b>
+                    <b>Sin conexión a IA</b>
                   </span>
                 )}
               </div>
@@ -498,11 +459,7 @@ function ChatActual({
                 <I name={ocupado ? 'LoaderCircle' : 'ArrowUp'} size={20} />
               </button>
             </form>
-            <div id="ch-limite" className={local && borrador.length <= 500 ? 'ch-sr' : 'limite55'}>
-              {avisoEnvio}
-              {!local &&
-                ' · Se comparte la pregunta, hasta 20 turnos asistidos de este hilo y cierre y datos de la obra. Solo datos simulados.'}
-            </div>
+            <div id="ch-limite" className="limite55">{avisoEnvio}</div>
             <div className="debajo55">
               <Preguntas p={p} elegir={elegir} breve />
               <button className="abrir55" onClick={ampliar}>
@@ -683,8 +640,8 @@ function ChatActual({
           <span className="ch-modelo">
             {lector
               ? 'Solo lectura'
-              : local && perfil !== null
-                ? 'Motor local'
+              : perfil === false
+                ? 'IA no disponible'
                 : perfil === null
                   ? 'Consultando…'
                   : nombreIA}
@@ -756,9 +713,7 @@ function ChatActual({
           <div className="ch-error local51" role="status">
             {servicios.estado === 'error'
               ? 'No se pudo consultar el estado del servidor.'
-              : adjunto
-                ? 'Quita el adjunto para consultar el cierre.'
-                : 'Motor local activo · Sin llamadas al proveedor.'}
+              : 'El chat requiere un proveedor de IA configurado.'}
             <button onClick={informe}>Revisar localmente</button>
           </div>
         )}
@@ -870,7 +825,7 @@ function ChatActual({
                 <VistaAdjunto
                   p={p}
                   adjunto={adjunto}
-                  flash={!local}
+                  flash={habilitado}
                   reemplazar={(a) => {
                     adjuntar(a)
                     vencer(false)
@@ -923,7 +878,7 @@ function ChatActual({
                 {(!lateral || borrador.length > 0) && (
                   <small>
                     {borrador.length
-                      ? borrador.length + (local ? ' / 500' : ' / 800')
+                      ? borrador.length + ' / 800'
                       : 'PDF, DOCX, TXT, CSV, XLSX'}
                   </small>
                 )}
@@ -939,7 +894,7 @@ function ChatActual({
               </div>
             </form>
             <div className="ch-privacidad" id="ch-limite">
-              {motor}
+              {consentimiento}
               <span>{avisoEnvio}</span>
               <button type="button" onClick={() => abrir('datos')}>
                 <I name="Info" size={14} />
@@ -1001,7 +956,7 @@ function ChatActual({
         >
           <div className="stack">
             <p>
-              Las preguntas del motor local se quedan en este equipo. El servicio externo recibe la pregunta
+              El servicio externo recibe la pregunta
               completa, hasta 20 turnos asistidos de este hilo y cierre guardados en el servidor, y
               datos seleccionados de las herramientas.
             </p>
@@ -1015,7 +970,7 @@ function ChatActual({
               las diferencias de GRAIL si la consulta los requiere.
             </p>
             <p>
-              Usa solo datos simulados. Cada consulta requiere internet y puede generar hasta cinco
+              Usa solo datos simulados. Cada consulta puede generar hasta ocho
               llamadas con costo. Si la conexión se corta debes volver a preguntar.
             </p>
             <button className="vbtn dark" onClick={() => abrir(null)}>

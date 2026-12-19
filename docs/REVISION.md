@@ -9,9 +9,9 @@ Desde la raíz, ejecuta `python3 iniciar.py --solo-local` con Python 3.10 o supe
 ### Chat de DEMO-01
 
 1. En **Mis obras**, pulsa **Cargar datos demo**. En **Hoy** comprueba la utilidad de $43.926.426 y la entrega el 4 de septiembre. Elige una sugerencia y edítala. La consulta se envía únicamente al pulsar **Enviar** o Enter. Mayús + Enter inserta un salto de línea.
-2. Abre **Chat IA** en la barra lateral o en la navegación inferior. El borrador se conserva. Envía la pregunta de dotación en modo local. Para incluir las tres alternativas escribe «Compara 6, 8 y 12 personas en P165». Revisa la disponibilidad de personal y suministro antes de elegir. El caso con 12 personas proyecta $44.726.426 y entrega el 31 de agosto. Vuelve a **Hoy** y revisa la última respuesta y su fuente.
+2. Abre **Chat IA** en la barra lateral o en la navegación inferior. El borrador se conserva. Con --solo-local verifica que Enviar esté deshabilitado. Para consultar, arranca con --habilitar-proveedor y marca Autorizar envío junto al nombre del modelo. Para incluir las tres alternativas escribe «Compara 6, 8 y 12 personas en P165». Revisa la disponibilidad de personal y suministro antes de elegir. El caso con 12 personas proyecta $44.726.426 y entrega el 31 de agosto. Vuelve a **Hoy** y revisa la última respuesta y su fuente.
 3. En un ensayo nuevo confirma el archivo 04 desde **Importar**. La pregunta de ruta debe referirse a P040. Con 8 y 12 personas la entrega permanece el 16 de septiembre. Para probar la carga múltiple, usa otro ensayo y confirma juntos 01, 02 y 03.
-4. Con el proveedor habilitado, selecciona **Autorizar IA externa**. La ejecución muestra los pasos y las fuentes. Pueden enviarse hasta seis preguntas asistidas del mismo ensayo y versión. Si falla la comparación asistida, **Cálculo local** identifica el respaldo del motor. Se excluyen del contexto las consultas locales, las respuestas de respaldo y los cierres anteriores. Recargar la página restablece el modo local. El historial queda en el navegador por cuenta y ensayo. El registro descargable conserva evidencia y cifras verificadas y omite los diagnósticos internos.
+4. Abre las referencias de la respuesta. Cada turno requiere autorización vigente y un hilo. El servidor recupera hasta 20 turnos del mismo usuario, ensayo, hilo y cierre. Si falla el proveedor, aparece un error. Los adjuntos requieren autorización adicional para el texto y quedan fuera de la memoria conversacional del servidor.
 
 Para reproducir la comparación con sobrecosto, restaura la base y pregunta en **Hoy** «¿Qué cambia de 8 a 12 trabajadores en P165 con un sobrecosto de materiales del 15 % en toda la obra?». El alza afecta ambas alternativas. La utilidad proyectada cambia de $12.778.961 a $13.578.961 y la entrega del 4 de septiembre al 31 de agosto. En **Chat IA**, pregunta «Compara 6 y 8 personas en P165 sin sobrecosto». Con 6 personas se proyectan $880.000 menos y entrega el 8 de septiembre. Consultar mantiene el cierre.
 
@@ -96,7 +96,7 @@ El ejecutor compila, verifica contrastes y lanza once recorridos con Chromium. C
 
 | Prueba | Comprobación |
 |---|---|
-| `chat55` | Hoy, Chat IA, consulta local y tabla de escenarios, borrador compartido, IA simulada, respaldo local, historial y descarga de evidencia |
+| `chat55` | Hoy, Chat IA, envío bloqueado sin proveedor, borrador compartido, IA simulada, rechazo de respaldo local, historial y descarga de evidencia |
 | `integracion54` | Chat local, importación CChC, autorización, actas, resolución, pronóstico humano y cierre financiero |
 | `intervencion53` | Dos cortes, simulación de ELE, aviso de edición sin corte, revisión obsoleta y evidencia sin gastos |
 | `decision53` | Origen de las cifras, comprobante de Bodega, respuesta interrumpida, recuperación sin duplicar y rechazo |

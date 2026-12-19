@@ -604,3 +604,10 @@
     transform: none;
   }
 }
+
+.autorizar-agente { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; overflow-wrap: anywhere; font-size: .85rem; color: var(--ink) }
+.autorizar-agente input { flex: none; width: 16px; height: 16px; accent-color: var(--navy) }
+@media (max-width: 660px) {
+  .modo55:has(.autorizar-agente) { grid-column: 1/-1; grid-row: 2; padding: 4px 8px }
+  .ch-privacidad:has(.autorizar-agente) { flex-wrap: wrap }
+}
