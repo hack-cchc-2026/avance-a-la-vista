@@ -5,6 +5,7 @@ import json
 import sqlite3
 
 import agente_chat
+from agente_obra_nativo import indice
 import comparacion
 import consulta_grail
 import controller
@@ -28,6 +29,11 @@ def escenario(panel, personas, alza_materiales=0, alcance="obra"):
                  ahorro_extension=c["extension"]-datos["extension"], partida="P165",
                  alza_materiales_pct=alza_materiales, alcance=alcance, moneda="CLP",
                  vigencia=panel["estado"]["reloj"], supuestos="Sin variación de suministro ni productividad")
+    _, _, holguras, _, ruta = motor.red(motor.items(panel["estado"]), personas, panel["estado"]["horas"])
+    datos.update(ruta=ruta, criticas=[p["id"] for p in c["partidas"]
+                                     if p["avance"] < p["total"] and holguras[p["id"]] == 0],
+                 fuente=dict(motor="CPM", version=panel["version"], corte=c["corte"]),
+                 unidad_plazo="días corridos", cotizacion_disponible=bool(oferta))
     if c["personas"]:
         datos["variacion_dotacion_pct"] = round(100 * (personas - c["personas"]) / c["personas"], 2)
     if alza_materiales:
@@ -75,7 +81,14 @@ def capacidades(db, panel, recuerdos, anterior):
             "condiciones_pendientes":[v for k,v in panel["condiciones"].items() if k not in estado["checks"]]}
     def grail(**filtros):
         return consulta_grail.buscar(db, ensayo=estado["ronda"], version=panel["version"], **filtros)
+    def pronostico(partida):
+        p = next((x for x in panel["promesas"] if x["partida"] == partida and not x["resultado"]), {})
+        return indice(p, "plazo", True, dict(obra=c["obra"], partida=partida,
+                                             emision=p.get("version_emision"), version=panel["version"]))
+
     catalogo = {
+        "consultar_indice": Herramienta("Índice experimental de plazo de la promesa abierta en la demo.",
+            dict(partida=dict(type="string",maxLength=32)), ("partida",), pronostico, "I07"),
         "cierre": Herramienta("Cierre vigente de obra, contrato, costos, plazo y restricciones pendientes.",
                              {}, (), cierre, "C01"),
         "buscar_grail": Herramienta("Evidencia histórica verificada del ensayo. Filtra por entidad exacta, "
