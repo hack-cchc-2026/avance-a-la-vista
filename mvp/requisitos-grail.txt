@@ -1,1 +1,3 @@
 graphgrail==0.1.7
+# Graspologic requiere NumPy 1.x y PyArrow 26 ya exige NumPy 2 al importar.
+pyarrow==24.0.0
