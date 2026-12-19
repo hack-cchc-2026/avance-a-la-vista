@@ -44,3 +44,17 @@ Comprobar en la traza que se simulan diez personas con el mismo porcentaje.
 En este cierre se proyectan dos días de atraso y falta una cotización para
 determinar la utilidad. Cambiar el cierre debe impedir reutilizar ese contexto.
 Si se interrumpe el proveedor durante el ciclo, el turno debe mostrar un error.
+
+## Cobertura de comparaciones
+
+Cuando se ofrece el simulador de dotación, el proveedor recibe una consulta
+adicional con la pregunta y el historial autorizado. Declara qué cantidades se
+deben evaluar antes de elegir herramientas. El servidor valida la lista y exige
+resultados del simulador, citas y cantidades en la síntesis. Si faltan, pide una
+corrección dentro del presupuesto del turno. Una comparación incompleta agotada
+se descarta. Una aclaración puede terminar el turno sin presentar conclusiones.
+
+El control depende de la extracción inicial del modelo. Una lista que ya omita
+una alternativa puede dejarla fuera de la verificación. La prueba de regresión
+usa un proveedor simulado que declara ocho y doce, omite doce en la ejecución y
+después omite su cita. También prueba que un fallo persistente no se guarda.

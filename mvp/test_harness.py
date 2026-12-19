@@ -101,15 +101,15 @@ class ChatIntegrado(unittest.TestCase):
     def test_dialogo_y_borrado(self):
         pregunta = "¿Y con dos personas más que en la base?"
         with patch.object(gateway,"turno",side_effect=[
-            llamadas(peticion("uno","simular_dotacion",personas=12,alza_materiales=15)),
-            fin("Utilidad de $13.578.961 [E1]"),
-            llamadas(peticion("dos","simular_dotacion",personas=10)),
-            fin("Ahorro de $900.000 [E1]. Falta cotización.")]) as modelo:
+            fin("[12]"), llamadas(peticion("uno","simular_dotacion",personas=12,alza_materiales=15)),
+            fin("12 personas. Utilidad de $13.578.961 [E1]"),
+            fin("[10]"), llamadas(peticion("dos","simular_dotacion",personas=10)),
+            fin("10 personas. Ahorro de $900.000 [E1]. Falta cotización.")]) as modelo:
             self.assertTrue(self.enviar("Compara con doce y un alza de 15 %")["guardado"])
             turno = self.enviar(pregunta)
             self.assertTrue(turno["guardado"])
             self.assertEqual(turno["pasos"][0]["datos"]["S05"]["sobrecosto"], 31147465)
-            contexto = modelo.call_args_list[2].args[1]
+            contexto = modelo.call_args_list[4].args[1]
             self.assertEqual(contexto[-1]["content"],pregunta)
             self.assertIn("13.578.961",contexto[-2]["content"])
             self.assertNotIn("inyectado",str(contexto))
@@ -119,9 +119,9 @@ class ChatIntegrado(unittest.TestCase):
 
     def test_retirar_alza(self):
         with patch.object(gateway,"turno",side_effect=[
-            llamadas(peticion("a","simular_dotacion",personas=12,alza_materiales=15)),
+            fin("[]"), llamadas(peticion("a","simular_dotacion",personas=12,alza_materiales=15)),
             fin("Alza del 15 % [E1]"),
-            llamadas(peticion("b","simular_dotacion",personas=12,alza_materiales=0)),
+            fin("[]"), llamadas(peticion("b","simular_dotacion",personas=12,alza_materiales=0)),
             fin("Sin alza [E1]")]):
             self.enviar("Aplica 15 %")
             turno = self.enviar("Ahora sin sobrecosto")
@@ -140,3 +140,26 @@ class ChatIntegrado(unittest.TestCase):
             r=self.enviar("Compara alternativas de dotación de P165")
         self.assertEqual(r["tipo"],"error")
         self.assertNotIn("texto",r)
+
+    def test_recupera_alternativa_omitida(self):
+        with patch.object(gateway, "turno", side_effect=[
+            fin("[8,12]"), llamadas(peticion("a","simular_dotacion",personas=8)),
+            fin("8 personas [E1]"), llamadas(peticion("b","simular_dotacion",personas=12)),
+            fin("8 personas [E1]"), fin("8 personas [E1] y 12 personas [E2]")]) as modelo:
+            turno = self.enviar("¿Paso de ocho a doce en P165?")
+            self.assertEqual(turno["cobertura"], [8,12])
+            self.assertEqual(turno["referencias"], ["E1","E2"])
+            self.assertIn("Ejecuta simular_dotacion para 12", modelo.call_args_list[3].args[1][-1]["content"])
+
+    def test_incompleta_no_se_persiste(self):
+        with patch.object(gateway, "turno", side_effect=[
+            fin("[8,12]"), llamadas(peticion("a","simular_dotacion",personas=8)),
+            *[fin("8 personas [E1]")]*6]):
+            self.assertEqual(self.enviar("Compara ocho con doce")["tipo"], "error")
+            self.assertFalse(memoria_chat.leer(self.app.db, **self.ambito))
+
+    def test_aclaracion_no_marca_alternativas_evaluadas(self):
+        with patch.object(gateway, "turno", side_effect=[fin("[14]"), fin("¿Qué otro equipo consideras?")]):
+            turno = self.enviar("¿Y con catorce trabajadores?")
+            self.assertTrue(turno["aclaracion"])
+            self.assertEqual(turno["cobertura"], [])
