@@ -51,7 +51,7 @@ if __name__=='__main__':
     if op.grail and not importlib.util.find_spec('grail'):
         args.error('Instala requisitos-grail.txt o inicia sin --grail para trabajar solo con SQLite.')
     serv=ThreadingHTTPServer(('127.0.0.1',op.puerto),Local)
-    url=f'http://127.0.0.1:{op.puerto}/'
+    url=f'http://127.0.0.1:{serv.server_port}/'
     print('OdinIA | '+url+' | Ctrl+C para salir.',flush=True)
     if not op.sin_navegador:threading.Timer(.4,webbrowser.open,args=(url,)).start()
     procesos = []
