@@ -333,8 +333,10 @@ async function ensayo() {
     const historial = JSON.parse(texto)
     assert(historial && texto.includes(respuestaRuta) && texto.includes(respuestaActa))
     assert(texto.includes(cita))
-    sinDatosPrivados(texto)
-    sinDatosPrivados(await almacen())
+    for (const datos of [texto, await almacen()]) {
+      sinDatosPrivados(datos)
+      assert.doesNotMatch(datos, /prueba-[01]|salida_modelo|deepseek|flash|"tokens"|"modelo"/i)
+    }
     const { yo } = await (await p.request.get(origen + '/api/gestion')).json()
     const prefijo = 'p165.chat.v5.' + yo.id + '.demo.' + inicio.estado.ronda + '.'
     const ajeno = 'Hilo privado de otra cuenta, otra obra u otro ensayo'

@@ -46,10 +46,14 @@ export type ResultadoChat = {
   fuentes: string[]
   discrepancias?: string[]
   citas?: { id: string; origen: string; texto: string }[]
-  operacion?: { extension: number; refuerzo: number; deepseek: number; motor: number } | null
+  operacion?:
+    | ({ extension: number; refuerzo: number; motor: number } & (
+        { deepseek: number; neto?: never } | { neto: number; deepseek?: never }
+      ))
+    | null
   llamadas: { modelo: string; tokens: number | null; id: string | null }[]
   pasos: { ronda: number; solicitud: { partida: string }; datos: Record<string, Datos> }[]
-  salida_modelo: unknown
+  consultas?: number
 }
 export type Turno = {
   local?: boolean
@@ -117,7 +121,7 @@ export function leerHilos(cuenta: number, ensayo: number) {
                   typeof t.impacto.antes?.entrega === 'string' &&
                   typeof t.impacto.despues?.entrega === 'string')) &&
               (t.respuesta === undefined ||
-                (datosValidos(t.respuesta) && valido(t.respuesta, t.version, ensayo)))
+                (datosValidos(t.respuesta) && valido(t.respuesta, t.version, ensayo, 'historial')))
           )
         )
           throw new Error()
@@ -131,11 +135,113 @@ export function leerHilos(cuenta: number, ensayo: number) {
   }
   return { hilos: hilos.sort((a, b) => b.actualizado - a.actualizado), advertencia }
 }
+const fallo = 'No se pudo verificar la respuesta. Revisa el cierre y vuelve a intentar.'
+export function sinDiagnostico(texto: string) {
+  return /\bollama\b/i.test(texto) ? fallo : mensajePublico(texto)
+}
+const avisos = [
+  'La consulta superó el tiempo de espera.',
+  'El cierre cambió. Vuelve a consultar.',
+  'La conexión terminó sin una respuesta verificada.',
+  'La respuesta pertenece a otro cierre.',
+  'El cierre cambió o la vista previa venció. Vuelve a consultar.',
+  'La respuesta no supera la comprobación de cifras y fuentes.',
+]
+export const avisoChat = (mensaje: string) => (avisos.includes(mensaje) ? mensaje : fallo)
+
+// Los registros anteriores pueden contener diagnósticos. Proyectar solo evidencia de obra.
+function evidencia({
+  tipo,
+  ms,
+  datos,
+  codigo,
+  partida,
+  herramientas,
+  ronda,
+  version,
+  ensayo,
+  fragmentos,
+  clase,
+  cantidad,
+}: Evento): Evento {
+  return {
+    tipo: tipo === 'proveedor' ? 'respuesta' : tipo,
+    ms,
+    datos,
+    codigo,
+    partida,
+    herramientas,
+    ronda,
+    version,
+    ensayo,
+    fragmentos,
+    clase,
+    cantidad,
+  }
+}
+function resultadoVisible(r: ResultadoChat): ResultadoChat {
+  const { tipo, version, ensayo, ms, fuentes, operacion: o, citas, discrepancias } = r
+  return {
+    tipo,
+    version,
+    ensayo,
+    ms,
+    fuentes,
+    comparativa: r.comparativa,
+    respaldo_local: r.respaldo_local,
+    operacion: o && {
+      extension: o.extension,
+      refuerzo: o.refuerzo,
+      neto: o.deepseek ?? o.neto,
+      motor: o.motor,
+    },
+    citas,
+    discrepancias,
+    texto: sinDiagnostico(r.texto),
+    consultas: r.consultas ?? r.llamadas.length,
+    llamadas: [],
+    pasos: r.pasos.map(({ ronda, solicitud, datos }) => ({
+      ronda,
+      solicitud: { partida: solicitud.partida },
+      datos,
+    })),
+  }
+}
+export function exportarHilo(hilo: Hilo) {
+  return {
+    ensayo: hilo.ensayo,
+    turnos: hilo.turnos.map(
+      ({ version, pregunta, documento, impacto, bloques, local, error, eventos, respuesta }) => {
+        const turno = {
+          version,
+          pregunta,
+          documento,
+          impacto,
+          bloques,
+          local,
+          error: error && avisoChat(error),
+          eventos: eventos.map(evidencia),
+        }
+        if (!respuesta) return turno
+        const { llamadas, ...datos } = resultadoVisible(respuesta)
+        return { ...turno, respuesta: datos }
+      }
+    ),
+  }
+}
 export class CambioCierre extends Error {}
-function valido(r: ResultadoChat, version: number, ensayo: number) {
+function valido(
+  r: ResultadoChat,
+  version: number,
+  ensayo: number,
+  origen: 'motor' | 'historial' = 'motor'
+) {
   const o = r.operacion
+  // El motor debe enviar su contrato original. Solo el navegador guarda el nombre neutro.
+  const informado = origen === 'historial' && o?.deepseek === undefined ? o?.neto : o?.deepseek
   return (
     r.tipo === 'resultado' &&
+    (r.respaldo_local === undefined || typeof r.respaldo_local === 'boolean') &&
     r.ensayo === ensayo &&
     r.version === version &&
     typeof r.texto === 'string' &&
@@ -154,6 +260,7 @@ function valido(r: ResultadoChat, version: number, ensayo: number) {
         datosValidos(p.datos) &&
         Object.values(p.datos).every(datosValidos)
     ) &&
+    (r.consultas === undefined || (Number.isSafeInteger(r.consultas) && r.consultas >= 0)) &&
     Array.isArray(r.llamadas) &&
     r.llamadas.every(
       (l) =>
@@ -170,8 +277,8 @@ function valido(r: ResultadoChat, version: number, ensayo: number) {
             typeof c.id === 'string' && typeof c.origen === 'string' && typeof c.texto === 'string'
         ))) &&
     (o == null ||
-      ([o.motor, o.deepseek, o.extension, o.refuerzo].every(Number.isSafeInteger) &&
-        o.motor === o.deepseek))
+      ([o.motor, informado, o.extension, o.refuerzo].every(Number.isSafeInteger) &&
+        o.motor === informado))
   )
 }
 type Solicitud = {
@@ -213,7 +320,7 @@ export async function conversar(
         if (e.tipo === 'error') {
           if (e.codigo === 409)
             throw new CambioCierre('El cierre cambió o la vista previa venció. Vuelve a consultar.')
-          throw new Error(mensajePublico(e.error || 'No se pudo verificar la respuesta del servicio externo.'))
+          throw new Error(fallo)
         }
         if (
           (e.tipo === 'cierre' || e.tipo === 'resultado') &&
@@ -223,7 +330,7 @@ export async function conversar(
         if (e.tipo === 'resultado') {
           if (!valido(e, datos.version, ensayo))
             throw new Error('La respuesta no supera la comprobación de cifras y fuentes.')
-          return e
+          return resultadoVisible(e)
         }
         if (
           [
@@ -239,7 +346,7 @@ export async function conversar(
           ].includes(e.tipo)
         ) {
           if (!pasoValido(e)) throw new Error('El servidor devolvió un paso incompleto.')
-          paso(e)
+          paso(evidencia(e))
         }
       }
       if (done) throw new Error('La conexión terminó sin una respuesta verificada.')

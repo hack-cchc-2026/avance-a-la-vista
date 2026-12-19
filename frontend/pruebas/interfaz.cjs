@@ -143,8 +143,7 @@ async function probar() {
     await tecla('ArrowUp')
     await foto('buscador')
     await tecla('Escape')
-    await pulsar('Más')
-    await pulsar('Chat de obra')
+    await pulsar('Chat IA')
     await sel('.ch-compositor').waitFor()
     assert(!await sel('.accion-movil').isVisible())
     assert.equal(pagina.context().pages().length,1)
@@ -330,7 +329,7 @@ async function probar() {
     for(const [width,height] of [[320,640],[390,844],[683,384],[768,1024],[1366,768]]) {
       await ancho(width,height)
       for (const nombre of ['Análisis','Partidas','Importar','Promesas','Archivo','Bitácora','Controller','Gemelos','Decisión','Hoy']) {
-        if (width<768 && ['Análisis','Partidas','Importar','Promesas','Archivo','Bitácora'].includes(nombre)) await pulsar('Más')
+        if (width<768 && ['Análisis','Partidas','Importar','Promesas','Archivo','Bitácora','Gemelos'].includes(nombre)) await pulsar('Más')
         await pulsar(nombre)
         if(nombre==='Gemelos') await sel('.gm-evidencia').waitFor()
         if(nombre==='Archivo') await sel('.ad-resumen').waitFor()

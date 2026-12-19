@@ -1,7 +1,13 @@
-import { mensajePublico } from './formato'
 import React from 'react'
 import { I } from './ui'
-import { type Comparativa, type Evento, type Datos, type Turno } from './chat'
+import {
+  avisoChat,
+  sinDiagnostico,
+  type Comparativa,
+  type Evento,
+  type Datos,
+  type Turno,
+} from './chat'
 import { fecha, numero, pesos, textoLocal } from './formato'
 import simbolo from './assets/simbolo.svg'
 
@@ -35,36 +41,127 @@ function valor(k: string, v: unknown) {
   return typeof v === 'string' ? textoLocal(v) : JSON.stringify(v)
 }
 function Comparar({ tabla, texto }: { tabla?: Comparativa; texto: string }) {
-  // Los hilos anteriores y las exportaciones conservan una alternativa en texto.
-  if (!tabla || !Array.isArray(tabla.filas) || !Array.isArray(tabla.encabezado) ||
-      !Array.isArray(tabla.riesgos) || !tabla.filas.every(f => f && typeof f.entrega === 'string' &&
-        [f.costo,f.utilidad,f.neto,f.atraso,f.personas,f.extension_evitada,f.refuerzo_adicional].every(Number.isSafeInteger)) ||
-      ![...tabla.encabezado, ...tabla.riesgos].every(x => typeof x === 'string'))
-    return <p className="ch-texto">{textoLocal(texto)}</p>
-  const extra = tabla.extra
+  // Las respuestas anteriores y los cierres sin tabla conservan el texto del motor.
+  if (
+    !tabla ||
+    !Array.isArray(tabla.filas) ||
+    !tabla.filas.length ||
+    !Array.isArray(tabla.encabezado) ||
+    !Array.isArray(tabla.riesgos) ||
+    ![...tabla.encabezado, ...tabla.riesgos].every((s) => typeof s === 'string') ||
+    !Number.isSafeInteger(tabla.base) ||
+    (tabla.extra != null && !Number.isSafeInteger(tabla.extra)) ||
+    !tabla.filas.every(
+      (f) =>
+        f &&
+        typeof f.entrega === 'string' &&
+        typeof f.disponible === 'boolean' &&
+        [
+          f.costo,
+          f.utilidad,
+          f.neto,
+          f.atraso,
+          f.personas,
+          f.extension_evitada,
+          f.refuerzo_adicional,
+        ].every(Number.isSafeInteger)
+    )
+  )
+    return <p className="ch-texto">{textoLocal(sinDiagnostico(texto))}</p>
+  const { encabezado, base, extra, filas, riesgos } = tabla
   return (
     <section className="ch-comparativa" aria-label="Comparación de dotaciones">
-      <strong>{textoLocal(tabla.encabezado[0] || texto)}</strong>
-      {tabla.encabezado.slice(1).map((s, i) => <p key={i}>{textoLocal(s)}</p>)}
-      <div className="ch-equipos">
-        {tabla.filas.map(f => (
-          <div key={f.personas}>
-            <b>{f.personas} personas{f.personas === tabla.base ? ' · Actual' : ''}</b>
-            <small>{fecha(f.entrega, true)} · {f.atraso ? f.atraso + ' días de atraso' : 'En plazo'}</small>
-            <span>Utilidad</span><strong>{pesos(f.utilidad)}</strong>
-            <small>Costo {pesos(f.costo)}</small>
-            <small>Margen {(100 * f.utilidad / (f.costo + f.utilidad)).toFixed(2).replace('.', ',')} %</small>
-            {extra != null && <><span>Utilidad con alza</span><b>{pesos(f.utilidad - extra)}</b>
-              <small>Costo {pesos(f.costo + extra)}</small></>}
-            {f.personas !== tabla.base && <>
-              <span>Neto frente a {tabla.base}</span><b>{cambio(f.neto)}</b>
-              <small>Extensión evitada {pesos(f.extension_evitada)} · Refuerzo adicional {pesos(f.refuerzo_adicional)}</small>
-            </>}
-            {!f.disponible && <small>Requiere confirmar personal</small>}
-          </div>
-        ))}
+      <strong>{textoLocal(encabezado[0] || texto)}</strong>
+      {encabezado.slice(1).map((s, i) => (
+        <p key={i}>{textoLocal(s)}</p>
+      ))}
+      <div className="comparar55">
+        <table aria-label="Proyección por dotación">
+          <thead>
+            <tr>
+              <th scope="col">Dotación</th>
+              <th scope="col">Entrega</th>
+              <th scope="col">Utilidad{extra != null && <span>Con alza</span>}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {filas.map((f) => (
+              <tr key={f.personas}>
+                <th scope="row">
+                  {f.personas} personas
+                  {f.personas === base && <span>Actual</span>}
+                  {!f.disponible && <span className="pendiente55">Por confirmar</span>}
+                </th>
+                <td>
+                  {fecha(f.entrega, true)}
+                  <span className={f.atraso ? 'pendiente55' : 'favorable55'}>
+                    {f.atraso
+                      ? f.atraso + (f.atraso === 1 ? ' día tarde' : ' días tarde')
+                      : 'En plazo'}
+                  </span>
+                </td>
+                <td>
+                  <b>{pesos(f.utilidad - (extra ?? 0))}</b>
+                  {f.personas !== base && (
+                    <span className={f.neto > 0 ? 'favorable55' : f.neto < 0 ? 'pendiente55' : ''}>
+                      {cambio(f.neto)}
+                    </span>
+                  )}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        <div className="referencia55">Neto frente a {base} personas · CLP sin IVA</div>
       </div>
-      {tabla.riesgos.map((s, i) => <p key={i}>{textoLocal(s)}</p>)}
+      <details className="cuentas55">
+        <summary>
+          Costos, margen y desglose del neto <I name="ChevronDown" size={16} />
+        </summary>
+        <div className="ch-equipos">
+          {filas.map((f) => (
+            <div key={f.personas}>
+              <b>
+                {f.personas} personas{f.personas === base ? ' · Actual' : ''}
+              </b>
+              <span>{extra != null ? 'Utilidad sin alza' : 'Utilidad'}</span>
+              <strong>{pesos(f.utilidad)}</strong>
+              <small>Costo {pesos(f.costo)}</small>
+              {f.costo + f.utilidad !== 0 && (
+                <small>
+                  Margen{' '}
+                  {((100 * f.utilidad) / (f.costo + f.utilidad)).toFixed(2).replace('.', ',')} %
+                </small>
+              )}
+              {extra != null && (
+                <>
+                  <span>Utilidad con alza</span>
+                  <b>{pesos(f.utilidad - extra)}</b>
+                  <small>Costo {pesos(f.costo + extra)}</small>
+                </>
+              )}
+              {f.personas !== base && (
+                <>
+                  <span>Neto frente a {base}</span>
+                  <b>{cambio(f.neto)}</b>
+                  <small>
+                    Extensión evitada {pesos(f.extension_evitada)} · Refuerzo adicional{' '}
+                    {pesos(f.refuerzo_adicional)}
+                  </small>
+                </>
+              )}
+              {!f.disponible && <small>Requiere confirmar personal</small>}
+            </div>
+          ))}
+        </div>
+      </details>
+      {riesgos.length > 0 && (
+        <ul className="riesgos55">
+          {riesgos.map((s, i) => (
+            <li key={i}>{textoLocal(s)}</li>
+          ))}
+        </ul>
+      )}
     </section>
   )
 }
@@ -99,9 +196,10 @@ function titulo(e: Evento): string {
         (e.cantidad === 1 ? ' diferencia' : ' diferencias')
       )
     case 'consulta':
-      return 'Consulta al servicio externo · Ronda ' + e.ronda
+      return 'Consultando fuentes · Ronda ' + e.ronda
     case 'proveedor':
-      return 'El servicio respondió' + (e.tokens ? ' · ' + numero(e.tokens) + ' tokens' : '')
+    case 'respuesta':
+      return 'Respuesta recibida'
     case 'plan':
       return 'Selección para ' + e.partida + ' · ' + e.herramientas?.join(', ')
     case 'herramienta':
@@ -170,10 +268,10 @@ export function Intercambio({
           <p className="ao-nota">Cierre anterior · vuelve a consultar para actualizar.</p>
         )}
         {vivo && <p role="status">Consultando el motor…</p>}
-        {t.error && <p role="alert">{mensajePublico(t.error)}</p>}
+        {t.error && <p role="alert">{avisoChat(t.error)}</p>}
         {t.bloques?.map((b, i) => (
           <div key={i} className="b54-respuesta">
-            {b.comparativa ? <Comparar tabla={b.comparativa} texto={b.texto} /> : <p>{b.texto}</p>}
+            <Comparar tabla={b.comparativa} texto={b.texto} />
             <small>Fuente · {b.fuente}</small>
           </div>
         ))}
@@ -185,9 +283,10 @@ export function Intercambio({
       </article>
     )
   const r = t.respuesta,
+    consultas = r?.consultas ?? r?.llamadas.length ?? 0,
     o = r?.operacion,
     imp = t.impacto
-  const sim = r?.pasos.flatMap((p) => (p.datos.S05 && p.datos.S05.personas !== p.datos.S05.equipo_base ? [p.datos.S05] : []))[0]
+  const sim = r?.pasos.map((p) => p.datos.S05).find((d) => d && d.personas !== d.equipo_base)
   return (
     <article className="ch-turno">
       <div className="ch-yo">
@@ -201,14 +300,14 @@ export function Intercambio({
       </div>
       <div className="ch-firma">
         <img src={simbolo} alt="" />
-        OdinIA <span>{r?.respaldo_local ? 'Cálculo local' : 'Consulta asistida'}</span>
+        OdinIA <span>{r?.respaldo_local ? 'Cálculo local' : 'Consulta con IA'}</span>
         <small>
           v{t.version}
           {t.version !== version ? ' · Cierre anterior' : ''}
           {r
             ? ' · ' +
-              r.llamadas.length +
-              (r.llamadas.length === 1 ? ' llamada' : ' llamadas') +
+              consultas +
+              (consultas === 1 ? ' llamada' : ' llamadas') +
               ' · ' +
               segundos(r.ms)
             : ''}
@@ -226,7 +325,7 @@ export function Intercambio({
         <div role="alert" className="ch-error">
           <I name="CircleAlert" />
           <span>
-            {mensajePublico(t.error)} {t.documento && 'Revisa el adjunto antes de volver a enviar.'}
+            {avisoChat(t.error)} {t.documento && 'Revisa el adjunto antes de volver a enviar.'}
           </span>
           {repetir && (
             <button type="button" onClick={() => repetir(t.pregunta)}>
@@ -323,7 +422,9 @@ export function Intercambio({
             Ver ejecución y fuentes
             <I name="ChevronDown" size={16} />
           </summary>
-          {o && <Evidencia datos={{ Asistencia: pesos(o.deepseek), Motor: pesos(o.motor) }} />}
+          {o && (
+            <Evidencia datos={{ Estimación: pesos(o.deepseek ?? o.neto), Motor: pesos(o.motor) }} />
+          )}
           {r.pasos.map((p, i) => (
             <div key={i}>
               <b>
@@ -340,25 +441,6 @@ export function Intercambio({
               ))}
             </div>
           ))}
-          {!r.respaldo_local && <details>
-            <summary>
-              Salida estructurada del servicio externo
-              <I name="ChevronDown" size={15} />
-            </summary>
-            <pre>{JSON.stringify(r.salida_modelo, null, 2)}</pre>
-          </details>}
-          <details>
-            <summary>
-              Registro de llamadas
-              <I name="ChevronDown" size={15} />
-            </summary>
-            {r.llamadas.map((l, i) => (
-              <p key={i}>
-                Consulta asistida ·{' '}
-                {l.tokens == null ? 'Tokens sin informar' : numero(l.tokens) + ' tokens'}
-              </p>
-            ))}
-          </details>
         </details>
       )}
     </article>

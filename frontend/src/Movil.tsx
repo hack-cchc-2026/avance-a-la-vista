@@ -18,7 +18,7 @@ export const vistas = {
   Bitácora: 'History',
 } as const
 export type Vista = keyof typeof vistas
-const principales: Vista[] = ['Resumen', 'Controller', 'Gemelos', 'Decisión']
+const principales: (Vista | 'Chat')[] = ['Resumen', 'Chat', 'Controller', 'Decisión']
 const otras = (Object.keys(vistas) as Vista[]).filter((v) => !principales.includes(v))
 
 type Props = {
@@ -161,9 +161,9 @@ export function PieMovil(props: Props) {
             }}
           />
           {principales.map((v) => (
-            <button key={v} aria-current={v === vista ? 'page' : undefined} onClick={() => ir(v)}>
-              <I name={vistas[v]} size={19} />
-              {v === 'Resumen' ? 'Hoy' : v}
+            <button key={v} aria-current={v === vista ? 'page' : undefined} onClick={() => v === 'Chat' ? chat() : ir(v)}>
+              <I name={v === 'Chat' ? 'MessageSquareText' : vistas[v]} size={19} />
+              {v === 'Resumen' ? 'Hoy' : v === 'Chat' ? 'Chat IA' : v}
             </button>
           ))}
           <button
@@ -200,10 +200,6 @@ export function PieMovil(props: Props) {
             <button onClick={() => desdeHoja(buscar)}>
               <I name="Search" />
               Buscar
-            </button>
-            <button onClick={() => desdeHoja(chat)}>
-              <I name="MessageSquare" />
-              Chat de obra
             </button>
           </div>
           <EstadoServidor />

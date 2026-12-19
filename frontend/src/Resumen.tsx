@@ -11,6 +11,7 @@ import { respectoAlPlazo } from './Comparador'
 import { mensajeController, revision, sinRefuerzo } from './propuesta'
 
 type Props = {
+  situarChat: React.RefCallback<HTMLDivElement>
   p: Panel
   comparar?: () => void
   lector?: boolean
@@ -285,7 +286,7 @@ function EstadoRespaldos({ p, revisar, lector }: Pick<Props, 'p' | 'revisar' | '
     </button>
   )
 }
-export function Resumen({ p, ir, accion, ocupado, ficha, revisar, comparar, lector }: Props) {
+export function Resumen({ p, situarChat, ir, accion, ocupado, ficha, revisar, comparar, lector }: Props) {
   const [modal, ver] = useState<'modelo' | 'fuentes' | null>(null)
   const [angulo, cambiar] = useState(0)
   const a = p.activo,
@@ -322,6 +323,7 @@ export function Resumen({ p, ir, accion, ocupado, ficha, revisar, comparar, lect
               </span>
             </button>
           )}
+          <div className="ancla55" ref={situarChat} />
         </div>
         <Controller p={p} ir={ir} revisar={revisar} comparar={comparar} lector={lector} />
         <Alerta p={p} ir={ir} />
