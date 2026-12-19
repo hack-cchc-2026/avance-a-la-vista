@@ -1,0 +1,564 @@
+/* El plan vigente se separa del historial, incluso si la obra se editó sin nuevo corte. */
+.iv,
+.iv-estado {
+  margin-top: 20px;
+  border: 1px solid var(--edge);
+  background: var(--surface);
+  box-shadow: var(--shadow);
+  border-radius: 18px;
+  overflow: hidden;
+}
+.iv-entrada,
+.iv-estado,
+.iv-modal footer,
+.iv-cambio summary,
+.iv-cambio summary span,
+.iv-respaldo summary,
+.origen53,
+.fuentes53 dl div {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  justify-content: space-between;
+}
+.iv-entrada,
+.iv-estado {
+  padding: 20px var(--ev-pad);
+}
+.iv-entrada {
+  gap: 24px;
+  color: white;
+  background: linear-gradient(108deg, var(--slate-dark), var(--deep) 80%, var(--navy));
+  box-shadow: inset 0 1px 0 var(--line-inverse);
+}
+.iv-entrada .plano {
+  width: 78px;
+  flex: none;
+  color: var(--contour);
+}
+.iv-entrada > div {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.iv-entrada span {
+  font-weight: 500;
+  font-size: 0.88rem;
+  color: var(--glow);
+}
+.iv-entrada h2 {
+  margin: 2px 0 3px;
+  line-height: 1.24;
+}
+.iv-entrada p {
+  color: var(--on-slate);
+  font-size: 0.96rem;
+  line-height: 1.38;
+}
+.iv-entrada .vbtn {
+  background: var(--surface);
+  border-color: transparent;
+  color: var(--deep);
+  gap: 12px;
+}
+.iv-entrada .vbtn:hover {
+  background: var(--tint);
+  color: var(--accent-text);
+}
+.iv-entrada .vbtn:focus-visible {
+  outline-color: white;
+}
+.iv-cambio summary,
+.iv-respaldo summary {
+  cursor: pointer;
+  min-height: 50px;
+  font-weight: 550;
+  color: var(--deep);
+  font-size: 0.94rem;
+}
+.iv-cambio summary {
+  padding: 10px var(--ev-pad);
+}
+.iv-cambio summary span {
+  gap: 8px;
+}
+.iv-cambio summary:hover,
+.iv-respaldo summary:hover {
+  color: var(--accent-text);
+}
+.iv-cambio summary:focus-visible {
+  outline-offset: -4px;
+}
+.iv-cambio[open] summary span:last-child svg,
+.iv-respaldo[open] summary svg:last-child {
+  transform: rotate(180deg);
+}
+.iv-nota {
+  color: var(--warning);
+  background: var(--warning-bg);
+  padding: 12px var(--ev-pad);
+  font-size: 0.95rem;
+}
+.iv-modal {
+  width: min(948px, 95vw);
+  border-radius: 20px;
+}
+.iv-modal .dialog-inner {
+  padding: 30px 34px;
+}
+.iv-modal .dialog-inner > header {
+  margin-bottom: 8px;
+}
+.iv-modal .dialog-inner > header h2 {
+  margin-top: 4px;
+  font-size: 1.68rem;
+  font-weight: 600;
+  line-height: 1.13;
+  overflow-wrap: anywhere;
+}
+.iv-modal .eyebrow {
+  font-weight: 550;
+  color: var(--accent-text);
+  font-size: 0.88rem;
+  letter-spacing: 0;
+}
+.iv-paso {
+  font-size: 1rem;
+  color: var(--mid);
+  margin-bottom: 24px;
+  max-width: 76ch;
+  overflow-wrap: anywhere;
+}
+.iv-paso b,
+.iv-lectura b {
+  font-weight: 580;
+  color: var(--ink);
+}
+.iv-dos {
+  display: grid;
+  grid-template-columns: minmax(233px, 1fr) minmax(415px, 1.88fr);
+  gap: 32px;
+}
+.iv-dos form,
+.iv-comparacion {
+  min-width: 0;
+}
+.iv-dos form {
+  display: flex;
+  flex-direction: column;
+}
+.iv-dos h3 {
+  font-size: 1.12rem;
+  letter-spacing: -0.02em;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.iv-dos label {
+  display: block;
+  color: var(--ink);
+  font-size: 0.94rem;
+  font-weight: 540;
+  margin: 17px 0 6px;
+}
+.iv-dos small,
+.iv-limite,
+.iv-modal footer p,
+.iv-respaldo p {
+  font-size: 0.88rem;
+  color: var(--muted);
+  line-height: 1.45;
+}
+.iv-dos small {
+  display: block;
+  margin-top: 4px;
+}
+.iv-dos [role='alert'] {
+  color: var(--error);
+  margin-top: 8px;
+  font-size: 0.9rem;
+}
+.iv-monto span {
+  flex: none;
+  white-space: nowrap;
+}
+.iv-reducir,
+.iv-monto {
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  overflow: hidden;
+  border: 1px solid var(--control-edge);
+  background: var(--surface);
+}
+.iv-monto {
+  padding-inline: 14px;
+  gap: 7px;
+  color: var(--muted);
+  font: 500 0.9rem var(--mono);
+}
+.iv-reducir:focus-within,
+.iv-monto:focus-within {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+.iv-reducir button {
+  height: 44px;
+  width: 44px;
+  background: var(--light);
+  display: grid;
+  place-content: center;
+  color: var(--navy);
+  flex: none;
+}
+.iv-reducir button:disabled {
+  opacity: 0.48;
+}
+.iv-reducir button:enabled:hover {
+  background: var(--wash);
+}
+.iv-reducir button:focus-visible {
+  outline-offset: -4px;
+}
+.iv-reducir input,
+.iv-monto input {
+  min-width: 0;
+  outline: 0;
+  padding: 0;
+  border: 0;
+  font: 580 1rem var(--mono);
+  letter-spacing: -0.02em;
+  min-height: 44px;
+  width: 100%;
+  color: var(--ink);
+  appearance: textfield;
+}
+.iv-reducir input {
+  text-align: center;
+}
+.iv-reducir input::-webkit-inner-spin-button,
+.iv-reducir input::-webkit-outer-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+.iv-dos form .vbtn {
+  width: 100%;
+  margin-top: 22px;
+  min-height: 46px;
+}
+.iv-comparacion {
+  scroll-margin-top: 92px;
+}
+.iv-impacto {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  padding: 20px 0;
+  border-radius: 13px;
+  background:
+    radial-gradient(ellipse at 90% -30%, var(--slate-high), transparent 75%), var(--slate-dark);
+  color: white;
+  box-shadow: inset 0 1px 0 var(--line-inverse);
+}
+.iv-impacto div {
+  padding-inline: 20px;
+  min-width: 0;
+}
+.iv-impacto div + div {
+  border-left: 1px solid var(--line-inverse);
+}
+.iv-impacto span {
+  font-size: 0.9rem;
+  color: var(--on-slate);
+}
+.iv-impacto strong {
+  display: block;
+  margin-top: 4px;
+  font-size: 1.5rem;
+  line-height: 1.2;
+  font-weight: 550;
+  letter-spacing: -0.03em;
+  overflow-wrap: anywhere;
+}
+.iv-impacto div + div strong {
+  font-family: var(--mono);
+  font-size: 1.38rem;
+  font-weight: 540;
+  font-variant-numeric: tabular-nums;
+}
+.iv-impacto strong.iv-menos {
+  color: var(--glow);
+}
+.iv-lectura {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  background: var(--wash);
+  color: var(--deep);
+  padding: 12px 16px;
+  border-radius: 10px;
+  margin-top: 10px;
+  font-size: 0.94rem;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+.iv-lectura svg {
+  flex: none;
+  margin-top: 2px;
+}
+.iv-modal table,
+.iv-cambio table {
+  width: 100%;
+  font-size: 0.92rem;
+  border-collapse: collapse;
+  table-layout: fixed;
+}
+.iv-modal table {
+  margin-top: 12px;
+}
+.iv-cambio table {
+  width: calc(100% - var(--ev-pad) * 2);
+  margin: 0 auto 18px;
+}
+.iv-modal :is(td, th),
+.iv-cambio :is(td, th) {
+  padding: 10px 0;
+  text-align: right;
+  border-bottom: 1px solid var(--edge);
+  overflow-wrap: anywhere;
+  white-space: normal;
+  line-height: 1.35;
+}
+.iv-modal th,
+.iv-cambio th {
+  font-weight: 510;
+  color: var(--muted);
+}
+.iv-modal th:first-child,
+.iv-cambio th:first-child {
+  text-align: left;
+}
+.iv-modal td,
+.iv-cambio td,
+.origen53 b,
+.fuentes53 dd {
+  font: 520 0.91rem var(--mono);
+  letter-spacing: -0.035em;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+}
+.iv-modal tr:last-child td:last-child {
+  color: var(--navy);
+  font-weight: 660;
+}
+.iv-limite {
+  margin-top: 12px;
+}
+.iv-respaldo {
+  margin-top: 24px;
+  border-block: 1px solid var(--edge);
+}
+.iv-respaldo summary {
+  justify-content: flex-start;
+}
+.iv-respaldo summary svg:last-child {
+  margin-left: auto;
+}
+.iv-respaldo p {
+  margin: 0 0 10px;
+  overflow-wrap: anywhere;
+}
+.iv-modal footer {
+  margin-top: 18px;
+}
+.iv-modal footer .vbtn {
+  flex: none;
+}
+.origen53 {
+  flex-wrap: wrap;
+  color: var(--muted);
+  font-size: 0.92rem;
+  margin: -8px 3px 0;
+}
+.origen53 b {
+  margin-left: 4px;
+  display: inline-block;
+}
+.fuentes53 dl {
+  margin-block: 18px;
+}
+.fuentes53 dl div {
+  border-bottom: 1px solid var(--edge);
+  padding: 10px 0;
+}
+.fuentes53 p {
+  color: var(--muted);
+  font-size: 0.96rem;
+  overflow-wrap: anywhere;
+}
+.fuentes53 summary {
+  margin: 14px 0;
+  cursor: pointer;
+  color: var(--navy);
+  font-weight: 550;
+}
+.fuentes53 details p {
+  margin-bottom: 8px;
+}
+.fuentes53 .linkbtn {
+  margin-top: 12px;
+}
+@media (max-width: 870px) {
+  .iv-dos {
+    gap: 20px;
+    grid-template-columns: minmax(208px, 1fr) minmax(395px, 1.9fr);
+  }
+  .iv-modal .dialog-inner {
+    padding: 22px;
+  }
+  .iv-impacto div {
+    padding-inline: 12px;
+  }
+  .iv-impacto strong,
+  .iv-impacto div + div strong {
+    font-size: 1.18rem;
+  }
+  .iv-modal td,
+  .iv-cambio td {
+    font-size: 0.82rem;
+  }
+  .iv-entrada .plano {
+    display: none;
+  }
+}
+.iv-recap {
+  display: none;
+}
+.iv-comparacion:focus-visible {
+  outline-offset: 5px;
+}
+@media (max-width: 720px) {
+  .iv-recap + form,
+  .iv-modal:has(.iv-recap) .iv-paso {
+    display: none;
+  }
+  .iv-recap {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+    padding-top: 4px;
+    color: var(--muted);
+    font-size: 0.88rem;
+  }
+  .iv-recap b {
+    display: block;
+    font-weight: 560;
+    color: var(--ink);
+  }
+  .iv-recap .vbtn {
+    font-size: 0.88rem;
+    min-height: 44px;
+    padding-inline: 12px;
+  }
+  .iv-dos:has(.iv-recap) {
+    gap: 12px;
+  }
+
+  .iv-modal {
+    width: 100%;
+    max-height: 95dvh;
+    margin: auto auto 0;
+    border-radius: 20px 20px 0 0;
+  }
+  .iv-modal .dialog-inner {
+    padding: 0 18px max(18px, env(safe-area-inset-bottom));
+  }
+  .iv-modal .dialog-inner > header {
+    position: sticky;
+    z-index: 2;
+    top: 0;
+    padding-block: 15px 10px;
+    background: var(--surface);
+    border-bottom: 1px solid var(--edge);
+  }
+  .iv-modal .dialog-inner > header h2 {
+    font-size: 1.25rem;
+  }
+  .iv-modal .eyebrow {
+    font-size: 0.8rem;
+  }
+  .iv-dos {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .iv-paso {
+    font-size: 0.94rem;
+    margin-bottom: 18px;
+  }
+  .iv-cambio summary,
+  .iv-entrada,
+  .iv-estado,
+  .iv-modal footer {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+  }
+  .iv-entrada {
+    gap: 18px;
+  }
+  .iv-cambio summary span {
+    justify-content: flex-start;
+    font-size: 0.9rem;
+  }
+  .iv-cambio summary span:last-child svg {
+    margin-left: auto;
+  }
+  .iv-cambio summary {
+    gap: 3px;
+    padding-block: 14px;
+  }
+  .iv-cambio table {
+    width: calc(100% - 20px);
+    font-size: 0.79rem;
+  }
+  .iv-cambio th:first-child {
+    width: 18%;
+  }
+  .iv-cambio :is(td, th) {
+    font-size: clamp(0.65rem, 2.7vw, 0.84rem);
+    padding-block: 9px;
+  }
+  .iv-dos h3 {
+    font-size: 1rem;
+  }
+  .iv-dos form .vbtn {
+    margin-top: 15px;
+  }
+  .iv-impacto {
+    padding: 14px 0;
+  }
+  .iv-impacto strong,
+  .iv-impacto div + div strong {
+    font-size: clamp(1rem, 4.2vw, 1.25rem);
+  }
+  .iv-impacto span {
+    font-size: 0.82rem;
+  }
+  .iv-modal table {
+    font-size: 0.84rem;
+  }
+  .iv-modal td {
+    font-size: clamp(0.72rem, 3.25vw, 0.85rem);
+  }
+  .iv-modal :is(th, td) {
+    padding-block: 8px;
+  }
+  .iv-respaldo {
+    margin-top: 16px;
+  }
+  .origen53 {
+    gap: 3px;
+  }
+  .origen53 b {
+    margin-left: 0;
+  }
+}

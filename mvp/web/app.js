@@ -27,7 +27,7 @@ async function api(path,body){
  if(r.status>=500)throw Error('Servicio no disponible. Intenta nuevamente.');
  const res=await r.json();
  if(!r.ok){
-  if(r.status===409)await cargar();
+  if(r.status===409){motivo='';rol='consulta';await cargar()}
   throw Error(res.error||'Revisa los datos.');
  }
  return res;
@@ -39,7 +39,10 @@ async function action(accion,args={}){
  const res=await api('accion',{accion,...args});
  if(accion==='reiniciar'){sel='P165';find='';filter='todas';files=[];rol='consulta';motivo='';tab=tab==='promesas'?'promesas':'chat'}
  if(accion==='dotacion')motivo='';
- await cargar(res);aviso(data.historial[0].tipo+' · versión '+data.version);
+ await cargar(res);
+ aviso(res.repetida && res.recibo
+  ? 'Decisión recuperada · '+(res.recibo.tarea_id||res.recibo.propuesta_id)+' · Sin duplicar el registro'
+  : data.historial[0].tipo+' · versión '+data.version);
 }
 const lecturaDemo=document.body.dataset.rol==='lector';
 if(lecturaDemo){

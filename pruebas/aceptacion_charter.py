@@ -1,4 +1,4 @@
-"""A5. Ejecutar con Python 3.12, Playwright y Chromium desde un clon Git."""
+"""A5. Ejecutar con Python 3.12, Playwright y Chromium desde Git o una distribución local."""
 import argparse
 from contextlib import contextmanager
 import csv
@@ -8,6 +8,7 @@ import os
 from pathlib import Path
 import re
 import secrets
+import shutil
 import subprocess
 import sys
 import tarfile
@@ -22,14 +23,18 @@ ROLES = dict(terreno="personal", administracion="fabrica", direccion="facultad",
 @contextmanager
 def servidor(base):
     env = dict(os.environ, OBRA_DB=str(base/"a5.sqlite3"))
+    for nombre in ("DEEPSEEK_KEY", "OPENAI_API_KEY", "ODINIA_COMMIT"):
+        env.pop(nombre, None)
     with (base/"http.log").open("a") as log, subprocess.Popen([sys.executable, "iniciar.py", "--sin-navegador", "--puerto", "0"],
                           cwd=base/"mvp", env=env, stdout=subprocess.PIPE,
                           stderr=log, text=True) as proceso:
         try:
-            linea = proceso.stdout.readline()
-            puerto = re.search(r"127\.0\.0\.1:(\d+)", linea)
-            if not puerto or puerto[1]=="0":
-                raise RuntimeError(linea)
+            for linea in proceso.stdout:
+                puerto = re.match(r"OdinIA \| http://127\.0\.0\.1:([1-9]\d*)/", linea)
+                if puerto:
+                    break
+            else:
+                raise RuntimeError("No se pudo iniciar el servidor del ensayo.")
             yield "http://127.0.0.1:"+puerto[1]
         finally:
             proceso.terminate()
@@ -247,17 +252,34 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("salida",type=Path)
     parser.add_argument("--verificador",required=True)
+    parser.add_argument("--copia-local", action="store_true",
+                        help="Tomar la aplicación sin Git, credenciales, bases ni perfiles.")
     args = parser.parse_args()
     if not __debug__:
         raise SystemExit("Ejecutar sin -O para habilitar las comprobaciones.")
     args.salida.mkdir(parents=True,exist_ok=False)
-    sha = subprocess.check_output(["git","rev-parse","HEAD"],cwd=ROOT,text=True).strip()
     with tempfile.TemporaryDirectory() as tmp, sync_playwright() as w:
         base = Path(tmp)
-        archivo = base/"codigo.tar"
-        subprocess.run(["git","archive",sha,"-o",str(archivo)],cwd=ROOT,check=True)
-        with tarfile.open(archivo) as t:
-            t.extractall(base,filter="data")
+        if args.copia_local:
+            for modulo in ("mvp", "confiabilidad"):
+                destino = base / modulo
+                destino.mkdir()
+                for archivo in (ROOT / modulo).glob("*.py"):
+                    shutil.copyfile(archivo, destino / archivo.name)
+            for carpeta in ("web", "demo"):
+                shutil.copytree(ROOT / "mvp" / carpeta, base / "mvp" / carpeta,
+                                ignore=shutil.ignore_patterns(".*", "*.sqlite*", "*.db", "*.env"))
+            # Una exportación Git puede traer el SHA incorporado. Una copia local normal no.
+            sha = subprocess.check_output(
+                [sys.executable, "-B", "-c", "import despliegue; print(despliegue.COMMIT)"],
+                cwd=base / "mvp", env=dict(os.environ, ODINIA_COMMIT=""), text=True
+            ).strip()
+        else:
+            sha = subprocess.check_output(["git","rev-parse","HEAD"],cwd=ROOT,text=True).strip()
+            archivo = base/"codigo.tar"
+            subprocess.run(["git","archive",sha,"-o",str(archivo)],cwd=ROOT,check=True)
+            with tarfile.open(archivo) as t:
+                t.extractall(base,filter="data")
         browser = w.chromium.launch(executable_path=os.getenv("CHROME"))
         ejecutar(base,browser,args.salida,args.verificador,sha)
         browser.close()

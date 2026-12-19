@@ -7,9 +7,11 @@ import os
 import secrets
 import sqlite3
 import time
+from urllib.parse import urlsplit
 
 import instalacion
 import despliegue
+import gateway
 import agentes_obra
 import evolucion
 import causas_corte
@@ -203,6 +205,20 @@ def guardar(con,b,u,origen=None):
     return oid
 
 
+def flash_configurado():
+    """Inspecciona la configuración local sin contactar con el proveedor."""
+    try:
+        perfil = gateway.configuracion().get("deepseek")
+    except gateway.NoDisponible:
+        return False
+    if not perfil or perfil.get("modelo") != "deepseek-flash":
+        return False
+    variable = perfil.get("clave_env")
+    if variable:
+        return bool(os.environ.get(variable, "").strip())
+    return gateway.local(urlsplit(perfil["base"]))
+
+
 def panel(con,u):
     obras = []
     ensayos = {x[0] for x in con.execute("SELECT obra FROM ensayos_semana")}
@@ -215,7 +231,7 @@ def panel(con,u):
             obras.append(dict(id=r["id"],semanal=r["id"] in ensayos,revision=r["revision"],archivada=bool(r["archivada"]),
                               abiertos=abiertos,cumplidas=sum(x[3] for x in promesas),verificadas=len(promesas),
                               historial=historial,**json.loads(r["contenido"])))
-    return dict(yo=publico(u),obras=obras,demo=bool(acceso(u,0) and con.execute(
+    return dict(yo=publico(u),obras=obras,flash=flash_configurado(),demo=bool(acceso(u,0) and con.execute(
         "SELECT 1 FROM proyectos WHERE id=0").fetchone()),
         usuarios=[publico(a) for a in con.execute("SELECT * FROM cuentas ORDER BY usuario")] if admin(u) else [])
 
@@ -306,7 +322,6 @@ def autorizar(sid,metodo):
 
 
 def atender(metodo,target,cuerpo=b"",cabecera=""):
-    from urllib.parse import urlsplit
     import mimetypes
     ruta = urlsplit(target).path
     sid = sesion(cabecera)
@@ -323,9 +338,12 @@ def atender(metodo,target,cuerpo=b"",cabecera=""):
             return 200,mimetypes.guess_type(p.name)[0],p.read_bytes(),None,None
         if metodo=="GET" and ruta=="/ejecutivo.js":
             return 200,"text/javascript",(instalacion.ROOT/"web/ejecutivo.js").read_bytes(),None,None
-        u = autorizar(sid,metodo)
         if metodo=="GET" and ruta=="/api/version":
+            # La versión es común a la cartera y la demo. Consultarla no activa DEMO-01.
+            with closing(conectar()) as con:
+                permitir(actual(con,sid), "Inicia sesión.", 401)
             return (*instalacion.respuesta(dict(commit=despliegue.COMMIT)),None)
+        u = autorizar(sid,metodo)
         if metodo=="POST" and ruta=="/api/chat/eventos":
             return 200,"application/x-ndjson; charset=utf-8",instalacion.transmitir(cuerpo),None,None
         if metodo=="GET" and ruta in ("/demo","/index.html"):

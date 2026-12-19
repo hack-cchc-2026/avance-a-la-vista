@@ -1,0 +1,747 @@
+import { Mediciones, Metas } from './MedicionesObra'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { ErrorGestion, type Obra } from './carteraDatos'
+import { archivo, consultar, type Acta, type Vista } from './AgentesObraDatos'
+import { fecha, pesos, textoLocal } from './formato'
+import { I } from './ui'
+import './AgentesObra.css'
+import { Diferencias, ControlTareas, ValidacionPlazo } from './Seguimiento54'
+
+const vistas = ['Consultar', 'Gemelos', 'Actas', 'Promesas', 'Memoria'] as const
+type Panel = (typeof vistas)[number]
+type Props = {
+  inicial?: string
+  obra: Obra
+  desactualizada: boolean
+  revisar: () => Promise<void>
+  recargarObra: () => void
+  lector: boolean
+  volver: () => void
+  ficha: () => void
+  sucio: boolean
+  editar: (valor: boolean) => void
+}
+
+function Cita({ acta, referencia }: { acta: Acta; referencia: string }) {
+  const fuente = acta.fragmentos[referencia]
+  return (
+    <blockquote>
+      <small>
+        #{acta.id} · {acta.nombre} · {referencia} · {fuente?.origen}
+      </small>
+      <p>{fuente?.texto || 'Cita no disponible'}</p>
+    </blockquote>
+  )
+}
+
+function Documento({ acta }: { acta: Acta }) {
+  const { corte, diferencias, hechos } = acta.datos
+  return (
+    <>
+      <b>
+        {acta.nombre} · {fecha(corte, true)}
+      </b>
+      {diferencias.length > 0 && (
+        <small>
+          {diferencias.length === 1
+            ? 'Se detectó una diferencia al archivar.'
+            : diferencias.length + ' diferencias al archivar.'}{' '}
+          Consulta el estado en Actas.
+        </small>
+      )}
+      {!hechos.length && <p>Sin datos explícitos comparables para esta partida.</p>}
+      <details>
+        <summary>
+          Ver citas originales
+          <I name="ChevronDown" size={16} />
+        </summary>
+        {Object.keys(acta.fragmentos).map((ref) => (
+          <Cita acta={acta} referencia={ref} key={ref} />
+        ))}
+      </details>
+    </>
+  )
+}
+
+function Historial({ v, panel }: { v: Vista; panel: Panel }) {
+  const registros = v.registros.filter(
+    (r) =>
+      panel === 'Memoria' ||
+      (panel === 'Actas'
+        ? r.tipo === 'acta'
+        : r.tipo === 'promesa' ||
+          r.tipo === 'resultado' ||
+          r.tipo === 'costo_final' ||
+          r.tipo === 'suministro' || r.tipo === 'productividad')
+  )
+  if (!registros.length)
+    return (
+      <p className="ao-nota">
+        {panel === 'Actas' ? 'Sin actas' : 'Sin promesas'} para {v.partida}.
+      </p>
+    )
+  return (
+    <>
+      {registros.map((r) => (
+        <article key={r.id}>
+          <small>
+            #{r.id} · Revisión {r.revision} · {r.autor} ·{' '}
+            {r.verificada ? 'GRAIL verificada' : 'Local · verificación pendiente'}
+          </small>
+          {r.tipo === 'acta' && v.reemplazos[r.id] && (
+            <b>Versión anterior · sustituida por #{v.reemplazos[r.id]}</b>
+          )}
+          {r.tipo === 'acta' && r.datos.sustituye && (
+            <small>Sustituye al documento #{r.datos.sustituye}</small>
+          )}
+          {(r.tipo === 'decision' ||
+            r.tipo === 'control' ||
+            r.tipo === 'solicitud' ||
+            r.tipo === 'resolucion') && (
+            <b>
+              {
+                {
+                  decision: 'Decisión',
+                  control: 'Control de tarea',
+                  solicitud: 'Solicitud de evidencia',
+                  resolucion: 'Resolución humana',
+                }[r.tipo]
+              }{' '}
+              · {r.datos.estado} {r.motivo}
+            </b>
+          )}
+          {r.tipo === 'acta' && <Documento acta={r} />}
+          {r.tipo === 'investigacion' && (
+            <>
+              <b>
+                Investigación #{r.datos.caso} · {r.datos.estado}
+              </b>
+              {r.evidencia && <p>{r.evidencia}</p>}
+            </>
+          )}
+          {r.tipo === 'programa' && (
+            <b>
+              Programa · {r.datos.partidas} partidas ·{' '}
+              {r.datos.entrega ? 'Entrega ' + fecha(r.datos.entrega, true) : 'Sin entrega'}
+            </b>
+          )}
+          {r.tipo === 'promesa' && (
+            <>
+              <b>
+                {r.responsable} · Meta {fecha(r.datos.meta, true)}
+              </b>
+              <p>{r.evidencia}</p>
+              {r.datos.costo && (
+                <p>
+                  Presupuesto {pesos(r.datos.costo.presupuesto)} · Proyección{' '}
+                  {pesos(r.datos.costo.previsto)} · Cumplimiento estimado al emitir{' '}
+                  {r.datos.costo.indice == null ? 'sin estimación' : r.datos.costo.indice + ' %'}
+                </p>
+              )}
+              {r.humano_plazo != null && (
+                <small>Pronóstico humano al emitir · {r.humano_plazo} %</small>
+              )}
+            </>
+          )}
+          {r.tipo === 'suministro' && <p>Promesa #{r.datos.promesa} · {r.datos.estado} · {r.datos.fecha} · {r.evidencia}</p>}
+          {r.tipo === 'productividad' && (
+            <>
+              <b>
+                Productividad · Promesa #{r.datos.promesa} · {r.datos.estado}
+              </b>
+              <p>
+                {r.datos.real.toLocaleString('es-CL', { maximumFractionDigits: 4 })}{' '}
+                {r.datos.unidad}/HH · Meta {r.datos.meta} · {fecha(r.datos.corte, true)}
+              </p>
+            </>
+          )}
+          {r.tipo === 'costo_final' && (
+            <>
+              <b>
+                Costo final · Promesa #{r.datos.promesa} · {r.datos.estado}
+              </b>
+              <p>
+                {pesos(r.datos.real)} · Diferencia {pesos(r.datos.desvio)} ·{' '}
+                {fecha(r.datos.corte, true)}
+              </p>
+              <small>{r.evidencia}</small>
+            </>
+          )}
+          {r.tipo === 'resultado' && (
+            <>
+              <b>
+                Promesa #{r.datos.promesa} · {r.datos.estado} · {fecha(r.datos.fecha, true)}
+              </b>
+              <p>{r.evidencia}</p>
+            </>
+          )}
+        </article>
+      ))}
+    </>
+  )
+}
+
+function Dialogo({ v }: { v: Vista }) {
+  return (
+    <>
+      {[...v.chat].reverse().map((t, i) => (
+        <article key={v.chat.length - i}>
+          <small>
+            {t.proveedor === 'reglas' ? 'Reglas locales' : 'Consulta asistida'} · Revisión {t.revision} ·
+            Memoria #{t.cursor}
+            {(v.cursor !== t.cursor || v.revision !== t.revision) && ' · Antecedentes anteriores'}
+          </small>
+          <h3>{t.pregunta}</h3>
+          <p>{textoLocal(t.conclusion)}</p>
+          <p>
+            <b>Siguiente paso</b> · {t.siguiente}
+          </p>
+          <details>
+            <summary>
+              Fuentes y ejecución
+              <I name="ChevronDown" size={16} />
+            </summary>
+            {t.pasos.map((x) => (
+              <p key={x.rol}>
+                <b>{v.roles[x.rol]}</b> · {textoLocal(x.dato)}
+              </p>
+            ))}
+            {t.llamadas.map((x, k) => (
+              <p key={k}>
+                Consulta asistida · {x.tokens} tokens
+              </p>
+            ))}
+          </details>
+        </article>
+      ))}
+    </>
+  )
+}
+
+function Pregunta({ v, enviando }: { v: Vista; enviando: boolean }) {
+  const [texto, cambiar] = useState('')
+  const [permiso, autorizar] = useState(false)
+  useEffect(() => { autorizar(false) }, [enviando, v.cursor])
+  return (
+    <>
+      {v.sugerencias.length ? v.sugerencias.map(q =>
+        <button type="button" className="linkbtn" key={q} onClick={() => { cambiar(q); autorizar(false) }}>{q}</button>
+      ) : <small>Agrega avance, costos o fechas para obtener sugerencias.</small>}
+      <label className="ct-campo">
+        Pregunta al Controller
+        <input
+          name="pregunta"
+          required
+          minLength={2}
+          maxLength={500}
+          placeholder="¿Qué pone en riesgo el plazo?"
+          value={texto} onChange={e => { cambiar(e.target.value); autorizar(false) }}
+        />
+      </label>
+      <div className="ao-linea">
+        <button className="vbtn primary">
+          Consultar {v.partida}
+        </button>
+      </div>
+      {v.proveedores.length > 0 && (
+        <label className="ct-check">
+          <input
+            name="consentimiento"
+            type="checkbox"
+            checked={permiso}
+            onChange={(e) => autorizar(e.target.checked)}
+          />
+          Autorizo enviar al servicio externo esta pregunta, los indicadores, las evidencias de los
+          gemelos, las alertas y los resúmenes de memoria pertinentes. Hasta dos llamadas con costo.
+          Solo datos simulados.
+        </label>
+      )}
+    </>
+  )
+}
+
+function Promesas({ v, partida }: { v: Vista; partida: Obra['partidas'][number] }) {
+  const a = v.abierta
+  return (
+    <>
+      <h3>
+        {a
+          ? 'Verificar promesa #' + a.id + ' · ' + a.responsable + ' · ' + fecha(a.datos.meta, true)
+          : 'Nueva promesa de término'}
+      </h3>
+      <div className="ao-par">
+        {a ? (
+          <label className="ct-campo">
+            Resultado
+            <select name="estado" defaultValue="" required>
+              <option value="" disabled>
+                Elige el resultado
+              </option>
+              <option value="cumplida" disabled={partida.avance !== partida.cantidad}>
+                Cumplida
+              </option>
+              <option value="incumplida">Incumplida</option>
+            </select>
+          </label>
+        ) : (
+          <label className="ct-campo">
+            Responsable
+            <input name="responsable" required minLength={2} maxLength={100} />
+          </label>
+        )}
+        <label className="ct-campo">
+          {a ? 'Fecha de verificación' : 'Fecha meta'}
+          <input
+            name={a ? 'fecha' : 'meta'}
+            type="date"
+            required
+            min={a?.datos.inicio || partida.inicio}
+          />
+        </label>
+      </div>
+      {!a && v.corte && (
+        <label className="ct-campo">
+          Probabilidad de cumplir el plazo (%)
+          <input
+            name="humano_plazo"
+            type="number"
+            min="0"
+            max="100"
+            step="1"
+            placeholder="Opcional · 0 a 100"
+          />
+          <small>
+            Tu estimación quedará fija al emitir la promesa, antes de consultar el índice.
+          </small>
+        </label>
+      )}
+      {!a && v.corte && <Metas v={v} />}
+      {a?.datos.decision && (
+        <label className="ct-campo">
+          ¿Se ejecutó la medida aprobada?
+          <select required name="ejecutada" defaultValue="">
+            <option value="" disabled>
+              Elige
+            </option>
+            <option value="si">Sí</option>
+            <option value="no">No</option>
+          </select>
+        </label>
+      )}
+      {a && <small>Para cumplir se exige avance completo y aceptación dentro del plazo.</small>}
+      <label className="ct-campo">
+        Referencia de evidencia
+        <input name="evidencia" required minLength={3} maxLength={300} />
+      </label>
+      <button className="vbtn primary">{a ? 'Guardar verificación' : 'Registrar promesa'}</button>
+    </>
+  )
+}
+
+export function AgentesObra({
+  inicial,
+  obra,
+  desactualizada,
+  revisar,
+  recargarObra,
+  lector,
+  volver,
+  ficha,
+  sucio,
+  editar,
+}: Props) {
+  const { id, revision } = obra
+  const [codigo, seleccionar] = useState(
+    () => obra.partidas.find((p) => p.codigo === inicial)?.codigo ?? obra.partidas[0]?.codigo
+  )
+  const [panel, cambiar] = useState<Panel>('Consultar')
+  const [v, mostrar] = useState<Vista>()
+  const [error, alertar] = useState('')
+  const [aviso, notificar] = useState('')
+  const [cargando, esperar] = useState(true)
+  const [conflicto, bloquear] = useState(false)
+  const [guardados, contar] = useState(0)
+  const enviando = useRef<AbortController | null>(null)
+  const [secuencia, actualizar] = useState(0)
+  const partida = obra.partidas.find((p) => p.codigo === codigo)
+  useEffect(() => {
+    if (!codigo) return
+    const control = new AbortController()
+    consultar({ id, revision }, codigo, 'ver', {}, control.signal)
+      .then((datos) => {
+        if (!control.signal.aborted) mostrar(datos)
+      })
+      .catch((e) => {
+        if (control.signal.aborted) return
+        alertar(e.message)
+        if (e instanceof ErrorGestion && e.codigo === 409) void revisar()
+      })
+      .finally(() => {
+        if (!control.signal.aborted) esperar(false)
+      })
+    return () => {
+      control.abort()
+      enviando.current?.abort()
+      enviando.current = null
+    }
+  }, [id, revision, codigo, secuencia, revisar])
+  function navegar(destino: Panel, otra = codigo, recargar = false) {
+    if (sucio && !window.confirm('¿Descartar el borrador sin guardar?')) return
+    editar(false)
+    cambiar(destino)
+    notificar('')
+    alertar('')
+    if (otra !== codigo || recargar) {
+      mostrar(undefined)
+      esperar(true)
+      bloquear(false)
+      seleccionar(otra)
+      actualizar((n) => n + 1)
+    }
+  }
+  async function enviar(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault()
+    if (!v || lector || cargando || conflicto || desactualizada || enviando.current) return
+    const datos = new FormData(e.currentTarget)
+    const accion =
+      e.currentTarget.dataset.accion ||
+      (panel === 'Consultar'
+        ? 'chat'
+        : panel === 'Actas'
+          ? 'acta'
+          : v.abierta
+            ? 'resultado'
+            : 'promesa')
+    const proveedor = datos.has('consentimiento') ? v.proveedores[0]?.id ?? 'reglas' : 'reglas'
+    const consentimiento = proveedor !== 'reglas' && datos.has('consentimiento')
+    if (proveedor !== 'reglas' && !consentimiento) return
+    const peticion = new AbortController()
+    enviando.current = peticion
+    esperar(true)
+    alertar('')
+    notificar('')
+    try {
+      const campos: Record<string, unknown> = Object.fromEntries(datos)
+      if (datos.get('humano_plazo')) campos.humano_plazo = Number(datos.get('humano_plazo'))
+      else delete campos.humano_plazo
+      if (datos.has('ejecutada')) campos.ejecutada = datos.get('ejecutada') === 'si'
+      if (accion === 'promesa' && campos.especialidad)
+        campos.productividad = {tipo: campos.especialidad, previo: campos.previo, meta: campos.objetivo}
+      if (accion === 'promesa' && (campos.material || campos.necesidad || campos.pedido_confirmado))
+        campos.abastecimiento = {material: campos.material, necesidad: campos.necesidad, pedido_confirmado: datos.has('pedido_confirmado')}
+      if (accion === 'suministro') campos.total = datos.has('total')
+      if (accion === 'productividad') campos.produccion = Number(campos.produccion)
+      if (accion === 'costo_final') campos.real = Number(datos.get('real'))
+      if (accion === 'control') {
+        campos.decision = Number(datos.get('decision'))
+        campos.acta = Number(datos.get('acta'))
+      }
+      const cuerpo =
+        accion === 'chat'
+          ? { pregunta: datos.get('pregunta'), proveedor, consentimiento }
+          : accion === 'acta'
+            ? {
+                sustituye: Number(datos.get('sustituye')) || undefined,
+                corte: datos.get('corte'),
+                archivo: await archivo(datos.get('archivo') as File),
+              }
+            : {
+                ...campos,
+                promesa:
+                  accion === 'costo_final'
+                    ? v.costo_pendiente?.id
+                    : accion === 'suministro' || accion === 'productividad'
+                      ? Number(campos.promesa)
+                    : accion === 'resultado'
+                      ? v.abierta?.id
+                      : undefined,
+              }
+      const respuesta = await consultar(
+        obra,
+        codigo,
+        accion,
+        { ...cuerpo, cursor: v.cursor },
+        peticion.signal
+      )
+      if (peticion.signal.aborted) return
+      mostrar(respuesta)
+      editar(false)
+      contar((n) => n + 1)
+      notificar(
+        accion === 'acta'
+          ? 'Acta archivada. El programa sigue igual.'
+          : accion === 'chat'
+            ? 'Consulta completada.'
+            : 'Registro guardado.'
+      )
+    } catch (e) {
+      if (peticion.signal.aborted) return
+      if (e instanceof ErrorGestion && e.codigo === 409) {
+        bloquear(true)
+        void revisar()
+      } else if (e instanceof TypeError) bloquear(true)
+      alertar(
+        e instanceof Error && !(e instanceof TypeError)
+          ? e.message
+          : 'Sin conexión. Actualiza antes de repetir la operación.'
+      )
+    } finally {
+      if (!peticion.signal.aborted) {
+        enviando.current = null
+        esperar(false)
+      }
+    }
+  }
+  if (!partida)
+    return (
+      <button className="vbtn" onClick={volver}>
+        Volver a {inicial ? 'Evolución' : 'Mis obras'}
+      </button>
+    )
+  const principal = v?.alertas[0]
+  return (
+    <section className="ao" aria-busy={cargando}>
+      <div className="ao-linea">
+        <button className="linkbtn" onClick={volver}>
+          ← {inicial ? 'Evolución' : 'Mis obras'}
+        </button>
+        <button className="linkbtn" onClick={ficha}>
+          Abrir ficha de obra
+        </button>
+      </div>
+      <div className="ao-linea">
+        <div>
+          <small>
+            Controller · Revisión {obra.revision}
+            {lector ? ' · Solo lectura' : ''}
+          </small>
+          <h1>{obra.nombre}</h1>
+        </div>
+        <label className="ct-campo">
+          Partida
+          <select
+            disabled={cargando || desactualizada}
+            value={codigo}
+            onChange={(e) => navegar('Consultar', e.target.value)}
+          >
+            {obra.partidas.map((p) => (
+              <option key={p.codigo} value={p.codigo}>
+                {p.codigo} · {p.actividad}
+              </option>
+            ))}
+          </select>
+        </label>
+      </div>
+      <div className="ao-hoja">
+        {desactualizada ? (
+          <p role="alert" className="ct-error">
+            Otra sesión guardó una revisión nueva.{' '}
+            {sucio && 'Copia tu borrador antes de recargar. '}
+            <button className="linkbtn" disabled={cargando} onClick={recargarObra}>
+              Recargar obra
+            </button>
+          </p>
+        ) : (
+          error && (
+            <p role="alert" className="ct-error">
+              {error}
+            </p>
+          )
+        )}
+        {aviso && <small role="status">{aviso}</small>}
+        {cargando && <p role="status">{v ? 'Procesando…' : 'Consultando la partida…'}</p>}
+        {v && (
+          <fieldset disabled={cargando || conflicto || desactualizada}>
+            <div className="ao-tabs" role="group" aria-label="Secciones del Controller">
+              {vistas.map((t) => (
+                <button
+                  key={t}
+                  aria-pressed={panel === t}
+                  onClick={() => {
+                    if (panel !== t) navegar(t)
+                  }}
+                >
+                  {t}
+                </button>
+              ))}
+            </div>
+            {panel === 'Consultar' && v.tareas.length > 0 && (
+              <button className="linkbtn" onClick={() => navegar('Actas')}>
+                Ver tareas y actas de control · {v.tareas.length}
+              </button>
+            )}
+            {panel === 'Memoria' && (
+              <Diferencias v={v} enviar={enviar} editar={() => editar(true)} lector />
+            )}
+            {panel === 'Actas' && (
+              <>
+                <ControlTareas v={v} enviar={enviar} editar={() => editar(true)} lector={lector} />
+                <Diferencias v={v} enviar={enviar} editar={() => editar(true)} lector={lector} />
+              </>
+            )}
+            {panel === 'Promesas' && <Mediciones v={v} lector={lector} enviar={enviar} editar={() => editar(true)} />}
+            {panel === 'Promesas' && v.costo_pendiente && (
+              <section className="b54 b54-tarea">
+                <h3>Verificación financiera · Promesa #{v.costo_pendiente.id}</h3>
+                <small>
+                  Confiabilidad de costo experimental · {v.costo_pendiente.datos.costo?.aviso}
+                </small>
+                {!lector &&
+                v.corte &&
+                v.costo_pendiente.datos.corte &&
+                v.corte > v.costo_pendiente.datos.corte &&
+                partida.avance === partida.cantidad &&
+                partida.pendiente === 0 ? (
+                  <form
+                    key={v.costo_pendiente.id}
+                    onSubmit={enviar}
+                    onChange={() => editar(true)}
+                    data-accion="costo_final"
+                  >
+                    <p>
+                      Costo real en ficha al {fecha(v.corte, true)} · {pesos(partida.real)}
+                    </p>
+                    <label className="ct-campo">
+                      Total del comprobante (CLP)
+                      <input type="number" name="real" min={0} required />
+                    </label>
+                    <label className="ct-campo">
+                      Folio del costo final
+                      <input name="evidencia" minLength={3} maxLength={300} required />
+                    </label>
+                    <button className="vbtn dark">Verificar costo final</button>
+                  </form>
+                ) : (
+                  <p>Se requiere un corte posterior a la promesa, avance completo y saldo cero.</p>
+                )}
+              </section>
+            )}
+            {panel === 'Promesas' && v.indice.validacion && (
+              <ValidacionPlazo v={v.indice.validacion} />
+            )}
+            {panel === 'Consultar' && (
+              <>
+                {principal ? (
+                  <aside>
+                    <small>Revisar con {v.roles[principal.rol]}</small>
+                    <h3>{textoLocal(principal.detalle)}</h3>
+                    <p>{principal.paso}</p>
+                    {v.alertas.length > 1 && (
+                      <details>
+                        <summary>
+                          Otras alertas ({v.alertas.length - 1})<I name="ChevronDown" size={16} />
+                        </summary>
+                        {v.alertas.slice(1).map((a, i) => (
+                          <p key={i}>
+                            <b>{v.roles[a.rol]}</b> · {textoLocal(a.detalle)} {a.paso}
+                          </p>
+                        ))}
+                      </details>
+                    )}
+                  </aside>
+                ) : (
+                  <p className="ao-nota">Sin alertas para {codigo} en esta revisión.</p>
+                )}
+              </>
+            )}
+            {panel === 'Gemelos' &&
+              Object.entries(v.gemelos)
+                .filter(([rol]) => rol !== 'memoria')
+                .map(([rol, dato]) => (
+                  <article key={rol}>
+                    <h3>{v.roles[rol]}</h3>
+                    <p>{textoLocal(dato)}</p>
+                  </article>
+                ))}
+            {panel === 'Promesas' && (
+              <article>
+                <b>
+                  Plazo · {v.indice.cumplidas} de {v.indice.verificadas} promesas verificadas
+                  cumplidas en esta obra
+                </b>
+                {v.indice.emision?.indice != null && (
+                  <p>
+                    Estimación experimental al emitir la promesa ·{' '}
+                    {v.indice.emision.indice.toLocaleString('es-CL')}/100
+                  </p>
+                )}
+                <small>{v.indice.emision?.aviso ?? v.indice.aviso}</small>
+              </article>
+            )}
+            {!lector && ['Consultar', 'Actas', 'Promesas'].includes(panel) && (
+              <form key={panel + guardados} onSubmit={enviar} onChange={() => editar(true)}>
+                {panel === 'Consultar' && <Pregunta v={v} enviando={cargando} />}
+                {panel === 'Actas' && (
+                  <>
+                    {v.registros.some(
+                      (r) =>
+                        r.tipo === 'acta' && !v.reemplazos[r.id] && r.datos.dotacion_plan == null
+                    ) && (
+                      <label className="ct-campo">
+                        Versión del documento
+                        <select name="sustituye">
+                          <option value="">Nuevo documento independiente</option>
+                          {v.registros.map((r) =>
+                            r.tipo === 'acta' &&
+                            !v.reemplazos[r.id] &&
+                            r.datos.dotacion_plan == null ? (
+                              <option key={r.id} value={r.id}>
+                                Sustituir #{r.id} · {r.nombre} · {r.datos.corte}
+                              </option>
+                            ) : null
+                          )}
+                        </select>
+                      </label>
+                    )}
+                    <div className="ao-par">
+                      <label className="ct-campo">
+                        Fecha del acta
+                        <input name="corte" type="date" required />
+                      </label>
+                      <label className="ct-campo">
+                        Documento · TXT, DOCX o PDF
+                        <input name="archivo" type="file" required accept=".txt,.docx,.pdf" />
+                      </label>
+                    </div>
+                    <small>
+                      Hasta 2 MB. Todos los usuarios de la obra verán el acta. Se comparan datos
+                      explícitos de la misma fecha, como «{codigo}. Terreno confirma 8 personas.»
+                    </small>
+                    <button className="vbtn primary">Archivar y contrastar</button>
+                  </>
+                )}
+                {panel === 'Promesas' &&
+                  (v.abierta || partida.avance < partida.cantidad ? (
+                    <Promesas v={v} partida={partida} />
+                  ) : (
+                    <p>Partida terminada.</p>
+                  ))}
+              </form>
+            )}
+            {panel === 'Consultar' ? (
+              <Dialogo v={v} />
+            ) : (
+              panel !== 'Gemelos' && <Historial v={v} panel={panel} />
+            )}
+          </fieldset>
+        )}
+        <div className="ao-linea">
+          <small>
+            {v &&
+              'Memoria #' +
+                v.cursor +
+                ' · ' +
+                (v.pendientes ? 'GRAIL pendiente (' + v.pendientes + ')' : 'GRAIL verificada')}
+          </small>
+          <button
+            className="linkbtn"
+            disabled={cargando || desactualizada}
+            onClick={() => navegar(panel, codigo, true)}
+          >
+            Actualizar
+          </button>
+        </div>
+      </div>
+    </section>
+  )
+}

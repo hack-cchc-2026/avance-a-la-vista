@@ -52,7 +52,7 @@ function tarjeta(o){
  <div>${cifra('Presupuesto',moneda(o.presupuesto))}<small>Término programado · ${o.entrega||'Pendiente'}</small></div>
  <div><b>${o.abiertos.length} investigaciones abiertas</b><small>Plazo · ${o.verificadas?o.cumplidas+' de '+o.verificadas+' promesas cumplidas':'Sin resultados verificados'}</small></div>
  ${admin&&o.semanal&&!o.archivada?boton('semanas:'+o.id,'Ver semanas','primary'):''}
- <div class="between">${boton('obra:'+o.id,'Abrir obra →','small primary')}${o.partidas.length?boton('agentes:'+o.id,'Controller','small'):`<small>Agrega partidas y programa para obtener preguntas de esta obra.</small>${boton('ejecutivo','Consulta libre de cartera','small')}`}${admin?boton((o.archivada?'restaurar':'archivar')+':'+o.id,o.archivada?'Restaurar':'Archivar','small'):''}</div></section>`;
+ <div class="between">${boton('obra:'+o.id,'Abrir obra →','small primary')}${o.partidas.length?boton('agentes:'+o.id,'Controller','small'):`<small>Agrega partidas y programa para obtener preguntas de esta obra.</small>${boton('ejecutivo','Consulta libre de cartera','small')}`}${admin&&(!o.semanal||o.archivada)?boton((o.archivada?'restaurar':'archivar')+':'+o.id,o.archivada?'Restaurar':'Archivar','small'):''}</div></section>`;
 }
 function cartera(){
  const activas=datos.obras.filter(o=>!o.archivada),historicas=datos.obras.filter(o=>o.archivada);
@@ -108,7 +108,7 @@ function resumen(o){
 }
 function editar(o={}){
  obra=o;
- const solo=o.archivada||datos.yo.rol==='lector';
+ const solo=o.semanal||o.archivada||datos.yo.rol==='lector';
  pantalla(`<div class="between title"><div><div class="over">${o.id?'Obra '+o.id+' · v'+o.revision:'Cartera'}</div>
  <h1>${esc(o.nombre||'Nueva obra')}</h1></div><div class="line">${o.partidas?.length?boton('agentes:'+o.id,'Controller','primary'):''}${boton('obras','Volver a mis obras')}</div></div>
  ${o.cchc?'<details class="card"><summary>Línea base CChC · datos de origen</summary>'+detalleCChC(o.cchc)+'</details>':''}
@@ -243,7 +243,15 @@ window.addEventListener('beforeunload',e=>{
  if($('#estado')?.textContent==='Cambios sin guardar'){e.preventDefault();e.returnValue=''}
 });
 window.addEventListener('pageshow',e=>{if(e.persisted)location.reload()});
-ejecutar(cargar);
+ejecutar(async () => {
+ await cargar();
+ const id = new URLSearchParams(location.search).get('ensayo');
+ if (!id || !admin) return;
+ const ensayo = datos.obras.find(o => String(o.id) === id && o.semanal && !o.archivada);
+ history.replaceState(null, '', location.pathname);
+ if (ensayo) await verSemanas(ensayo);
+ else mensaje('El ensayo ya no está disponible. Revisa la cartera.');
+});
 
 function modoConsulta(modo){
  if(modo==='Reglas locales')return 'Análisis local';

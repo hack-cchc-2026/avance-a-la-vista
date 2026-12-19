@@ -31,7 +31,9 @@ def iniciar(base,flash):
     with (base/"http.log").open("w") as log, subprocess.Popen(
             comando,cwd=base,env=env,stdout=subprocess.PIPE,stderr=log,text=True) as proceso:
         try:
-            linea = proceso.stdout.readline()
+            linea = next((s for s in proceso.stdout if "http://127.0.0.1:" in s), "")
+            if not linea:
+                raise RuntimeError("El servidor no anunció su dirección. Revisa http.log.")
             yield re.search(r"http://127[.]0[.]0[.]1:[0-9]+/",linea)[0]
         finally:
             proceso.terminate()

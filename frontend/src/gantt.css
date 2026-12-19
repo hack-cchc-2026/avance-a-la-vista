@@ -1,0 +1,158 @@
+.gt-card {
+  container-type: inline-size;
+}
+.gt-view .selector {
+  width: 258px;
+}
+.gt-view .selector button {
+  font-size: 14px;
+}
+.gt-status {
+  margin-block: 12px;
+  font-size: 14px;
+  color: var(--navy);
+}
+.gt-status b {
+  font-weight: 560;
+}
+.gt-status span {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--accent-text);
+}
+.gt-status span::before {
+  content: '';
+  width: 23px;
+  border-top: 2px dashed currentColor;
+}
+.gt-head,
+.gt-axis li {
+  display: grid;
+  grid-template-columns: minmax(138px, 24%) minmax(0, 1fr) 125px;
+  align-items: center;
+  gap: 12px;
+  font-size: 14px;
+}
+.gt-head {
+  font-size: 13px;
+  color: var(--muted);
+  margin-bottom: 5px;
+}
+.gt-head div {
+  position: relative;
+  height: 1.35em;
+}
+.gt-head div span {
+  position: absolute;
+  top: 0;
+  text-transform: capitalize;
+}
+.gt-head > span:last-child,
+.gt-dates {
+  text-align: right;
+}
+.gt-axis li {
+  border-top: 1px solid var(--edge);
+  min-height: 39px;
+}
+.gt-task {
+  overflow-wrap: anywhere;
+  color: var(--mid);
+  padding-block: 6px;
+}
+.gt-task small {
+  display: block;
+  font-weight: 480;
+  color: var(--navy);
+  font-size: 12px;
+}
+.gt-axis li[data-separador] {
+  border-top: 1px dashed var(--edge-hover);
+}
+.gt-axis [data-frente] .gt-track > b {
+  border: 1px solid var(--navy);
+  background: repeating-linear-gradient(125deg, var(--wash) 0 3px, var(--navy) 3px 5px);
+}
+.gt-axis [data-frente='holgura'] .gt-track > b {
+  background: var(--wash);
+  border-color: var(--muted);
+}
+.gt-task b {
+  font: 560 13px var(--mono);
+  color: var(--navy);
+}
+.gt-dates {
+  font: 440 13px var(--mono);
+  letter-spacing: -0.035em;
+}
+.gt-track {
+  align-self: stretch;
+  position: relative;
+}
+.gt-track > i {
+  position: absolute;
+  inset-block: 0;
+  border-left: 1px solid var(--edge);
+}
+.gt-track > .gt-goal {
+  border-left: 2px dashed var(--cta);
+}
+.gt-track > b {
+  position: absolute;
+  min-width: 2px;
+  top: calc(50% - 5px);
+  height: 10px;
+  background: var(--navy);
+  border-radius: 3px;
+  overflow: hidden;
+}
+.gt-track > b.gt-end {
+  background: var(--ok);
+}
+.gt-track > b > i {
+  position: absolute;
+  inset: 0;
+  background: var(--cta);
+}
+.gt-view .dc-chips {
+  margin-top: 12px;
+}
+.gt-view .dc-chips button {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding-inline: 10px;
+  border-radius: 8px;
+  background: var(--wash);
+  color: var(--navy);
+  font: 550 13px var(--mono);
+}
+.gt-view .dc-chips button:hover {
+  background: var(--wash-hover);
+}
+@container (max-width: 570px) {
+  .gt-axis li {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 0 5px;
+    padding-block: 6px;
+  }
+  .gt-track {
+    grid-column: 1/-1;
+    grid-row: 2;
+    height: 20px;
+  }
+  .gt-head {
+    display: none;
+  }
+  .gt-view .selector {
+    width: 100%;
+  }
+  .gt-task {
+    font-size: 13px;
+    padding-block: 2px;
+  }
+  .gt-dates {
+    font-size: 12.5px;
+  }
+}

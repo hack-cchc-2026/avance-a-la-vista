@@ -1,0 +1,171 @@
+.estado52 {
+  container-type: inline-size;
+  min-width: 0;
+  color: var(--muted);
+  font:
+    470 12px/1.4 Outfit,
+    sans-serif;
+}
+.estado52-interior {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px 16px;
+}
+.estado52-servicio,
+.srv-id {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+.estado52-servicio::before {
+  content: '';
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  border: 1.5px solid var(--control-edge);
+}
+.estado52-servicio[data-activo='true']::before {
+  background: var(--navy);
+  border-color: var(--navy);
+  box-shadow: 0 0 0 3px var(--wash);
+}
+.srv-id {
+  margin-left: auto;
+}
+.srv-id code {
+  font: 500 12px/1.4 var(--mono);
+  color: var(--deep);
+  font-variant-numeric: tabular-nums;
+  user-select: all;
+}
+.ch-dialogo > .estado52 {
+  flex: none;
+  padding: 9px var(--ch-gutter) max(9px, env(safe-area-inset-bottom));
+  background: var(--light);
+  border-top: 1px solid var(--edge);
+}
+.ch-dialogo > .estado52 .estado52-interior {
+  width: min(100%, var(--ch-width));
+  margin-inline: auto;
+}
+.ch-dialogo:has(> .estado52) .ch-pie {
+  padding-bottom: 0;
+}
+@container (width < 355px) {
+  .estado52-interior {
+    column-gap: 10px;
+  }
+}
+
+.srv-id {
+  font:
+    470 12px/1.4 Outfit,
+    sans-serif;
+  font-variant-numeric: tabular-nums;
+  border-radius: 6px;
+}
+button.srv-id {
+  min-height: 44px;
+  margin-block: -8px;
+}
+button.srv-id:hover code {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.ct-contenido > .estado52,
+.otras-vistas + .estado52 {
+  margin-top: 20px;
+  padding: 10px 2px;
+}
+.rail51 .pie51 .srv-id {
+  margin: 8px 0 0;
+  padding: 5px 14px;
+  color: var(--on-slate);
+  width: 100%;
+  gap: 9px;
+  font-size: 12px;
+}
+.rail51 .srv-id code {
+  color: var(--on-slate);
+}
+.espacio51 .rail51 nav {
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  flex: 0 1 auto;
+}
+.espacio51 .rail51 .pie51 {
+  padding: 12px 0 8px;
+  flex: none;
+}
+#root .espacio51 .rail51 .pie51 a {
+  min-height: 44px;
+  padding-block: 0;
+  margin-top: 0;
+}
+@container riel51 (width < 100px) {
+  .rail51 .pie51 .srv-id {
+    flex-direction: column;
+    gap: 2px;
+    margin-inline: -10px;
+    width: calc(100% + 20px);
+    padding-inline: 0;
+    font-size: 11px;
+  }
+  .rail51 .pie51 .srv-id span {
+    display: inline;
+    white-space: normal;
+    text-align: center;
+  }
+  .rail51 .pie51 .srv-id code {
+    font-size: 11px;
+  }
+}
+.srv-detalle {
+  width: min(430px, calc(100% - 32px));
+  max-width: none;
+  padding: 0;
+  color: var(--ink);
+  border-radius: var(--radius);
+  border: 1px solid var(--edge);
+}
+.srv-detalle form {
+  padding: 24px;
+}
+.srv-detalle h2 {
+  font-size: 1.24rem;
+}
+.srv-detalle p {
+  margin: 12px 0;
+  color: var(--mid);
+}
+.srv-detalle code {
+  display: block;
+  padding: 14px;
+  border-radius: 8px;
+  overflow-wrap: anywhere;
+  user-select: all;
+  color: var(--deep);
+  background: var(--wash);
+  font: 500 14px/1.55 var(--mono);
+  margin-bottom: 18px;
+}
+
+@media (max-height: 850px) {
+  .espacio51 .rail51 .grupo51 {
+    margin-top: 10px;
+    gap: 0;
+  }
+  .espacio51 .rail51 .nombre51 {
+    padding-bottom: 2px;
+    line-height: 16px;
+  }
+  .espacio51 .rail51 .pie51 {
+    padding-block: 6px;
+  }
+  .espacio51 .rail51 .pie51 .srv-id {
+    margin-top: 0;
+  }
+}

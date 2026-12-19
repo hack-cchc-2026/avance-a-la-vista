@@ -163,5 +163,5 @@ def operar(b,sid):
     primera = next((o for o in pendientes if o["id"]==seleccion),pendientes[0] if pendientes else None)
     resultado = dict(**datos,continuar=continuar,pregunta=pregunta,foco=FOCOS[foco],modo=modo,llamadas=llamadas,
                 prioridad=primera["id"] if primera else None,pendientes=len(pendientes),
-                flash=datos["rol"]!="lector" and any(p["id"]=="deepseek" for p in gateway.opciones()))
+                flash=datos["rol"]!="lector" and gestion.flash_configurado())
     return memoria_ejecutiva.completar(sid,b,resultado,primera)

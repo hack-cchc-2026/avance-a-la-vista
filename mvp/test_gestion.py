@@ -16,6 +16,18 @@ def proyecto():
                        pendiente=70,dias=3,pre=pre) for k,pre in (("A",[]),("B",[]),("C",["A","B"]))])
 
 
+class PerfilFlash(unittest.TestCase):
+    def test_modelo_y_configuracion(self):
+        perfil = dict(modelo="prueba-local", base="http://127.0.0.1/v1")
+        with patch("gateway.configuracion", return_value={"deepseek":perfil}):
+            self.assertFalse(gestion.flash_configurado())
+            perfil["modelo"] = "deepseek-flash"
+            self.assertTrue(gestion.flash_configurado())
+            perfil["clave_env"] = "ODINIA_PRUEBA"
+            with patch.dict(os.environ, ODINIA_PRUEBA=""):
+                self.assertFalse(gestion.flash_configurado())
+
+
 class Gestion(unittest.TestCase):
     def setUp(self):
         tmp=tempfile.TemporaryDirectory()
