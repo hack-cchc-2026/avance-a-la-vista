@@ -39,7 +39,7 @@ Si el puerto está ocupado, usa `python3 iniciar.py --puerto 8772`. Para detener
 
 En **Hoy**, usa el campo **Pregunta a OdinIA** debajo de la utilidad y la entrega. Elige **Comparar dotaciones**, ajusta la pregunta y envíala. En móvil, abre **Chat IA** para ver todas las sugerencias. La respuesta y las fuentes aparecen en la misma vista. Abre **Chat IA** justo después de **Hoy** para continuar con el mismo borrador, consultar el historial o adjuntar una planilla. El acceso superior abre el panel lateral cuando hay espacio.
 
-Para enviar una consulta desde **Hoy** o **Chat IA**, habilita el proveedor al arrancar y marca **Autorizar envío** junto al modelo configurado. El agente consulta las herramientas de la obra y cita cada resultado. Pulsa una referencia para revisar sus datos. Sin proveedor puedes explorar el cierre, importar archivos y comparar escenarios desde **Decisión**. El chat permanece deshabilitado. Usa datos sintéticos.
+Para enviar una consulta desde **Hoy** o **Chat IA**, habilita el proveedor al arrancar. Al pulsar **Enviar**, OdinIA usa el modelo elegido por el administrador. Compartir el texto de un acta sigue requiriendo autorización. El agente consulta las herramientas de la obra y cita cada resultado. Pulsa una referencia para revisar sus datos. Sin proveedor puedes explorar el cierre, importar archivos y comparar escenarios desde **Decisión**. El chat permanece deshabilitado. Usa datos sintéticos.
 
 ### Recorrido de revisión
 

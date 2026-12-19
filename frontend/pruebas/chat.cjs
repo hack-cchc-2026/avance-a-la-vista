@@ -256,7 +256,8 @@ async function ensayo() {
     await servidor.getByText('cdcdcdcd').waitFor()
     await pie.getByText('GRAIL activo').waitFor()
     console.log('✓ Versión, servicios, pérdida de conexión y recuperación al volver a la pestaña')
-    await p.getByRole('checkbox', { name: /Autorizar envío a/ }).check()
+    assert.equal(await p.getByRole('checkbox', { name: /Autorizar envío a/ }).count(), 0)
+    assert(await boton('Enviar').isEnabled())
     const lote = await adjuntar(ruta, 'previsualizar')
     assert.deepEqual(lote.errores, [])
     assert.deepEqual(
@@ -372,7 +373,6 @@ async function ensayo() {
     )
 
     const ejemploLibre = path.resolve(__dirname, '../../mvp/demo-documental/acta-libre.txt')
-    await p.getByRole('checkbox', { name: /Autorizar envío a/ }).check()
     const libre = await adjuntar(ejemploLibre, 'chat/documentos')
     const propuesta = {
       ...libre.propuesta,
@@ -479,7 +479,6 @@ async function ensayo() {
         return normal.call(this, k, v)
       }
     })
-    await p.getByRole('checkbox', { name: /Autorizar envío a/ }).check()
     await enviar('corte', 'Sin espacio para guardar')
     await ver(/Sin espacio en el navegador/)
     await otra.getByRole('button', { name: 'Eliminar conversación', exact: true }).click()
@@ -489,7 +488,6 @@ async function ensayo() {
     await p.reload()
     await campo.waitFor()
     await otra.close()
-    await p.getByRole('checkbox', { name: /Autorizar envío a/ }).check()
     await enviar('corte', 'Tras eliminar el historial')
     await ver('La conexión terminó sin una respuesta verificada.')
     assert.equal(consultas.length, 7)
@@ -527,7 +525,6 @@ async function ensayo() {
     console.log(
       '✓ Corte, versión divergente, conflicto 409 y eliminación sin escrituras ni llamadas externas'
     )
-    await p.getByRole('checkbox', { name: /Autorizar envío a/ }).check()
     await enviar('acta', 'Pregunta exclusiva del cierre original')
     await ver(respuestaActa)
     const cambio = await p.request.post(origen + '/api/accion', {
@@ -538,7 +535,6 @@ async function ensayo() {
     assert.notEqual(nuevo.version, inicio.version)
     await p.reload()
     await ver(respuestaActa)
-    await p.getByRole('checkbox', { name: /Autorizar envío a/ }).check()
     const flujo = eventos(nuevo, 'nativo')
     flujo.splice(1, 0, { tipo: 'cobertura', escenarios: [8, 12], ms: 2 })
     flujo.splice(-1, 0, { tipo: 'correccion', ms: 301 })

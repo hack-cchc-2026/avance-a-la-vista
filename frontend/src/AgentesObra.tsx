@@ -219,15 +219,12 @@ function Dialogo({ v }: { v: Vista }) {
 function Pregunta({ v, enviando }: { v: Vista; enviando: boolean }) {
   const campo = useRef<HTMLInputElement>(null)
   const [texto, cambiar] = useState('')
-  const [permiso, autorizar] = useState(false)
-  useEffect(() => { autorizar(false) }, [enviando, v.cursor, v.proveedores[0]?.modelo])
   return (
     <>
       <div className="ideas-obra55" role="group" aria-label="Preguntas de esta partida">
         {v.sugerencias.map(q => (
           <button key={q} type="button" onClick={() => {
             cambiar(q)
-            autorizar(false)
             campo.current?.focus()
           }}>
             <I name="ArrowUpRight" size={16} />{textoLocal(q)}
@@ -244,27 +241,15 @@ function Pregunta({ v, enviando }: { v: Vista; enviando: boolean }) {
           minLength={2}
           maxLength={500}
           placeholder="¿Qué pone en riesgo el plazo?"
-          value={texto} onChange={e => { cambiar(e.target.value); autorizar(false) }}
+          value={texto} onChange={e => cambiar(e.target.value)}
         />
       </label>
       <div className="ao-linea">
-        <button className="vbtn primary" disabled={!permiso || !v.proveedores.length || enviando}>
+        <button className="vbtn primary" disabled={texto.trim().length < 2 || !v.proveedores.length || enviando}>
           Consultar {v.partida}
         </button>
       </div>
       {!v.proveedores.length && <p role="status">Sin proveedor de IA. Puedes revisar los gemelos y la memoria.</p>}
-      {v.proveedores.length > 0 && (
-        <label className="ct-check">
-          <input
-            name="consentimiento"
-            type="checkbox"
-            checked={permiso}
-            onChange={(e) => autorizar(e.target.checked)}
-          />
-          Autorizo enviar a {v.proveedores[0].modelo} la pregunta, hasta cuatro turnos anteriores y los indicadores, simulaciones y resúmenes de memoria de esta obra. Hasta siete llamadas con costo.
-          Solo datos simulados.
-        </label>
-      )}
     </>
   )
 }
@@ -422,8 +407,7 @@ export function AgentesObra({
             ? 'resultado'
             : 'promesa')
     const proveedor = v.proveedores[0]?.id
-    const consentimiento = datos.has('consentimiento')
-    if (accion === 'chat' && (!proveedor || !consentimiento)) return
+    if (accion === 'chat' && !proveedor) return
     const peticion = new AbortController()
     enviando.current = peticion
     esperar(true)
@@ -447,7 +431,7 @@ export function AgentesObra({
       }
       const cuerpo =
         accion === 'chat'
-          ? { pregunta: datos.get('pregunta'), proveedor, consentimiento }
+          ? { pregunta: datos.get('pregunta'), proveedor, consentimiento: true }
           : accion === 'acta'
             ? {
                 sustituye: Number(datos.get('sustituye')) || undefined,

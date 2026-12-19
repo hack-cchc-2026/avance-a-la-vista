@@ -1,8 +1,8 @@
 # Chat de la demo con herramientas nativas
 
 En la aplicación de la raíz, **Hoy** y **Chat IA** comparten el agente.
-El envío requiere sesión, acceso a la demo, hilo, versión y consentimiento.
-Al recargar, cambiar de cierre o perder el proveedor se revoca la autorización.
+El envío requiere sesión, acceso a la demo, hilo y versión. Al enviar una pregunta, la interfaz confirma la llamada al modelo configurado por el administrador. No hay una casilla adicional para el chat. El texto de las actas requiere permiso separado.
+El permiso para compartir texto se restablece al cambiar de cierre o perder el proveedor.
 El navegador envía la pregunta actual. El servidor recupera el historial
 permitido por usuario, obra, ensayo, versión e hilo.
 
@@ -89,7 +89,7 @@ haya interpretado correctamente.
 
 ## Prueba de continuidad con proveedor real
 
-En **Chat IA**, con la demo sintética en su versión inicial, autorizar cada
+En **Chat IA**, con la demo sintética en su versión inicial, enviar cada
 consulta y conservar el mismo hilo. Ensayo con gpt-6.3-astra vía CLIProxyAPI.
 
 1. «¿Qué escenario me deja más margen entre ocho y doce trabajadores en P165
