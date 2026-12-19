@@ -39,7 +39,7 @@ def proponer(doc,o,p,corte,locales):
         return semantica.extraer(dict(fragmentos=seleccion,corte=corte),
             dict(id=codigo,unidad=p["unidad"],total=p["cantidad"],cartera=True),locales)
     except gateway.NoDisponible:
-        raise ValueError("Flash no está disponible. Puedes archivar con la lectura local.") from None
+        raise ValueError("El servicio externo no está disponible. Puedes archivar con la lectura local.") from None
 
 
 def reservar(con,b,u,doc,resultado):

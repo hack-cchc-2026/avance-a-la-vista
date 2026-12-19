@@ -26,7 +26,7 @@ def pedir(cookie,datos=None,ruta=None):
 
 def conversar(cookie):
     previas, ensayo = [], None
-    print("OdinIA · Flash recibe las preguntas y datos sintéticos. Escribe /salir para terminar.")
+    print("OdinIA · El servicio externo recibe las preguntas y datos sintéticos. Escribe /salir para terminar.")
     while True:
         try:
             pregunta = input("Tú > ").strip()
@@ -43,8 +43,8 @@ def conversar(cookie):
             for paso in r["pasos"]:
                 print("Herramientas", json.dumps(paso, ensure_ascii=False))
             print("OdinIA >", r["texto"])
-            print("Cálculo", r["operacion"], "· Cierre", r["version"])
-            print("Proveedor", r["llamadas"])
+            print("Cálculo", (r["operacion"] or {}).get("motor"), "· Cierre", r["version"])
+            print("Consultas", len(r["llamadas"]))
         except (KeyboardInterrupt, EOFError):
             return
         except (ValueError, OSError, http.client.HTTPException) as error:

@@ -62,7 +62,7 @@ def pronosticar(p):
         return dict(indice=round(valor, 1), modelo=modelo["version"],
                     huella=hashlib.sha256(raw).hexdigest())
     except (OSError, ValueError, KeyError, TypeError, ArithmeticError):
-        return dict(indice=None, aviso="Modelo local ausente o incompatible.")
+        return dict(indice=None, aviso="Índice local ausente o incompatible.")
 
 
 def emitir(con, estado, b):

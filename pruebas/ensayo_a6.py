@@ -80,10 +80,10 @@ def ensayar(p,base,url,salida,flash):
     with p.expect_response("**/api/gestion/demo") as activacion:
         pulsar("Cargar datos demo")
     assert activacion.value.ok,activacion.value.text()[:170]
-    p.locator("#motorChat").wait_for()
+    p.locator("#escribir").wait_for()
     sha = leer("version")["commit"]
     assert sha and sha in (base/"LEEME.txt").read_text()
-    assert p.locator("#motorChat").input_value()==("flash" if flash else "reglas")
+    assert not p.locator("#motorChat:checked").count()
     if not flash:
         assert not leer("proveedores")["proveedores"]
     modo = "flash" if flash else "local"
@@ -92,6 +92,8 @@ def ensayar(p,base,url,salida,flash):
     assert leer()["calculo"]["utilidad_inicial"]==74658830
     foto("01-resumen")
     navegar("chat")
+    if flash:
+        p.locator("#motorChat").check()
     p.locator("#escribir textarea").fill(PREGUNTA)
     with p.expect_response("**/api/chat/eventos" if flash else "**/api/controller") as consulta:
         p.locator("#escribir [type=submit]").click()
@@ -105,11 +107,11 @@ def ensayar(p,base,url,salida,flash):
         assert "respuesta" in turno,turno.get("error")
         eventos,r = turno["eventos"],turno["respuesta"]
         assert eventos[-1]["tipo"]=="fin"
-        assert r["operacion"]["motor"]==r["operacion"]["deepseek"]==800000
-        assert "S05" in r["fuentes"] and len(r["llamadas"])>=2
-        assert all(l["modelo"]=="deepseek-flash" and l["id"] for l in r["llamadas"])
+        assert r["operacion"]["motor"]==r["operacion"]["neto"]==800000
+        assert "S05" in r["fuentes"] and r["consultas"]>=2
+        assert not any(k in json.dumps(turno).lower() for k in ("deepseek","modelo","proveedor"))
         reporte.update(operacion=r["operacion"],herramientas=[e["codigo"] for e in eventos if e["tipo"]=="herramienta"],
-                       llamadas=[{k:l[k] for k in ("modelo","tokens")} for l in r["llamadas"]],ms=r["ms"])
+                       consultas=r["consultas"],ms=r["ms"])
         p.locator(".mensajeIA .cuenta").wait_for()
         p.locator(".mensajeIA").evaluate("el=>el.scrollIntoView({block:'start'})")
     else:
@@ -126,7 +128,7 @@ def ensayar(p,base,url,salida,flash):
         p.locator("#mensajes").evaluate("el=>el.scrollTop=el.scrollHeight")
         foto("03-cronologia")
         p.set_viewport_size({"width":1440,"height":960})
-        p.locator("#motorChat").select_option("reglas")
+        p.locator("#motorChat").uncheck()
         p.locator("#escribir textarea").fill(PREGUNTA)
         p.locator("#escribir [type=submit]").click()
         p.get_by_text("Sin llamadas externas",exact=False).wait_for()

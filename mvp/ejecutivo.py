@@ -126,7 +126,7 @@ def operar(b,sid):
     datos = consultar(sid,foco,continuar)
     if flash:
         gestion.permitir(datos["rol"]!="lector")
-        exigir(b.get("consentimiento") is True,"Autoriza la consulta a Flash.")
+        exigir(b.get("consentimiento") is True,"Autoriza la consulta al servicio externo.")
         try:
             plan = gateway.solicitar("deepseek",
                 "Elige un foco para investigar la pregunta. Devuelve solo JSON con la clave foco y un valor de "

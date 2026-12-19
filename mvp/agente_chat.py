@@ -96,6 +96,7 @@ def verificar(plan, resultados, panel):
         raise ValueError
     texto, fuentes = plan["texto"], plan["fuentes"]
     if (not isinstance(texto, str) or not 1 <= len(texto.strip()) <= 1800
+            or re.search(r"\b(deepseek|flash)\b", texto, re.I)
             or not isinstance(fuentes, list) or not fuentes
             or not all(isinstance(k, str) and k in resultados for k in fuentes)):
         raise ValueError
@@ -216,7 +217,7 @@ def ejecutar(panel, memoria, b, vigente, doc=None):
             plan = gateway.solicitar("deepseek", guia, json.dumps(contexto, ensure_ascii=False),
                                      {"type":"object"}, registro=registro)
         except gateway.NoDisponible:
-            raise ValueError("Flash no está disponible. No se generó una respuesta de IA.") from None
+            raise ValueError("El servicio externo no está disponible. No se generó una respuesta de IA.") from None
         vigente()
         yield evento("proveedor", ronda=vuelta+1, tokens=registro[-1].get("tokens") if registro else None)
         if not isinstance(plan, dict):
@@ -279,7 +280,7 @@ def ejecutar(panel, memoria, b, vigente, doc=None):
         else:
             yield evento("correccion")
             contexto["correccion"] = "Consulta una fuente del catálogo antes de responder."
-    raise ValueError("No se pudo verificar la respuesta de Flash. Reformula la pregunta.")
+    raise ValueError("No se pudo verificar la respuesta del servicio externo. Reformula la pregunta.")
 
 def conversar(panel, memoria, b, vigente, doc=None):
     for evento in ejecutar(panel, memoria, b, vigente, doc):

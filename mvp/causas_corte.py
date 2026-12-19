@@ -247,7 +247,7 @@ def operar(b,sid):
             WHERE p.id=? AND a.id=? AND p.archivada=0""",(oid,aid)).fetchone()
         gestion.permitir(fila and fila[0]==rev,"La obra cambió. Actualiza el Controller.",409)
         if flash:
-            exigir(b.get("consentimiento") is True,"Autoriza el envío de indicadores a Flash.")
+            exigir(b.get("consentimiento") is True,"Autoriza el envío de indicadores al servicio externo.")
         return u
 
     def revisar():

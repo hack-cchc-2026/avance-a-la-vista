@@ -150,7 +150,7 @@ def investigar(panel, recuerdos, proveedor, vigente):
                 cruces.insert(0, cruces.pop(decision.pop("prioridad")))
             seleccion = decision
         except (gateway.NoDisponible, ValueError):
-            aviso = "El modelo ordenó las consultas. Se aplicó la selección local de evidencias."
+            aviso = "El servicio ordenó las consultas. Se aplicó la selección local de evidencias."
     fuentes = []
     for rol, f in fichas.items():
         etiqueta, valor = opciones[rol][seleccion[rol]]
