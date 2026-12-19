@@ -96,9 +96,15 @@ def ensayar(p,base,url,salida,flash):
     with p.expect_response("**/api/chat/eventos" if flash else "**/api/controller") as consulta:
         p.locator("#escribir [type=submit]").click()
     if flash:
-        eventos = [json.loads(l) for l in consulta.value.text().splitlines()]
-        r = eventos[-1]
-        assert r["tipo"]=="resultado",r.get("error")
+        assert consulta.value.ok
+        # El chat consume un flujo NDJSON. Comprobar la traza exportada por la propia interfaz.
+        p.locator("#exportarChat").wait_for(timeout=150000)
+        with p.expect_download() as descarga:
+            p.locator("#exportarChat").click()
+        turno = json.loads(descarga.value.path().read_text())["turnos"][-1]
+        assert "respuesta" in turno,turno.get("error")
+        eventos,r = turno["eventos"],turno["respuesta"]
+        assert eventos[-1]["tipo"]=="fin"
         assert r["operacion"]["motor"]==r["operacion"]["deepseek"]==800000
         assert "S05" in r["fuentes"] and len(r["llamadas"])>=2
         assert all(l["modelo"]=="deepseek-flash" and l["id"] for l in r["llamadas"])
@@ -116,7 +122,10 @@ def ensayar(p,base,url,salida,flash):
     foto("02-"+modo)
     if flash:
         p.locator(".mensajeIA .actividad summary").first.click()
-        foto("03-cronologia",".mensajeIA")
+        p.set_viewport_size({"width":1440,"height":1320})
+        p.locator("#mensajes").evaluate("el=>el.scrollTop=el.scrollHeight")
+        foto("03-cronologia")
+        p.set_viewport_size({"width":1440,"height":960})
         p.locator("#motorChat").select_option("reglas")
         p.locator("#escribir textarea").fill(PREGUNTA)
         p.locator("#escribir [type=submit]").click()

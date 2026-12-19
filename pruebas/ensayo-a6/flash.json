@@ -1,0 +1,78 @@
+{
+  "fecha": "2026-12-19T20:50:03.752454+00:00",
+  "commit": "dc1c522d47debfe2440589da1af66a78c73d135f",
+  "modo": "flash",
+  "pregunta": "¿Conviene pasar de 8 a 12 personas en P165? Calcula el beneficio neto y revisa riesgos.",
+  "operacion": {
+    "extension": 1800000,
+    "refuerzo": 1000000,
+    "deepseek": 800000,
+    "motor": 800000
+  },
+  "herramientas": [
+    "S05",
+    "R04",
+    "P02",
+    "T06"
+  ],
+  "llamadas": [
+    {
+      "modelo": "deepseek-flash",
+      "tokens": 950
+    },
+    {
+      "modelo": "deepseek-flash",
+      "tokens": 1421
+    },
+    {
+      "modelo": "deepseek-flash",
+      "tokens": 1567
+    }
+  ],
+  "ms": 2739,
+  "escenarios": [
+    {
+      "id": "A0",
+      "personas": 6,
+      "entrega": "2030-09-08",
+      "atraso": 8,
+      "utilidad": 43046426
+    },
+    {
+      "id": "A1",
+      "personas": 8,
+      "entrega": "2030-09-04",
+      "atraso": 4,
+      "utilidad": 43926426
+    },
+    {
+      "id": "A2",
+      "personas": 12,
+      "entrega": "2030-08-31",
+      "atraso": 0,
+      "utilidad": 44726426
+    }
+  ],
+  "tarea": "ADM-01-1-v8-A2",
+  "meta": 270,
+  "control": "Falta acta",
+  "segundos_recorrido": 5.9,
+  "simulacion_cartera": {
+    "id": 1,
+    "revision": 3,
+    "partida": "ELE",
+    "fuente": 11,
+    "nuevas": [
+      "EST"
+    ],
+    "reducir": 7,
+    "pendiente": 8019000,
+    "entrega": "2030-02-07",
+    "atraso": 0,
+    "proyeccion": 5750000,
+    "dias": -5,
+    "utilidad": -300000,
+    "venta": 0,
+    "costo": 300000
+  }
+}
