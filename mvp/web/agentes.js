@@ -151,6 +151,7 @@ function mostrarAgentes(){
  <aside class="stack">${indiceAgente(v.indice)}${coberturaAgente(v.muestras)}<section class="card stack"><h2>Gemelos digitales</h2>
  ${Object.entries(v.gemelos).map(([k,d])=>`<div><b>${esc(v.roles[k])}</b><p>${esc(d)}</p></div>`).join('')}</section>
  ${solo?'':documentosAgente(v)+promesaAgente(v)}
+ ${historialIntervenciones(v.intervenciones)}
  <section class="card"><h2>Evidencia compartida</h2>${v.registros.map(registroAgente).join('')}</section></aside></div>`);
  const tipo=$('[data-agente=promesa] [name=tipo]');
  if(tipo)tipo.onchange=()=>{
@@ -273,4 +274,27 @@ function seguimientoAgente(v,solo){
  <small>Hasta una solicitud diaria por obra con un máximo de 16 alertas estructuradas. Las comprobaciones locales continúan sin autorización externa.</small>
  <button>Guardar configuración</button></form></details>`:''}
  </section>`;
+}
+
+function historialIntervenciones(h){
+ if(!h || !h.cierres)return '';
+ const tipos={refuerzo:'Refuerzo',suministro:'Suministro',secuencia:'Cambio de secuencia',mantener:'Mantener el plan'};
+ const delta=(n,formato)=>n===null?'sin dato':(n>0?'+':'')+formato(n);
+ const dias=n=>n+(Math.abs(n)===1?' día':' días');
+ const fila=x=>`<details class="ledger"><summary>Promesa #${x.promesa} · ${x.cumplida?'Cumplida':'Incumplida'} · ${esc(x.verificacion)}</summary>
+ <p>${esc(x.recomendacion)}</p>
+ <small>Plan al ${esc(x.corte)} · ${esc(x.fin_base)} · ${moneda(x.costo_base)}</small>
+ <p>Previsión aprobada · ${esc(x.fin_previsto)} · ${moneda(x.costo_previsto)}</p>
+ <p>Aceptación · ${esc(x.fin_real||'Fecha sin confirmar')} · ${x.costo_real===null?'Costo abierto':moneda(x.costo_real)}</p>
+ <small>Respecto al plan · ${delta(x.dias_vs_base,dias)} · ${delta(x.costo_vs_base,moneda)}</small>
+ <p>Respecto a la previsión · ${delta(x.dias_vs_prevision,dias)} · ${delta(x.costo_vs_prevision,moneda)}</p>
+ <p>Respaldo #${x.resultado} · ${esc(x.evidencia)}</p></details>`;
+ return `<section class="card stack"><h2>Intervenciones de la partida</h2>
+ <small>${h.sintetico?'Ensayo sintético':'Cartera'} · Cierres con cortes fechados · ${h.cierres}</small>
+ ${h.grupos.map(g=>`<div><b>${esc(tipos[g.tipo])} · ${g.cumplidas} de ${g.n} en plazo</b>
+ <p>${g.tasa===null?'Frecuencia pendiente':g.tasa+' % en plazo'} · Costos cerrados · ${g.costos}</p>
+ ${g.mediana_desvio===null?'':'<p>Desvío mediano de costo frente a la previsión · '+delta(g.mediana_desvio,moneda)+'</p>'}
+ ${g.casos.map(fila).join('')}</div>`).join('')}
+ ${Object.entries(h.excluidas).map(([k,n])=>`<small>Excluidos · ${n} · ${esc(k)}</small>`).join('')}
+ <small>Se requieren ${h.minimo} observaciones por indicador y alternativa para calcular porcentajes o medianas. Los valores positivos indican más tiempo o costo. Las diferencias observadas no demuestran causalidad.</small></section>`;
 }
