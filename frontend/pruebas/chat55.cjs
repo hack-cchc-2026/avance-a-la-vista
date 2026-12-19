@@ -49,8 +49,10 @@ async function probar() {
       envios.push(req.postDataJSON())
       if (u.pathname === '/api/controller') return r.continue()
       if (u.pathname === '/api/chat/eventos' && servicio) {
+        const memoria = { estado: 'pendiente', evidencias: [], pendientes: 2 }
         const eventos = [
           { tipo: 'cierre', ensayo, version, ms: 1 },
+          { tipo: 'herramienta', codigo: 'GRAIL', partida: 'buscar_grail', referencia: 'E2', datos: memoria, ms: 10 },
           { tipo: 'proveedor', id: 'diagnostico-interno', tokens: 123, ms: 15 },
           {
             tipo: 'resultado', nativo: true,
@@ -72,6 +74,11 @@ async function probar() {
                     entrega: '2030-08-31',
                   },
                 },
+              },
+              {
+                ronda: 1,
+                solicitud: { partida: 'buscar_grail', herramienta: 'buscar_grail', referencia: 'E2', argumentos: { entidad: 'P165' } },
+                datos: { GRAIL: memoria },
               },
             ],
 
@@ -173,6 +180,15 @@ async function probar() {
     await btn('Chat IA').click()
     await p.getByText('Consulta simulada con fuentes de la obra.').waitFor()
     await foto('simulada')
+    const traza = p.locator('.ch-traza').filter({ hasText: 'Cronología de la ejecución' }).last()
+    await traza.locator('summary').first().click()
+    await traza.getByText('GRAIL · Consulta de memoria').click()
+    await traza.getByText('2 eventos pendientes').waitFor()
+    await traza.getByText('E2 · Consultada sin cita directa').waitFor()
+    await traza.getByText('P165', { exact: true }).waitFor()
+    assert.equal(await traza.getByText('0 elementos').count(), 0)
+    await foto('grail-pendiente')
+    await traza.locator('summary').first().click()
     const [file] = await Promise.all([p.waitForEvent('download'), btn('Descargar JSON').click()])
     const datos = await fs.readFile(await file.path(), 'utf8')
     const historial = await p.evaluate(() =>

@@ -3,8 +3,6 @@ import argparse,webbrowser,threading
 import importlib.util
 import os
 from pathlib import Path
-import subprocess
-import sys
 from http.server import BaseHTTPRequestHandler,ThreadingHTTPServer
 from instalacion import MAX
 from gestion import preparar,atender
@@ -91,20 +89,15 @@ if __name__=='__main__':
     url=f'http://127.0.0.1:{serv.server_port}/'
     print('OdinIA | '+url+' | Ctrl+C para salir.',flush=True)
     if not op.sin_navegador:threading.Timer(.4,webbrowser.open,args=(url,)).start()
-    procesos = []
-    def abrir_grail(script='proyector.py'):
-        if op.grail:
-            procesos.append(subprocess.Popen([sys.executable, str(Path(__file__).with_name(script))]))
+    from supervisor_grail import Supervisor
+    supervisor = Supervisor(op.grail)
     try:
-        preparar(abrir_grail)
+        preparar(supervisor.abrir)
         import seguimiento
         seguimiento.iniciar()
-        abrir_grail('grail_obras.py')
+        supervisor.abrir('grail_obras.py')
         serv.serve_forever()
     except KeyboardInterrupt:pass
     finally:
         serv.server_close()
-        for proceso in procesos:
-            if proceso.poll() is None:
-                proceso.terminate()
-                proceso.wait()
+        supervisor.cerrar()

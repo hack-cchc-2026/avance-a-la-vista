@@ -1,0 +1,123 @@
+import { useState } from 'react'
+import { useEstadoServidor } from './EstadoServidor'
+import { pesos } from './formato'
+import { solicitarApi } from './motor'
+import type { Datos } from './chat'
+import './grail.css'
+
+export type Inventario = {
+  eventos: number
+  pendientes: number
+  fuentes: { fuente: string; nombre: string; registros: number; entidades: string[]; version: number; verificado: boolean }[]
+}
+
+const estados: Record<string, string> = {
+  pendiente: 'Verificación pendiente. La búsqueda aún no tiene evidencia verificada.',
+  sin_resultados: 'Sin coincidencias para estos filtros.',
+  no_disponible: 'No se pudo consultar el índice de GRAIL.',
+  inconsistente: 'Las fuentes y el índice no coinciden. Se bloqueó la lectura.',
+  desactualizada: 'El cierre cambió durante la búsqueda. Actualiza y vuelve a consultar.',
+  parcial: 'Evidencia histórica. Hay cambios sin verificar en el cierre actual.',
+  verificada: 'Evidencia verificada',
+}
+
+export function Hallazgos({ datos }: { datos: Datos }) {
+  const filas = Array.isArray(datos.evidencias) ? datos.evidencias.filter(e => e && typeof e === 'object') : []
+  return (
+    <div className="gr-hallazgos">
+      <strong>{estados[String(datos.estado)] ?? 'Estado sin confirmar'}</strong>
+      {typeof datos.pendientes === 'number' && datos.pendientes > 0 &&
+        <p>{datos.pendientes === 1 ? '1 evento pendiente' : datos.pendientes + ' eventos pendientes'}
+          {typeof datos.ultima_version_verificada === 'number' && ' · Última versión verificada v' + datos.ultima_version_verificada}
+        </p>}
+      {datos.linea_base === 'no_disponible' && <p>No se pudo verificar la línea base.</p>}
+      {filas.length > 0 && <p>{filas.length === 1 ? '1 resultado' : filas.length + ' resultados'}
+        {datos.parcial === true && ' · Vista parcial'}</p>}
+      {filas.map((e, i) => (
+        <details key={i}>
+          <summary>{String(e.tipo === 'Línea base' ? e.categoria : e.tipo || 'Evidencia')} · v{String(e.version)}</summary>
+          <small>{String(e.fuente)}{Array.isArray(e.filas) && ' · Filas ' + e.filas.join(', ')}</small>
+          {Array.isArray(e.relaciones) && e.relaciones.length > 0 &&
+            <ul>{e.relaciones.map((rel: string, j: number) => {
+              const [origen, destino, tipo] = String(rel).split('|')
+              return <li key={j}>{destino ? <>{origen} → {destino} <small>{tipo?.replaceAll('_', ' ')}</small></> : String(rel)}</li>
+            })}</ul>}
+          {Array.isArray(e.contenido) ? e.contenido.map((fila: Datos, j: number) =>
+            <dl key={j} className="gr-ficha">
+              {Object.entries(fila).filter(([,v]) => v !== '').map(([k,v]) =>
+                <div key={k}><dt>{k.replaceAll('_', ' ')}</dt>
+                  <dd>{k.endsWith('_clp') && Number.isFinite(Number(v)) ? pesos(Number(v)) : String(v)}</dd>
+                </div>)}
+            </dl>) : <pre>{String(e.contenido ?? '')}</pre>}
+          {e.truncado === true && <small>Se muestra un extracto de la fuente.</small>}
+          <small>Observación · {String(e.observacion ?? e.id)}</small>
+        </details>
+      ))}
+    </div>
+  )
+}
+
+export function Explorador({ inventario, version, ensayo }: {
+  inventario: Inventario; version: number; ensayo: number
+}) {
+  const { fuentes, pendientes, eventos } = inventario
+  const { estado, grail, recuperando } = useEstadoServidor()
+  const [entidad, cambiar] = useState('')
+  const [resultado, mostrar] = useState<Datos>()
+  const [leyendo, esperar] = useState(false)
+  const [error, avisar] = useState('')
+  const entidades = [...new Set(fuentes.flatMap(f => f.entidades))].filter(id => /^P\d{3}$/.test(id)).sort()
+  const visibles = fuentes.filter(f => !entidad || f.entidades.includes(entidad))
+  async function consultar() {
+    if (leyendo) return
+    esperar(true)
+    mostrar(undefined)
+    avisar('')
+    try {
+      const params = new URLSearchParams({ version: String(version), ensayo: String(ensayo) })
+      if (entidad) params.set('entidad', entidad)
+      const r = await solicitarApi<{ version: number; ensayo: number; resultado: Datos }>('/api/archivo/grail?' + params)
+      if (r.version !== version || r.ensayo !== ensayo) throw Error('Actualiza el archivo para ver el cierre vigente.')
+      mostrar(r.resultado)
+    } catch (e) {
+      avisar(e instanceof Error ? e.message : 'No se pudo consultar GRAIL.')
+    } finally {
+      esperar(false)
+    }
+  }
+  return (
+    <section className="ad-lista gr-explorar" aria-label="Explorar GRAIL">
+      <h2>Explorar GRAIL</h2>
+      <div className="gr-cifras">
+        <span><b>{fuentes.filter(f => f.verificado).length} de {fuentes.length}</b> fuentes de origen verificadas</span>
+        <span><b>{eventos - pendientes} de {eventos}</b> eventos verificados</span>
+        <span><b>{entidades.length}</b> partidas en las fuentes</span>
+      </div>
+      <p role="status">{estado !== 'listo' ? 'Comprobando el servicio de sincronización…'
+        : recuperando ? 'Reiniciando la sincronización.'
+        : !grail ? 'Sincronización inactiva. Los cambios nuevos esperan a que se active GRAIL.'
+        : pendientes || fuentes.some(f => !f.verificado) ? 'Hay cambios pendientes de verificación. Actualiza para revisar el avance.'
+        : 'Sincronización al día.'}</p>
+      <form onSubmit={e => { e.preventDefault(); void consultar() }}>
+        <label>Partida
+          <select value={entidad} disabled={leyendo} onChange={e => {
+            cambiar(e.target.value); mostrar(undefined); avisar('')
+          }}>
+            <option value="">Todas las partidas</option>
+            {entidades.map(id => <option key={id}>{id}</option>)}
+          </select>
+        </label>
+        <button className="vbtn primary" disabled={leyendo}>{leyendo ? 'Buscando…' : 'Consultar evidencias'}</button>
+      </form>
+      {error && <p role="alert">{error}</p>}
+      {resultado && <Hallazgos datos={resultado} />}
+      <details>
+        <summary>Fuentes de origen · {visibles.length}</summary>
+        {visibles.map(f => <div className="gr-fuente" key={f.fuente}>
+          <div><b>{f.nombre}</b><small>{f.fuente} · v{f.version}</small></div>
+          <span>{f.registros} registros · {f.verificado ? 'Verificada' : 'Pendiente'}</span>
+        </div>)}
+      </details>
+    </section>
+  )
+}
