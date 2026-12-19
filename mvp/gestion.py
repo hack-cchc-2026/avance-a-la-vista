@@ -224,7 +224,7 @@ def operar(metodo,ruta,cuerpo,sid):
         return agentes_obra.operar(json.loads(cuerpo),sid),None
     cookie = None
     with closing(conectar()) as con, con:
-        if metodo=="POST" and ruta!="/api/gestion/evolucion":
+        if metodo=="POST" and ruta not in ("/api/gestion/evolucion","/api/gestion/simular"):
             con.execute("BEGIN IMMEDIATE")
         else:
             con.execute("BEGIN")
@@ -258,6 +258,9 @@ def operar(metodo,ruta,cuerpo,sid):
                 permitir(admin(u))
                 instalacion.activar()
                 con.execute("INSERT OR IGNORE INTO proyectos VALUES(0,1,0,'{}')")
+            elif ruta=="/api/gestion/simular":
+                import intervencion
+                return intervencion.simular(con,b,u),None
             elif ruta=="/api/gestion/evolucion":
                 return evolucion.consultar(con,b,u),None
             elif ruta=="/api/gestion/semanal":

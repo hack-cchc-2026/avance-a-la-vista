@@ -58,6 +58,14 @@ Cada corte confirmado genera automáticamente un análisis local. En **Controlle
 
 Los análisis tienen una identidad por obra y revisión. Se reconstruyen al actualizar instalaciones con cortes anteriores. Consultar, reintentar o reiniciar conserva los análisis y evita crear casos repetidos. Este cálculo no envía datos a proveedores ni interviene en la prioridad de los casos de partida.
 
+### Intervención recomendada al dueño
+
+En **Controller ejecutivo** revisa la variación de utilidad proyectada y entrega de cada obra entre los dos últimos cortes. La utilidad cambia por la diferencia entre venta y costo. La entrega se compara en días calendario incluso si cambió la meta contractual. **Último corte → Ver investigación** abre las fuentes históricas. **Evidencia** muestra los gemelos del caso vigente y **Investigar** abre la partida. El cambio total de la obra puede involucrar otras partidas.
+
+En **Intervención recomendada → Comparar alternativas** contrasta mantener el plan vigente con una simulación. Indica los días a recortar y el costo pendiente total de la partida, incluido cualquier refuerzo. El motor recalcula las dependencias, las holguras y la utilidad manteniendo fijos la venta, los gastos generales y el costo real. La simulación no acredita ahorros, autoriza gastos ni modifica el programa. La jefatura debe validar los supuestos y decidir antes de ejecutar. Si el frente terminó, corresponde revisar los comprobantes.
+
+Para reproducir el ejemplo, crea un ensayo **Cambio de ruta crítica** y carga los CSV ruta-01 y ruta-02 de `pruebas/cortes-semanales/`. En ELE simula 7 días menos y un saldo de 8.019.000 CLP. Estructuras queda sin holgura. La entrega se adelantaría 5 días al 7 de febrero de 2030 y la utilidad bajaría de 6.050.000 a 5.750.000 CLP.
+
 ### Investigación de alertas con gemelos y GRAIL
 
 Pulsa **Ver investigación** en una alerta. Al confirmar el corte, el Controller guarda un informe local con las dos versiones de la obra, la partida investigada, el plan de consulta y las fuentes. Para margen identifica la mayor variación absoluta de costo y desglosa el cambio de utilidad. Para ruta revisa una partida que entra o sale del camino crítico. Para plazo y contrato prioriza cambios de duración en frentes críticos. Las coincidencias entre fechas, dotación, costos e insumos orientan preguntas que aún requieren verificación.
