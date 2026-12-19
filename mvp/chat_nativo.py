@@ -79,8 +79,12 @@ def capacidades(db, panel, recuerdos, anterior):
         "cierre": Herramienta("Cierre vigente de obra, contrato, costos, plazo y restricciones pendientes.",
                              {}, (), cierre, "C01"),
         "buscar_grail": Herramienta("Evidencia histórica verificada del ensayo. Filtra por entidad exacta, "
-            "categoría o ID de observación. Sin filtros devuelve antecedentes recientes.",
-            dict(entidad=dict(type="string",maxLength=120), categoria=dict(type="string",maxLength=240),
+            "categoría o ID de observación. Usa consulta para texto libre sobre hechos de la obra. "
+            "local busca coincidencias, cascade amplía por relaciones, document prioriza documentos "
+            "y global agrupa antecedentes. Sin filtros devuelve antecedentes recientes.",
+            dict(consulta=dict(type="string",maxLength=400),
+                 modo=dict(type="string",enum=["local","cascade","document","global"]),
+                 entidad=dict(type="string",maxLength=120), categoria=dict(type="string",maxLength=240),
                  observacion=dict(type="string",maxLength=120), limite=dict(type="integer",minimum=1,maximum=8)),
             (), grail, "GRAIL"),
         "simular_dotacion": Herramienta("Simula una cuadrilla en P165, la partida con ofertas en esta demo. "
