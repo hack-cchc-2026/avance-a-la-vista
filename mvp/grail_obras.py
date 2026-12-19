@@ -33,6 +33,11 @@ def observacion(r):
         relaciones.update({id_:"CITA" for id_ in datos["fuentes"]})
         if "solicitud" in datos:
             relaciones[datos["solicitud"]] = "RESUELVE"
+    if r["tipo"]=="decision":
+        relaciones[datos["fuente"]] = "APRUEBA_INTERVENCION"
+    if r["tipo"]=="control":
+        relaciones[datos["decision"]] = "VERIFICA"
+        relaciones[datos["acta"]] = "CITA"
     for previo in sorted(relaciones):
         destino = f"EVENTO_{oid}_{previo}"
         entidades.append(dict(name=destino,type="EVENTO",description="Antecedente"))

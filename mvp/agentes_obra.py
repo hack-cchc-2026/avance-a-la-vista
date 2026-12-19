@@ -9,6 +9,7 @@ import uuid
 import archivo
 import evidencia_obra
 import documentos
+import decisiones
 import gateway
 import extraccion_obra
 import indice_obra
@@ -175,6 +176,8 @@ def guardar(con,b,u,p,registros,doc=None):
         local = dict(fragmentos=fragmentos,llamadas=llamadas,huella=huella,nombre=cadena(b["archivo"]["nombre"],1,160))
     elif accion in ("solicitud","resolucion"):
         datos,local = evidencia_obra.movimiento(b,registros)
+    elif accion=="control":
+        datos = decisiones.cerrar(b,registros)
     elif accion=="promesa":
         exigir(not promesa,"Ya existe una promesa abierta.")
         exigir(p["avance"]<p["cantidad"],"La partida ya está terminada.")
@@ -244,6 +247,14 @@ def investigar(o,p,registros):
         personal = f" Dotación al {semanal['corte']} · {cantidad} de {plan} personas previstas."
         if saldo and cantidad<plan:
             alertas.append(("terreno",personal.strip()+" Verificar rendimiento y asistencia."))
+    controles = []
+    for t in decisiones.estado(registros):
+        if not t["cierre"]:
+            r = t["decision"]
+            aviso = "Acta pendiente" if not t["actas"] else "Acta disponible para validar"
+            paso = ("Valida el avance, la fecha y el costo real contra la intervención aprobada." if t["actas"]
+                    else "Registra el acta de avance y costo real acumulados en esta partida.")
+            controles.append(dict(rol="direccion",detalle=f"Tarea #{r['id']} · {aviso} · control {r['datos']['fecha']}.",paso=paso))
     for caso in evidencia_obra.activos(registros):
         x = caso["dato"]
         campo = x["campo"]
@@ -261,6 +272,10 @@ def investigar(o,p,registros):
             detalle = d["corte"]+" · "+", ".join(f"{h['ref']} {h['campo']} {h['valor']}" for h in d["hechos"][:4])
         elif r["tipo"] in ("solicitud","resolucion"):
             detalle = f"{d['campo']} · #{d['fuentes'][0]} y #{d['fuentes'][1]} · {d['estado']}"
+        elif r["tipo"]=="decision":
+            detalle = f"aprobada · meta {d['meta']} al {d['fecha']} · tope {pesos(d['tope'])}"
+        elif r["tipo"]=="control":
+            detalle = f"tarea #{d['decision']} {d['estado']} · acta #{d['acta']}"
         elif r["tipo"]=="investigacion":
             detalle = f"caso #{d['caso']} {d['estado']}"
         else:
@@ -277,7 +292,7 @@ def investigar(o,p,registros):
     pronostico = vigente["datos"].get("pronostico",{}).get("indice") if vigente else None
     if pronostico is not None:
         fichas["direccion"] += f" Índice experimental de plazo al emitir la promesa {pronostico}/100."
-    return fichas,[dict(rol=r,detalle=t,paso=PASOS[r]) for r,t in alertas]
+    return fichas,controles+[dict(rol=r,detalle=t,paso=PASOS[r]) for r,t in alertas]
 
 
 def vista(con,b,u,o,p,registros):
@@ -291,7 +306,7 @@ def vista(con,b,u,o,p,registros):
                 corte=muestras_obra.fecha_corte(con,b["id"],b["revision"]),
                 indice=indice,seguimiento=seguimiento.estado(con,b["id"],p["codigo"]),
                 gemelos=fichas,alertas=alertas,registros=registros,abierta=abierta(registros),
-                conflictos=list(evidencia_obra.conflictos(registros)),reemplazos=evidencia_obra.reemplazos(registros),
+                tareas=decisiones.estado(registros),conflictos=list(evidencia_obra.conflictos(registros)),reemplazos=evidencia_obra.reemplazos(registros),
                 pendientes=sum(not r["verificada"] for r in registros),chat=chat[::-1],roles=ROLES,
                 proveedores=gateway.opciones())
 
