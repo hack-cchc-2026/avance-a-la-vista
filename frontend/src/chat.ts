@@ -37,6 +37,9 @@ export type Comparativa = {
   }[]
 }
 export type ResultadoChat = {
+  nativo?: boolean
+  guardado?: boolean
+  aclaracion?: boolean
   comparativa?: Comparativa
   tipo: 'resultado'
   respaldo_local?: boolean
@@ -49,7 +52,7 @@ export type ResultadoChat = {
   citas?: { id: string; origen: string; texto: string }[]
   operacion?: { extension: number; refuerzo: number; deepseek: number; motor: number } | null
   llamadas: { modelo: string; tokens: number | null; id: string | null }[]
-  pasos: { ronda: number; solicitud: { partida: string }; datos: Record<string, Datos> }[]
+  pasos: { ronda: number; solicitud: { partida: string; referencia?: string; herramienta?: string }; datos: Record<string, Datos> }[]
   salida_modelo: unknown
 }
 export type Turno = {
@@ -142,7 +145,7 @@ function valido(r: ResultadoChat, version: number, ensayo: number) {
     typeof r.texto === 'string' &&
     !!r.texto.trim() &&
     Array.isArray(r.fuentes) &&
-    r.fuentes.length > 0 &&
+    (r.fuentes.length > 0 || (r.nativo === true && r.aclaracion === true)) &&
     r.fuentes.every((k) =>
       ['DOC', 'C01', 'P02', 'R04', 'B03', 'T06', 'S05', 'GRAIL'].includes(k)
     ) &&
@@ -176,6 +179,7 @@ function valido(r: ResultadoChat, version: number, ensayo: number) {
   )
 }
 type Solicitud = {
+  hilo: string
   version: number
   pregunta: string
   previas: string[]
