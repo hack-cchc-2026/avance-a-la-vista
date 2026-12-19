@@ -22,9 +22,13 @@ function registroAgente(r){
  let desc='';
  if(r.tipo==='acta'){
   desc=`<b>${esc(r.nombre)} · ${r.datos.corte}</b><p>${r.datos.hechos.length} datos comparables · ${r.datos.diferencias.length} diferencias</p>
+  ${r.datos.sustituye?'<p>Sustituye al documento #'+r.datos.sustituye+'</p>':''}
+  ${expediente.v.reemplazos[r.id]?'<p>Versión anterior · sustituida por #'+expediente.v.reemplazos[r.id]+'</p>':''}
   ${r.datos.hechos.filter(h=>h.metodo).map(h=>`<small>Flash · ${esc(h.ref)} · ${esc(h.campo)} · ${esc(h.valor)}</small>`).join('')}
   ${(r.llamadas||[]).map(x=>`<small>${esc(x.modelo)} · ${esc(x.id)} · ${esc(x.tokens)} tokens</small>`).join('')}
   <details><summary>Ver citas originales</summary>${Object.entries(r.fragmentos).map(([k,f])=>`<p><b>${esc(k)} · ${esc(f.origen)}</b> ${esc(f.texto)}</p>`).join('')}</details>`;
+ }else if(['solicitud','resolucion'].includes(r.tipo)){
+  desc=`<b>${r.tipo==='solicitud'?'Solicitud de evidencia':'Resolución humana'} · #${r.datos.fuentes.join(' y #')}</b><p>${esc(r.motivo)}</p>`;
  }else if(r.tipo==='investigacion'){
   desc=`Investigación #${r.datos.caso} · ${esc(r.datos.estado)}<p>${esc(r.evidencia)}</p>`;
  }else if(r.tipo==='promesa'){
@@ -34,10 +38,47 @@ function registroAgente(r){
  }else desc=`Programa · ${r.datos.partidas} partidas · Entrega ${r.datos.entrega||'pendiente'}`;
  return `<div class="ledger"><small>#${r.id} · v${r.revision} · ${esc(r.autor)} · ${r.verificada?'GRAIL verificada':'Local · pendiente'}</small>${desc}</div>`;
 }
+function solicitudesObra(v,solo){
+ if(!v.conflictos.length)return '';
+ const eventos=new Map(v.registros.map(r=>[r.id,r]));
+ function cita(id,ref){
+  const r=eventos.get(id),f=r.fragmentos[ref];
+  return `<div class="notice"><b>#${id} · ${esc(r.nombre)}</b>
+   <p>«${esc(f.texto)}»</p><small>${esc(ref)} · ${esc(f.origen)}</small></div>`;
+ }
+ function caso(c){
+  const x=c.dato, pedir=c.estado==='pendiente';
+  const campos=pedir?campo('destinatario','Responsable del respaldo','','text','required minlength="2" maxlength="100"'):
+    campo('respaldo','Respaldo revisado · folio o referencia','','text','required minlength="3" maxlength="300"');
+  return `<article class="stack" data-conflicto="${esc(c.clave)}"><div class="between"><b>${esc(c.corte)} · ${esc(x.campo)} · ${esc(x.antes)} frente a ${esc(x.valor)}</b>
+   <span class="tag ${pedir||c.estado==='solicitada'?'warn':''}">${esc(c.estado)}</span></div>
+   <div class="cols">${cita(x.anterior,x.ref_anterior)}${cita(c.actual,x.ref)}</div>
+   ${c.historial.map(r=>`<div><b>${r.tipo==='solicitud'?'Solicitud para '+esc(r.destinatario):'Resolución humana'}</b>
+   <p>${esc(r.motivo)}</p>${r.respaldo?`<p>Respaldo · ${esc(r.respaldo)}</p>`:''}
+   <small>#${r.id} · ${esc(r.autor)} · ${esc(r.fecha)} UTC</small></div>`).join('')}
+   ${c.sustituta?`<p>Recalculada con el documento #${c.sustituta}.</p>`:''}
+   ${solo||(!pedir&&c.estado!=='solicitada')?'':`<form class="stack" data-agente="${pedir?'solicitud':'resolucion'}">
+   <input type="hidden" name="clave" value="${esc(c.clave)}">${campos}
+   ${campo('motivo',pedir?'¿Qué evidencia falta?':'Decisión y fundamento','','text','required minlength="5" maxlength="300"')}
+   <div><button class="primary">${pedir?'Solicitar evidencia':'Registrar resolución'}</button></div></form>`}
+   </article>`;
+ }
+ const activos=v.conflictos.filter(c=>['pendiente','solicitada'].includes(c.estado));
+ const anteriores=v.conflictos.filter(c=>!activos.includes(c));
+ return `<section class="card stack" id="solicitudes"><div class="between"><h2>Solicitudes de evidencia</h2>
+ <span class="tag">${activos.length} ${activos.length===1?"abierta":"abiertas"}</span></div>
+ <small>Registro interno de la partida. Las solicitudes quedan visibles en la obra. La resolución no modifica el avance ni los costos.</small>
+ ${activos.map(caso).join('')}
+ ${anteriores.length?`<details><summary>Historial de diferencias · ${anteriores.length}</summary>
+ <div class="stack sp">${anteriores.map(caso).join('')}</div></details>`:''}</section>`;
+}
 function documentosAgente(v){
+ const actas=v.registros.filter(r=>r.tipo==='acta'&&!v.reemplazos[r.id]&&r.datos.dotacion_plan==null);
  return `<details class="card"><summary>Registrar documento</summary><form data-agente="acta" class="stack sp">
  <small>El acta completa será visible para los usuarios de esta obra. Se extraen líneas explícitas de la partida seleccionada, por ejemplo «${esc(v.partida)}. Terreno confirma 8 personas.» y «${esc(v.partida)}. Despacho pendiente.»</small>
  ${campo('corte','Fecha del acta','','date')}
+ ${actas.length?`<label>Versión del documento<select name="sustituye"><option value="">Nuevo documento independiente</option>
+ ${actas.map(r=>`<option value="${r.id}">Sustituir #${r.id} · ${esc(r.nombre)} · ${esc(r.datos.corte)}</option>`).join('')}</select></label>`:''}
  <label>TXT, DOCX o PDF · hasta 2 MB<input name="archivo" type="file" required accept=".txt,.docx,.pdf"></label>
  <label><input name="autorizaActa" type="checkbox"> Autorizo enviar a DeepSeek Flash los fragmentos que mencionan esta partida y su fecha de corte.</label>
  <button id="extraerObra" type="button" disabled>Extraer con Flash</button>
@@ -66,6 +107,7 @@ function mostrarAgentes(){
  <div><small>Memoria del frente</small><span class="tag ${v.pendientes?'warn':''}">${v.pendientes?'GRAIL · '+v.pendientes+' pendientes':'GRAIL · Verificada'}</span></div>
  <button type="button" id="sincronizar" class="small">Actualizar</button></section>
  <div class="split sp agentes"><div class="stack">
+ ${solicitudesObra(v,solo)}
  ${seguimientoAgente(v,solo)}
  <section class="card stack"><div class="between"><h2>Investigación automática</h2><span class="tag ${v.alertas.length?'warn':''}">${v.alertas.length} alertas</span></div>
  ${v.alertas.map(a=>`<div class="notice warn"><b>${esc(v.roles[a.rol])}</b><p>${esc(a.detalle)}</p><p>${esc(a.paso)}</p></div>`).join('')||'<p>Sin alertas con la evidencia disponible.</p>'}
@@ -115,6 +157,7 @@ async function enviarAgente(form,extraer=false){
  }
  if(accion==='cerrar')b.caso=Number(form.dataset.caso);
  if(form.dataset.agente==='acta'){
+  if(b.sustituye)b.sustituye=Number(b.sustituye);else delete b.sustituye;
   if(form.dataset.token&&!extraer){
    b.token=form.dataset.token;
    b.seleccion=new FormData(form).getAll('aceptar').map(Number);
@@ -145,6 +188,7 @@ async function enviarAgente(form,extraer=false){
   }
   expediente.v=resultado;
   mostrarAgentes();
+  if(['acta','solicitud','resolucion'].includes(accion))$('#solicitudes')?.scrollIntoView({block:'center'});
   if(accion==='chat')$('#turnos').scrollIntoView({block:'center'});
  }finally{
   botones.forEach((x,i)=>x.disabled=previos[i]);

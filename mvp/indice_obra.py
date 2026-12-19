@@ -1,5 +1,6 @@
 """Índice experimental de plazo por obra. Solo usa etiquetas verificadas de su propia cartera."""
 import json
+import evidencia_obra
 from math import prod
 
 VERSION = "plazo-bernoulli-1"
@@ -9,7 +10,7 @@ MIN_PRUEBA = 10
 
 def variables(p,meta,registros):
     # Foto inmutable al emitir. No se usan observaciones posteriores del frente.
-    conflicto = any(r["tipo"]=="acta" and r["datos"]["diferencias"] for r in registros)
+    conflicto = any(evidencia_obra.activos(registros))
     return [int(meta<p["fin"]),int(p["holgura"]==0),int(p["avance"]>0),int(conflicto)]
 
 
