@@ -122,10 +122,10 @@ async function investigarCorte(el,accion){
   return;
  }
  const flash=accion==='flash';
- if(flash&&!panel.querySelector('input')?.checked)throw Error('Autoriza esta consulta antes de usar Flash.');
+ if(flash&&!panel.querySelector('input')?.checked)throw Error('Autoriza esta consulta antes de enviar datos al servicio externo.');
  const texto=el.textContent;
  el.disabled=true;
- el.textContent=flash?'Consultando GRAIL y Flash…':'Consultando fuentes…';
+ el.textContent=flash?'Consultando GRAIL y el servicio externo…':'Consultando fuentes…';
  try{
   const r=await api('/investigar',{id:Number(d.obra),revision:Number(d.rev),analisis:Number(d.analisis),
    tipo:d.tipo,accion,consentimiento:flash});
@@ -142,15 +142,15 @@ function informeCausa(r){
  <div><h3>Hechos comprobados en los cortes</h3>${r.hechos.map(t=>`<p>${esc(t)}</p>`).join('')}</div>
  <div><h3>Hipótesis por verificar · ${esc(r.roles[r.prioridad])}</h3><p>${esc(r.indicio)} ${esc(r.hipotesis)}</p>
  ${r.incertidumbres.map(t=>`<small>${esc(t)}</small>`).join('')}</div>
- <div><div class="over">${esc(r.modo)} · ${r.llamadas.length} llamadas · ${verificadas}/${citas.length} respaldos en GRAIL</div>
+ <div><div class="over">${modoConsulta(r.modo)} · ${r.llamadas.length} llamadas · ${verificadas}/${citas.length} respaldos en GRAIL</div>
  <p><b>Plan</b> · ${plan}</p>
- ${r.propuesta.length?`<small>Selección de Flash · ${r.propuesta.map(k=>esc(r.roles[k])).join(' → ')}</small>`:''}
- ${r.llamadas.map(l=>`<small>${esc(l.modelo)} · ${esc(l.tokens)} tokens · ${esc(l.id)}</small>`).join('')}</div>
+ ${r.propuesta.length?`<small>Selección asistida · ${r.propuesta.map(k=>esc(r.roles[k])).join(' → ')}</small>`:''}
+ </div>
  <div class="cols">${r.pasos.map(p=>`<div class="ledger"><b>${fechaCorta(p.fecha)} · v${p.revision} · ${esc(r.partida)}</b>
  ${r.plan.map(k=>`<p><b>${esc(r.roles[k])}</b> · ${esc(p.fichas[k])}</p>`).join('')}
  ${p.citas.map(c=>`<small>${esc(c.tipo)} #${c.evento} ${esc(c.referencias.join(' '))} · ${c.grail?'GRAIL '+esc(c.grail):'Local'}</small>`).join('')}</div>`).join('')}</div>
  <div class="line">${boton('causa:local','Contrastar con GRAIL','small')}</div>
- ${datos.yo.rol==='lector'?'':`<div class="between"><label><input type="checkbox"> Autorizar a Flash por esta investigación · alerta, fechas e indicadores de los gemelos</label>
- ${boton('causa:flash','Investigar con Flash','small primary')}</div>`}
+ ${datos.yo.rol==='lector'?'':`<div class="between"><label><input type="checkbox"> Autorizar el envío externo por esta investigación · alerta, fechas e indicadores de los gemelos</label>
+ ${boton('causa:flash','Investigar con asistencia externa','small primary')}</div>`}
  </section>`;
 }

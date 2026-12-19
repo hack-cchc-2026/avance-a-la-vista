@@ -120,7 +120,7 @@ def responder_tema(tema, panel, recuerdos, partida):
 def consultar(db, panel_fn, b, *, en_vivo=False, adjunto=None):
     proveedor = b.get("proveedor", "reglas")
     if not isinstance(proveedor, str):
-        raise ValueError("Proveedor inválido.")
+        raise ValueError("Servicio inválido.")
     with closing(sqlite3.connect(db)) as con:
         con.execute("BEGIN")
         panel = panel_fn(con)
@@ -161,7 +161,7 @@ def consultar(db, panel_fn, b, *, en_vivo=False, adjunto=None):
             temas = verificador.verificar(propuesta, version, ensayo, partida, base)
             origen = proveedor
         except gateway.NoDisponible:
-            aviso = "Proveedor no disponible. Se usaron reglas locales."
+            aviso = "Servicio no disponible. Se usaron reglas locales."
         except ValueError:
             aviso = "El verificador descartó la propuesta del modelo. Se usaron reglas locales."
     if not temas:

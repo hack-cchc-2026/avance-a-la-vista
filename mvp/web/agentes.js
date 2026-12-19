@@ -7,7 +7,7 @@ async function abrirAgentes(o,codigo=o.partidas[0].codigo){
 }
 function turnoAgente(t,roles){
  return `<article class="turnoAgente stack"><div class="burbuja">${esc(t.pregunta)}</div>
- <div><div class="over">Controller · ${esc(t.proveedor)} · v${t.revision} · memoria #${t.cursor}</div>
+ <div><div class="over">Controller · v${t.revision} · memoria #${t.cursor}</div>
  <p>${esc(t.conclusion)}</p>
  <details><summary>Indicadores consultados</summary>
  ${t.pasos.map(x=>`<p><b>${esc(roles[x.rol])}</b> · ${esc(x.dato)}</p>`).join('')}
@@ -16,7 +16,7 @@ function turnoAgente(t,roles){
  <details><summary>Ejecución · ${t.plan.length} fuentes · ${t.llamadas.length} llamadas externas</summary>
  <p>Plan inicial · ${t.plan.filter(r=>!t.complementos.includes(r)).map(r=>esc(roles[r])).join(' → ')}</p>
  ${t.complementos.length?`<p>Fuentes añadidas por el Controller · ${t.complementos.map(r=>esc(roles[r])).join(' y ')}</p>`:''}
- ${t.llamadas.map((x,i)=>`<small>${i?'Priorización':'Planificación'} · ${esc(x.modelo)} · ${esc(x.tokens)} tokens · ${esc(x.id)}</small>`).join('')}</details></article>`;
+ </details></article>`;
 }
 function registroAgente(r){
  let desc='';
@@ -24,8 +24,7 @@ function registroAgente(r){
   desc=`<b>${esc(r.nombre)} · ${r.datos.corte}</b><p>${r.datos.hechos.length} datos comparables · ${r.datos.diferencias.length} diferencias</p>
   ${r.datos.sustituye?'<p>Sustituye al documento #'+r.datos.sustituye+'</p>':''}
   ${expediente.v.reemplazos[r.id]?'<p>Versión anterior · sustituida por #'+expediente.v.reemplazos[r.id]+'</p>':''}
-  ${r.datos.hechos.filter(h=>h.metodo).map(h=>`<small>Flash · ${esc(h.ref)} · ${esc(h.campo)} · ${esc(h.valor)}</small>`).join('')}
-  ${(r.llamadas||[]).map(x=>`<small>${esc(x.modelo)} · ${esc(x.id)} · ${esc(x.tokens)} tokens</small>`).join('')}
+  ${r.datos.hechos.filter(h=>h.metodo).map(h=>`<small>Extracción · ${esc(h.ref)} · ${esc(h.campo)} · ${esc(h.valor)}</small>`).join('')}
   <details><summary>Ver citas originales</summary>${Object.entries(r.fragmentos).map(([k,f])=>`<p><b>${esc(k)} · ${esc(f.origen)}</b> ${esc(f.texto)}</p>`).join('')}</details>`;
  }else if(['solicitud','resolucion'].includes(r.tipo)){
   desc=`<b>${r.tipo==='solicitud'?'Solicitud de evidencia':'Resolución humana'} · #${r.datos.fuentes.join(' y #')}</b><p>${esc(r.motivo)}</p>`;
@@ -92,8 +91,8 @@ function documentosAgente(v){
  ${actas.length?`<label>Versión del documento<select name="sustituye"><option value="">Nuevo documento independiente</option>
  ${actas.map(r=>`<option value="${r.id}">Sustituir #${r.id} · ${esc(r.nombre)} · ${esc(r.datos.corte)}</option>`).join('')}</select></label>`:''}
  <label>TXT, DOCX o PDF · hasta 2 MB<input name="archivo" type="file" required accept=".txt,.docx,.pdf"></label>
- <label><input name="autorizaActa" type="checkbox"> Autorizo enviar a DeepSeek Flash los fragmentos que mencionan esta partida y su fecha de corte.</label>
- <button id="extraerObra" type="button" disabled>Extraer con Flash</button>
+ <label><input name="autorizaActa" type="checkbox"> Autorizo enviar al servicio externo los fragmentos que mencionan esta partida y su fecha de corte.</label>
+ <button id="extraerObra" type="button" disabled>Extraer con asistencia externa</button>
  <div class="stack" id="propuestas" aria-live="polite"></div>
  <button class="primary">Archivar y contrastar</button></form></details>`;
 }
@@ -156,10 +155,11 @@ function mostrarAgentes(){
  <section class="card stack"><h2>Chat de la partida</h2><small>Historial privado · últimos 20 turnos de esta partida</small>
  <div id="turnos">${v.chat.map(t=>turnoAgente(t,v.roles)).join('')||'<p class="muted">Consulta el plazo, el avance, los costos o los respaldos de suministro.</p>'}</div>
  ${solo?'<small>Solo lectura</small>':`<form class="stack" data-agente="chat">
+ <small>Preguntas del corte ${esc(v.corte)} · v${v.revision}</small>
+ ${v.sugerencias.map(q=>`<button type="button" class="preguntaPartida">${esc(q)}</button>`).join('')||'<small>Agrega avance, costos o fechas para obtener sugerencias.</small>'}
  <label>Pregunta al Controller<textarea name="pregunta" rows="2" minlength="2" maxlength="500" required placeholder="¿Qué pone en riesgo el término de esta partida?"></textarea></label>
- <div class="between"><label>Planificador<select name="proveedor"><option value="reglas">Reglas locales</option>${v.proveedores.map(x=>`<option value="${esc(x.id)}">${esc(x.modelo)}</option>`).join('')}</select></label>
- <button class="primary">Investigar</button></div>
- <div id="autorizar" hidden><label><input name="consentimiento" type="checkbox"> Autorizo enviar mi pregunta y los indicadores seleccionados a este proveedor en dos llamadas. Evitaré incluir información privada.</label></div>
+ ${v.proveedores.length?`<label><input name="consentimiento" type="checkbox"> Autorizo enviar esta pregunta y los indicadores seleccionados a un servicio externo en dos llamadas. Evitaré incluir información privada.</label>`:''}
+ <button class="primary">Investigar</button>
  </form>`}</section></div>
  <aside class="stack">${indiceAgente(v.indice)}${costoAgente(v,p,solo)}${validacionPlazo(v.indice.validacion)}${coberturaAgente(v.muestras)}<section class="card stack"><h2>Gemelos digitales</h2>
  ${Object.entries(v.gemelos).map(([k,d])=>`<div><b>${esc(v.roles[k])}</b><p>${esc(d)}</p></div>`).join('')}</section>
@@ -188,11 +188,11 @@ function mostrarAgentes(){
   await abrirAgentes(o,elegido);
  });
  $('#sincronizar').onclick=()=>ejecutar(()=>abrirAgentes(o,p.codigo));
- const proveedor=$('[name=proveedor]');
- if(proveedor)proveedor.onchange=()=>{
-  $('#autorizar').hidden=proveedor.value==='reglas';
-  const check=$('[name=consentimiento]');check.checked=false;check.required=!$('#autorizar').hidden;
- };
+ document.querySelectorAll('.preguntaPartida').forEach(el=>el.onclick=()=>{
+  const campo=el.form.elements.pregunta;
+  campo.value=el.textContent;
+  campo.focus();
+ });
  $('#turnos').scrollTop=$('#turnos').scrollHeight;
 }
 async function enviarAgente(form,extraer=false){
@@ -202,7 +202,7 @@ async function enviarAgente(form,extraer=false){
  if(accion==='seguimiento'){
   b.flash=b.flash==='on';
   b.consentimiento=b.flash;
-  if(b.flash&&!confirm('¿Activar hasta una consulta automática diaria a Flash para priorizar alertas de esta obra?'))return;
+  if(b.flash&&!confirm('¿Activar hasta una consulta automática diaria al servicio externo para priorizar alertas de esta obra?'))return;
  }
  if(accion==='control'){b.decision=Number(form.dataset.decision);b.acta=Number(b.acta)}
  if(accion==='cerrar')b.caso=Number(form.dataset.caso);
@@ -220,7 +220,10 @@ async function enviarAgente(form,extraer=false){
   });
   b.archivo={nombre:archivo.name,base64:url.split(',')[1]};
  }
- if(accion==='chat')b.consentimiento=b.consentimiento==='on';
+ if(accion==='chat'){
+  b.consentimiento=b.consentimiento==='on';
+  b.proveedor=b.consentimiento?v.proveedores[0].id:'reglas';
+ }
  if(extraer)b.consentimiento=b.autorizaActa==='on';
  if(accion==='promesa'&&'humano_plazo' in b){
   if(b.humano_plazo==='')delete b.humano_plazo;else b.humano_plazo=Number(b.humano_plazo);
@@ -314,10 +317,10 @@ function indiceAgente(i){
  <div><b>Índice supervisado experimental · ${e?.indice!=null?e.indice+'/100':'Sin estimación'}</b>
  <p>${e?.indice!=null?'Estimación experimental fijada al emitir la promesa.':esc(e?.aviso||i.aviso)}</p></div>
  <details><summary>Historial de entrenamiento</summary>
- <p>${i.elegibles} compromisos con variables de emisión · ${esc(i.modelo)}</p>
+ <p>${i.elegibles} compromisos con variables de emisión</p>
  <small>${esc(i.aviso)}</small>
  ${i.prueba?`<p>Entrenamiento · ${i.entrenamiento} · Prueba temporal · ${i.prueba}</p>`:''}
- ${i.brier!=null?`<small>Error de Brier · modelo ${i.brier} · referencia ${i.referencia}. Menor es mejor.</small>`:''}
+ ${i.brier!=null?`<small>Error de Brier · índice ${i.brier} · referencia ${i.referencia}. Menor es mejor.</small>`:''}
  </details></section>`;
 }
 function seguimientoAgente(v,solo){
@@ -325,19 +328,19 @@ function seguimientoAgente(v,solo){
  const foco=d?.alertas[d.prioridad];
  return `<section class="card stack"><div class="between"><h2>Seguimiento autónomo</h2>
  <span class="tag ${c?.estado==='abierto'?'warn':''}">${c?'Caso #'+c.id+' · '+esc(c.estado):s.actualizado?'Sin casos':'En espera'}</span></div>
- <small>${s.actualizado?'Última revisión · '+esc(s.actualizado)+' UTC · '+esc(s.estado):'Las obras activas se revisan en segundo plano. Pulsa Actualizar para ver los resultados.'}</small>
+ <small>${s.actualizado?'Última revisión · '+esc(s.actualizado)+' UTC · '+esc(s.estado.replace(/^Flash priorizó /,'Se priorizó ').replace('de Flash','del servicio externo')):'Las obras activas se revisan en segundo plano. Pulsa Actualizar para ver los resultados.'}</small>
  ${c?.estado==='abierto'?`<div><b>Prioridad · ${esc(v.roles[foco.rol])}</b>
  <p>${esc(foco.detalle)}</p><p>${esc(foco.paso)}</p>
- <details><summary>${esc(d.planificador)} · ${Object.keys(d.fuentes).length} gemelos consultados</summary>
+ <details><summary>Evidencia · ${Object.keys(d.fuentes).length} gemelos consultados</summary>
  ${Object.entries(d.fuentes).map(([k,x])=>`<p><b>${esc(v.roles[k])}</b> · ${esc(x)}</p>`).join('')}
- ${d.llamadas.map(l=>`<small>${esc(l.modelo)} · ${esc(l.id)} · ${esc(l.tokens)} tokens</small>`).join('')}</details></div>
+ </details></div>
  ${solo?'':`<details><summary>Registrar revisión de jefatura</summary>
  <form data-agente="cerrar" data-caso="${c.id}" class="stack sp">${campo('evidencia','Conclusión y respaldo','','text','required minlength="5" maxlength="300"')}
  <button>Marcar caso revisado</button></form></details>`}`:''}
  ${c?.evidencia?`<p>${esc(c.autor)} · ${esc(c.evidencia)}</p>`:''}
- ${admin&&!solo?`<details><summary>Configuración de la obra · ${s.flash?'Flash autorizado':'Solo local'}</summary>
+ ${admin&&!solo?`<details><summary>Configuración de la obra · ${s.flash?'Servicio externo autorizado':'Solo local'}</summary>
  <form data-agente="seguimiento" class="stack sp">
- <label><input type="checkbox" name="flash" ${s.flash?'checked':''}> Autorizar a Flash para priorizar alertas automáticamente</label>
+ <label><input type="checkbox" name="flash" ${s.flash?'checked':''}> Autorizar el servicio externo para priorizar alertas automáticamente</label>
  <small>Hasta una solicitud diaria por obra con un máximo de 16 alertas estructuradas. Las comprobaciones locales continúan sin autorización externa.</small>
  <button>Guardar configuración</button></form></details>`:''}
  </section>`;

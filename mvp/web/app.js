@@ -24,6 +24,7 @@ async function api(path,body){
  const r=await fetch('/api/'+path,opt);
  if(r.status===413)throw Error('El lote excede el límite de tamaño.');
  if(r.status===401){location.replace('/');throw Error('Inicia sesión.')}
+ if(r.status>=500)throw Error('Servicio no disponible. Intenta nuevamente.');
  const res=await r.json();
  if(!r.ok){
   if(r.status===409)await cargar();
@@ -119,7 +120,7 @@ function resumen(){
  <p>Dotación de P165 · ofertas_refuerzo.csv y supuestos_ruta.csv, RC-04 y RC-05. La dotación elegida y las respuestas de cada rol son simuladas.</p>
  <p>Costo proyectado · cierres_directos.example.csv, costos_por_terminar.csv, gastos generales, ofertas_refuerzo.csv y tarifas_extension.csv. Los cambios del ensayo se pueden revisar en Bitácora.</p>
  <p>OdinIA integra el cálculo de la ruta, la comparación, la decisión y el seguimiento sobre datos sintéticos. El historial Git documenta las contribuciones del equipo. La utilidad proyectada no acredita ahorro real.</p></details></section>
- <section class="card between alerta-caso"><div><div class="over">Controller · Investigación de H05 · ${esc(caso.fase)}</div>
+ <section class="card between alerta-caso"><div><div class="over">Controller · Investigación de obra · ${esc(caso.fase)}</div>
  <h3>${esc(caso.recomendacion)}</h3>
  ${caso.tareas.length?`<small>${esc(caso.tareas[0].nombre)} · ${esc(caso.tareas[0].pregunta)}</small>`:''}</div>
  ${btn('controller','Ver investigación →','primary')}</section>
@@ -381,7 +382,7 @@ function fichaPromesa(p){
  <p>${esc(p.responsable)} · ${esc(p.rol)} · v${p.version_emision}</p>
  ${row('Fecha prometida',p.meta)}${row('Fin según motor al emitir',p.fin_motor)}
  ${row('Índice experimental de plazo',p.indice==null?'No disponible':num(p.indice,1)+' / 100')}
- <small>${esc(p.aviso||p.modelo)} · Simulación</small>
+ <small>${esc(p.aviso||'Índice experimental')} · Simulación</small>
  <details class="sp"><summary>Condiciones originales</summary>
  ${row('Inicio',p.necesidad)}${row('Dotación confirmada',p.equipo_confirmado+' de '+p.equipo_plan)}
  ${row('Rendimiento previo',num(p.rendimiento_previo,4)+' '+esc(p.unidad)+'/HH')}
@@ -411,44 +412,39 @@ document.addEventListener('submit',ev=>{
 });
 
 function controller(){
- const ejemplos=['¿Qué alertas hay en la investigación?', '¿Qué utilidad y fecha de entrega proyectamos?','¿Qué reportan los cuatro gemelos de P165?','¿Cuánta placa falta según bodega en P165?','¿Qué partidas controlan el atraso?',
-  '¿Conviene reforzar P165 con 12 personas?','¿Qué falta para aprobar la decisión?',
-  '¿Se cumplieron las promesas de P165?','¿Qué cambios registró GRAIL?'];
+ const ejemplos=data.sugerencias;
  return title('Controller de obra',btn('chat','Conversar con OdinIA →','primary'))+panelCaso()+panelAutonomo()+`
  <div class="split consulta">
  <div class="stack">
  <form class="card" id="consulta">
  <h2><label for="pregunta">¿Qué necesitas revisar?</label></h2>
- <textarea class="sp" required minlength="3" maxlength="500" rows="3" id="pregunta" placeholder="Pregunta por la obra o indica una partida, por ejemplo P165"></textarea>
- <div class="between sp"><label>Motor de consulta <select id="proveedor"><option value="reglas">Reglas locales</option></select></label>
+ <textarea class="sp" required minlength="3" maxlength="500" rows="3" id="pregunta" placeholder="Pregunta por la obra o indica una partida"></textarea>
+ <div class="between sp"><label hidden><input type="checkbox" id="proveedor" disabled> Autorizo enviar esta pregunta, versión, ensayo y código de partida al servicio externo.</label>
  <button type="submit" class="primary">Consultar</button></div>
  <small class="sp" id="privacidad">Las reglas locales funcionan sin conexión.</small>
  </form>
  <div id="respuesta" class="stack" aria-live="polite"></div></div>
  <section class="card"><h2>Consultas sugeridas</h2>
- ${ejemplos.map(q=>`<button type="button" class="sp small sugerencia">${q}</button>`).join('')}
- <p class="muted sp">Cada consulta utiliza la versión vigente del ensayo. El modelo selecciona temas y el servidor obtiene las cifras y fuentes. La decisión sigue en manos de jefatura.</p></section></div>`;
+ ${ejemplos.map(q=>`<button type="button" class="sp small sugerencia">${esc(q)}</button>`).join('')||'<p>Agrega partidas y fechas para obtener sugerencias.</p>'}
+ <p class="muted sp">Cada consulta utiliza la versión vigente del ensayo. El Controller obtiene las cifras y fuentes. La decisión sigue en manos de jefatura.</p></section></div>`;
 }
 async function prepararController(){
  const form=$('#consulta'),selector=$('#proveedor'),campo=$('#pregunta'),panel=$('#respuesta'),nota=$('#privacidad');
- const nombres={investigacion:'Investigación de H05',gemelos:'Gemelos de obra',cierre:'Resultado proyectado',ruta:'Ruta crítica',alternativas:'Alternativas de P165',
+ const nombres={investigacion:'Investigación de obra',gemelos:'Gemelos de obra',cierre:'Resultado proyectado',ruta:'Ruta crítica',alternativas:'Alternativas de dotación',
  partida:'Detalle de partida',decision:'Decisión de jefatura',promesas:'Compromisos',memoria:'Memoria verificada'};
  document.querySelectorAll('.sugerencia').forEach(el=>el.onclick=()=>{campo.value=el.textContent;campo.focus()});
- selector.onchange=()=>{
-  nota.textContent=selector.value==='reglas'?'Las reglas locales funcionan sin conexión.':
-   (selector.selectedOptions[0].dataset.externo==='true'?'Proveedor externo. ':'Modelo local. ')+
-   'Se envían tu pregunta, versión, ensayo y código de partida. Evita datos personales o confidenciales.';
- };
+ let servicio;
  form.onsubmit=async ev=>{
   ev.preventDefault();
   if(form.querySelector('button').disabled)return;
-  const pregunta=campo.value.trim(),proveedor=selector.value;
+  const pregunta=campo.value.trim(),proveedor=selector.checked?servicio:'reglas';
+  selector.checked=false;
   form.querySelector('button').disabled=true;
   panel.textContent='Consultando el cierre y verificando fuentes…';
   try{
    const r=await api('controller',{pregunta,proveedor});
    if(!form.isConnected||r.version!==data.version||r.ensayo!==s.ronda)return;
-   panel.innerHTML=`<div class="between"><b>${esc(pregunta)}</b>${tag(esc(r.origen)+' · v'+r.version)}</div>
+   panel.innerHTML=`<div class="between"><b>${esc(pregunta)}</b>${tag((r.origen==='reglas'?'Análisis local':'Consulta asistida')+' · v'+r.version)}</div>
     ${r.aviso?`<div class="notice warn">${esc(r.aviso)}</div>`:''}
     ${r.bloques.map(b=>`<section class="card"><h2>${esc(nombres[b.tema])}</h2><p>${esc(b.texto)}</p><small class="sp">Fuente · ${esc(b.fuente)}</small></section>`).join('')}`;
   }catch(e){if(form.isConnected)panel.textContent=e.message;else aviso(e.message,true)}
@@ -456,11 +452,13 @@ async function prepararController(){
  };
  try{
   const r=await api('proveedores');
-  for(const p of r.proveedores){
-   const opcion=new Option(p.id+' · '+p.modelo+(p.externo?' (externo)':''),p.id);
-   opcion.dataset.externo=String(p.externo);selector.add(opcion);
+  if(r.proveedores.length){
+   servicio=r.proveedores[0].id;
+   selector.disabled=false;
+   selector.parentElement.hidden=false;
+   nota.textContent='Sin autorización se consulta localmente. Evita datos personales o confidenciales.';
   }
- }catch{nota.textContent='No se pudieron cargar proveedores. Puedes usar las reglas locales.'}
+ }catch{nota.textContent='Solo está disponible el análisis local.'}
 }
 
 function gemelos(){
@@ -542,7 +540,7 @@ function panelCaso(){
   </form></details>`;
  }).join('');
  return `<section class="card caso">
- <div class="between"><h2>Investigación de H05</h2>${tag(esc(caso.fase),['Bloqueada','Oferta vencida','Falta acta'].includes(caso.fase))}</div>
+ <div class="between"><h2>Investigación de obra</h2>${tag(esc(caso.fase),['Bloqueada','Oferta vencida','Falta acta'].includes(caso.fase))}</div>
  <div class="cols sp"><div><div class="over">Escenario ${esc(caso.escenario)} · ${esc(caso.partida||'Recepción')}</div>
  <h3>${esc(caso.recomendacion)}</h3>
  ${caso.alertas.map(m=>`<p>${esc(m)}</p>`).join('')}
@@ -579,16 +577,16 @@ function panelAutonomo(){
  if(!data.investigacion.partida)return '';
  return `<section class="card caso"><div class="between"><h2>Investigación autónoma</h2>
  <div class="actions"><button id="localAuto">Revisar localmente</button>
- <button class="primary" id="flashAuto" disabled>Investigar con DeepSeek Flash</button></div></div>
- <p class="muted">Flash recibe alertas, indicadores y estados de los cuatro gemelos sintéticos. Hasta dos consultas externas por ciclo. Solo lectura.</p>
- <label><input type="checkbox" id="seguirAuto"> Repetir con Flash al ver nuevas versiones de este ensayo en Controller</label>
+ <button class="primary" id="flashAuto" disabled>Investigar con asistencia externa</button></div></div>
+ <p class="muted">El servicio externo recibe alertas, indicadores y estados de los cuatro gemelos sintéticos. Hasta dos consultas externas por ciclo. Solo lectura.</p>
+ <label><input type="checkbox" id="seguirAuto"> Repetir con asistencia externa al ver nuevas versiones de este ensayo en Controller</label>
  <div id="informeAuto" aria-live="polite" class="sp"></div></section>`;
 }
 
 function informeAutonomo(r){
  const pruebas={ritmo:'Productividad observada',dotacion:'Comparación de equipos',ruta:'Ruta crítica'};
  return `<div class="between"><h3>Informe para jefatura · ${esc(r.partida)}</h3>
- ${tag(esc(r.origen)+' · v'+r.version)} ${tag('GRAIL · '+esc(r.memoria),r.memoria!=='Verificada')}</div>
+ ${tag((r.origen==='reglas'?'Análisis local':'Consulta asistida')+' · v'+r.version)} ${tag('GRAIL · '+esc(r.memoria),r.memoria!=='Verificada')}</div>
  ${r.aviso?`<div class="notice warn">${esc(r.aviso)}</div>`:''}
  <p>${esc(r.conclusion)}</p>
  <div class="notice"><b>${pruebas[r.prueba]} · Simulación del motor</b><p>${esc(r.simulacion)}</p></div>
@@ -646,7 +644,7 @@ async function prepararAutonomia(){
   if(!salida.isConnected)return;
   disponible=r.proveedores.some(p=>p.id==='deepseek'&&p.modelo==='deepseek-flash');
  }catch{ /* La revisión local sigue disponible. */ }
- if(!disponible){flash.textContent='Flash sin configurar';return}
+ if(!disponible){flash.textContent='Servicio externo sin configurar';return}
  flash.dataset.disponible='si';
  flash.disabled=local.disabled;
  seguir.disabled=false;

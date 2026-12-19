@@ -24,7 +24,7 @@ def revisar_indice(s, c, compromisos):
         if p["indice"] is not None and nuevo.get("huella") == p.get("huella"):
             revision.update(actual=nuevo["indice"], motivo="Solo se actualiza la dotación confirmada por Terreno.")
         else:
-            revision["motivo"] = "Sin modelo compatible con la emisión."
+            revision["motivo"] = "Sin índice compatible con la emisión."
     return revision
 
 

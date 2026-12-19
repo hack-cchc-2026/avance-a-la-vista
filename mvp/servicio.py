@@ -4,6 +4,7 @@ import os,sqlite3,json,secrets,time,threading,mimetypes
 from contextlib import closing
 from urllib.parse import parse_qs,urlsplit
 from instalacion import raiz
+import sugerencias
 import archivo as archivo_doc
 import controller
 import documentos
@@ -64,7 +65,8 @@ def panel(con):
     calculo=m.calcular(s)
     compromisos=promesas.listar(con,s["ronda"])
     caso=hist[0]["detalle"].get("investigacion") or investigacion.evaluar(s,calculo,compromisos,v)
-    return dict(version=v,propuesta_id=propuesta(s,v,calculo),estado=s,calculo=calculo,historial=hist,condiciones=CHECKS,promesas=compromisos,investigacion=caso)
+    return dict(version=v,propuesta_id=propuesta(s,v,calculo),estado=s,calculo=calculo,historial=hist,condiciones=CHECKS,promesas=compromisos,investigacion=caso,
+                sugerencias=sugerencias.cierre(calculo,s,caso,compromisos))
 
 def propuesta(s,v,calculo):
     return f"{s['ronda']}-v{v}-{calculo['id']}"
@@ -166,7 +168,7 @@ def reservar(v, candidata, detalle):
 
 def extraer_hechos(b):
     version, token = b.get("version"), b.get("token")
-    requiere(b.get("compartir_texto") is True, "Confirma el envío del texto a Flash.")
+    requiere(b.get("compartir_texto") is True, "Confirma el envío del texto al servicio externo.")
     requiere(type(version) is int and isinstance(token,str), "Se requieren versión y token.")
 
     def comprobar(con):
@@ -181,7 +183,7 @@ def extraer_hechos(b):
     try:
         candidatos, descartados, registro = semantica.extraer(temporal)
     except gateway.NoDisponible:
-        raise Falla(503,"Flash no está disponible. Puedes usar la extracción local.") from None
+        raise Falla(503,"El servicio externo no está disponible. Puedes usar la extracción local.") from None
     doc = archivo_doc.documento(temporal,temporal["corte"])
     doc["hechos"].extend(candidatos)
     with LOCK, closing(sqlite3.connect(DB)) as con:
@@ -207,7 +209,7 @@ def consulta(b, en_vivo=False):
             if not x or x[1] != b.get("version") or time.monotonic()-x[0] >= 900:
                 raise controller.Conflicto
             if x[2] is None and b.get("compartir_texto") is not True:
-                raise ValueError("Confirma el envío del texto extraído a Flash.")
+                raise ValueError("Confirma el envío del texto extraído al servicio externo.")
             adjunto = x[2:]
             if x[2] is None:
                 adjunto = (None, {k:x[3][k] for k in ("tipo","fragmentos","corte")})

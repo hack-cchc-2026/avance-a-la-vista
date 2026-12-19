@@ -55,7 +55,7 @@ def opciones():
 def solicitar(nombre, instrucciones, pregunta, esquema, *, registro=None):
     p = configuracion().get(nombre)
     if not p:
-        raise NoDisponible("Proveedor sin configurar.")
+        raise NoDisponible("Servicio sin configurar.")
     url = urlsplit(p["base"])
     headers = {"Content-Type": "application/json"}
     if "clave_env" in p:
@@ -83,7 +83,7 @@ def solicitar(nombre, instrucciones, pregunta, esquema, *, registro=None):
                              json.dumps(cuerpo).encode(), headers)
             res = conexion.getresponse()
             if res.status != 200:
-                raise NoDisponible("Proveedor no disponible.")
+                raise NoDisponible("Servicio no disponible.")
             raw = res.read(65537)
         finally:
             conexion.close()
@@ -100,4 +100,4 @@ def solicitar(nombre, instrucciones, pregunta, esquema, *, registro=None):
         return resultado
     except (OSError, http.client.HTTPException, ValueError, KeyError, IndexError, AttributeError,
             TypeError, RecursionError, OverflowError):
-        raise NoDisponible("El proveedor no respondió con un plan válido.") from None
+        raise NoDisponible("El servicio no respondió con un plan válido.") from None
