@@ -54,6 +54,8 @@ def preparar(al_abrir=None):
             autor TEXT, accion TEXT, fecha TEXT DEFAULT CURRENT_TIMESTAMP, contenido TEXT);
         """)
         agentes_obra.preparar(con)
+        import semanal
+        semanal.preparar(con)
 
 
 def derivar(clave,sal):
@@ -185,13 +187,14 @@ def guardar(con,b,u):
 
 def panel(con,u):
     obras = []
+    ensayos = {x[0] for x in con.execute("SELECT obra FROM ensayos_semana")}
     for r in con.execute("SELECT * FROM proyectos WHERE id>0 ORDER BY id DESC"):
         if acceso(u,r["id"]):
             historial = [dict(x) for x in con.execute("""SELECT revision,autor,accion,fecha FROM cambios
                 WHERE obra=? ORDER BY id DESC LIMIT 20""",(r["id"],))]
             abiertos = [x[0] for x in con.execute("SELECT partida FROM casos WHERE obra=? AND estado='abierto' ORDER BY id",(r["id"],))]
             promesas = agentes_obra.indice_obra.historial(con,r["id"])
-            obras.append(dict(id=r["id"],revision=r["revision"],archivada=bool(r["archivada"]),
+            obras.append(dict(id=r["id"],semanal=r["id"] in ensayos,revision=r["revision"],archivada=bool(r["archivada"]),
                               abiertos=abiertos,cumplidas=sum(x[3] for x in promesas),verificadas=len(promesas),
                               historial=historial,**json.loads(r["contenido"])))
     return dict(yo=publico(u),obras=obras,demo=bool(acceso(u,0) and con.execute(
@@ -238,6 +241,9 @@ def operar(metodo,ruta,cuerpo,sid):
                 permitir(admin(u))
                 instalacion.activar()
                 con.execute("INSERT OR IGNORE INTO proyectos VALUES(0,1,0,'{}')")
+            elif ruta=="/api/gestion/semanal":
+                import semanal
+                return semanal.operar(con,b,u),None
             elif ruta=="/api/gestion/obra":
                 return dict(id=guardar(con,b,u)),None
             elif ruta=="/api/gestion/calcular":
@@ -271,7 +277,7 @@ def atender(metodo,target,cuerpo=b"",cabecera=""):
             cookie = None if token is None else (
                 f"{COOKIE}={token}; HttpOnly; SameSite=Strict; Path=/; Max-Age={VIGENCIA if token else 0}")
             return (*instalacion.respuesta(datos),cookie)
-        if metodo=="GET" and ruta in {"/","/gestion.js","/agentes.js","/gestion.css","/style.css","/marca.svg",
+        if metodo=="GET" and ruta in {"/","/gestion.js","/semanal.js","/agentes.js","/gestion.css","/style.css","/marca.svg",
                                      "/DMSans.woff","/DMSans-Bold.woff","/DMMono.woff"}:
             p = instalacion.ROOT/"web"/("gestion.html" if ruta=="/" else ruta[1:])
             return 200,mimetypes.guess_type(p.name)[0],p.read_bytes(),None,None

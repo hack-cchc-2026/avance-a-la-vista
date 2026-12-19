@@ -1,0 +1,4 @@
+escenario;fecha;partida;avance_acumulado;costo_real_clp;costo_pendiente_clp;dias_restantes;personas;suministro
+margen;2030-01-13;EST;16;3200000;16800000;25;5;pendiente
+margen;2030-01-13;ELE;27;3361500;9088500;18;4;confirmado
+margen;2030-01-13;SAN;33;2640000;5360000;14;3;confirmado

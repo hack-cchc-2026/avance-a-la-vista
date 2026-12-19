@@ -1,6 +1,8 @@
 # OdinIA · MVP 0.2
 
 La cartera local administra obras y usuarios. DEMO-01 es un entorno sintético separado que permite probar el cierre, los gemelos y el Controller con fecha de corte 15 de abril de 2030.
+[Simular cuatro semanas con tres escenarios y CSV de prueba](../pruebas/cortes-semanales/README.md)
+
 
 ## Abrir en el notebook del equipo
 

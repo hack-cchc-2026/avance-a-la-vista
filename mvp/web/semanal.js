@@ -1,0 +1,55 @@
+'use strict';
+const alternativas={
+ recuperacion:['Recuperación de plazo','¿Se recupera la fecha cuando llegan los materiales?'],
+ ruta:['Cambio de ruta crítica','¿Dónde conviene intervenir esta semana?'],
+ margen:['Pérdida de margen','¿Qué ocurre con la utilidad si se cumple el plazo?']
+};
+function opcionesSemanales(){
+ return `<details class="card"><summary>Simular cuatro semanas de obra</summary>
+ <p>Centro comunitario · Datos sintéticos. Cada elección crea una obra independiente con el mismo presupuesto y programa inicial.</p>
+ <div class="three sp">${Object.entries(alternativas).map(([k,[nombre,pregunta]])=>
+ `<div class="stack"><h2>${nombre}</h2><p>${pregunta}</p>${boton('iniciarSemana:'+k,'Crear ensayo','primary')}</div>`).join('')}</div></details>`;
+}
+function fechaCorta(d){return d.split('-').reverse().join('/')}
+function resumenCorte(h,i,anterior,actual,oid){
+ const variacion=h.utilidad-anterior.utilidad;
+ const cambio=variacion===0?'Sin cambio de utilidad':(variacion>0?'+':'−')+moneda(Math.abs(variacion))+' de utilidad';
+ const clave=a=>a.partida+' · '+a.rol;
+ const previas=new Set((anterior.alertas||[]).map(clave));
+ const activas=new Set(h.alertas.map(clave));
+ const retiradas=[...previas].filter(k=>!activas.has(k));
+ return `<details class="card" ${actual?'open':''}><summary>Semana ${i+1} · ${fechaCorta(h.fecha)} · ${h.alertas.length} alertas · ${h.atraso?h.atraso+' días de atraso':'En plazo'}</summary>
+ <div class="cifras">${cifra('Avance valorizado',h.avance_pct+' %')}${cifra('Entrega',fechaCorta(h.entrega))}${cifra('Costo proyectado',moneda(h.costo))}${cifra('Utilidad',moneda(h.utilidad))}</div>
+ <p><b>${cambio}</b> frente a ${i?'la semana anterior':'la línea base'}. Frente crítico antes de recepción · ${h.criticas.join(', ')}.</p>
+ ${retiradas.length?`<p>Sin alerta en este corte · ${esc(retiradas.join(' / '))}</p>`:''}
+ ${h.alertas.map(a=>`<div class="ledger"><b>${esc(clave(a))}</b> · ${previas.has(clave(a))?'Persiste':'Nueva'}
+ <p>${esc(a.detalle)}</p><small>${esc(a.paso)}</small>
+ ${actual?boton('frenteSemana:'+oid+':'+a.partida,'Investigar '+a.partida,'small'):''}</div>`).join('')}
+ <details><summary>Ver CSV del corte</summary><pre style="overflow:auto">${esc(h.csv)}</pre></details></details>`;
+}
+async function verSemanas(o){
+ const s=await api('/semanal',{accion:'ver',id:o.id});
+ const n=s.historial.length+1;
+ pantalla(`<div class="between title"><div><div class="over">Ensayo ${o.id} · Enero y febrero de 2030 · Datos sintéticos</div><h1>${esc(o.nombre)}</h1></div>
+ ${boton('obras','Mis obras')}</div><div class="stack">
+ <section class="card demo stack"><div class="between"><h2>${!s.vigente?'Programa modificado fuera del ensayo':s.siguiente?'Semana '+n+' · '+fechaCorta(s.siguiente):'Cuatro semanas completadas'}</h2>
+ ${boton('frenteSemana:'+o.id+':'+(s.historial.at(-1)?.criticas[0]||'EST'),'Consultar Controller')}</div>
+ <p>Meta contractual · 07/02/2030 · Utilidad inicial ${moneda(s.base.utilidad)}. Tras estructuras (EST), electricidad (ELE) y red sanitaria (SAN) quedan cuatro días de recepción (REC).</p>
+ ${!s.vigente?'<p>El historial se conserva. Crea otro ensayo para volver a cargar cortes.</p>':s.siguiente?
+ `<p>Selecciona el archivo semanal de tu equipo. Los ejemplos están en pruebas/cortes-semanales.</p><form id="corteSemanal" class="stack sp">
+ <input type="hidden" name="ensayo" value="${o.id}"><input type="hidden" name="semana" value="${n}">
+ <label>${s.escenario}-0${n}.example.csv<input type="file" name="archivo" accept=".csv" required></label>
+ <button>Aplicar archivo y analizar</button></form>`:'<p>Vuelve a Mis obras para probar otra alternativa.</p>'}</section>
+ ${s.historial.map((h,i)=>resumenCorte(h,i,s.historial[i-1]||s.base,i===n-2,o.id)).reverse().join('')}
+ </div>`);
+}
+async function aplicarSemana(o,semana,csv){
+ await api('/semanal',{accion:'cargar',id:o.id,revision:o.revision,semana,csv});
+ await cargar();
+ await verSemanas(datos.obras.find(x=>x.id===o.id));
+}
+async function subirSemana(fd){
+ const f=fd.get('archivo');
+ if(f.size>32000)throw Error('El archivo excede el tamaño de una plantilla semanal.');
+ await aplicarSemana(datos.obras.find(x=>x.id===Number(fd.get('ensayo'))),Number(fd.get('semana')),await f.text());
+}
