@@ -1,6 +1,6 @@
 # Investigación del Controller desde el chat de la demo
 
-El chat asistido sin adjuntos envía la pregunta y el identificador del hilo a
+El chat de la demo envía la pregunta y el identificador del hilo a
 `/api/chat/eventos`. El servidor identifica al usuario por sesión, comprueba el
 acceso a la demo y reconstruye el contexto privado del mismo ensayo y versión.
 Ignora las preguntas previas suministradas por el navegador.
@@ -23,8 +23,7 @@ interpretada. Revisar su sentido antes de tomar decisiones.
 La memoria privada guarda hasta 20 turnos por hilo y 200 por cuenta en un
 archivo SQLite separado, con permisos restringidos y sin cifrado propio.
 Al eliminar el hilo se borran del servidor sus versiones registradas en este
-navegador. Los adjuntos, la cartera, clientes antiguos sin hilo y el modo
-local explícito conservan sus flujos anteriores.
+navegador. Los adjuntos autorizados se consultan mediante leer_adjunto y quedan fuera de esta memoria. La cartera conserva su flujo independiente.
 
 ## Comprobación
 

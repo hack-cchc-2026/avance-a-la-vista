@@ -302,10 +302,10 @@ function valido(
   )
 }
 type Solicitud = {
+  consentimiento: true
   hilo: string
   version: number
   pregunta: string
-  previas: string[]
   documento?: string
   compartir_texto: boolean
 }
@@ -352,7 +352,7 @@ export async function conversar(
         )
           throw new CambioCierre('La respuesta pertenece a otro cierre.')
         if (e.tipo === 'resultado') {
-          if (!valido(e, datos.version, ensayo))
+          if (e.respaldo_local || !valido(e, datos.version, ensayo))
             throw new Error('La respuesta no supera la comprobación de cifras y fuentes.')
           return resultadoVisible(e)
         }

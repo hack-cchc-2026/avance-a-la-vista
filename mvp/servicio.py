@@ -201,7 +201,7 @@ def extraer_hechos(b):
     return dict(version=version, token=nuevo, propuesta=doc, descartados=descartados, llamadas=registro)
 
 
-def consulta(b, en_vivo=False):
+def adjunto_chat(b):
     adjunto = None
     if "documento" in b:
         with LOCK:
@@ -213,7 +213,11 @@ def consulta(b, en_vivo=False):
             adjunto = x[2:]
             if x[2] is None:
                 adjunto = (None, {k:x[3][k] for k in ("tipo","fragmentos","corte")})
-    return controller.consultar(DB, panel, b, en_vivo=en_vivo, adjunto=adjunto)
+    return adjunto
+
+
+def consulta(b, en_vivo=False):
+    return controller.consultar(DB, panel, b, en_vivo=en_vivo, adjunto=adjunto_chat(b))
 
 
 def guardar(url,b):

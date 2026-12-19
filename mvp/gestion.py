@@ -370,16 +370,20 @@ def atender(metodo,target,cuerpo=b"",cabecera=""):
             n = memoria_chat.borrar(servicio.DB, usuario=u["id"], obra=0, ensayo=b.get("ensayo"),
                                     version=b.get("version"), hilo=b.get("hilo"))
             return (*instalacion.respuesta(dict(eliminados=n)),None)
+        if metodo=="POST" and ruta=="/api/controller":
+            solicitud = json.loads(cuerpo)
+            if isinstance(solicitud, dict) and solicitud.get("modo") == "chat":
+                raise ValueError("Usa el chat autenticado con hilo y autorización de envío.")
         if metodo=="POST" and ruta=="/api/chat/eventos":
             b = json.loads(cuerpo)
-            if isinstance(b,dict) and "hilo" in b and not b.get("documento"):
+            if isinstance(b,dict) and b.get("modo") == "chat" and "hilo" in b and b.get("consentimiento") is True:
                 import chat_nativo
                 import servicio
                 def vigente():
                     permitir(autorizar(sid, "POST")["id"] == u["id"])
                 eventos = chat_nativo.transmitir(servicio.DB, servicio.panel, b, u["id"], vigente)
                 return 200,"application/x-ndjson; charset=utf-8",eventos,None,None
-            return 200,"application/x-ndjson; charset=utf-8",instalacion.transmitir(cuerpo),None,None
+            raise ValueError("Se requiere un hilo y autorización de envío al proveedor.")
         if metodo=="GET" and ruta in ("/demo","/index.html"):
             import gateway
             flash = flash_configurado()

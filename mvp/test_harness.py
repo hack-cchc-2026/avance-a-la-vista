@@ -89,7 +89,7 @@ class ChatIntegrado(unittest.TestCase):
         parche.start()
         self.addCleanup(parche.stop)
         self.app.api("demo",{})
-        self.datos = dict(hilo=str(uuid4()),version=1,modo="chat")
+        self.datos = dict(hilo=str(uuid4()),version=1,modo="chat",consentimiento=True)
         self.ambito = dict(usuario=1,obra=0,ensayo=1,version=1,hilo=self.datos["hilo"])
 
     def enviar(self,pregunta):
@@ -163,3 +163,60 @@ class ChatIntegrado(unittest.TestCase):
             turno = self.enviar("¿Y con catorce trabajadores?")
             self.assertTrue(turno["aclaracion"])
             self.assertEqual(turno["cobertura"], [])
+
+    def test_sin_hilo_o_permiso_no_se_usa_el_chat_anterior(self):
+        with patch.object(gateway,"turno") as modelo:
+            for campo in ("hilo","consentimiento"):
+                b = {k:v for k,v in self.datos.items() if k != campo}
+                r = gestion.atender("POST","/api/chat/eventos",json.dumps(b).encode(),self.app.cookie)
+                self.assertEqual(r[0],422)
+            r = gestion.atender("POST","/api/controller",json.dumps(self.datos).encode(),self.app.cookie)
+            self.assertEqual(r[0],422)
+            modelo.assert_not_called()
+
+    def test_acta_con_cantidad_imprevista(self):
+        import secrets
+        monto = 10000 + secrets.randbelow(90000)
+        doc = dict(tipo="texto", corte="2030-01-01",
+                   fragmentos={"F1":dict(origen="línea 1",texto=f"Faltan {monto} pernos.")})
+        token = servicio.reservar(1, None, doc)
+        self.addCleanup(servicio.PREV.pop, token, None)
+        self.datos.update(documento=token)
+        with patch.object(gateway,"turno") as proveedor:
+            self.assertEqual(self.enviar("Revisa el acta")["codigo"],422)
+            proveedor.assert_not_called()
+        self.datos["compartir_texto"] = True
+        with patch.object(gateway,"turno",side_effect=[
+            fin("[]"), llamadas(peticion("a","leer_adjunto"),peticion("b","cierre")),
+            fin(f"{monto} pernos [E1]"),fin(f"{monto} pernos [E1] [E2]")]):
+            r = self.enviar("Cruza lo que dejó escrito la bodega con el corte")
+            self.assertEqual(r["citas"][0]["texto"], doc["fragmentos"]["F1"]["texto"])
+            self.assertFalse(memoria_chat.leer(self.app.db, **self.ambito))
+
+    def test_adjuntos_con_datos_contradictorios(self):
+        import sqlite3
+        from contextlib import closing
+        import test_archivo
+        import test_mvp
+
+        def cargar(texto, version):
+            b = dict(version=version, archivo=test_mvp.file("acta.txt", texto.encode()))
+            r = servicio.responder("POST","/api/chat/documentos",json.dumps(b).encode())
+            self.assertEqual(r[0], 200)
+            return json.loads(r[2])["token"]
+
+        self.addCleanup(servicio.PREV.clear)
+        servicio.guardar("/api/accion", dict(version=1, accion="archivar",
+                         token=cargar(test_archivo.A, 1), corte="2030-04-15"))
+        with closing(sqlite3.connect(servicio.DB)) as con, con:
+            for v in (1,2):
+                con.execute("UPDATE memoria SET categoria=?,observacion=? WHERE version=?",
+                            (f"DEMO-01/ensayo-1/2030-04-15/v{v}",str(v),v))
+        self.datos.update(version=2,documento=cargar(test_archivo.B,2),compartir_texto=True)
+        with patch.object(gateway, "turno", side_effect=[
+            fin("[]"), llamadas(peticion("a","leer_adjunto"),peticion("b","cierre")),
+            fin("Revisar el acta antes de conciliar [E1] [E2]")]) as proveedor:
+            r = self.enviar("¿Coinciden los respaldos de terreno con el parte más reciente?")
+        self.assertEqual(len(r["discrepancias"]), 2)
+        self.assertNotIn("Folio privado", str(proveedor.call_args_list))
+        self.assertEqual(json.loads(servicio.responder("GET","/api/estado")[2])["version"], 2)

@@ -9,6 +9,9 @@ from agente_obra_nativo import indice
 import comparacion
 import consulta_grail
 import controller
+import documentos
+import archivo
+import verificador
 from harness import Herramienta, investigar
 import memoria
 import memoria_chat
@@ -123,7 +126,7 @@ def capacidades(db, panel, recuerdos, anterior):
 
 def ejecutar(db, panel_fn, b, usuario, autorizar):
     pregunta = b.get("pregunta")
-    if not isinstance(pregunta,str) or not 1 <= len(pregunta.strip()) <= 800 or b.get("documento"):
+    if not isinstance(pregunta,str) or not 1 <= len(pregunta.strip()) <= 800:
         raise ValueError("Revisa la pregunta.")
     with closing(sqlite3.connect(db)) as con:
         con.execute("BEGIN")
@@ -132,8 +135,22 @@ def ejecutar(db, panel_fn, b, usuario, autorizar):
     version, ensayo = panel["version"], panel["estado"]["ronda"]
     if type(b.get("version")) is not int or version != b["version"]:
         raise controller.Conflicto
+    import servicio
+    adjunto = servicio.adjunto_chat(b)
+    doc, diferencias = None, []
+    if adjunto:
+        panel, doc = documentos.preparar(panel, adjunto)
+        if doc["tipo"] == "texto" and verificador.comprobar_memoria(panel, recuerdos) and not recuerdos["pendientes"]:
+            acta = archivo.documento(doc, doc["corte"])
+            anteriores = [d for d in recuerdos.get("documentos", []) if d["verificado"]]
+            for x in archivo.contrastar(acta, anteriores)[:8]:
+                diferencias.append(f"{x['partida']} · {acta['corte']} · {archivo.CAMPOS[x['campo']]} · "
+                                   f"v{x['anterior']} {x['ref_anterior']} = {x['antes']} frente a "
+                                   f"adjunto {x['ref']} = {x['despues']}")
     def vigente():
         autorizar()
+        if adjunto:
+            servicio.adjunto_chat(b)
         with closing(sqlite3.connect(db)) as con:
             if con.execute("SELECT MAX(version) FROM eventos").fetchone()[0] != version:
                 raise controller.Conflicto
@@ -143,10 +160,32 @@ def ejecutar(db, panel_fn, b, usuario, autorizar):
     historial = memoria_chat.leer(db, **ambito, ultimos_supuestos=ultimos)
     anterior = contexto_simulacion(ultimos)
     yield dict(tipo="cierre", ms=0, version=version, ensayo=ensayo)
-    for e in investigar(pregunta, historial, capacidades(db,panel,recuerdos,anterior), vigente):
+    catalogo = capacidades(db,panel,recuerdos,anterior)
+    if doc:
+        fragmentos = list(doc["fragmentos"])
+        yield dict(tipo="documento", ms=0, clase=doc["tipo"], fragmentos=len(fragmentos))
+        if diferencias:
+            yield dict(tipo="contraste", ms=0, cantidad=len(diferencias))
+        def leer_adjunto(desde=1):
+            ids = fragmentos[desde-1:desde+9]
+            return dict(doc, fragmentos={k:doc["fragmentos"][k] for k in ids},
+                        total=len(fragmentos), discrepancias=diferencias, aplicado=False)
+        catalogo["leer_adjunto"] = Herramienta(
+            "Revisa el adjunto autorizado en páginas de diez fragmentos, desde 1. "
+            "La planilla es una simulación sin aplicar. Contrasta las discrepancias con la obra.",
+            dict(desde=dict(type="integer", minimum=1, maximum=len(fragmentos))), (), leer_adjunto, "DOC")
+    for e in investigar(pregunta, historial, catalogo, vigente):
         if e["tipo"] == "resultado":
             vigente()
             e.update(version=version, ensayo=ensayo)
+            if doc:
+                # Adjuntos y contenido derivado quedan fuera del contexto persistente.
+                e["discrepancias"] = diferencias
+                e["citas"] = [dict(id=k, **f) for paso in e["pasos"]
+                              if paso["solicitud"]["referencia"] in e["referencias"]
+                              for k, f in paso["datos"].get("DOC", {}).get("fragmentos", {}).items()]
+                yield e
+                return
             supuestos, referencias = [], []
             for paso in e["pasos"]:
                 sol = paso["solicitud"]
