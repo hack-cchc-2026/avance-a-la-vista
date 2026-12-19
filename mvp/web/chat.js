@@ -73,7 +73,6 @@ function chat(){
  </aside><section class="conversacion">
  <div class="between cabChat"><div><h2>OdinIA · Chat de obra</h2><small>DEMO-01 · v${data.version}</small></div>
  <div class="actions">${flashConfigurado?`<label><input type="checkbox" id="motorChat" ${localChat?'':'checked'} ${espera?'disabled':''}> Autorizar consultas externas en esta pestaña</label>`:''}
-
  ${turnos.length?`<button id="exportarChat" class="small">Descargar JSON</button><button class="small" id="borrarChat">Eliminar</button>`:''}</div></div>
  <div id="mensajes" role="log" aria-live="polite">
  ${!turnos.length&&!trabajando?`<div class="bienvenida"><img src="/marca.svg" alt="" width="50">
@@ -98,9 +97,6 @@ function prepararChat(){
  log.scrollTop=log.scrollHeight;
  if($('#motorChat'))$('#motorChat').onchange=e=>{
   const texto=campo.value;
-  if(!e.target.checked&&texto.length>500){
-   e.target.checked=true;aviso('Acorta la pregunta a 500 caracteres para usar reglas locales.',true);return;
-  }
   localChat=!e.target.checked;
   render();$('#escribir textarea').value=texto;
  };

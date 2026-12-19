@@ -30,10 +30,11 @@ function resumenCorte(h,i,anterior,actual,oid){
 async function verSemanas(o){
  const s=await api('/semanal',{accion:'ver',id:o.id});
  const n=s.historial.length+1;
+ const frente=s.vigente&&s.historial.at(-1)?.criticas[0]||o.partidas.find(p=>!p.holgura&&p.avance<p.cantidad)?.codigo||o.partidas[0]?.codigo;
  pantalla(`<div class="between title"><div><div class="over">Ensayo ${o.id} · Enero y febrero de 2030 · Datos sintéticos</div><h1>${esc(o.nombre)}</h1></div>
  ${boton('obras','Mis obras')}</div><div class="stack">
  <section class="card demo stack"><div class="between"><h2>${!s.vigente?'Programa modificado fuera del ensayo':s.siguiente?'Semana '+n+' · '+fechaCorta(s.siguiente):'Cuatro semanas completadas'}</h2>
- ${boton('frenteSemana:'+o.id+':'+(s.historial.at(-1)?.criticas[0]||'EST'),'Consultar Controller')}</div>
+ ${frente?boton('frenteSemana:'+o.id+':'+frente,'Consultar Controller'):''}</div>
  <p>Meta contractual · 07/02/2030 · Utilidad inicial ${moneda(s.base.utilidad)}. Tras estructuras (EST), electricidad (ELE) y red sanitaria (SAN) quedan cuatro días de recepción (REC).</p>
  ${!s.vigente?'<p>El historial se conserva. Crea otro ensayo para volver a cargar cortes.</p>':s.siguiente?
  `<p>Selecciona el archivo semanal de tu equipo. Los ejemplos están en pruebas/cortes-semanales.</p><form id="corteSemanal" class="stack sp">
@@ -41,7 +42,7 @@ async function verSemanas(o){
  <label>${s.escenario}-0${n}.example.csv<input type="file" name="archivo" accept=".csv" required></label>
  <button>Aplicar archivo y analizar</button></form>`:'<p>Vuelve a Mis obras para probar otra alternativa.</p>'}</section>
  ${s.cortes.length?`<section class="card"><h2>Evolución por fecha de corte</h2>${evolucionCortes(s.cortes,o)}</section>`:''}
- ${s.historial.map((h,i)=>resumenCorte(h,i,s.historial[i-1]||s.base,i===n-2,o.id)).reverse().join('')}
+ ${s.historial.map((h,i)=>resumenCorte(h,i,s.historial[i-1]||s.base,s.vigente&&i===n-2,o.id)).reverse().join('')}
  </div>`);
 }
 async function aplicarSemana(o,semana,csv){
@@ -99,14 +100,16 @@ function diagnosticoCorte(a,o){
  const previo=a.desde?fechaCorta(a.desde)+' · v'+a.revision_anterior+' → ':'';
  return `<article class="parCortes">
  <div class="between"><b>${previo}${fechaCorta(a.fecha)} · v${a.revision}</b><small>Análisis #${a.id}</small></div>
- ${a.alertas.map(h=>{
+ ${a.alertas.map((h,i)=>{
   const mostrar=x=>esc(valor(h.tipo,x));
+  const tema={margen:'el margen',ruta:'la ruta crítica',contrato:'la fecha contractual',plazo:'el atraso'}[h.tipo];
+  const pregunta=i<3&&tema?`¿Qué explica el cambio en ${tema} al ${fechaCorta(a.fecha)}?`:'Ver investigación';
   return `<div class="senalCorte ${esc(h.estado)}">
   <div class="between"><strong>${esc(h.titulo)}</strong><b>${mostrar(h.antes)} → ${mostrar(h.despues)}</b></div>
   <p>${esc(h.motivo)}</p>
   ${h.seguidos>1?`<small>${h.seguidos} cambios consecutivos desde el ${fechaCorta(h.inicio)} · ${mostrar(h.base)} → ${mostrar(h.despues)}</small>`:''}
   <div class="causaCorte" data-obra="${o.id}" data-rev="${o.revision}" data-analisis="${a.id}" data-tipo="${esc(h.tipo)}">
-  ${boton('causa:ver','Ver investigación','small')}
+  ${boton('causa:ver',esc(pregunta),'small')}
   <div aria-live="polite" class="resultadoCausa"></div></div></div>`;
  }).join('')}
  ${a.faltantes.map(x=>`<p class="muted">${esc(x)}</p>`).join('')}

@@ -271,11 +271,11 @@ function costoAgente(v,p,solo){
  const x=cierre?.datos;
  return `<section id="indiceCosto" class="card stack">
  <div class="between"><h2>Confiabilidad de costo</h2><span class="tag warn">Experimental</span></div>
- <small>${v.muestras.sintetico?'Simulación':'Cartera sin validación independiente'} · ${esc(i.modelo)}</small>
+ <small>${v.muestras.sintetico?'Simulación':'Cartera sin validación independiente'}</small>
  ${c?`<div><b>Promesa #${emision.id} · ${esc(emision.datos.corte)}</b>
  <p>Presupuesto de partida ${moneda(c.presupuesto)} · proyección al emitir ${moneda(c.previsto)}</p>
  <p>Probabilidad de cumplir el presupuesto · ${c.indice==null?'Sin estimación':c.indice+' %'}</p>
- <small>${esc(c.aviso)}</small></div>`:'<p>Registra una promesa con corte fechado y presupuesto positivo para fijar la estimación.</p>'}
+ <small>${esc(c.aviso?.replace(/modelo/i,'índice'))}</small></div>`:'<p>Registra una promesa con corte fechado y presupuesto positivo para fijar la estimación.</p>'}
  ${pendiente?listo&&!solo?`<form class="stack" data-agente="costo_final">
  <b>Verificación financiera · ${esc(v.corte)}</b>
  <p>Avance completo y saldo cero. Costo real en ficha · ${moneda(p.real)}</p>

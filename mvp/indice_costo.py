@@ -63,7 +63,7 @@ def evaluar(casos):
     pares = [(indice_obra.predecir(modelo,c["variables"]),c["cumple"]) for c in prueba]
     r.update(metricas(pares),referencia=round(sum((media-y)**2 for _,y in pares)/len(pares),5))
     if r["brier"]>=r["referencia"]:
-        return dict(r,aviso="El modelo no mejora la frecuencia histórica.")
+        return dict(r,aviso="El índice no mejora la frecuencia histórica.")
     if any(b["brecha"]>MAX_BRECHA for b in r["bandas"]):
         return dict(r,aviso="La brecha de calibración supera 20 puntos en una banda.")
     return dict(r,habilitado=True,aviso="Estimación experimental por obra, sin validación independiente.")
