@@ -42,8 +42,10 @@ function chat(){
  return `<div class="dialogo"><aside><button id="nuevoChat" class="primary">＋ Nueva conversación</button>
  <div class="atajosChat"><div class="over">Obra en curso</div>
  ${btn('archivo','Memoria documental')}${btn('resumen','Resumen del cierre')}${btn('controller','Investigación de H05')}${btn('gemelos','Gemelos digitales')}</div>
- <div class="over sp">Historial del ensayo</div>
+ <div class="historialChat"><div class="over sp">Historial del ensayo</div>
  ${lista.map((h,i)=>`<button class="hilo ${h===actual?'elegido':''}" data-hilo="${i}">${esc(h.turnos[0]?.pregunta||'Consulta en curso')}</button>`).join('')||'<small>Las conversaciones se guardan en esta pestaña.</small>'}
+ </div>
+ <div class="versionServidor">${versionServidor()}</div>
  </aside><section class="conversacion">
  <div class="between cabChat"><div><h2>OdinIA · Chat de obra</h2><small>DeepSeek Flash · DEMO-01 · v${data.version}</small></div>
  <div class="actions">${turnos.length?`<button id="exportarChat" class="small">Descargar JSON</button><button class="small" id="borrarChat">Eliminar</button>`:''}</div></div>
@@ -392,3 +394,23 @@ async function leerArchivo(panel,intentos=0){
   if(pendientes&&intentos<8)setTimeout(()=>{if(panel.isConnected&&!panel.querySelector('details[open]'))leerArchivo(panel,intentos+1)},4000);
  }catch(e){if(panel.isConnected)panel.textContent=e.message}
 }
+
+
+function versionServidor(){
+ const sha=document.body.dataset.commit;
+ return sha?`Servidor <code title="${esc(sha)}">${esc(sha.slice(0,8))}</code>`:'Versión no disponible';
+}
+async function actualizarVersionServidor(){
+ if(document.hidden||!document.querySelector('.versionServidor'))return;
+ try{
+  const respuesta=await fetch('/api/version',{cache:'no-store'});
+  if(!respuesta.ok)return;
+  const {commit}=await respuesta.json();
+  if(typeof commit!=='string'||commit===document.body.dataset.commit)return;
+  document.body.dataset.commit=commit;
+  const pie=document.querySelector('.versionServidor');
+  if(pie)pie.innerHTML=versionServidor();
+ }catch{/* Conservar la última versión conocida al perder conexión. */}
+}
+document.addEventListener('visibilitychange',actualizarVersionServidor);
+setInterval(actualizarVersionServidor,60000);

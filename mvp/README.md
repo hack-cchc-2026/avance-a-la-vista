@@ -360,3 +360,9 @@ El resultado esperado para P165 es una dotación de doce operarios y un despacho
 Flash propone hasta doce hechos sobre los seis campos descritos arriba. El servidor comprueba la referencia, la partida y la correspondencia con el texto. Reconoce enteros en palabras de cero a veinte. Puede omitir datos o interpretar mal el contexto. La lectura local sigue disponible sin enviar texto.
 
 Cada diferencia activa una consulta local a dos gemelos según el campo. El informe muestra indicadores del cierre disponible y su versión, que pueden corresponder a otra fecha que la del acta. Si hay varias diferencias, la operación con Flash solicita además una prioridad con valores e indicadores estructurados. Si ese paso falla se mantienen las investigaciones sin prioridad. La revisión queda registrada al archivar y GRAIL vincula los roles con el documento mediante `CONTRASTA`. Jefatura resuelve las diferencias. Archivar un acta mantiene intactos los cálculos de obra.
+
+### Versión del servidor
+
+El pie lateral del chat muestra los primeros ocho caracteres del commit. Al pasar el cursor por el código se ve el SHA completo. El servidor lo fija al arrancar. El chat lo consulta cada minuto mientras está visible y al volver a la pestaña.
+
+En un clon de Git, reinicia el servidor después de cambiar de commit. Para desplegar sin `.git`, usa `git archive HEAD` desde la raíz o configura `ODINIA_COMMIT` con el SHA completo del código empaquetado. El identificador incluido en el archivo exportado tiene prioridad. Sin una referencia válida aparece «Versión no disponible». Los cambios locales sin commit no se reflejan en el SHA.

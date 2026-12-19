@@ -80,3 +80,14 @@ table{border-collapse:collapse;width:100%;font-size:14px;text-align:left}th,td{p
 .autoDoc>div+div,.autoDoc p{margin-top:9px}.autoDoc small,.propuestaFlash small{display:block}
 .propuestaFlash{cursor:pointer}.propuestaFlash:has(input:checked){border-color:var(--green);background:var(--mint)}
 .bandeja:has(.propuestaFlash){max-height:40vh}
+
+.versionServidor{color:var(--dim);font-size:13px;display:flex;align-items:center;justify-content:space-between;gap:6px;border-top:1px solid #cbdadd;padding-top:12px}
+.versionServidor code{font:13px Mono,monospace;color:var(--green);user-select:all}
+@media(min-width:761px){
+ .dialogo aside{display:flex;flex-direction:column;min-height:0}
+ .historialChat{flex:1;min-height:0;overflow:auto;margin-bottom:12px}
+}
+@media(max-width:760px){
+ .historialChat{display:flex;overflow:auto;gap:6px;flex:1;min-width:0}
+ .versionServidor{flex:none;border:0;padding:0 3px;flex-direction:column;justify-content:center;gap:0;font-size:11px}
+}
