@@ -4,6 +4,7 @@ import re
 import time
 
 import archivo
+import comparacion
 import documentos
 import gateway
 import gemelos
@@ -161,6 +162,40 @@ corresponde a cambiar la dotación SOBRE la vista previa. No lo confundas con la
 """
 
 
+def cobertura(pregunta):
+    """Fuentes mínimas cuando la pregunta cruza ámbitos del cierre."""
+    t = comparacion.normalizar(pregunta)
+    temas = {
+        "C01": r"costo|margen|utilidad|entrega|plazo|ganancia|presupuesto",
+        "P02": r"ruta|critic|holgura|atraso|direccion",
+        "R04": r"avance|productividad|terreno|rendimiento",
+        "B03": r"material|abastec|suministro|bodega|inventario|placa",
+        "T06": r"administracion|decision|respaldo|aprobacion",
+        "GRAIL": r"grail|memoria|contradic|discrepan",
+    }
+    claves = [k for k, patron in temas.items() if re.search(patron,t)]
+    return claves if len(claves) > 1 else []
+
+
+def resumen_cruzado(panel, datos, claves, partida):
+    c = panel["calculo"]
+    lineas = []
+    for k in claves:
+        d = datos[k]
+        if k == "C01":
+            lineas.append(f"Cierre · costo {comparacion.dinero(c['costo'])}, utilidad {comparacion.dinero(c['utilidad'])}, "
+                          f"margen {c['margen']:.2f} %, entrega {c['entrega']} frente al objetivo {c['objetivo']}.")
+        elif k == "P02":
+            lineas.append(f"Dirección · críticas {d['criticas'] or 'ninguna'}. {partida} termina el {d['fin']} "
+                          f"con {d['holgura']} días de holgura.")
+        elif k == "GRAIL":
+            lineas.append("GRAIL · "+d["estado"]+". "+d.get("contradicciones",""))
+        else:
+            medidas = [v for campo,v in d.items() if re.fullmatch(r"d\d+", campo)]
+            lineas.append(f"{d['rol']} · {partida} · {d['estado']}. " + "; ".join(medidas))
+    return "\n".join(lineas)
+
+
 def ejecutar(panel, memoria, b, vigente, doc=None):
     pregunta, previas = b.get("pregunta"), b.get("previas", [])
     if (not isinstance(pregunta, str) or not 1 <= len(pregunta.strip()) <= 800
@@ -173,9 +208,21 @@ def ejecutar(panel, memoria, b, vigente, doc=None):
 
     resultados, pasos, registro = {}, [], []
     yield evento("cierre", version=panel["version"], ensayo=panel["estado"]["ronda"])
+    if not doc and comparacion.detectar(pregunta):
+        yield from comparacion.ejecutar(panel, memoria, pregunta, vigente, consultar, evento, previas=previas)
+        return
+    requeridas = [] if doc else cobertura(pregunta)
+    objetivo = None
+    if requeridas:
+        objetivo, _ = verificador.interpretar(pregunta)
+        objetivo = objetivo or "P165"
+        if not any(p["id"] == objetivo for p in panel["calculo"]["partidas"]):
+            raise ValueError("La partida solicitada no existe en este cierre.")
     contexto = dict(catalogo=CATALOGO.copy(), preguntas_anteriores=previas, pregunta=pregunta,
                     version=panel["version"], ensayo=panel["estado"]["ronda"],
                     equipo_vigente=panel["estado"]["personas"], resultados=resultados)
+    if requeridas:
+        contexto.update(fuentes_obligatorias=requeridas, partida=objetivo)
     if doc:
         contexto["documento"] = doc
         yield evento("documento", clase=doc["tipo"], fragmentos=len(doc["fragmentos"]))
@@ -205,6 +252,8 @@ def ejecutar(panel, memoria, b, vigente, doc=None):
                      "o {GRAIL.documentos} para citar antecedentes. Nunca inventes versiones.")
         if contrastes:
             guia += " Advierte las discrepancias del adjunto frente al archivo. Se mostrarán por separado."
+        if requeridas:
+            guia += " Consulta y cita todas las fuentes_obligatorias para la partida indicada. No simules otra dotación."
         if resultados:
             guia += " Ya recibiste resultados. Concluye ahora salvo que falte una fuente nueva imprescindible."
         if doc and "S05" not in contexto["catalogo"] and "S05" not in resultados:
@@ -217,6 +266,8 @@ def ejecutar(panel, memoria, b, vigente, doc=None):
             plan = gateway.solicitar("deepseek", guia, json.dumps(contexto, ensure_ascii=False),
                                      {"type":"object"}, registro=registro)
         except gateway.NoDisponible:
+            if requeridas:
+                break
             raise ValueError("El servicio externo no está disponible. No se generó una respuesta de IA.") from None
         vigente()
         yield evento("proveedor", ronda=vuelta+1, tokens=registro[-1].get("tokens") if registro else None)
@@ -231,6 +282,7 @@ def ejecutar(panel, memoria, b, vigente, doc=None):
             if (set(plan) != {"consultar","partida","personas"} or not isinstance(claves, list)
                     or not claves or not all(isinstance(k,str) and k in contexto["catalogo"] and k not in resultados for k in claves)
                     or len(set(claves)) != len(claves) or not isinstance(plan["partida"], str)
+                    or (requeridas and (plan["partida"] != objetivo or "S05" in claves))
                     or (resultados and plan["partida"] != contexto["partida"])
                     or type(plan["personas"]) is not int):
                 yield evento("correccion")
@@ -261,6 +313,10 @@ def ejecutar(panel, memoria, b, vigente, doc=None):
                         if isinstance(salida.get("fuentes"),list) and "DOC" not in salida["fuentes"]:
                             salida["fuentes"] = [*salida["fuentes"], "DOC"]
                 respuesta = verificar(salida, resultados, panel)
+                if requeridas:
+                    if not set(requeridas).issubset(respuesta["fuentes"]):
+                        raise ValueError
+                    respuesta["texto"] += "\n"+resumen_cruzado(panel, resultados, requeridas, objetivo)
                 if contrastes:
                     respuesta["discrepancias"] = contrastes
                 elif "GRAIL" in respuesta["fuentes"] and resultados["GRAIL"]["estado"]=="Verificada":
@@ -280,6 +336,19 @@ def ejecutar(panel, memoria, b, vigente, doc=None):
         else:
             yield evento("correccion")
             contexto["correccion"] = "Consulta una fuente del catálogo antes de responder."
+    if requeridas:
+        vigente()
+        for k in requeridas:
+            if k not in resultados:
+                resultados[k] = consultar(k, panel, memoria, objetivo, contexto["equipo_vigente"])
+                yield evento("herramienta", codigo=k, partida=objetivo, datos=resultados[k])
+                pasos.append(dict(ronda=0, solicitud=dict(partida=objetivo), datos={k:resultados[k]}))
+        vigente()
+        yield evento("resultado", respaldo_local=True, version=panel["version"], ensayo=contexto["ensayo"],
+                     texto="Respuesta asistida incompleta o no disponible. Evidencia local verificada.\n"
+                           + resumen_cruzado(panel, resultados, requeridas, objetivo),
+                     fuentes=requeridas, operacion=None, salida_modelo=None, pasos=pasos, llamadas=registro)
+        return
     raise ValueError("No se pudo verificar la respuesta del servicio externo. Reformula la pregunta.")
 
 def conversar(panel, memoria, b, vigente, doc=None):

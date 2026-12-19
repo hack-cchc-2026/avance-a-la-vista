@@ -1,7 +1,7 @@
 import { mensajePublico } from './formato'
 import React from 'react'
 import { I } from './ui'
-import { type Evento, type Datos, type Turno } from './chat'
+import { type Comparativa, type Evento, type Datos, type Turno } from './chat'
 import { fecha, numero, pesos, textoLocal } from './formato'
 import simbolo from './assets/simbolo.svg'
 
@@ -34,6 +34,41 @@ function valor(k: string, v: unknown) {
       : numero(v)
   return typeof v === 'string' ? textoLocal(v) : JSON.stringify(v)
 }
+function Comparar({ tabla, texto }: { tabla?: Comparativa; texto: string }) {
+  // Los hilos anteriores y las exportaciones conservan una alternativa en texto.
+  if (!tabla || !Array.isArray(tabla.filas) || !Array.isArray(tabla.encabezado) ||
+      !Array.isArray(tabla.riesgos) || !tabla.filas.every(f => f && typeof f.entrega === 'string' &&
+        [f.costo,f.utilidad,f.neto,f.atraso,f.personas,f.extension_evitada,f.refuerzo_adicional].every(Number.isSafeInteger)) ||
+      ![...tabla.encabezado, ...tabla.riesgos].every(x => typeof x === 'string'))
+    return <p className="ch-texto">{textoLocal(texto)}</p>
+  const extra = tabla.extra
+  return (
+    <section className="ch-comparativa" aria-label="Comparación de dotaciones">
+      <strong>{textoLocal(tabla.encabezado[0] || texto)}</strong>
+      {tabla.encabezado.slice(1).map((s, i) => <p key={i}>{textoLocal(s)}</p>)}
+      <div className="ch-equipos">
+        {tabla.filas.map(f => (
+          <div key={f.personas}>
+            <b>{f.personas} personas{f.personas === tabla.base ? ' · Actual' : ''}</b>
+            <small>{fecha(f.entrega, true)} · {f.atraso ? f.atraso + ' días de atraso' : 'En plazo'}</small>
+            <span>Utilidad</span><strong>{pesos(f.utilidad)}</strong>
+            <small>Costo {pesos(f.costo)}</small>
+            <small>Margen {(100 * f.utilidad / (f.costo + f.utilidad)).toFixed(2).replace('.', ',')} %</small>
+            {extra != null && <><span>Utilidad con alza</span><b>{pesos(f.utilidad - extra)}</b>
+              <small>Costo {pesos(f.costo + extra)}</small></>}
+            {f.personas !== tabla.base && <>
+              <span>Neto frente a {tabla.base}</span><b>{cambio(f.neto)}</b>
+              <small>Extensión evitada {pesos(f.extension_evitada)} · Refuerzo adicional {pesos(f.refuerzo_adicional)}</small>
+            </>}
+            {!f.disponible && <small>Requiere confirmar personal</small>}
+          </div>
+        ))}
+      </div>
+      {tabla.riesgos.map((s, i) => <p key={i}>{textoLocal(s)}</p>)}
+    </section>
+  )
+}
+
 function Evidencia({ datos }: { datos: Datos }) {
   return (
     <dl className="ch-evidencia">
@@ -138,7 +173,7 @@ export function Intercambio({
         {t.error && <p role="alert">{mensajePublico(t.error)}</p>}
         {t.bloques?.map((b, i) => (
           <div key={i} className="b54-respuesta">
-            <p>{b.texto}</p>
+            {b.comparativa ? <Comparar tabla={b.comparativa} texto={b.texto} /> : <p>{b.texto}</p>}
             <small>Fuente · {b.fuente}</small>
           </div>
         ))}
@@ -152,7 +187,7 @@ export function Intercambio({
   const r = t.respuesta,
     o = r?.operacion,
     imp = t.impacto
-  const sim = r?.pasos.flatMap((p) => (p.datos.S05 ? [p.datos.S05] : []))[0]
+  const sim = r?.pasos.flatMap((p) => (p.datos.S05 && p.datos.S05.personas !== p.datos.S05.equipo_base ? [p.datos.S05] : []))[0]
   return (
     <article className="ch-turno">
       <div className="ch-yo">
@@ -166,7 +201,7 @@ export function Intercambio({
       </div>
       <div className="ch-firma">
         <img src={simbolo} alt="" />
-        OdinIA <span>Consulta asistida</span>
+        OdinIA <span>{r?.respaldo_local ? 'Cálculo local' : 'Consulta asistida'}</span>
         <small>
           v{t.version}
           {t.version !== version ? ' · Cierre anterior' : ''}
@@ -245,7 +280,7 @@ export function Intercambio({
               </div>
             </div>
           )}
-          <p className="ch-texto">{textoLocal(r.texto)}</p>
+          <Comparar tabla={r.comparativa} texto={r.texto} />
           {!!r.discrepancias?.length && (
             <section className="ch-discrepancias" aria-label="Discrepancias documentales">
               <h3>
@@ -305,13 +340,13 @@ export function Intercambio({
               ))}
             </div>
           ))}
-          <details>
+          {!r.respaldo_local && <details>
             <summary>
               Salida estructurada del servicio externo
               <I name="ChevronDown" size={15} />
             </summary>
             <pre>{JSON.stringify(r.salida_modelo, null, 2)}</pre>
-          </details>
+          </details>}
           <details>
             <summary>
               Registro de llamadas

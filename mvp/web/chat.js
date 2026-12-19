@@ -35,7 +35,7 @@ function burbuja(turno){
  <div class="between"><b>OdinIA · Reglas locales</b><small>v${r.version} · Sin llamadas externas</small></div>
  ${r.bloques.map(b=>`<p>${esc(b.texto)}</p><small>Fuente · ${esc(b.fuente)}</small>`).join('')}</article>`;
  if(!r)return pregunta+`<div class="notice warn">${falloChat} <button class="repetir small">Reintentar</button></div>${actividad(turno.eventos)}`;
- return pregunta+`<article class="mensajeIA"><div class="between"><b>OdinIA · Consulta asistida</b>
+ return pregunta+`<article class="mensajeIA"><div class="between"><b>OdinIA · ${r.respaldo_local?'Cálculo local':'Consulta asistida'}</b>
  <small>v${r.version} · ${r.llamadas.length} llamadas · ${num(r.ms/1000,1)} s</small></div>
  ${turno.documento?`<div class="sp">${tag(turno.impacto?'Vista previa · sin aplicar al analizar':'Documento · solo lectura',true)}</div>`:''}
  <p>${esc(textoAsistido(r.texto))}</p>

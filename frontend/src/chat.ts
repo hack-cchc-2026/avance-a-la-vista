@@ -18,8 +18,27 @@ export type Evento = {
   clase?: string
   cantidad?: number
 }
+export type Comparativa = {
+  encabezado: string[]
+  riesgos: string[]
+  extra: number | null
+  base: number
+  filas: {
+    personas: number
+    entrega: string
+    atraso: number
+    costo: number
+    utilidad: number
+    disponible: boolean
+    neto: number
+    extension_evitada: number
+    refuerzo_adicional: number
+  }[]
+}
 export type ResultadoChat = {
+  comparativa?: Comparativa
   tipo: 'resultado'
+  respaldo_local?: boolean
   version: number
   ensayo: number
   ms: number
@@ -34,7 +53,7 @@ export type ResultadoChat = {
 }
 export type Turno = {
   local?: boolean
-  bloques?: { texto: string; fuente: string }[]
+  bloques?: { texto: string; fuente: string; comparativa?: Comparativa }[]
   pregunta: string
   version: number
   eventos: Evento[]
