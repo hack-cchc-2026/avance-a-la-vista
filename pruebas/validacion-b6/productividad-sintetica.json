@@ -1,0 +1,27 @@
+{
+  "semilla": 1701,
+  "sintetico": true,
+  "operativo": false,
+  "por_tipo": {
+    "terminaciones": {
+      "productividad": {
+        "operativo": false,
+        "descartes": {
+          "resultado_posterior_al_corte": 25,
+          "excluida_por_simulador": 188
+        },
+        "muestras": {
+          "entrenamiento": 974,
+          "calibracion": 253,
+          "prueba": 360
+        },
+        "promesas_prueba": 360,
+        "brier_modelo": 0.2281369973962044,
+        "brier_frecuencia": 0.24747254770508229,
+        "cumplimiento": 0.44166666666666665,
+        "probabilidad_media": 0.45496307346724,
+        "error_absoluto_medio_meta_m2_hh": 0.03808555555555556
+      }
+    }
+  }
+}
