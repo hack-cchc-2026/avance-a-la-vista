@@ -34,6 +34,11 @@ sintética en el cierre inicial y enviar en el mismo hilo las dos preguntas.
 1. ¿Qué partidas eran críticas según GRAIL? Compara 8 y 12 personas en P165 con un alza de materiales de 15 % en toda la obra.
 2. ¿Y si en vez de doce consigo diez manteniendo lo demás?
 
+También probar «y si aumento solo a 10». Si se omiten porcentaje o alcance,
+la simulación los hereda del último escenario inequívoco del hilo. Si hay
+varios, se necesitan ambos parámetros. Pedir «ahora sin alza» debe llevar
+el porcentaje a cero.
+
 Comprobar en la traza que se simulan diez personas con el mismo porcentaje.
 En este cierre se proyectan dos días de atraso y falta una cotización para
 determinar la utilidad. Cambiar el cierre debe impedir reutilizar ese contexto.

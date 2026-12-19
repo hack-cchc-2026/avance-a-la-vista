@@ -92,10 +92,12 @@ class ChatIntegrado(unittest.TestCase):
         with patch.object(gateway,"turno",side_effect=[
             llamadas(peticion("uno","simular_dotacion",personas=12,alza_materiales=15)),
             fin("Utilidad de $13.578.961 [E1]"),
-            llamadas(peticion("dos","simular_dotacion",personas=10,alza_materiales=15)),
+            llamadas(peticion("dos","simular_dotacion",personas=10)),
             fin("Ahorro de $900.000 [E1]. Falta cotización.")]) as modelo:
             self.assertTrue(self.enviar("Compara con doce y un alza de 15 %")["guardado"])
-            self.assertTrue(self.enviar(pregunta)["guardado"])
+            turno = self.enviar(pregunta)
+            self.assertTrue(turno["guardado"])
+            self.assertEqual(turno["pasos"][0]["datos"]["S05"]["sobrecosto"], 31147465)
             contexto = modelo.call_args_list[2].args[1]
             self.assertEqual(contexto[-1]["content"],pregunta)
             self.assertIn("13.578.961",contexto[-2]["content"])
@@ -103,6 +105,16 @@ class ChatIntegrado(unittest.TestCase):
         self.assertTrue(memoria_chat.leer(self.app.db,**self.ambito))
         self.assertEqual(self.app.api("/api/chat/borrar",dict(self.datos,ensayo=1))["eliminados"],2)
         self.assertFalse(memoria_chat.leer(self.app.db,**self.ambito))
+
+    def test_retirar_alza(self):
+        with patch.object(gateway,"turno",side_effect=[
+            llamadas(peticion("a","simular_dotacion",personas=12,alza_materiales=15)),
+            fin("Alza del 15 % [E1]"),
+            llamadas(peticion("b","simular_dotacion",personas=12,alza_materiales=0)),
+            fin("Sin alza [E1]")]):
+            self.enviar("Aplica 15 %")
+            turno = self.enviar("Ahora sin sobrecosto")
+            self.assertEqual(turno["pasos"][0]["datos"]["S05"]["alza_materiales_pct"], 0)
 
     def test_conflicto(self):
         def cambiar(*a,**kw):

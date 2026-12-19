@@ -37,11 +37,34 @@ def escenario(panel, personas, alza_materiales=0, alcance="obra"):
             extra = int((base*Decimal(str(alza_materiales))/100).quantize(Decimal(1),rounding=ROUND_HALF_UP))
             datos.update(alza_aplicada=True, materiales_pendientes=base, sobrecosto=extra)
             if oferta:
-                datos.update(utilidad_con_alza=oferta["utilidad"]-extra, costo_con_alza=oferta["costo"]+extra)
+                datos.update(utilidad_base_sin_alza=oferta["utilidad"], costo_base_sin_alza=oferta["costo"],
+                             utilidad=oferta["utilidad"]-extra, costo=oferta["costo"]+extra)
     return datos
 
 
-def capacidades(db, panel, recuerdos):
+def contexto_simulacion(supuestos):
+    tasas = set()
+    for supuesto in supuestos:
+        try:
+            datos = json.loads(supuesto)
+        except ValueError:
+            continue
+        if isinstance(datos, dict) and "personas" in datos:
+            tasa, alcance = datos.get("alza_materiales", 0), datos.get("alcance", "obra")
+            if type(tasa) in (float, int) and 0 <= tasa <= 1000 and alcance in ("obra", "P165"):
+                tasas.add((tasa, alcance))
+    if len(tasas) == 1:
+        tasa, alcance = tasas.pop()
+        return dict(alza_materiales=tasa, alcance=alcance)
+    return dict(ambiguo=True) if tasas else {}
+
+
+def capacidades(db, panel, recuerdos, anterior):
+    def simular(**args):
+        if anterior.get("ambiguo") and not {"alza_materiales", "alcance"} <= args.keys():
+            return dict(falta="Hay varios escenarios anteriores. Aclara porcentaje y alcance con el usuario.")
+        return escenario(panel, **({k:v for k,v in anterior.items() if k != "ambiguo"} | args))
+
     c, estado = panel["calculo"], panel["estado"]
     def cierre():
         return {k:c[k] for k in ("obra","corte","objetivo","entrega","atraso","criticas","costo","utilidad",
@@ -60,11 +83,13 @@ def capacidades(db, panel, recuerdos):
             (), grail, "GRAIL"),
         "simular_dotacion": Herramienta("Simula una cuadrilla en P165, la partida con ofertas en esta demo. "
             "Repite para cada alternativa. El alza porcentual se aplica a materiales pendientes de la obra "
-            "salvo que se especifique P165. Una simulación no confirma disponibilidad ni suministro.",
+            "salvo que se especifique P165. Una simulación no confirma disponibilidad ni suministro. "
+            "Conserva los supuestos anteriores al variar la dotación. Omite los parámetros que no cambian. "
+            "Para quitar un alza indica cero explícitamente. Contexto anterior " + json.dumps(anterior),
             dict(personas=dict(type="integer", minimum=6, maximum=12, enum=[6,8,10,12]),
                  alza_materiales=dict(type="number",minimum=0,maximum=1000),
                  alcance=dict(type="string",enum=["obra","P165"])),
-            ("personas",), lambda **args: escenario(panel, **args), "S05")
+            ("personas",), simular, "S05")
     }
     def gemelo(codigo, partida):
         if not any(f["id"] == partida for f in c["partidas"]):
@@ -95,9 +120,11 @@ def ejecutar(db, panel_fn, b, usuario, autorizar):
                 raise controller.Conflicto
     vigente()
     ambito = dict(usuario=usuario, obra=0, ensayo=ensayo, version=version, hilo=b.get("hilo"))
-    historial = memoria_chat.leer(db, **ambito)
+    ultimos = []
+    historial = memoria_chat.leer(db, **ambito, ultimos_supuestos=ultimos)
+    anterior = contexto_simulacion(ultimos)
     yield dict(tipo="cierre", ms=0, version=version, ensayo=ensayo)
-    for e in investigar(pregunta, historial, capacidades(db,panel,recuerdos), vigente):
+    for e in investigar(pregunta, historial, capacidades(db,panel,recuerdos,anterior), vigente):
         if e["tipo"] == "resultado":
             vigente()
             e.update(version=version, ensayo=ensayo)
@@ -106,7 +133,10 @@ def ejecutar(db, panel_fn, b, usuario, autorizar):
                 sol = paso["solicitud"]
                 referencias.append(sol["referencia"]+" "+sol["herramienta"])
                 if sol["herramienta"] == "simular_dotacion":
-                    supuestos.append(json.dumps(sol["argumentos"],ensure_ascii=False))
+                    datos = paso["datos"]["S05"]
+                    if "alza_materiales_pct" in datos:
+                        supuestos.append(json.dumps(dict(personas=datos["personas"],
+                            alza_materiales=datos["alza_materiales_pct"], alcance=datos["alcance"])))
                 for obs in paso["datos"].get("GRAIL",{}).get("evidencias",[]):
                     referencias.append(obs["id"])
             e["guardado"] = memoria_chat.guardar(db, **ambito, pregunta=pregunta, respuesta=e["texto"],

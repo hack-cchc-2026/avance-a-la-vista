@@ -101,7 +101,7 @@ def guardar(db, *, usuario, obra, ensayo, version, hilo, pregunta, respuesta, su
     return True
 
 
-def leer(db, *, usuario, obra, ensayo, version, hilo):
+def leer(db, *, usuario, obra, ensayo, version, hilo, ultimos_supuestos=None):
     """Recupera los pares completos más recientes en orden cronológico."""
     clave = _ambito(usuario, obra, ensayo, version, hilo)
     pares = []
@@ -116,6 +116,8 @@ def leer(db, *, usuario, obra, ensayo, version, hilo):
             libre -= len(pregunta) + len(contenido)
             if libre < 0:
                 break
+            if ultimos_supuestos is not None and not ultimos_supuestos:
+                ultimos_supuestos.extend(json.loads(supuestos))
             pares.append((dict(role="user", content=pregunta), dict(role="assistant", content=contenido)))
     return [mensaje for par in reversed(pares) for mensaje in par]
 

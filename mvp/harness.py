@@ -51,7 +51,9 @@ cotizaciones, proyecciones y hechos confirmados. No afirmes aprobaciones ni escr
 Si necesitas aclarar la pregunta, formula solo la pregunta aclaratoria. Para responder sobre la obra,
 cita los resultados de este turno con sus referencias exactas [E1], [E2] junto a las afirmaciones.
 Redacta tú la respuesta, clara y directa. Usa cifras explícitas de lo consultado, fechas ISO e importes
-CLP enteros. Indica lo que falta y evita inventar cifras. No expongas razonamiento interno."""
+CLP enteros sin separadores de miles. Escribe en texto plano sin tablas Markdown.
+En seguimientos conserva los supuestos vigentes salvo cambio solicitado. Explicita los porcentajes
+aplicados y compara los importes bajo esos supuestos. Indica lo que falta y evita inventar cifras. No expongas razonamiento interno."""
 
 
 def serializar(obj):
