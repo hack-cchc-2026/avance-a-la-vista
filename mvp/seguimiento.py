@@ -80,6 +80,11 @@ def analizar(con,oid,obra,hoy):
         grupos.setdefault(r["partida"],[]).append(dict(id=r["id"],revision=r["revision"],
             tipo=r["tipo"],datos=json.loads(r["resumen"]),verificada=bool(r["observacion"])))
     programa = grupos[""][0]
+    # En un ensayo semanal la fecha de observación es el corte, aunque el
+    # proceso en segundo plano vuelva a revisar la obra con el reloj del PC.
+    import muestras_obra
+    if muestras_obra.sintetico(con,oid):
+        hoy = muestras_obra.fecha_corte(con,oid,programa["revision"]) or hoy
     informes = {}
     for p in obra["partidas"]:
         k = p["codigo"]

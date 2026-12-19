@@ -29,8 +29,11 @@ function registroAgente(r){
   desc=`Investigación #${r.datos.caso} · ${esc(r.datos.estado)}<p>${esc(r.evidencia)}</p>`;
  }else if(r.tipo==='promesa'){
   desc=`<b>${esc(r.responsable)} · meta ${r.datos.meta}</b><p>${esc(r.evidencia)}</p>`;
+  const d=r.datos.decision;
+  if(d)desc+=`<p>Tarea #${r.id} · ${esc(d.tipo)} · ${moneda(d.costo_base)} → ${moneda(d.costo_previsto)} · ${d.fin_base} → ${d.fin_previsto}</p><small>${esc(r.recomendacion)}</small>`;
  }else if(r.tipo==='resultado'){
   desc=`<b>Promesa #${r.datos.promesa} · ${r.datos.estado} · ${r.datos.fecha}</b><p>${esc(r.evidencia)}</p>`;
+  if(r.datos.ejecutada!=null)desc+=`<p>Medida ${r.datos.ejecutada?'ejecutada':'sin ejecutar'}</p>`;
  }else desc=`Programa · ${r.datos.partidas} partidas · Entrega ${r.datos.entrega||'pendiente'}`;
  return `<div class="ledger"><small>#${r.id} · v${r.revision} · ${esc(r.autor)} · ${r.verificada?'GRAIL verificada':'Local · pendiente'}</small>${desc}</div>`;
 }
@@ -44,6 +47,30 @@ function documentosAgente(v){
  <div class="stack" id="propuestas" aria-live="polite"></div>
  <button class="primary">Archivar y contrastar</button></form></details>`;
 }
+function decisionAgente(v){
+ if(v.abierta?.datos.decision){
+  return `<label>¿Se ejecutó la medida aprobada?<select name="ejecutada" required>
+  <option value="">Elige</option><option value="si">Sí</option><option value="no">No</option></select></label>`;
+ }
+ if(v.abierta||!admin||!v.corte)return '';
+ const p=expediente.o.partidas.find(x=>x.codigo===v.partida);
+ return `<fieldset><legend>Decisión de jefatura · opcional</legend>
+ <p>Plan actual al ${v.corte} · fin ${p.fin} · costo total de partida ${moneda(p.real+p.pendiente)}</p>
+ <label>Alternativa<select name="tipo"><option value="">Solo registrar promesa</option>
+ <option value="mantener">Mantener plan</option><option value="refuerzo">Reforzar cuadrilla</option>
+ <option value="suministro">Asegurar suministro</option><option value="secuencia">Cambiar secuencia</option></select></label>
+ <div id="opcionMedida" hidden>
+ ${campo('recomendacion','Recomendación y motivo','','text','minlength="3" maxlength="300"')}
+ ${campo('costo_previsto','Costo total previsto de la partida (CLP)',p.real+p.pendiente,'number','min="'+p.real+'" step="1"')}
+ <p>La fecha comprometida será el fin previsto de la medida.</p>
+ <label><input type="checkbox" name="aprobada"> Apruebo esta medida y su seguimiento</label></div></fieldset>`;
+}
+function coberturaAgente(s){
+ return `<section class="card stack"><h2>Muestras entre cortes</h2>
+ <p>${s.sintetico?'Ensayo sintético':'Ficha de obra'} · ${s.muestras.length} cierres con respaldo en la obra</p>
+ ${Object.entries(s.exclusiones).map(([motivo,n])=>`<small>${n} · ${esc(motivo.replaceAll('_',' '))}</small>`).join('')}
+ <small>Solo se incluyen promesas emitidas en un corte y verificadas en otro posterior.</small></section>`;
+}
 function promesaAgente(v){
  const p=v.abierta;
  return `<details class="card"><summary>${p?'Verificar promesa #'+p.id:'Registrar promesa de término'}</summary>
@@ -52,6 +79,7 @@ function promesaAgente(v){
  <label>Resultado<select name="estado"><option value="cumplida">Cumplida</option><option value="incumplida">Incumplida</option></select></label>
  ${campo('fecha','Fecha de verificación','','date')}`:`
  ${campo('responsable','Responsable')}${campo('meta','Fecha comprometida','','date')}`}
+ ${decisionAgente(v)}
  ${campo('evidencia','Respaldo','','text','required minlength="3" maxlength="300"')}
  <button class="primary">${p?'Registrar resultado':'Guardar compromiso'}</button></form></details>`;
 }
@@ -78,10 +106,16 @@ function mostrarAgentes(){
  <button class="primary">Investigar</button></div>
  <div id="autorizar" hidden><label><input name="consentimiento" type="checkbox"> Autorizo enviar mi pregunta y los indicadores seleccionados a este proveedor en dos llamadas. Evitaré incluir información privada.</label></div>
  </form>`}</section></div>
- <aside class="stack">${indiceAgente(v.indice)}<section class="card stack"><h2>Gemelos digitales</h2>
+ <aside class="stack">${indiceAgente(v.indice)}${coberturaAgente(v.muestras)}<section class="card stack"><h2>Gemelos digitales</h2>
  ${Object.entries(v.gemelos).map(([k,d])=>`<div><b>${esc(v.roles[k])}</b><p>${esc(d)}</p></div>`).join('')}</section>
  ${solo?'':documentosAgente(v)+promesaAgente(v)}
  <section class="card"><h2>Evidencia compartida</h2>${v.registros.map(registroAgente).join('')}</section></aside></div>`);
+ const tipo=$('[data-agente=promesa] [name=tipo]');
+ if(tipo)tipo.onchange=()=>{
+  const medida=$('#opcionMedida');
+  medida.hidden=!tipo.value;
+  medida.querySelectorAll('input').forEach(x=>x.required=!!tipo.value);
+ };
  const acta=$('[data-agente=acta]');
  if(acta){
   const limpiar=()=>{$('#propuestas').replaceChildren();delete acta.dataset.token};
@@ -129,7 +163,13 @@ async function enviarAgente(form,extraer=false){
  }
  if(accion==='chat')b.consentimiento=b.consentimiento==='on';
  if(extraer)b.consentimiento=b.autorizaActa==='on';
- if(accion==='resultado')b.promesa=v.abierta.id;
+ if(accion==='promesa'&&b.tipo){
+  b.decision={tipo:b.tipo,costo_previsto:Number(b.costo_previsto),recomendacion:b.recomendacion,aprobada:b.aprobada==='on'};
+ }
+ if(accion==='resultado'){
+  b.promesa=v.abierta.id;
+  if(v.abierta.datos.decision)b.ejecutada=b.ejecutada==='si';
+ }
  const botones=[...form.querySelectorAll('button,input')];
  const previos=botones.map(x=>x.disabled);
  botones.forEach(x=>x.disabled=true);

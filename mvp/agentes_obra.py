@@ -11,6 +11,7 @@ import documentos
 import gateway
 import extraccion_obra
 import indice_obra
+import muestras_obra
 import seguimiento
 from obras import cadena, exigir, numero, validar
 
@@ -167,6 +168,7 @@ def guardar(con,b,u,p,registros,doc=None):
         datos["variables"] = indice_obra.variables(p,meta,registros)
         datos["pronostico"] = indice_obra.evaluar(indice_obra.historial(con,oid),datos["variables"])
         local = dict(responsable=cadena(b.get("responsable"),2),evidencia=cadena(b.get("evidencia"),3,300))
+        muestras_obra.emitir(con,b,u,p,datos,local)
     elif accion=="resultado":
         exigir(promesa and type(b.get("promesa")) is int and promesa["id"]==b.get("promesa"),"Revisa la promesa abierta.")
         fecha = date.fromisoformat(cadena(b.get("fecha"),10,10)).isoformat()
@@ -177,6 +179,7 @@ def guardar(con,b,u,p,registros,doc=None):
                    "Para cumplir se requiere avance completo y aceptación dentro del plazo.")
         datos = dict(promesa=promesa["id"],estado=b["estado"],fecha=fecha)
         local = dict(evidencia=cadena(b.get("evidencia"),3,300))
+        muestras_obra.verificar(con,b,p,promesa,datos)
     else:
         raise ValueError("Operación no admitida.")
     registrar(con,oid,rev,p["codigo"],u["usuario"],accion,datos,local)
@@ -264,6 +267,8 @@ def vista(con,b,u,o,p,registros):
     chat = [json.loads(r[0]) for r in con.execute("""SELECT turno FROM dialogos
         WHERE obra=? AND cuenta=? AND partida=? ORDER BY id DESC LIMIT 20""",(b["id"],u["id"],p["codigo"]))]
     return dict(id=b["id"],revision=b["revision"],partida=p["codigo"],cursor=entrada(registros),
+                muestras=muestras_obra.resumen(con,b["id"]),
+                corte=muestras_obra.fecha_corte(con,b["id"],b["revision"]),
                 indice=indice,seguimiento=seguimiento.estado(con,b["id"],p["codigo"]),
                 gemelos=fichas,alertas=alertas,registros=registros,abierta=abierta(registros),
                 pendientes=sum(not r["verificada"] for r in registros),chat=chat[::-1],roles=ROLES,
