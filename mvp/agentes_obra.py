@@ -13,6 +13,7 @@ import decisiones
 import gateway
 import extraccion_obra
 import indice_obra
+import indice_costo
 import muestras_obra
 import validacion_plazo
 import efectividad
@@ -189,6 +190,9 @@ def guardar(con,b,u,p,registros,doc=None):
         datos["pronostico"] = indice_obra.evaluar(indice_obra.historial(con,oid),datos["variables"])
         local = dict(responsable=cadena(b.get("responsable"),2),evidencia=cadena(b.get("evidencia"),3,300))
         muestras_obra.emitir(con,b,u,p,datos,local)
+        indice_costo.emitir(con,oid,p,datos)
+    elif accion=="costo_final":
+        datos,local = indice_costo.verificar(con,b,p,registros)
     elif accion=="resultado":
         exigir(promesa and type(b.get("promesa")) is int and promesa["id"]==b.get("promesa"),"Revisa la promesa abierta.")
         fecha = date.fromisoformat(cadena(b.get("fecha"),10,10)).isoformat()
@@ -275,6 +279,8 @@ def investigar(o,p,registros):
             detalle = f"{d['campo']} · #{d['fuentes'][0]} y #{d['fuentes'][1]} · {d['estado']}"
         elif r["tipo"]=="decision":
             detalle = f"aprobada · meta {d['meta']} al {d['fecha']} · tope {pesos(d['tope'])}"
+        elif r["tipo"]=="costo_final":
+            detalle = f"promesa #{d['promesa']} · {d['estado']} · {pesos(d['real'])}"
         elif r["tipo"]=="control":
             detalle = f"tarea #{d['decision']} {d['estado']} · acta #{d['acta']}"
         elif r["tipo"]=="investigacion":
@@ -300,10 +306,12 @@ def vista(con,b,u,o,p,registros):
     fichas,alertas = investigar(o,p,registros)
     indice = indice_obra.estado(con,b["id"],abierta(registros))
     muestras = muestras_obra.resumen(con,b["id"])
+    indice["costo"] = indice_costo.estado(con,b["id"])
     indice["validacion"] = validacion_plazo.evaluar(muestras)
     chat = [json.loads(r[0]) for r in con.execute("""SELECT turno FROM dialogos
         WHERE obra=? AND cuenta=? AND partida=? ORDER BY id DESC LIMIT 20""",(b["id"],u["id"],p["codigo"]))]
     return dict(id=b["id"],revision=b["revision"],partida=p["codigo"],cursor=entrada(registros),
+                costo_pendiente=indice_costo.pendiente(registros),
                 muestras=muestras, intervenciones=efectividad.comparar(muestras,p),
                 corte=muestras_obra.fecha_corte(con,b["id"],b["revision"]),
                 indice=indice,seguimiento=seguimiento.estado(con,b["id"],p["codigo"]),

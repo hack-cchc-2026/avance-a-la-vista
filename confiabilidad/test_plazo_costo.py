@@ -25,6 +25,8 @@ class PlazoCosto(unittest.TestCase):
                 self.assertAlmostEqual(r["brier_modelo"], .1465, places=4)
             else:
                 self.assertEqual(r["excluidas"]["cierre_posterior_al_corte"], 25)
+                self.assertAlmostEqual(r["brecha_maxima"],0.21091,places=5)
+                self.assertLess(r["error_calibracion"],r["brecha_maxima"])
 
     def test_emision_y_limites(self):
         p, r, _ = self.filas[0]

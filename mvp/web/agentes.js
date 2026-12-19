@@ -38,8 +38,12 @@ function registroAgente(r){
  }else if(r.tipo==='promesa'){
   desc=`<b>${esc(r.responsable)} · meta ${r.datos.meta}</b><p>${esc(r.evidencia)}</p>
   ${r.humano_plazo!=null?`<small>Pronóstico humano · ${r.humano_plazo} % · ${esc(r.fecha)} UTC</small>`:''}`;
+  const costo=r.datos.costo;
+  if(costo)desc+=`<p>Presupuesto ${moneda(costo.presupuesto)} · costo previsto ${moneda(costo.previsto)} · ${costo.indice==null?'sin estimación':costo.indice+' % de probabilidad de cumplir'}</p>`;
   const d=r.datos.decision;
   if(d)desc+=`<p>Tarea #${r.id} · ${esc(d.tipo)} · ${moneda(d.costo_base)} → ${moneda(d.costo_previsto)} · ${d.fin_base} → ${d.fin_previsto}</p><small>${esc(r.recomendacion)}</small>`;
+ }else if(r.tipo==='costo_final'){
+  desc=`<b>Costo final · promesa #${r.datos.promesa} · ${moneda(r.datos.real)}</b><p>${esc(r.datos.estado)} · ${esc(r.datos.corte)} · ${esc(r.evidencia)}</p>`;
  }else if(r.tipo==='resultado'){
   desc=`<b>Promesa #${r.datos.promesa} · ${r.datos.estado} · ${r.datos.fecha}</b><p>${esc(r.evidencia)}</p>`;
   if(r.datos.ejecutada!=null)desc+=`<p>Medida ${r.datos.ejecutada?'ejecutada':'sin ejecutar'}</p>`;
@@ -157,7 +161,7 @@ function mostrarAgentes(){
  <button class="primary">Investigar</button></div>
  <div id="autorizar" hidden><label><input name="consentimiento" type="checkbox"> Autorizo enviar mi pregunta y los indicadores seleccionados a este proveedor en dos llamadas. Evitaré incluir información privada.</label></div>
  </form>`}</section></div>
- <aside class="stack">${indiceAgente(v.indice)}${validacionPlazo(v.indice.validacion)}${coberturaAgente(v.muestras)}<section class="card stack"><h2>Gemelos digitales</h2>
+ <aside class="stack">${indiceAgente(v.indice)}${costoAgente(v,p,solo)}${validacionPlazo(v.indice.validacion)}${coberturaAgente(v.muestras)}<section class="card stack"><h2>Gemelos digitales</h2>
  ${Object.entries(v.gemelos).map(([k,d])=>`<div><b>${esc(v.roles[k])}</b><p>${esc(d)}</p></div>`).join('')}</section>
  ${solo?'':documentosAgente(v)+promesaAgente(v)}
  ${historialIntervenciones(v.intervenciones)}
@@ -224,6 +228,7 @@ async function enviarAgente(form,extraer=false){
  if(accion==='promesa'&&b.tipo){
   b.decision={tipo:b.tipo,costo_previsto:Number(b.costo_previsto),recomendacion:b.recomendacion,aprobada:b.aprobada==='on'};
  }
+ if(accion==='costo_final'){b.real=Number(b.real);b.promesa=v.costo_pendiente.id}
  if(accion==='resultado'){
   b.promesa=v.abierta.id;
   if(v.abierta.datos.decision)b.ejecutada=b.ejecutada==='si';
@@ -244,6 +249,7 @@ async function enviarAgente(form,extraer=false){
   expediente.v=resultado;
   mostrarAgentes();
   if(['acta','solicitud','resolucion'].includes(accion))$('#solicitudes')?.scrollIntoView({block:'center'});
+  if(accion==='costo_final')$('#indiceCosto').scrollIntoView({block:'center'});
   if(accion==='control')document.querySelector('[data-tarea="'+b.decision+'"]')?.scrollIntoView({block:'center'});
   if(accion==='chat')$('#turnos').scrollIntoView({block:'center'});
  }finally{
@@ -253,6 +259,38 @@ async function enviarAgente(form,extraer=false){
  }
 }
 
+function costoAgente(v,p,solo){
+ const i=v.indice.costo,pendiente=v.costo_pendiente;
+ const cierre=v.registros.find(r=>r.tipo==='costo_final');
+ const emision=pendiente||v.registros.find(r=>r.id===cierre?.datos.promesa);
+ const c=emision?.datos.costo;
+ const listo=pendiente&&v.corte>emision.datos.corte&&p.avance===p.cantidad&&!p.pendiente;
+ const x=cierre?.datos;
+ return `<section id="indiceCosto" class="card stack">
+ <div class="between"><h2>Confiabilidad de costo</h2><span class="tag warn">Experimental</span></div>
+ <small>${v.muestras.sintetico?'Simulación':'Cartera sin validación independiente'} · ${esc(i.modelo)}</small>
+ ${c?`<div><b>Promesa #${emision.id} · ${esc(emision.datos.corte)}</b>
+ <p>Presupuesto de partida ${moneda(c.presupuesto)} · proyección al emitir ${moneda(c.previsto)}</p>
+ <p>Probabilidad de cumplir el presupuesto · ${c.indice==null?'Sin estimación':c.indice+' %'}</p>
+ <small>${esc(c.aviso)}</small></div>`:'<p>Registra una promesa con corte fechado y presupuesto positivo para fijar la estimación.</p>'}
+ ${pendiente?listo&&!solo?`<form class="stack" data-agente="costo_final">
+ <b>Verificación financiera · ${esc(v.corte)}</b>
+ <p>Avance completo y saldo cero. Costo real en ficha · ${moneda(p.real)}</p>
+ ${campo('real','Confirma el total del comprobante (CLP)','','number','min="0" step="1" required')}
+ ${campo('evidencia','Folio o respaldo del costo final','','text','required minlength="3" maxlength="300"')}
+ <div><button class="primary">Verificar costo final</button></div></form>`:
+ '<p>Verificación pendiente. Se requiere un corte posterior, avance completo y saldo cero.</p>':''}
+ ${x?`<div class="notice ${x.desvio>0?'warn':''}"><b>Promesa #${x.promesa} · ${esc(x.estado)}</b>
+ <p>Final ${moneda(x.real)} frente a ${moneda(x.presupuesto)} · diferencia ${montoImpacto(x.desvio)}</p>
+ <small>Corte ${esc(x.corte)} · ${esc(cierre.autor)} · ${esc(cierre.evidencia)}</small></div>`:''}
+ <details><summary>Evaluación de la obra · ${i.verificadas} ${i.verificadas===1?"verificación":"verificaciones"}</summary>
+ <p>${i.comparables} pronósticos comparables · frecuencia histórica ${i.historico==null?'sin datos':i.historico+' %'}</p>
+ ${i.emitidos?`<p>Brier al emitir · índice ${i.emitidos.indice.brier} · frecuencia ${i.emitidos.frecuencia.brier}</p>`:''}
+ ${i.aviso!==c?.aviso?`<small>${esc(i.aviso)}</small>`:""}
+ ${i.brier!=null?`<p>Prueba temporal · ${i.entrenamiento} de entrenamiento y ${i.prueba} de prueba. Brier ${i.brier} frente a ${i.referencia}. Menor es mejor.</p>
+ ${i.bandas.map(b=>`<small>${b.desde}–${b.desde+20} % · ${b.casos} casos · previsto ${b.prevista} % · observado ${b.observada} %</small>`).join('')}`:''}
+ </details></section>`;
+}
 function validacionPlazo(v){
  const nombres={modelo:'Índice',frecuencia:'Frecuencia histórica',humano:'Pronóstico humano'};
  const cobertura=n=>v.cierres?`${n} de ${v.cierres} · ${Math.round(100*n/v.cierres)} %`:'Sin cierres';
