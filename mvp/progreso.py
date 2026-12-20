@@ -10,6 +10,7 @@ def clave(args):
     # modo, fuente de cartera o referencia de ampliación cambia la lectura.
     filtros = dict(args)
     filtros.setdefault("modo", "cascade")
+    filtros.setdefault("desde", 0)
     filtros.pop("limite", None)
     if "consulta" in filtros:
         filtros["consulta"] = tuple(re.findall(r"\w+|(?<=\d)[.,](?=\d)|[-+/<>=]", normalizar(filtros["consulta"])))
@@ -49,7 +50,7 @@ class Busquedas:
 
     def _registrar(self, args, metas, vacia):
         # No atribuir una búsqueda ambigua a otra obra o a varias metas.
-        if "fuente" in args or "observacion" in args or "pagina" in args:
+        if "fuente" in args or "observacion" in args or "pagina" in args or args.get("desde", 0) > 0:
             return
         entidad = args.get("entidad", "").strip().upper()
         candidatas = [m for m in metas if "buscar_grail" in m["herramientas"]

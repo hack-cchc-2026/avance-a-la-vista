@@ -56,6 +56,17 @@ class Progreso(unittest.TestCase):
         self.assertFalse(progreso.Busquedas().equivalente(args))
         self.assertFalse(b.fallos)
 
+    def test_continuacion_no_agota_la_meta_y_desde_cero_equivale_a_la_primera(self):
+        b = progreso.Busquedas()
+        objetivos = [meta(id="O1")]
+        b.observar(dict(consulta="Entrega"), self.vacia, objetivos)
+        self.assertTrue(b.equivalente(dict(consulta="Entrega", desde=0)))
+        siguiente = dict(consulta="Entrega", desde=5)
+        self.assertFalse(b.equivalente(siguiente))
+        b.observar(siguiente, self.vacia, objetivos)
+        self.assertTrue(b.equivalente(siguiente))
+        self.assertEqual(b.fallos, {"O1": 1})
+
     def test_no_agotar_otra_meta_ni_limitar_una_pagina_truncada(self):
         b = progreso.Busquedas()
         objetivos = [meta(id="O1"), meta(id="O2", partida="P166")]

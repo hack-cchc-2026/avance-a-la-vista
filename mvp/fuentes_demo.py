@@ -1,6 +1,7 @@
 """Línea base sintética inmutable. Se proyecta separada de los eventos rectificables."""
 from contextlib import closing
 from functools import lru_cache
+from itertools import zip_longest
 import csv
 import hashlib
 import io
@@ -13,6 +14,7 @@ import uuid
 import consulta_grail
 import indice_grail
 import observabilidad
+import paginacion_grail as paginas
 import instalacion
 from verificacion_grail import registrar
 
@@ -174,41 +176,33 @@ def _recuperar(ruta, refs, version, entidad, consulta, limite, explorar):
     return [x[1] for x in candidatos[:limite]]
 
 
-def consultar(db, *, ensayo, version, explorar=False, **filtros):
+def consultar(db, *, ensayo, version, explorar=False, limite=8, desde=0, **filtros):
     """Cruzar antecedentes y originales verificados. Los originales no sustituyen rectificaciones."""
-    resultado = consulta_grail.buscar(db, ensayo=ensayo, version=version, **filtros)
+    resultado = consulta_grail.candidatos_demo(db, ensayo=ensayo, version=version, limite=limite, desde=desde, **filtros)
     entidad = (filtros.get("entidad") or "").strip().upper()
     consulta = filtros.get("consulta")
     if (not (entidad or consulta) or filtros.get("observacion") or filtros.get("categoria")
             or resultado["estado"] not in ("verificada", "sin_resultados", "parcial", "pendiente")):
-        return resultado
+        return paginas.pagina(resultado, limite, desde)
     db = Path(db).resolve()
-    limite = filtros.get("limite",8)
     try:
         with closing(sqlite3.connect(db.as_uri()+"?mode=ro", uri=True)) as con:
             base, clave, refs = _origen(con, ensayo)
             if not clave:
                 resultado["linea_base"] = "pendiente"
-                return resultado
+                return paginas.pagina(resultado, limite, desde)
             ruta = db.parent/".grail"/db.name/clave
             if not _disponible(ruta.parent, clave):
                 raise ValueError("Proyecto inválido.")
-            originales = _recuperar(ruta, refs, base, entidad, consulta, limite, explorar)
+            originales = _recuperar(ruta, refs, base, entidad, consulta, desde + limite + 1, explorar)
             if con.execute("SELECT version,ensayo FROM memoria ORDER BY version DESC LIMIT 1").fetchone() != (version, ensayo):
                 return dict(estado="desactualizada", evidencias=[])
     except Exception:
         resultado["linea_base"] = "no_disponible"
-        return resultado
+        return paginas.pagina(resultado, limite, desde)
     if originales:
-        anteriores = resultado["evidencias"]
-        # Priorizar los eventos recientes y reservar espacio para el contraste.
-        cupo = max(1, limite-min(limite//2,len(originales)))
-        datos = anteriores[:cupo] + originales
-        resultado["evidencias"] = datos[:limite]
-        if len(datos)>limite or len(anteriores)>cupo:
-            resultado["parcial"] = True
+        # Un orden estable aunque se cambie el límite entre dos páginas.
+        pares = zip_longest(resultado["evidencias"], originales)
+        resultado["evidencias"] = [fila for par in pares for fila in par if fila is not None]
         resultado["estado"] = "parcial" if resultado.get("pendientes") or resultado.get("escribiendo") else "verificada"
-        while len(json.dumps(resultado,ensure_ascii=False)) > 23000 and len(resultado["evidencias"])>1:
-            resultado["evidencias"].pop()
-            resultado["parcial"] = True
-    return resultado
+    return paginas.pagina(resultado, limite, desde)

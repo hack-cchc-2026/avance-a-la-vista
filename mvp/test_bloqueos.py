@@ -70,6 +70,25 @@ class Recuperar(unittest.TestCase):
         self.assertEqual(len([m for m in mensajes if m["role"] == "tool"]), 1)
         self.assertEqual(self.modelo.call_args.args[2], [])
 
+    def test_pagina_siguiente_sin_reintentar_ni_confundir_el_cursor_con_un_hecho(self):
+        otras = [{"partida": "P040", "personas": 2}] * 5
+        self.leer.side_effect = [dict(memoria(*otras), parcial=True, truncamiento="filas", siguiente=5), OCHO]
+        r = self.ejecutar(plan(META), conforme(), buscar("x", limite=5), buscar("y", limite=5, desde=5),
+                          fin("En P165 hubo 8 personas [E2]."))
+        self.espera.assert_not_called()
+        self.assertEqual(r["referencias"], ["E2"])
+        self.assertEqual(self.avisos(), [])
+        self.assertEqual(r["recuperacion"]["reintentos"], 0)
+        self.assertEqual(self.leer.call_args.kwargs, dict(limite=5, desde=5))
+
+    def test_acta_sin_hechos_no_recomienda_esperar(self):
+        self.leer.return_value = dict(memoria(estado="sin_resultados"), sin_hechos=True)
+        r = self.ejecutar(plan(META), conforme(), buscar("x"), fin("No hubo personal [E1]."), rondas=2)
+        self.espera.assert_not_called()
+        self.assertEqual(r["suficiencia"][0]["estado"], "sin_hechos")
+        self.assertEqual(self.avisos()[0]["codigo"], "sin_hechos")
+        self.assertNotRegex(r["texto"].lower(), "sincroniza|espera|no hubo")
+
     def test_agota_espera_y_termina_parcial_sin_concluir_ausencia(self):
         self.leer.return_value = memoria(estado="pendiente")
         r = self.ejecutar(plan(META), conforme(), buscar("x"), fin("No hubo personal [E1]."))

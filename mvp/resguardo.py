@@ -95,7 +95,8 @@ def grail(datos):
 
 _METADATOS_GRAIL = frozenset(
     "estado clave pendientes parcial filtrado vigencia version_consultada ultima_version_verificada advertencia "
-    "escribiendo linea_base modo extractor embedding semantica examinados sustituidos fragmentos".split()
+    "escribiendo linea_base modo extractor embedding semantica examinados sustituidos fragmentos "
+    "truncamiento siguiente sin_hechos".split()
 )
 _CAMPOS_GRAIL = frozenset(
     "id categoria observacion version fuente tipo contenido truncado unidad relaciones obra partida "

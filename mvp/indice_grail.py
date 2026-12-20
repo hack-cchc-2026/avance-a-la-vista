@@ -10,6 +10,7 @@ import fragmentos_grail as fragmentos
 import fusion_grail
 import semantica_grail
 import observabilidad
+import paginacion_grail as paginas
 
 EXTRACTOR = "contexto-obra-es-4"
 EMBEDDING = "bm25-contexto-e5-1"
@@ -113,7 +114,7 @@ def _bm25(q, fila, frecuencias, cantidad, promedio):
                * fila[k] * 2.2 / (fila[k] + ajuste) for k in q.keys() & fila.keys())
 
 
-def recuperar(proyecto, documentos, consulta, modo, limite):
+def recuperar(proyecto, documentos, consulta, modo, limite, *, preseleccion=False):
     """Cada documento proviene del cruce GRAIL/SQLite de un solo proyecto."""
     q = conceptos(consulta)
     cumple = filtro_codigos(consulta)
@@ -177,8 +178,7 @@ def recuperar(proyecto, documentos, consulta, modo, limite):
         if ev["tipo"] in ("solicitud", "resolucion") and "clave" in dato:
             estados.setdefault(dato["clave"], (dato["estado"], ev["fuente"]))
     evidencias = []
-    presupuesto = 21000
-    for i in orden[:limite]:
+    for i in orden[:limite if preseleccion else limite + 1]:
         e, datos, entidades, evento = documentos[i]
         unidades, filas = bloques[i]
         j = elegidos[i]["j"]
@@ -198,10 +198,8 @@ def recuperar(proyecto, documentos, consulta, modo, limite):
         item.pop("_partida", None)
         if modo == "global":
             item["comunidades"] = sorted(entidades & grupos.keys())[:8]
-        presupuesto -= len(json.dumps(item,ensure_ascii=False))
-        if presupuesto < 0:
-            break
         evidencias.append(item)
-    return dict(estado="verificada" if evidencias else "sin_resultados", evidencias=evidencias,
-                modo=modo, extractor=EXTRACTOR, embedding=EMBEDDING, semantica=semantica, examinados=len(documentos),
-                sustituidos=len(sustituidos), fragmentos=len(evidencias), parcial=len(orden)>len(evidencias))
+    datos = dict(estado="verificada" if evidencias else "sin_resultados", evidencias=evidencias,
+                 modo=modo, extractor=EXTRACTOR, embedding=EMBEDDING, semantica=semantica, examinados=len(documentos),
+                 sustituidos=len(sustituidos), fragmentos=len(evidencias), parcial=False)
+    return datos if preseleccion else paginas.pagina(datos, limite)

@@ -157,7 +157,7 @@ La demo usa compromisos y resultados sintéticos para probar el entrenamiento y 
 
 Sigue la [guía local del MVP](mvp/README.md) para iniciar con `python3 iniciar.py --grail` y activar la demo desde la cartera. En **Bitácora** puedes consultar las observaciones verificadas del ensayo actual. La [arquitectura](docs/ARQUITECTURA.md) describe las siguientes etapas de integración.
 
-En **Archivo → Explorar GRAIL** elige una partida y pulsa **Consultar evidencias**. La demo incorpora seis fuentes sintéticas al activar la sincronización y cargar la demo. El contador de documentos archivados incluye las actas guardadas y las planillas aplicadas. Las fuentes de origen y los eventos tienen contadores propios.
+En **Archivo → Explorar GRAIL** elige una partida y pulsa **Consultar evidencias**. La demo incorpora seis fuentes sintéticas al activar la sincronización y cargar la demo. El contador de documentos archivados incluye las actas guardadas y las planillas aplicadas. Las fuentes de origen y los eventos tienen contadores propios. Si hay más resultados, usa **Siguiente** o **Anterior**. El [detalle de cada página](docs/E250-08.md) distingue límites de lectura, permisos, actas sin hechos y eventos pendientes.
 
 Si quedan eventos pendientes, la consulta puede recuperar antecedentes históricos con la última versión verificada. Mientras se escribe el índice se protege la lectura. En la cronología del chat puedes distinguir una búsqueda sin coincidencias de una verificación pendiente y comprobar si la respuesta citó esa consulta. Consulta el [ensayo antes y después de archivar un acta](docs/AG9-validacion.md).
 

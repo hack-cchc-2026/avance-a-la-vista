@@ -15,6 +15,7 @@ import corte_economico
 from harness import Herramienta, investigar
 import muestras_obra
 import memoria_temporal
+import paginacion_grail as paginas
 import observabilidad
 import retrabajo
 from archivo import normalizar
@@ -184,7 +185,7 @@ def capacidades(sid, oid, revision, *, texto_partida=None):
             "Para la visión corregida usa fecha_hecho (hasta AAAA-MM-DD). Puedes limitar además "
             "el conocimiento por hasta_evento o conocido_hasta (UTC AAAA-MM-DDTHH:MM:SSZ). "
             "Separa contradicciones, no decidas entre versiones enfrentadas.",
-            dict(codigo, fecha_hecho=dict(type="string",maxLength=10),
+            dict(codigo, limite=paginas.LIMITE, desde=paginas.DESDE, fecha_hecho=dict(type="string",maxLength=10),
                  conocido_hasta=dict(type="string",maxLength=20),
                  hasta_evento=dict(type="integer",minimum=1,maximum=10**12),
                  al_emitir=dict(type="integer",minimum=1,maximum=10**12)),

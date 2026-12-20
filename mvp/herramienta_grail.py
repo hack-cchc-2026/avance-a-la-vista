@@ -3,6 +3,7 @@ import bloqueos
 import consulta_grail
 import fuentes_demo
 import observabilidad
+import paginacion_grail as paginas
 import resguardo
 from harness import Herramienta
 
@@ -15,7 +16,7 @@ def herramienta(leer, revisar, *, alias=(), sintetico=None):
         observacion=dict(type="string", maxLength=120, description="ID exacto. Para ampliar un fragmento usa su recuperar_con si existe."),
         modo=dict(type="string", enum=["local", "cascade", "document", "global"],
                   description="Con consulta, local busca coincidencias, cascade añade relaciones, document prioriza documentos y global agrupa antecedentes."),
-        limite=dict(type="integer", minimum=1, maximum=8, description="Máximo de resultados, de 1 a 8."))
+        limite=paginas.LIMITE, desde=paginas.DESDE)
     if alias:
         parametros["fuente"] = dict(type="string", enum=list(alias),
                                     description="Alias de obra de consultar_evidencia en este informe.")

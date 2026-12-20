@@ -1,4 +1,5 @@
 import { Mediciones, Metas } from './MedicionesObra'
+import { Hallazgos } from './Grail'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { ErrorGestion, type Obra } from './carteraDatos'
 import { archivo, consultar, type Acta, type Vista } from './AgentesObraDatos'
@@ -23,6 +24,18 @@ type Props = {
   ficha: () => void
   sucio: boolean
   editar: (valor: boolean) => void
+}
+
+function Fuente({ rol, dato }: { rol: string; dato: string }) {
+  if (rol === 'buscar_grail' || rol === 'reconstruir_actas') {
+    try {
+      const datos = JSON.parse(dato).GRAIL
+      if (Array.isArray(datos?.evidencias)) return <Hallazgos datos={datos} />
+    } catch {
+      // Los turnos anteriores pueden incluir solo el texto de la consulta.
+    }
+  }
+  return <> · {textoLocal(dato)}</>
 }
 
 function Cita({ acta, referencia }: { acta: Acta; referencia: string }) {
@@ -270,9 +283,10 @@ function Dialogo({ v, corregir }: { v: Vista; corregir?: (turno: number) => void
               <I name="ChevronDown" size={16} />
             </summary>
             {t.pasos.map((x, j) => (
-              <p key={j} style={{ overflowWrap: 'anywhere' }}>
-                <b>{x.referencia && '[' + x.referencia + '] '}{v.roles[x.rol] ?? x.rol}</b> {textoLocal(x.dato)}
-              </p>
+              <div key={j} style={{ overflowWrap: 'anywhere' }}>
+                <b>{x.referencia && '[' + x.referencia + '] '}{v.roles[x.rol] ?? x.rol}</b>
+                <Fuente rol={x.rol} dato={x.dato} />
+              </div>
             ))}
             {t.llamadas.map((x, k) => (
               <p key={k}>

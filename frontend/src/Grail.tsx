@@ -17,22 +17,37 @@ const estados: Record<string, string> = {
   no_disponible: 'No se pudo consultar la memoria de obra. Vuelve a intentarlo.',
   inconsistente: 'Las fuentes y el índice no coinciden. Se bloqueó la lectura.',
   desactualizada: 'El cierre cambió durante la búsqueda. Actualiza y vuelve a consultar.',
-  parcial: 'Evidencia histórica. Hay cambios sin verificar en el cierre actual.',
+  parcial: 'Lectura parcial',
   verificada: 'Evidencia verificada',
 }
 
 export function Hallazgos({ datos }: { datos: Datos }) {
   const filas = Array.isArray(datos.evidencias) ? datos.evidencias.filter(e => e && typeof e === 'object') : []
+  const titulo = datos.filtrado ? 'Lectura limitada por permisos o privacidad'
+    : datos.truncamiento && !filas.length ? 'La evidencia supera el límite de la consulta'
+    : datos.sin_hechos && datos.estado === 'sin_resultados' ? 'Acta sin hechos verificables'
+    : estados[String(datos.estado)] ?? 'Estado sin confirmar'
   return (
     <div className="gr-hallazgos">
-      <strong>{estados[String(datos.estado)] ?? 'Estado sin confirmar'}</strong>
+      <strong>{titulo}</strong>
+      {datos.vigencia === 'historica' && <p>Antecedentes históricos. No confirman el cierre vigente.</p>}
+      {datos.escribiendo === true && <p>GRAIL está actualizando el índice.</p>}
+      {typeof datos.version_consultada === 'number' && <p>Cierre consultado {datos.version_consultada}
+        {typeof datos.ultima_version_verificada === 'number' && ' · Último cierre verificado ' + datos.ultima_version_verificada}
+      </p>}
+      {typeof datos.version_consultada !== 'number' && typeof datos.ultima_version_verificada === 'number' &&
+        <p>Último cierre verificado {datos.ultima_version_verificada}</p>}
       {typeof datos.pendientes === 'number' && datos.pendientes > 0 &&
-        <p>{datos.pendientes === 1 ? '1 evento pendiente' : datos.pendientes + ' eventos pendientes'}
-          {typeof datos.ultima_version_verificada === 'number' && '. Último cierre verificado ' + datos.ultima_version_verificada}
-        </p>}
+        <p>{datos.pendientes === 1 ? '1 evento pendiente' : datos.pendientes + ' eventos pendientes'}</p>}
+      {datos.sin_hechos === true && <p>Hay actas sin mediciones verificables. Consulta otra fuente o solicita la medición.</p>}
       {datos.linea_base === 'no_disponible' && <p>No se pudo verificar la línea base.</p>}
       {filas.length > 0 && <p>{filas.length === 1 ? '1 resultado' : filas.length + ' resultados'}
-        {datos.parcial === true && ' (vista parcial)'}</p>}
+        {datos.parcial === true && !datos.truncamiento && ' (vista parcial)'}</p>}
+      {datos.truncamiento === 'filas' || datos.truncamiento === 'caracteres' ? (
+        <p>Límite de {datos.truncamiento} alcanzado. {typeof datos.siguiente === 'number'
+          ? 'Hay más resultados desde la posición ' + (datos.siguiente + 1) + '.' : 'Acota la búsqueda.'}</p>
+      ) : null}
+      {datos.contradicciones_truncadas === true && <p>Se muestran las primeras 12 contradicciones.</p>}
       {filas.map((e, i) => (
         <details key={i}>
           <summary>{String(e.tipo === 'Línea base' ? e.categoria : e.tipo || 'Evidencia')} (cierre {String(e.version)})</summary>
@@ -48,7 +63,10 @@ export function Hallazgos({ datos }: { datos: Datos }) {
                 <div key={k}><dt>{k.replaceAll('_', ' ')}</dt>
                   <dd>{k.endsWith('_clp') && Number.isFinite(Number(v)) ? pesos(Number(v)) : String(v)}</dd>
                 </div>)}
-            </dl>) : <pre>{String(e.contenido ?? '')}</pre>}
+            </dl>) : <pre>{String(e.contenido ?? e.folio ?? '')}</pre>}
+          {Array.isArray(e.hechos) && e.hechos.map((h: Datos, j: number) =>
+            <p key={j}>{[h.indicador ?? h.campo, h.valor, h.unidad, h.corte ?? e.corte].filter(v => v != null).join(' · ')}</p>)}
+          {e.contradiccion === true && <b>Hay contradicciones en esta acta.</b>}
           {e.truncado === true && <small>Se muestra un extracto de la fuente.</small>}
           <small>Observación {String(e.observacion ?? e.id)}</small>
         </details>
@@ -64,22 +82,26 @@ export function Explorador({ inventario, version, ensayo }: {
   const { estado, grail, recuperando } = useEstadoServidor()
   const [entidad, cambiar] = useState('')
   const [resultado, mostrar] = useState<Datos>()
+  const [paginas, navegar] = useState([0])
   const [leyendo, esperar] = useState(false)
   const [error, avisar] = useState('')
   const entidades = [...new Set(fuentes.flatMap(f => f.entidades))].filter(id => /^P\d{3}$/.test(id)).sort()
   const visibles = fuentes.filter(f => !entidad || f.entidades.includes(entidad))
-  async function consultar() {
+  async function consultar(ruta = [0]) {
     if (leyendo) return
     esperar(true)
-    mostrar(undefined)
     avisar('')
     try {
       const params = new URLSearchParams({ version: String(version), ensayo: String(ensayo) })
       if (entidad) params.set('entidad', entidad)
+      params.set('desde', String(ruta[ruta.length - 1]))
       const r = await solicitarApi<{ version: number; ensayo: number; resultado: Datos }>('/api/archivo/grail?' + params)
       if (r.version !== version || r.ensayo !== ensayo) throw Error('Actualiza el archivo para ver el cierre vigente.')
       mostrar(r.resultado)
+      navegar(ruta)
     } catch (e) {
+      mostrar(undefined)
+      navegar([0])
       avisar(e instanceof Error ? e.message : 'No se pudo consultar la memoria de obra.')
     } finally {
       esperar(false)
@@ -102,7 +124,7 @@ export function Explorador({ inventario, version, ensayo }: {
       <form onSubmit={e => { e.preventDefault(); void consultar() }}>
         <label>Partida
           <select value={entidad} disabled={leyendo} onChange={e => {
-            cambiar(e.target.value); mostrar(undefined); avisar('')
+            cambiar(e.target.value); mostrar(undefined); navegar([0]); avisar('')
           }}>
             <option value="">Todas las partidas</option>
             {entidades.map(id => <option key={id}>{id}</option>)}
@@ -111,7 +133,17 @@ export function Explorador({ inventario, version, ensayo }: {
         <button className="vbtn" disabled={leyendo}>{leyendo ? 'Buscando…' : 'Consultar evidencias'}</button>
       </form>
       {error && <p role="alert">{error}</p>}
-      {resultado && <Hallazgos datos={resultado} />}
+      {resultado && <>
+        <div aria-live="polite" aria-busy={leyendo}><Hallazgos datos={resultado} /></div>
+        {(paginas.length > 1 || typeof resultado.siguiente === 'number') &&
+          <nav className="gr-paginas" aria-label="Páginas de evidencias">
+            <button className="vbtn" disabled={leyendo || paginas.length === 1}
+              onClick={() => void consultar(paginas.slice(0, -1))}>Anterior</button>
+            <span>Página {paginas.length}</span>
+            <button className="vbtn" disabled={leyendo || typeof resultado.siguiente !== 'number'}
+              onClick={() => void consultar([...paginas, Number(resultado.siguiente)])}>Siguiente</button>
+          </nav>}
+      </>}
       <details>
         <summary>Fuentes de origen ({visibles.length})</summary>
         {visibles.map(f => <div className="gr-fuente" key={f.fuente}>
