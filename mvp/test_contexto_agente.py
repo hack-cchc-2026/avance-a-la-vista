@@ -180,6 +180,49 @@ class Contexto(unittest.TestCase):
             with self.assertRaises(ValueError):
                 a.recuperar({"referencia": "E1"})
 
+    def test_actas_breves_conservan_folio_y_texto_sin_repetir_datos_comunes(self):
+        from test_respaldo_obra import acta
+
+        filas = [acta("D01"), acta("D02", contradiccion=True), acta("D03", truncado=True),
+                 acta("D04", contenido="texto " * 130), acta("D05", vigencia="historica")]
+        filas[4]["ubicacion"]["restringida"] = True
+        datos = dict(estado="verificada", evidencias=filas, otros="detalle " * 1400)
+        mensaje = dict(role="tool", tool_call_id="x", content=json.dumps(dict(referencia="E1", datos=datos)))
+        archivo = contexto.ArchivoTurno([])
+        c = {"messages": [dict(role="user", content="Documentos"), llamadas(peticion("x", "leer")), mensaje],
+             "tools": [self.catalogo["leer"].esquema("leer")]}
+        info = contexto.preparar(self.perfil, c, archivo)
+        self.assertEqual(info["abreviadas"], 1)
+        self.assertLessEqual(info["entrada"] + info["reserva"], info["ventana"])
+        resumen = json.loads(c["messages"][-1]["content"])["datos"]
+        self.assertEqual(resumen["comun_a_todas_las_evidencias"]["partida"], "INST")
+        self.assertNotIn("vigencia", resumen["comun_a_todas_las_evidencias"])
+        documentos = resumen["evidencias"]
+        self.assertEqual([d["folio"] for d in documentos], [d["folio"] for d in filas])
+        self.assertEqual(documentos[0]["contenido"], filas[0]["contenido"])
+        self.assertTrue(documentos[1]["contradiccion"])
+        self.assertTrue(documentos[2]["truncado"])
+        for doc in documentos[2:]:
+            self.assertNotIn("contenido", doc)
+        self.assertEqual(json.loads(mensaje["content"])["datos"], datos)
+
+    def test_muchas_actas_se_reducen_a_localizadores_antes_de_agotar_el_contexto(self):
+        from test_respaldo_obra import acta
+
+        filas = [acta(f"D{i:02}", contenido="registro " * 50) for i in range(1, 18)]
+        mensaje = dict(role="tool", tool_call_id="x",
+                       content=json.dumps(dict(referencia="E1", datos=dict(evidencias=filas))))
+        archivo = contexto.ArchivoTurno([])
+        c = {"messages": [dict(role="user", content="Leer"), llamadas(peticion("x", "leer")), mensaje],
+             "tools": [self.catalogo["leer"].esquema("leer")]}
+        info = contexto.preparar(self.perfil, c, archivo)
+        self.assertEqual(info["abreviadas"], 1)
+        self.assertLessEqual(info["entrada"] + info["reserva"], info["ventana"])
+        documentos = json.loads(c["messages"][-1]["content"])["datos"]["evidencias"]
+        self.assertEqual(len(documentos), len(filas))
+        self.assertTrue(all("contenido" not in f and f["fragmento"] == "F4" for f in documentos))
+        self.assertIn("registro ", archivo.recuperar({"referencia": "E1"}))
+
     def test_revocacion_interrumpe_antes_de_reenviar(self):
         self.transportar(
             llamadas(peticion("a", "leer")), llamadas(peticion("b", contexto.RELEER, referencia="E1"))

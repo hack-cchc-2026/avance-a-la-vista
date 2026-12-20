@@ -107,7 +107,7 @@ class ArchivoTurno:
             }
         )
 
-    def abreviar(self, mensaje):
+    def abreviar(self, mensaje, *, conservar_actas=False):
         """El sobre lo creó el servidor. Ningún texto interior otorga referencias."""
         try:
             sobre = json.loads(mensaje["content"])
@@ -128,14 +128,47 @@ class ArchivoTurno:
         }
         for clave in ("evidencias", "recursos"):
             if isinstance(datos.get(clave), list):
-                resumen["datos"][clave] = [
-                    _campos(f, self.indicadores) for f in datos[clave] if isinstance(f, dict)
-                ]
+                filas = []
+                for fuente in datos[clave]:
+                    if not isinstance(fuente, dict):
+                        continue
+                    fila = _campos(fuente, self.indicadores)
+                    # Conservar párrafos breves ya autorizados si caben completos.
+                    # Cortar un texto podría borrar una negación o condición.
+                    if (conservar_actas and clave == "evidencias" and not datos.get("filtrado")
+                            and fuente.get("tipo") == "acta" and fuente.get("fragmento")
+                            and str(fuente.get("fuente", "")).startswith("memoria_obra:")
+                            and not fuente.get("truncado") and not fuente.get("restringida")
+                            and isinstance(fuente.get("ubicacion"), dict)
+                            and not fuente["ubicacion"].get("restringida")
+                            and fuente["ubicacion"].get("ref") == fuente["fragmento"]
+                            and fuente.get("folio") and fuente["ubicacion"].get("folio") == fuente["folio"]
+                            and isinstance(fuente.get("contenido"), str) and len(fuente["contenido"]) <= 500):
+                        fila["contenido"] = fuente["contenido"]
+                    filas.append(fila)
+                resumen["datos"][clave] = filas
+                if clave == "evidencias" and len(filas) > 1:
+                    comunes = _comunes(filas)
+                    if comunes:
+                        resumen["datos"]["comun_a_todas_las_evidencias"] = comunes
         texto = serializar(resumen)
         if len(texto.encode()) + 96 >= len(mensaje["content"].encode()):
             return None
         self.ofrecidas[ref] = {"contenido": contenido, "paginas": paginas}
         return dict(mensaje, content=texto)
+
+
+def _comunes(filas):
+    """Reducir metadatos idénticos solo en las copias. Cada fila conserva su localizador."""
+    comunes = {}
+    for clave in ("tipo", "confianza", "partida", "version", "vigencia", "fecha_hecho", "corte", "unidad"):
+        valor = filas[0].get(clave)
+        if (type(valor) in (int, str) and all(type(f.get(clave)) is type(valor) and f[clave] == valor
+                                               for f in filas[1:])):
+            comunes[clave] = valor
+            for fila in filas:
+                del fila[clave]
+    return comunes
 
 
 def _campos(datos, indicadores):
@@ -162,6 +195,7 @@ def _campos(datos, indicadores):
         "sin_hechos",
         "siguiente",
         "truncamiento",
+        "truncado",
         "version_consultada",
         "ultima_version_verificada",
         "contradiccion",
@@ -278,15 +312,17 @@ def preparar(perfil, cuerpo, archivo=None):
         if cabe():
             return medidas
     if archivo is not None and auditoria is None:
-        for i, m in enumerate(mensajes):
-            if m["role"] != "tool":
-                continue
-            resumen = archivo.abreviar(m)
-            if resumen is not None:
-                mensajes[i] = resumen
-                medidas["abreviadas"] += 1
-                if cabe():
-                    return medidas
+        originales = [(i, m) for i, m in enumerate(mensajes) if m["role"] == "tool"]
+        abreviadas = set()
+        for conservar in (True, False):
+            for i, m in originales:
+                resumen = archivo.abreviar(m, conservar_actas=conservar)
+                if resumen is not None and mensajes[i] != resumen:
+                    mensajes[i] = resumen
+                    abreviadas.add(i)
+                    medidas["abreviadas"] = len(abreviadas)
+                    if cabe():
+                        return medidas
     raise SinEspacio(
         "Las instrucciones y evidencias esenciales exceden el presupuesto del modelo. Acota la consulta."
     )

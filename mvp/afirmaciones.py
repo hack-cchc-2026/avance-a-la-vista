@@ -14,6 +14,7 @@ import avance_obra
 import avance_corte
 import parte_personal
 import respaldo_contrato
+import respaldo_laboratorio
 import respaldo_bodega
 import estado_pago
 import cambios_contrato
@@ -37,7 +38,9 @@ _REVISION = re.compile(
     r"(?: (?:vigente|consultada))?",
     re.I,
 )
-_FOLIO_ACTA = re.compile(r"\b(?:D[0-9]{2,}|E0[0-9]+)\b", re.I)
+# Aquí solo se examina el texto anterior a [En]. El marcador de herramienta
+# ya se separó. Un folio de evento puede tener dos o más dígitos sin cero inicial.
+_FOLIO_ACTA = re.compile(r"\b(?:[DE][0-9]{2,}|(?<=folio )[a-z]+[0-9]+)\b", re.I)
 _NEGRITA = re.compile(r"\*\*([^*\n]+)\*\*")
 NUMERO = re.compile(r"(?<!\w)[−-]?\$?\d+(?:[.,]\d+)*(?!\w)")
 UNIDAD = re.compile(
@@ -176,6 +179,22 @@ def extraer(dato, ruta="", partida="", corte="", u="", historico=False, campo=""
                     yield Hecho(f"{ruta}/{cambios_contrato.EJECUTADO}/{cambio}", dato["partida"],
                                 cambios_contrato.EJECUTADO, str(importe), "clp", dato["corte"],
                                 "ejecutada", False, orden=cambio.upper(), folio=origen["folio"])
+                for codigo, orden in dato.get("ordenes", {}).items():
+                    origen = dato["fuentes"]["orden:" + codigo]
+                    yield Hecho(f"{ruta}/ordenes/{codigo}/ingreso_clp", dato["partida"], "ingreso_orden_clp",
+                                str(orden["ingreso_clp"]), "clp", dato["corte"], "conciliado", False,
+                                orden=codigo.upper(), folio=origen["folio"])
+                for campo in ("adicional_a", "sustituye"):
+                    for codigo, valor in dato.get(campo, {}).items():
+                        origen = dato["fuentes"][campo + ":" + codigo]
+                        vinculo = valor if isinstance(valor, str) else " ".join(valor)
+                        yield Hecho(f"{ruta}/{campo}/{codigo}", dato["partida"], campo, vinculo, "",
+                                    dato["corte"], "vigente", False, orden=codigo.upper(),
+                                    relacion=campo, folio=origen["folio"])
+                if dato.get("requisito_ingreso"):
+                    yield Hecho(ruta + "/requisito_ingreso", dato["partida"], "requisito_ingreso",
+                                dato["requisito_ingreso"], "", dato["corte"], "vigente", False,
+                                relacion="requisito_ingreso", folio=dato["fuentes"]["requisito_ingreso"]["folio"])
             return
         if dato.get("tipo") == "conciliacion_inventario":
             if dato.get("estado") == "conciliado":
@@ -193,9 +212,15 @@ def extraer(dato, ruta="", partida="", corte="", u="", historico=False, campo=""
                 for indicador, rol in despachos.INDICADORES.items():
                     if indicador in dato:
                         fuente = dato["fuentes"].get(rol, {})
+                        u = "entregas" if indicador.startswith("entregas_") else medida(indicador, "")
                         yield Hecho(f"{ruta}/{indicador}", dato["partida"], indicador, str(dato[indicador]),
-                                    medida(indicador, ""), dato["corte"], "conciliado", False,
+                                    u, dato["corte"], "conciliado", False,
                                     orden=dato["orden"], folio=fuente.get("folio", ""))
+                for indicador, origenes in despachos.CONDICIONES.items():
+                    if indicador in dato:
+                        yield Hecho(f"{ruta}/{indicador}", dato["partida"], indicador, str(dato[indicador]),
+                                    "", dato["corte"], "condicional", False, relacion=indicador,
+                                    orden=dato["orden"], folio=dato["fuentes"][origenes[0]]["folio"])
             return
         if dato.get("tipo") == "retrabajo":
             for indicador, rol in retrabajo.INDICADORES.items():
@@ -234,6 +259,10 @@ def extraer(dato, ruta="", partida="", corte="", u="", historico=False, campo=""
             situacion = dato["estado"]
         acta = dato.get("tipo") == "acta" and str(fuente).startswith("memoria_obra:")
         if acta:
+            if muestras := respaldo_laboratorio.extraer(dato):
+                cantidad, lote = muestras
+                yield Hecho(ruta + "/contenido", partida, "muestras_ensayadas", cantidad, "muestras",
+                            dato["fecha_hecho"], "vigente", False, orden=lote, folio=dato["folio"])
             if (dato.get("estado") == "vigente" and not dato.get("truncado") and dato.get("fragmento")
                     and isinstance(ubicacion, dict) and ubicacion.get("ref") == dato["fragmento"]
                     and dato.get("folio") and ubicacion.get("folio") == dato["folio"]):
@@ -430,7 +459,8 @@ def _texto_con_revision(texto, revision):
     def comprobar(m):
         if type(revision) is not int or m[1] != str(revision):
             raise ValueError("La revisión debe coincidir con la de la fuente citada.")
-        if not re.match(r"[ \t]*(?:$|\n|[.:;,](?!\d)|[)·])", texto[m.end():]):
+        if not re.match(r"[ \t]*(?:$|\n|[.:;,](?!\d)|[)·]|(?:de la (?:obra|partida)|del (?:acta|corte))\b)",
+                        texto[m.end():], re.I):
             raise ValueError("Separa la revisión de la cifra y de su unidad.")
         return "revision"
 
@@ -545,15 +575,30 @@ def asociar(texto, evidencias, cifras):
         if any(evidencias[k].get("codigo") == "CC" for k in refs):
             if len(refs) != 1:
                 raise ValueError("Cita la conciliación contractual por separado.")
-            ruta = cambios_contrato.ruta_citada(normalizar(bloque), evidencias[refs[0]]["datos"], NUMERO, FECHA)
+            datos = evidencias[refs[0]]["datos"]
+            ruta = cambios_contrato.ruta_citada(normalizar(bloque), datos, NUMERO, FECHA)
+            folios = {s.upper() for s in _FOLIO_ACTA.findall(bloque)}
             if ruta:
-                vincular([(k, h) for k, h in disponibles if h.ruta == ruta], ruta)
+                opciones = [(k, h) for k, h in disponibles if h.ruta == ruta]
+                if folios:
+                    origenes = cambios_contrato.fuentes_citadas(datos, [asdict(h) for _, h in opciones])
+                    if folios - {f["folio"].upper() for f in origenes}:
+                        raise ValueError("El folio no respalda ese concepto del cambio.")
+                vincular(opciones, ruta)
+            elif folios:
+                raise ValueError("Enlaza el folio con el hecho contractual que respalda.")
             continue
         if any(evidencias[k].get("codigo") == "DS" for k in refs):
             if len(refs) != 1:
                 raise ValueError("Cita cada comparación de despachos por separado.")
             datos = evidencias[refs[0]]["datos"]
-            for campo in despachos.validar(bloque, datos):
+            campos = list(despachos.validar(bloque, datos))
+            folios = {s.upper() for s in _FOLIO_ACTA.findall(bloque)}
+            if folios:
+                origenes = despachos.fuentes_citadas(datos, [{"indicador": c} for c in campos])
+                if folios - {f["folio"].upper() for f in origenes}:
+                    raise ValueError("El folio citado no corresponde a la condición o alternativa de despacho.")
+            for campo in campos:
                 vincular([(k, h) for k, h in disponibles if h.indicador == campo], campo)
             continue
         if (pagos | inventarios).intersection(refs):
@@ -640,6 +685,11 @@ def asociar(texto, evidencias, cifras):
                 raise ValueError("Separa las cifras por fecha de corte.")
             if cortes:
                 contexto = [(k, h) for k, h in contexto if h.corte in cortes]
+            if obra_propia and any(evidencias[k].get("codigo") == "GRAIL" for k in refs):
+                autorizadas = [(k, h) for k, h in contexto if evidencias[k].get("codigo") == "GRAIL"
+                               and not evidencias[k]["datos"].get("filtrado")
+                               and evidencias[k]["datos"].get("estado") == "verificada"]
+                normal = respaldo_laboratorio.comprobar(normal, autorizadas, vincular)
             if ordenes and len(ordenes_acta) == 1 and not NUMERO.search(normal):
                 k, h = ordenes_acta[0]
                 vincular([(k, replace(h, indicador="localizador_acta", valor=h.orden, unidad=""))],
@@ -729,7 +779,7 @@ def asociar(texto, evidencias, cifras):
                         or (concepto == "validado" and h.corte in cortes
                             and avance_corte.unidad_citada(normal[m.end():], h.unidad)))
                     and not FECHA.fullmatch(h.valor)
-                    and h.indicador != "registro_documental"
+                    and h.indicador not in ("registro_documental", "muestras_ensayadas")
                     and (h.indicador != "subcontrato_clp" or campo == h.indicador)
                     and (
                         respaldo_bodega.cantidad_exacta(m[0], h.valor)
