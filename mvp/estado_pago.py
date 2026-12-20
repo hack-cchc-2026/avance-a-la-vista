@@ -9,6 +9,16 @@ import lectura_acta
 EP = re.compile(r"(?<![\w-])ep-[a-z0-9]+(?:-[a-z0-9]+)*(?![\w-])", re.I)
 ACTA = re.compile(r"\bacta(?: (?:ito|firmada|de recepcion|de la ito)){0,2}\s+"
                   r"(?:(?:n(?:umero|ro\.?|\.?[o°])?|#)\s*)?(\d{1,9})\b")
+_CRITERIO = re.compile(
+    rf"(?:(?:el )?pago|(?:la )?valorizacion) de {SC.pattern} (?:se calcula|se determina) "
+    r"(?:sobre|como) (?:la )?(?:aceptacion|medicion) acumulada firmada por (?:la )?ito,? "
+    r"(?:menos|descontando|deduciendo) (?:los )?(?:abonos|pagos) (?:previos|anteriores)")
+_SIN_TRANSFERENCIA = re.compile(
+    r"no se (?:ha transferido|transfirio|ha abonado|abono) el (?:monto|importe) (?:recien )?respaldado")
+_SIN_RECEPCION = re.compile(
+    r"(?:falta|esta pendiente|queda pendiente) (?:la )?recepcion (?:formal )?de (?:la )?(?:inspeccion|ito)")
+_MANDATO = re.compile(
+    r"(?:la )?(?:decision|autorizacion) (?:de|del) (?:desembolso|pago) corresponde a (?:la )?jefatura financiera")
 REQUERIDOS = ("contrato", "criterio", "solicitud", "aceptacion_ito_firmada", "abono")
 INDICADORES = {
     "contrato_clp": "contrato", "cantidad_contratada": "contrato", "precio_unitario_clp": "contrato",
@@ -51,16 +61,15 @@ def _hechos(f, p):
     if f["restringida"] or estado["estado"] in ("historico", "propuesta"):
         return
     frases = [s.strip() for s in re.split(r"\.\s+|;", t.rstrip("."))]
-    autoridad = asunto.split("·")[0].strip()
+    autoridad = re.split(r"\s*[·:]\s*", asunto, maxsplit=1)[0].strip()
     if autoridad == "contrato" and estado["estado"] == "constatado":
         unidad = re.escape(normalizar(p["unidad"]))
-        lineal = any(re.fullmatch(rf"valorizacion lineal por {unidad}", s) for s in frases)
+        lineal = any(re.fullmatch(rf"(?:valorizacion|valoracion|pago) lineal por {unidad}", s) for s in frases)
         for s in frases:
             valores = {k: v for k, v, _ in lectura_acta.cifras(s, p)}
             if lineal and "cantidad_contratada" in valores and SC.search(asunto):
                 yield "contrato", (valores["cantidad_contratada"], valores["contrato_clp"])
-            if re.fullmatch(rf"(?:el )?pago de {SC.pattern} se calcula sobre aceptacion acumulada "
-                            r"firmada por ito menos (?:abonos|pagos) previos", s):
+            if _CRITERIO.fullmatch(s):
                 yield "criterio", True
     elif autoridad == "contratista" and EP.search(asunto):
         # Un protocolo anexo sin firma no convierte la solicitud en una recepción.
@@ -72,18 +81,19 @@ def _hechos(f, p):
         for campo, valor, unidad in lectura_acta.mediciones(t, p, asunto):
             if campo == "aceptado" and unidad == p["unidad"]:
                 yield "aceptacion_ito_firmada", valor
-    elif autoridad == "tesoreria":
+    elif autoridad == "tesoreria" and estado["firma"] != "sin_firma":
         for s in frases:
             s = s.removeprefix("el ")
             if s.startswith("acumulado "):
                 for campo, valor, unidad in lectura_acta.mediciones(s, p, asunto):
                     if campo == "pagado" and unidad == "CLP":
                         yield "abono", valor
-        if "no se ha transferido el monto recien respaldado" in frases:
+        if any(_SIN_TRANSFERENCIA.fullmatch(s) for s in frases):
             yield "sin_transferencia", True
-    elif autoridad == "calidad" and "protocolo" in asunto and "falta recepcion formal de inspeccion" in frases:
+    elif autoridad == "calidad" and "protocolo" in asunto and any(_SIN_RECEPCION.fullmatch(s) for s in frases):
         yield "protocolo_sin_recepcion", True
-    elif autoridad == "gerencia" and "la decision de desembolso corresponde a jefatura financiera" in frases:
+    elif (autoridad == "gerencia" and estado["estado"] == "constatado"
+          and any(_MANDATO.fullmatch(s) for s in frases)):
         yield "jefatura_financiera", True
 
 

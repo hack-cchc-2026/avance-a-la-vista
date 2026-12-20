@@ -26,7 +26,8 @@ _PAGO_COMPLETO = re.compile(
     r"(?:(?:el |todo el )?cobro(?: completo| integro| total)?|la (?:solicitud completa|totalidad solicitada))\b")
 _DESCUENTO = re.compile(
     r"\b(?:(?:se descuentan?|descontad[oa]s?) (?:de la |del )(?:monto |importe |acumulado )?(?:aceptado|aceptacion)"
-    r"|(?:descontar|descontando|deducir|deduciendo) (?:los )?(?:abonos|pagos) (?:previos|anteriores))\b")
+    r"|(?:descontar|descontando|deducir|deduciendo) (?:los )?(?:abonos|pagos) (?:previos|anteriores)"
+    r"(?: de la aceptacion acumulada| del acumulado aceptado)?)\b")
 
 
 def verificar_decision(texto):

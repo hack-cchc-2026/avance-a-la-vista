@@ -79,6 +79,23 @@ class Conciliacion(unittest.TestCase):
         r = calcular([dict(CONTRATO, texto=CONTRATO["texto"].replace("000 CLP", "001 CLP")), *BASE[1:]])
         self.assertNotIn("precio_unitario_clp", r)
 
+    def test_otra_unidad_contrato_cobro_y_redaccion(self):
+        p = dict(codigo="RED", cantidad=200, unidad="metro")
+        actas = [
+            fila("C11", "Contrato: SC-71", "Se contrataron 200 metros por 9.000.000 CLP. Pago lineal por metro."),
+            fila("C12", "Contrato: anexo", "La valorización de SC-71 se determina como la medición acumulada "
+                 "firmada por la ITO, deduciendo los pagos anteriores."),
+            fila("S13", "Contratista: EP-32", "Monto solicitado: 1.500.000 CLP."),
+            fila("A14", "ITO: acta 11 firmada", "Quedan aceptados los metros 1 al 40 acumulados."),
+            fila("T15", "Tesorería: cierre", "Acumulado pagado: 1.000.000 CLP. No se transfirió el importe respaldado."),
+            fila("M16", "Gerencia: mandato", "La autorización del pago corresponde a la jefatura financiera."),
+        ]
+        r = estado_pago.conciliar(p, dict(estado="verificada", evidencias=actas))
+        self.assertEqual((r["subcontrato"], r["solicitud"], r["precio_unitario_clp"]), ("SC-71", "EP-32", 45_000))
+        self.assertEqual((r["respaldado_clp"], r["expuesto_clp"]), (800_000, 700_000))
+        self.assertEqual(r["decision"], "jefatura financiera")
+        self.assertEqual(r["fuentes"]["sin_transferencia"]["folio"], "T15")
+
     def test_no_inferir_aceptacion_ni_suplir_pagos_ausentes(self):
         for faltante in (CONTRATO, ABONO, SOLICITUD, ITO, REGLA):
             r = calcular([x for x in BASE if x != faltante] + [PROTOCOLO])
@@ -165,7 +182,7 @@ class Conciliacion(unittest.TestCase):
         evidencia = {"1": dict(codigo="EP", datos=calcular(BASE + [ACTA]))}
         texto = ("Según acta ITO firmada N.º 8, quedarían adelantados 48000000 CLP "
                  "si se paga la totalidad solicitada [E1]. "
-                 "Respaldado tras descontar los abonos previos, 48000000 CLP [E1].")
+                 "Respaldado tras descontar los abonos previos de la aceptación acumulada, 48000000 CLP [E1].")
         hechos = {}
         harness.verificar(texto, evidencia, hechos)
         self.assertEqual([h["indicador"] for h in hechos["1"]], ["expuesto_clp", "respaldado_clp"])
