@@ -158,7 +158,7 @@ def revisar(meta, pasos, citas, vinculados):
                 and isinstance(datos.get("fuente"), dict) and "obra" in datos["fuente"]):
             estados["sin_hecho"].append(ref)
             continue
-        if nombre == "consultar_avance_corte":
+        if nombre in ("consultar_avance_corte", "consultar_parte_personal"):
             if datos.get("estado") == "pendiente":
                 estados["sincronizacion"].append(ref)
                 continue
