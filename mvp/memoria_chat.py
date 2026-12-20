@@ -54,6 +54,7 @@ def _conexion(db, crear=False):
 
 def _texto(valor, maximo):
     return (isinstance(valor, str) and 0 < len(valor) <= maximo and valor.strip()
+            and not any("\ud800" <= c <= "\udfff" for c in valor)
             and "\x00" not in valor and not resguardo.reservado(valor))
 
 
@@ -64,16 +65,24 @@ def _contexto(respuesta, supuestos, referencias):
     return respuesta + "\n\nContexto del turno anterior, sujeto a verificación\n" + datos
 
 
-def guardar(db, *, usuario, obra, ensayo, version, hilo, pregunta, respuesta, supuestos, referencias):
-    """Solo para turnos finales autorizados. Un turno no apto se omite entero."""
-    clave = _ambito(usuario, obra, ensayo, version, hilo)
+def _contenido_valido(pregunta, respuesta, supuestos, referencias):
+    """Aplicar el mismo contrato al guardar y al recuperar bases anteriores."""
     if not (_texto(pregunta, 800) and _texto(respuesta, 12000)
             and isinstance(supuestos, list) and len(supuestos) <= 24
             and isinstance(referencias, list) and len(referencias) <= 64
             and all(_texto(s, 512) for s in supuestos)
             and all(_texto(r, 256) for r in referencias)):
-        return False
-    if len(pregunta) + len(_contexto(respuesta, supuestos, referencias)) > CARACTERES_CONTEXTO:
+        return None
+    contenido = _contexto(respuesta, supuestos, referencias)
+    if len(pregunta) + len(contenido) > CARACTERES_CONTEXTO:
+        return None
+    return contenido
+
+
+def guardar(db, *, usuario, obra, ensayo, version, hilo, pregunta, respuesta, supuestos, referencias):
+    """Solo para turnos finales autorizados. Un turno no apto se omite entero."""
+    clave = _ambito(usuario, obra, ensayo, version, hilo)
+    if _contenido_valido(pregunta, respuesta, supuestos, referencias) is None:
         return False
     with _conexion(db, crear=True) as con:
         con.execute("""INSERT INTO turnos(usuario,obra,ensayo,version,hilo,pregunta,respuesta,supuestos,referencias)
@@ -92,6 +101,8 @@ def guardar(db, *, usuario, obra, ensayo, version, hilo, pregunta, respuesta, su
 def leer(db, *, usuario, obra, ensayo, version, hilo, ultimos_supuestos=None):
     """Recupera los pares completos más recientes en orden cronológico."""
     clave = _ambito(usuario, obra, ensayo, version, hilo)
+    if ultimos_supuestos is not None:
+        ultimos_supuestos.clear()
     pares = []
     libre = CARACTERES_CONTEXTO
     with _conexion(db) as con:
@@ -100,14 +111,18 @@ def leer(db, *, usuario, obra, ensayo, version, hilo, ultimos_supuestos=None):
         filas = con.execute(f"""SELECT pregunta,respuesta,supuestos,referencias FROM turnos
                                 WHERE {_AMBITO} ORDER BY id DESC LIMIT ?""", (*clave, TURNOS_HILO))
         for pregunta, respuesta, supuestos, referencias in filas:
-            contenido = _contexto(respuesta, json.loads(supuestos), json.loads(referencias))
-            if resguardo.reservado((pregunta, contenido)):
+            try:
+                supuestos, referencias = json.loads(supuestos), json.loads(referencias)
+            except (ValueError, TypeError, RecursionError):
+                continue
+            contenido = _contenido_valido(pregunta, respuesta, supuestos, referencias)
+            if contenido is None:
                 continue
             libre -= len(pregunta) + len(contenido)
             if libre < 0:
                 break
             if ultimos_supuestos is not None and not ultimos_supuestos:
-                ultimos_supuestos.extend(json.loads(supuestos))
+                ultimos_supuestos.extend(supuestos)
             pares.append((dict(role="user", content=pregunta), dict(role="assistant", content=contenido)))
     return [mensaje for par in reversed(pares) for mensaje in par]
 
