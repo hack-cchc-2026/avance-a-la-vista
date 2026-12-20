@@ -23,12 +23,13 @@ def positivo(valor):
     return n
 
 
-def grupos(con,oid):
+def grupos(con,oid,*,hasta_evento=None):
     origen = muestras_obra.sintetico(con,oid)
     grupos = defaultdict(list)
     promesas = {}
     for evento,k,tipo,texto in con.execute("""SELECT id,partida,tipo,resumen FROM memoria_obra
-            WHERE obra=? AND tipo IN ('promesa','productividad') ORDER BY id""",(oid,)):
+            WHERE obra=? AND tipo IN ('promesa','productividad') AND (? IS NULL OR id<=?)
+            ORDER BY id""",(oid,hasta_evento,hasta_evento)):
         d = json.loads(texto)
         if tipo=="promesa":
             a = d.get("productividad")
@@ -87,7 +88,8 @@ def emitir(con,b,p,d):
     exigir(tipo in TIPOS and unidad,"Elige una especialidad y una unidad física compatible.")
     meta = positivo(a.get("meta"))
     previo = positivo(a.get("previo"))
-    filas = grupos(con,b["id"]).get((tipo,unidad),[])
+    hasta = d.get("conocimiento",{}).get("hasta_evento")
+    filas = grupos(con,b["id"],hasta_evento=hasta).get((tipo,unidad),[])
     anteriores = [f for f in filas if f["medicion"] and f["medicion"]["corte"]<d["corte"]]
     r = evaluar(anteriores)
     x = [int(previo>=meta),int(previo*10>=meta*12),int(p["avance"]>0),d["variables"][3]]

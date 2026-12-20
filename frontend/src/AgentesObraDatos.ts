@@ -45,6 +45,7 @@ export type Registro =
       }
     })
   | Acta
+  | (Base & { tipo: 'anulacion'; datos: { sustituye: number; corte: string } })
   | (Base & {
       tipo: 'decision' | 'control' | 'solicitud' | 'resolucion'
       motivo?: string

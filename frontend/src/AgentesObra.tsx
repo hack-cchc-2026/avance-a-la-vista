@@ -68,7 +68,7 @@ function Historial({ v, panel }: { v: Vista; panel: Panel }) {
     (r) =>
       panel === 'Memoria' ||
       (panel === 'Actas'
-        ? r.tipo === 'acta'
+        ? r.tipo === 'acta' || r.tipo === 'anulacion'
         : r.tipo === 'promesa' ||
           r.tipo === 'resultado' ||
           r.tipo === 'costo_final' ||
@@ -89,7 +89,14 @@ function Historial({ v, panel }: { v: Vista; panel: Panel }) {
             {r.verificada ? 'GRAIL verificada' : 'Local · verificación pendiente'}
           </small>
           {r.tipo === 'acta' && v.reemplazos[r.id] && (
-            <b>Versión anterior · sustituida por #{v.reemplazos[r.id]}</b>
+            <b>
+              {v.registros.some((x) => x.id === v.reemplazos[r.id] && x.tipo === 'anulacion')
+                ? 'Acta anulada por'
+                : 'Versión anterior · sustituida por'} #{v.reemplazos[r.id]}
+            </b>
+          )}
+          {r.tipo === 'anulacion' && (
+            <b>Acta #{r.datos.sustituye} anulada · {r.datos.corte}</b>
           )}
           {r.tipo === 'acta' && r.datos.sustituye && (
             <small>Sustituye al documento #{r.datos.sustituye}</small>

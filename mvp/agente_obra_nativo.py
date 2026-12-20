@@ -7,6 +7,8 @@ import herramienta_grail
 import gestion
 from harness import Herramienta, investigar
 import muestras_obra
+import memoria_temporal
+import observabilidad
 from obras import exigir, numero, validar
 
 ROLES = {"direccion":"P02", "terreno":"R04", "bodega":"B03", "administracion":"T06"}
@@ -67,6 +69,13 @@ def capacidades(sid, oid, revision):
         return dict(fuente=fuente, partida=p["codigo"], unidad=p["unidad"], moneda="CLP",
                     rol=rol, datos=fichas[rol], alertas=[a["detalle"] for a in alertas if a["rol"] == rol][:8])
 
+    @observabilidad.consulta
+    def reconstruir(partida, **filtros):
+        _, _, registros = contexto(partida)
+        resultado = memoria_temporal.consultar_grail(sid, oid, revision, partida, registros, **filtros)
+        vigente()
+        return resultado
+
     def pronostico(partida, dimension):
         _, _, registros = contexto(partida)
         abierta = agentes_obra.abierta(registros)
@@ -107,6 +116,17 @@ def capacidades(sid, oid, revision):
             dict(codigo, dias=dict(type="integer", minimum=1, maximum=3650),
                  pendiente_clp=dict(type="integer", minimum=0, maximum=10**12)),
             ("partida","dias"), simular, "S05")
+        catalogo["reconstruir_actas"] = Herramienta(
+            "Reconstruye actas históricas de una partida en GRAIL. Usa una meta historica=true. "
+            "al_emitir es el número de promesa y recupera solo lo conocido en ese momento. "
+            "Para la visión corregida usa fecha_hecho (hasta AAAA-MM-DD). Puedes limitar además "
+            "el conocimiento por hasta_evento o conocido_hasta (UTC AAAA-MM-DDTHH:MM:SSZ). "
+            "Separa contradicciones, no decidas entre versiones enfrentadas.",
+            dict(codigo, fecha_hecho=dict(type="string",maxLength=10),
+                 conocido_hasta=dict(type="string",maxLength=20),
+                 hasta_evento=dict(type="integer",minimum=1,maximum=10**12),
+                 al_emitir=dict(type="integer",minimum=1,maximum=10**12)),
+            ("partida",), reconstruir, "GRAIL")
         catalogo["consultar_indice"] = Herramienta("Pronóstico experimental de la promesa abierta al emitir. Indicador: indice.",
             dict(codigo, dimension=dict(type="string", enum=list(DIMENSIONES))),
             ("partida","dimension"), pronostico, "I07")

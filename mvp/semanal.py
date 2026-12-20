@@ -68,8 +68,8 @@ def acta(con,oid,rev,u,p,fecha,x):
     fragmentos = {f"F{i}":dict(origen=f"Fila {x['fila']}",texto=k+". "+t+".") for i,t in enumerate(lineas,1)}
     hechos = agentes_obra.hechos(fragmentos,p,fecha)
     exigir(len(hechos)==6,"No se pudo interpretar el corte de "+k)
-    anteriores = [dict(id=r[0],tipo="acta",datos=json.loads(r[1])) for r in con.execute(
-        "SELECT id,resumen FROM memoria_obra WHERE obra=? AND partida=? AND tipo='acta'",(oid,k))]
+    anteriores = [dict(id=r[0],tipo=r[2],datos=json.loads(r[1])) for r in con.execute(
+        "SELECT id,resumen,tipo FROM memoria_obra WHERE obra=? AND partida=? AND tipo IN ('acta','anulacion')",(oid,k))]
     diferencias = agentes_obra.contrastar(hechos,anteriores,fecha)
     agentes_obra.registrar(con,oid,rev,k,u["usuario"],"acta",
         dict(corte=fecha,hechos=hechos,diferencias=diferencias,dotacion_plan=FRENTES[k][3]),

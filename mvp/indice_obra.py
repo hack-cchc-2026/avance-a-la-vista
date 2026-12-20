@@ -14,9 +14,10 @@ def variables(p,meta,registros):
     return [int(meta<p["fin"]),int(p["holgura"]==0),int(p["avance"]>0),int(conflicto)]
 
 
-def historial(con,oid):
+def historial(con,oid,*,hasta_evento=None,antes_de=None):
     filas = con.execute("""SELECT id,partida,tipo,resumen FROM memoria_obra
-        WHERE obra=? AND tipo IN ('promesa','resultado') ORDER BY id""",(oid,))
+        WHERE obra=? AND tipo IN ('promesa','resultado') AND (? IS NULL OR id<=?)
+        ORDER BY id""",(oid,hasta_evento,hasta_evento))
     promesas = {}
     muestras = []
     for evento,codigo,tipo,texto in filas:
@@ -27,6 +28,10 @@ def historial(con,oid):
             pid = d["promesa"]
             if pid in promesas and promesas[pid][0]==codigo:
                 _,emision = promesas.pop(pid)
+                if antes_de and not (emision.get("corte") and d.get("corte")
+                                     and emision["corte"] < d["corte"] < antes_de
+                                     and emision["corte"] < d["fecha"] <= d["corte"]):
+                    continue
                 y = int(d["estado"]=="cumplida" and d["fecha"]<=emision["meta"])
                 muestras.append((pid,evento,emision.get("variables"),y))
     return muestras

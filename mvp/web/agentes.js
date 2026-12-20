@@ -20,11 +20,14 @@ function turnoAgente(t,roles){
 function registroAgente(r){
  let desc='';
  if(r.tipo==='acta'){
+  const anulada=expediente.v.registros.some(x=>x.id===expediente.v.reemplazos[r.id]&&x.tipo==='anulacion');
   desc=`<b>${esc(r.nombre)} · ${r.datos.corte}</b><p>${r.datos.hechos.length} datos comparables · ${r.datos.diferencias.length} diferencias</p>
   ${r.datos.sustituye?'<p>Sustituye al documento #'+r.datos.sustituye+'</p>':''}
-  ${expediente.v.reemplazos[r.id]?'<p>Versión anterior · sustituida por #'+expediente.v.reemplazos[r.id]+'</p>':''}
+  ${expediente.v.reemplazos[r.id]?'<p>'+(anulada?'Acta anulada por #':'Versión anterior · sustituida por #')+expediente.v.reemplazos[r.id]+'</p>':''}
   ${r.datos.hechos.filter(h=>h.metodo).map(h=>`<small>Extracción · ${esc(h.ref)} · ${esc(h.campo)} · ${esc(h.valor)}</small>`).join('')}
   <details><summary>Ver citas originales</summary>${Object.entries(r.fragmentos).map(([k,f])=>`<p><b>${esc(k)} · ${esc(f.origen)}</b> ${esc(f.texto)}</p>`).join('')}</details>`;
+ }else if(r.tipo==='anulacion'){
+  desc='<b>Acta #'+esc(r.datos.sustituye)+' anulada · '+esc(r.datos.corte)+'</b>';
  }else if(['solicitud','resolucion'].includes(r.tipo)){
   desc=`<b>${r.tipo==='solicitud'?'Solicitud de evidencia':'Resolución humana'} · #${r.datos.fuentes.join(' y #')}</b><p>${esc(r.motivo)}</p>`;
  }else if(r.tipo==='decision'){

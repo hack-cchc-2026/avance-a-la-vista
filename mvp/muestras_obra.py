@@ -99,6 +99,7 @@ def resumen(con, oid):
             frecuencia=previsto.get("historico"), version_modelo=previsto.get("modelo"),
             sintetico=origen, corte=emision["corte"], revision=rev, meta=emision["meta"],
             cantidad=emision["cantidad"], unidad=emision["unidad"], variables=emision["variables"],
+            conocimiento=emision.get("conocimiento"),
             decision=decision, fecha=d["fecha"], cumplida=d["estado"]=="cumplida",
             evidencia=local["evidencia"], costo_real=d.get("costo_real"), ejecutada=d.get("ejecutada"),
             corte_cierre=d["corte"], revision_cierre=revision))

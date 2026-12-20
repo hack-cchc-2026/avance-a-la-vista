@@ -9,10 +9,11 @@ VERSION = "costo-bernoulli-1"
 MAX_BRECHA = 0.20
 
 
-def historial(con,oid):
+def historial(con,oid,*,hasta_evento=None):
     origen = muestras_obra.sintetico(con,oid)
     filas = con.execute("""SELECT id,partida,tipo,resumen FROM memoria_obra
-        WHERE obra=? AND tipo IN ('promesa','costo_final') ORDER BY id""",(oid,))
+        WHERE obra=? AND tipo IN ('promesa','costo_final') AND (? IS NULL OR id<=?)
+        ORDER BY id""",(oid,hasta_evento,hasta_evento))
     promesas = {}
     casos = []
     for evento,k,tipo,texto in filas:
@@ -80,7 +81,8 @@ def emitir(con,oid,p,d):
     previsto = d.get("decision",{}).get("costo_previsto",p["real"]+p["pendiente"])
     x = [int(previsto>presupuesto),int(p["real"]>p["avance"]*p["precio"]),
          int(p["avance"]*2>=p["cantidad"]),d["variables"][0],d["variables"][3]]
-    casos = [c for c in historial(con,oid) if c["hasta"]<d["corte"]]
+    hasta = d.get("conocimiento",{}).get("hasta_evento")
+    casos = [c for c in historial(con,oid,hasta_evento=hasta) if c["hasta"]<d["corte"]]
     r = evaluar(casos)
     if p["real"]>presupuesto:
         r.update(habilitado=False,aviso="El costo ya registrado supera el presupuesto de emisión.")
