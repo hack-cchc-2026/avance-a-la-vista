@@ -69,6 +69,24 @@ class Turno(unittest.TestCase):
         self.assertNotIn("tool_choice", enviado)
         self.assertEqual(self.conexion.close.call_count, 3)
 
+    def test_razonamiento_bajo_con_retorno_si_el_proveedor_no_lo_admite(self):
+        self.enterContext(patch("gateway._sin_esfuerzo", set()))
+        self.perfil["modelo"] = "gpt-6-luna"
+        salida = dict(role="assistant", content="Quedan 585 pernos.")
+        self.responder(salida)
+
+        def enviados():
+            return [json.loads(c.args[2]).get("reasoning_effort") for c in self.conexion.request.call_args_list]
+
+        self.assertEqual(self.turno(), salida)
+        self.assertEqual(enviados(), ["low"])
+        self.conexion.request.reset_mock()
+        ok = self.res
+        self.conexion.getresponse.side_effect = [type("R", (), {"status": 400})(), ok, ok]
+        self.assertEqual(self.turno(), salida)
+        self.assertEqual(self.turno(), salida)
+        self.assertEqual(enviados(), ["low", None, None])
+
     def test_rechaza_llamadas_invalidas_y_salida_truncada(self):
         for mensaje in (asistente(llamada("a"),llamada("a")), asistente(llamada("")),
                         asistente(llamada(nombre="no_autorizada")),

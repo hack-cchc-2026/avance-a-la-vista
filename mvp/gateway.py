@@ -11,6 +11,7 @@ import resguardo
 from pathlib import Path
 import re
 import ssl
+import time
 from urllib.parse import urlsplit
 
 CONFIG = Path(__file__).resolve().parent / ".local" / "proveedores.json"
@@ -54,6 +55,9 @@ def _estado_http(estado, mensaje):
 
 
 HABILITADO = True
+# Planificar, elegir una herramienta y redactar cifras ya calculadas no exige razonamiento extenso.
+RAZONADOR = re.compile(r"(?:.*/)?gpt-[5-9](?:[.-]|$)", re.I)
+_sin_esfuerzo = set()
 
 
 def configuracion():
@@ -364,8 +368,20 @@ def turno(nombre, mensajes, herramientas, *, registro=None, timeout=25, archivo=
         if len(raw) > 524288:
             raise ValueError
         fase = "transporte"
-        respuesta = _enviar(urlsplit(p["base"]), cabeceras(clave), raw,
-                             min(timeout, int(p.get("timeout", 25))))
+        url, espera = urlsplit(p["base"]), min(timeout, int(p.get("timeout", 25)))
+        destino = (p["base"], p["modelo"])
+        if RAZONADOR.match(p["modelo"]) and destino not in _sin_esfuerzo:
+            inicio = time.monotonic()
+            try:
+                respuesta = _enviar(url, cabeceras(clave), contexto_agente.serializar(
+                    dict(cuerpo, reasoning_effort="low")).encode(), espera)
+            except RechazoProveedor:
+                # Algunos proveedores compatibles no admiten el parámetro. Seguir sin él desde ahora.
+                espera = max(1, espera - (time.monotonic() - inicio))
+                respuesta = _enviar(url, cabeceras(clave), raw, espera)
+                _sin_esfuerzo.add(destino)
+        else:
+            respuesta = _enviar(url, cabeceras(clave), raw, espera)
         fase = "respuesta"
         observabilidad.presupuesto(medidas, respuesta.get("usage"))
         if registro is not None:

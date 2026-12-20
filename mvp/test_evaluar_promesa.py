@@ -3,6 +3,7 @@ import unittest
 from unittest.mock import patch
 
 import chat_nativo
+import cobertura
 import fechas_respuesta
 import harness
 import servicio
@@ -104,6 +105,34 @@ class Promesa(unittest.TestCase):
                 self.assertIn("2026-04-27, 9 días después del 2026-04-18 [E1]", r["texto"])
                 self.assertNotIn("7.000.000", r["texto"])
                 self.assertIn("Se omitió una frase", r["texto"])
+
+    def test_auditoria_fallida_no_impide_un_calculo_del_cierre(self):
+        meta = dict(objetivo="Contrastar la promesa", partida="P165", herramientas=["evaluar_promesa"], indicador="fin")
+        consulta = [llamadas(peticion("p", "evaluar_promesa", partida="P165")),
+                    fin("No es creíble. P165 termina el 27 de abril, 9 días después del 18 de abril [E1].")]
+        rechazo = llamadas(peticion("a", "auditar_plan", estado="corregir", cubiertos=[], errores=["omision"],
+                                    fragmentos=[]))
+        invalido = llamadas(peticion("a", "auditar_plan", estado="completo", cubiertos=[]))
+        for previos in ([plan(meta), invalido], [plan(meta), rechazo, plan(meta), rechazo]):
+            with self.subTest(n=len(previos)), patch("gateway.turno", side_effect=previos + consulta) as modelo:
+                r = enviar(self.app, "Prometen terminar P165 el 18 de abril. Es creíble?")
+                self.assertEqual(modelo.call_count, len(previos) + 2)
+                self.assertFalse(r.get("parcial"))
+                self.assertIn("2026-04-27", r["texto"])
+
+    def test_auditoria_fallida_sigue_bloqueando_documentos(self):
+        meta = dict(objetivo="Revisar el acta", herramientas=["buscar_grail"])
+        invalido = llamadas(peticion("a", "auditar_plan", estado="completo", cubiertos=[]))
+        with patch("gateway.turno", side_effect=[plan(meta), invalido]):
+            self.assertEqual(enviar(self.app, "Qué dice el acta de P165?")["parcial"], "plan_invalido")
+
+    def test_comparar_escenarios_ofrece_todas_las_dotaciones(self):
+        panel = self.app.req("estado")
+        catalogo = chat_nativo.capacidades(servicio.DB, panel, {}, {})
+        guia = cobertura.comparacion_abierta(catalogo)
+        self.assertIn("6, 8, 12 personas", guia)
+        self.assertIn(guia, cobertura.guia(catalogo))
+        self.assertEqual(cobertura.comparacion_abierta({}), "")
 
     def test_fechas_en_espanol_contra_las_fuentes(self):
         f = fechas_respuesta.normalizar

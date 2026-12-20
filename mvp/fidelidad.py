@@ -39,6 +39,9 @@ pregunta, devuelve fragmentos vacío. No describas el problema en texto libre.
 Formula una única pregunta pública entre ¿ y ?, sin decidir por el usuario.
 """
 
+# Cálculos del cierre vigente. Son de solo lectura y cada cifra se verifica antes de responder.
+CALCULO = {"evaluar_promesa", "simular_dotacion", "cierre", "ranking_partidas",
+           "consultar_direccion", "consultar_administracion"}
 FALLOS = ("omision", "distorsion", "invencion")
 INVALIDO = "No se pudo comprobar la correspondencia del plan con la consulta."
 
@@ -60,6 +63,12 @@ class CoberturaIncompleta(ValueError):
             self.pregunta = f"¿En qué documento o corte debo comprobar «{fragmento}»?"
         else:
             self.pregunta = "¿Qué indicador, corte y fuente quieres que compruebe primero?"
+
+
+def solo_calculo(metas, catalogo):
+    """Un dictamen fallido no debe impedir una consulta que solo lee el cierre de la demo."""
+    return "evaluar_promesa" in catalogo and "leer_adjunto" not in catalogo and all(
+        set(m["herramientas"]) <= CALCULO and not m.get("historica") for m in metas)
 
 
 def esquema(ids):
@@ -171,7 +180,8 @@ def auditar(plan, historial, catalogo, proveedor, registro, control):
         "fuentes": {k: h.descripcion for k, h in catalogo.items()},
     }
     mensajes = [
-        {"role": "system", "content": GUIA + (alcance_obra.AUDITORIA if "simular_programa" in catalogo else "")},
+        {"role": "system", "content": GUIA + cobertura.comparacion_abierta(catalogo) + (
+            alcance_obra.AUDITORIA if "simular_programa" in catalogo else "")},
         {"role": "user", "content": json.dumps(entrada, ensure_ascii=False)},
     ]
     respuesta = _consultar(proveedor, mensajes, esquema(ids), registro, control)
@@ -230,7 +240,12 @@ def revisar(alcance, historial, catalogo, proveedor, registro, control, evento, 
                 dict(personas=n if n is not None else "todas", **asdict(c)) for n, c in contratos.items()
             ]
         yield evento("consulta", ronda=0, fase="auditoria_plan")
-        errores, aclaracion = auditar(revision, historial, catalogo, proveedor, registro, control)
+        try:
+            errores, aclaracion = auditar(revision, historial, catalogo, proveedor, registro, control)
+        except CoberturaIncompleta:
+            if not solo_calculo(metas, catalogo):
+                raise
+            errores, aclaracion = [], ""
         yield evento(
             "proveedor",
             ronda=0,
@@ -246,6 +261,8 @@ def revisar(alcance, historial, catalogo, proveedor, registro, control, evento, 
         # Solo si la corrección anterior mejoró la cobertura y se conserva margen.
         pendientes = sum(1 + len(e.get("revisar", [])) + len(e.get("fragmentos", [])) for e in errores)
         if intento and (intento == 2 or not margen or pendientes >= previo):
+            if not discrepancias and solo_calculo(metas, catalogo):
+                return contratos, objetivos, metas, "", extra
             raise CoberturaIncompleta(errores)
         previo = pendientes
         # La solicitud original queda al final. Separar los datos del plan de las instrucciones.

@@ -5,6 +5,7 @@ import re
 import alcance_obra
 import contrato_escenario
 import dialogo_obra
+import frente_demo
 import resguardo
 
 
@@ -37,13 +38,28 @@ e importes. Para consultas de dotación observada o sin cantidad a simular devue
 LIMITES = {"partida": 32, "identificador": 64, "indicador": 64}
 
 
+def comparacion_abierta(catalogo):
+    """Una comparación sin opciones explícitas abarca todas las dotaciones cotizadas."""
+    h = catalogo.get("simular_dotacion")
+    admitidas = h.parametros["personas"].get("enum", []) if h else []
+    opciones = [n for n in frente_demo.DOTACIONES if n in admitidas]
+    if len(opciones) < 2:
+        return ""
+    lista = ", ".join(map(str, opciones))
+    return (
+        "\nSi el usuario pide comparar escenarios, cuadrillas, dotaciones o alternativas sin decir cuáles, "
+        f"no hay ambigüedad. Se comparan todas las dotaciones cotizadas ({lista} personas) en utilidad y entrega "
+        "de la obra, con una meta por indicador. No pidas aclaración ni agregues condiciones de turnos anteriores.")
+
+
 class SinObjetivos(ValueError):
     """Borrador vacío que el planificador puede rehacer sin ampliar el catálogo."""
 
 
 def guia(catalogo):
     fuentes = "\n".join(f"{k} · {h.descripcion}" for k, h in catalogo.items())
-    personas = DOTACION if "simular_dotacion" in catalogo else "Devuelve personas vacía."
+    personas = (DOTACION + comparacion_abierta(catalogo) if "simular_dotacion" in catalogo
+                else "Devuelve personas vacía.")
     if contrato_escenario.habilitado(catalogo):
         personas += "\n" + contrato_escenario.GUIA
     if "simular_programa" in catalogo:
