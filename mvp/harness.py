@@ -8,6 +8,7 @@ import time
 from typing import Callable
 
 import alcance_obra
+import cierre_respuesta
 import bloqueos
 import gateway
 import cobertura
@@ -226,7 +227,7 @@ def _pedir_respaldo(texto, balance, pregunta):
         if (m["estado"] != "confirmada" and admisible(objetivo)
                 and not re.search(r"[¿?]", objetivo)):
             return f"¿Qué documento o folio puedo consultar para verificar «{objetivo}»?"
-    return "¿Qué documento o folio puedo consultar para comprobar el dato pendiente?"
+    return cierre_respuesta.pedir_medida(pregunta)
 
 
 class _FinDePresupuesto(Exception):
@@ -574,6 +575,11 @@ def _investigar(pregunta, historial, catalogo, vigente, *, proveedor="deepseek",
                 mensajes.extend([respuesta, dict(role="system", content=indicacion)])
                 continue
             control()
+            if obra_propia and refs:
+                pendiente = cierre_respuesta.pendiente(pregunta, historial, texto, evidencias, refs, vinculados)
+                if pendiente:
+                    yield parcial("fuentes", balance, pregunta_pendiente=pendiente)
+                    return
             for i, datos in vinculados.items():
                 pasos[int(i)-1]["hechos"] = datos
             yield evento("resultado", nativo=True, metas=metas, suficiencia=balance, cobertura=objetivos if refs else [], texto=texto, pasos=pasos, llamadas=registro,
