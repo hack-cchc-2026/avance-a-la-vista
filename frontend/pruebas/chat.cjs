@@ -808,10 +808,36 @@ async function ensayo() {
     await p.reload()
     await verificarParcial()
     await p.setViewportSize({ width: 1366, height: 768 })
+    for (const [tasa, alcance, aplicada, mensaje] of [
+      [15, 'obra', false, /El alza de materiales quedó sin aplicar/],
+      [15, 'P165', true, /Los escenarios usan supuestos distintos/],
+      [0, 'obra', true, /Los escenarios usan supuestos distintos/],
+      [0, 'P165', true, /Los escenarios usan supuestos distintos/],
+    ]) {
+      await click('Nueva conversación')
+      const simulaciones = structuredClone(flujo)
+      const resultado = simulaciones.at(-1)
+      const base = simular('E3', 8, tasa)
+      const refuerzo = simular('E4', 12, 15)
+      Object.assign(refuerzo.datos.S05, { alcance, alza_aplicada: aplicada })
+      Object.assign(resultado, {
+        texto: 'Dotación vigente [E3] y alternativa [E4].',
+        parcial: undefined, suficiencia: undefined,
+        pasos: [base, refuerzo], fuentes: ['S05'], referencias: ['E3', 'E4'], cobertura: [8, 12],
+      })
+      await campo.fill('Compara el costo de materiales')
+      siguiente = { caso: 'nativo', flujo: simulaciones }
+      await click('Enviar')
+      const turno = p.locator('.ch-turno').last()
+      await turno.getByText(mensaje).waitFor()
+      assert.equal(await turno.getByText('Cifras y referencias comprobadas').count(), 0)
+      assert.equal(await turno.getByRole('table', { name: 'Proyección por dotación' }).count(), 0)
+    }
     await click('Nueva conversación')
     const recuperadas = [6, 8, 12].map((personas, i) => {
       const paso = simular('E' + (i + 2), personas)
       delete paso.datos.S05.disponible
+      paso.datos.S05.extension = nuevo.calculo.escenarios.find(e => e.personas === personas).extension
       Object.assign(paso.datos.S05, {
         partida: 'P165', costo_dia_atraso_clp: 450000, tiene_cotizacion: true,
         fuente: { version: nuevo.version, corte: nuevo.calculo.corte },
@@ -951,31 +977,6 @@ async function ensayo() {
     assert.deepEqual(await detalle.locator('dd:visible').allTextContents(),
       partidas.map(f => '$' + f.desvio_clp.toLocaleString('es-CL')))
     console.log('✓ Las partidas conservan el orden del motor y los montos en pesos')
-    for (const [tasa, alcance, aplicada, mensaje] of [
-      [15, 'obra', false, /El alza de materiales quedó sin aplicar/],
-      [15, 'P165', true, /Los escenarios usan supuestos distintos/],
-      [0, 'obra', true, /Los escenarios usan supuestos distintos/],
-      [0, 'P165', true, /Los escenarios usan supuestos distintos/],
-    ]) {
-      await click('Nueva conversación')
-      const simulaciones = structuredClone(flujo)
-      const resultado = simulaciones.at(-1)
-      const base = simular('E3', 8, tasa)
-      const refuerzo = simular('E4', 12, 15)
-      Object.assign(refuerzo.datos.S05, { alcance, alza_aplicada: aplicada })
-      Object.assign(resultado, {
-        texto: 'Dotación vigente [E3] y alternativa [E4].',
-        parcial: undefined, suficiencia: undefined,
-        pasos: [base, refuerzo], fuentes: ['S05'], referencias: ['E3', 'E4'], cobertura: [8, 12],
-      })
-      await campo.fill('Compara el costo de materiales')
-      siguiente = { caso: 'nativo', flujo: simulaciones }
-      await click('Enviar')
-      const turno = p.locator('.ch-turno').last()
-      await turno.getByText(mensaje).waitFor()
-      assert.equal(await turno.getByText('Cifras y referencias comprobadas').count(), 0)
-      assert.equal(await turno.getByRole('table', { name: 'Proyección por dotación' }).count(), 0)
-    }
     await click('Nueva conversación')
     const incompleto = structuredClone(flujo)
     Object.assign(incompleto.at(-1), {

@@ -60,7 +60,7 @@ function TablaDotaciones({ base, filas, alza }: {
             <tr key={f.personas}>
               <th scope="row">
                 {f.personas} personas
-                {f.personas === base && <span>Referencia</span>}
+                {f.personas === base && <span>Actual</span>}
                 {f.disponible === false && <span className="pendiente55">Por confirmar</span>}
               </th>
               <td>
@@ -99,8 +99,8 @@ type Simulacion = FilaDotacion & {
 function esSimulacion(s: Datos | undefined): s is Datos & Simulacion {
   if (!s) return false
   const cotizada = Number.isSafeInteger(s.utilidad) && Number.isSafeInteger(s.neto) &&
-    (s.tiene_cotizacion === true || (s.tiene_cotizacion === undefined && typeof s.disponible === 'boolean'))
-  const sinOferta = s.cotizacion_disponible === false && s.utilidad === null && s.neto === null
+    (s.tiene_cotizacion === true || (s.tiene_cotizacion == null && typeof s.disponible === 'boolean'))
+  const sinOferta = (s.tiene_cotizacion ?? s.cotizacion_disponible) === false && s.utilidad === null && s.neto === null
   return (cotizada || sinOferta) && [s.personas, s.base_personas, s.atraso].every(Number.isSafeInteger) &&
     typeof s.entrega === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(s.entrega) &&
     s.moneda === 'CLP' &&
