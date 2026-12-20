@@ -166,10 +166,36 @@ def verificar(texto, evidencias, vinculados=None):
                      if posibles else "Consulta la herramienta correspondiente u omite la cifra.")
             raise ValueError(f"La cifra {token[:48]} no aparece en las fuentes citadas. {pista}")
     if hechos is None:
-        hechos = afirmaciones.asociar(texto, evidencias, cifras)
+        hechos = afirmaciones.asociar(_condiciones_pendientes(texto, evidencias), evidencias, cifras)
     if vinculados is not None:
         vinculados.update(hechos)
     return refs
+
+
+def _condiciones_pendientes(texto, evidencias):
+    """El cierre enumera qué falta confirmar. Decir que esas condiciones están pendientes es fiel a ese dato."""
+    partes, inicio = [], 0
+    for grupo in afirmaciones.CITAS.finditer(texto):
+        bloque = texto[inicio:grupo.start()]
+        fuentes = [evidencias[r]["datos"] for r in CITA.findall(grupo[0]) if r in evidencias]
+        if fuentes and all(isinstance(d, dict) and d.get("responsables_pendientes") for d in fuentes) and not re.search(
+                r"\b(?:compra|orden|pedido|pago)\b", bloque, re.I):
+            bloque = re.sub(r"\bpendientes?\b", "por confirmar", bloque, flags=re.I)
+        partes += [bloque, grupo[0]]
+        inicio = grupo.end()
+    return "".join(partes) + texto[inicio:]
+
+
+def _comprobar_frase(frase, evidencias):
+    """Aplicar a una frase de la lectura el mismo control que a un hecho citado."""
+    for ref, evidencia in evidencias.items():
+        try:
+            fiel = fechas_respuesta.normalizar(frase, serializar(evidencia["datos"]))
+            verificar(f"{fiel} [E{ref}].", {ref: evidencia}, {})
+            return fiel
+        except ValueError:
+            continue
+    return None
 
 
 def conservar_verificado(texto, evidencias):
@@ -706,7 +732,8 @@ def _investigar(pregunta, historial, catalogo, vigente, *, proveedor="deepseek",
             try:
                 vinculados, omitidas, lectura = {}, 0, ""
                 if con_lectura and evidencias:
-                    texto, lectura = lectura_agente.separar(texto, SIN_EFECTO)
+                    texto, lectura = lectura_agente.separar(
+                        texto, SIN_EFECTO, lambda frase: _comprobar_frase(frase, evidencias))
                 if evidencias:
                     texto = fechas_respuesta.normalizar(
                         texto, serializar([e["datos"] for e in evidencias.values()]))
