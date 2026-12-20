@@ -30,6 +30,9 @@ Si ambas medidas son posibles, pregunta a cuál se refiere antes de medir.
 Para conciliar cambios de alcance, adicionales, órdenes y minutas usa conciliar_cambios.
 Su escenario incluye ejecutar todos los cambios previstos hoy, sin condicion ni programa.
 Usa descubierto_clp para costos sin cobertura y utilidad_proyectada_clp para el cierre.
+Para comparar despachos, ventanas y condiciones de suministro usa comparar_despachos.
+Los costos de esperar, expreso, sustitución y parcial son escenarios documentados, no
+requieren condicion ni programa. Para preguntas por confirmación de entrega omite indicador.
 En estados de pago usa conciliar_estado_pago con la partida. El motor ya consulta las actas,
 el protocolo, el mandato y los pagos. El monto nuevo respaldado o a elevar a jefatura es
 respaldado_clp. El adelanto frente al cobro completo es expuesto_clp, incluso al actualizar
@@ -103,6 +106,9 @@ def hipotesis(meta):
     objetivo = normalizar(meta["objetivo"])
     if meta.get("herramientas") == ["conciliar_cambios"]:
         return bool(CAMBIO_PAGO.search(objetivo))
+    if meta.get("herramientas") == ["comparar_despachos"]:
+        # Las alternativas y sus supuestos ya están documentados. No variar sus parámetros.
+        return bool(re.search(r"\b(?:cambi|modific|aument|redu|vari)\w* (?:el |la )?(?:recargo|precio|tarifa|atraso)", objetivo))
     if meta.get("herramientas") == ["conciliar_estado_pago"]:
         # El cobro íntegro ya tiene exposición calculada. «Si» también introduce
         # preguntas indirectas por hechos y decisiones, sin alterar la operación.

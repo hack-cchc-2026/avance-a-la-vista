@@ -8,6 +8,7 @@ import avance_obra
 import consulta_grail
 import estado_pago
 import cambios_contrato
+import despachos
 import herramienta_grail
 import gestion
 import corte_economico
@@ -89,6 +90,13 @@ def capacidades(sid, oid, revision, *, texto_partida=None):
         vigente()
         return dict(resultado, fuente=fuente)
 
+    def comparar_despachos(partida):
+        _, p, _ = contexto(partida)
+        actas = consulta_grail.actas_calculo(sid, oid, revision, partida)
+        resultado = despachos.comparar(p, actas)
+        vigente()
+        return dict(resultado, fuente=fuente)
+
     def conciliar(partida):
         _, p, _ = contexto(partida)
         actas = consulta_grail.actas_calculo(sid, oid, revision, partida)
@@ -156,6 +164,8 @@ def capacidades(sid, oid, revision, *, texto_partida=None):
             "firmada, protocolo, contrato, abonos previos, solicitud y mandato. Distingue aceptación y transferencia. "
             "Solo lectura. Indicadores: " + ", ".join(estado_pago.INDICADORES) + ".",
             codigo, ("partida",), conciliar, "EP")
+        catalogo["comparar_despachos"] = Herramienta(
+            despachos.DESCRIPCION, codigo, ("partida",), comparar_despachos, "DS")
         for rol, clave in ROLES.items():
             descripcion = agentes_obra.ROLES[rol]+" de una partida del cierre."
             if rol == "terreno":
