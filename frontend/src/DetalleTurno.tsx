@@ -4,13 +4,15 @@ import './DetalleTurno.css'
 
 // El informe del servidor intercala estados de objetivos con frases verificadas.
 // La vista de detalle y la exportación siempre reciben la respuesta original.
-export function lectura(texto: string, parcial: boolean) {
+export function lectura(texto: string, parcial: boolean, conRespaldo = false) {
   const lineas = texto.split(/\r?\n/).filter(linea =>
     !/^\s*(?:O\d+\s*·|Investigación parcial\. Revisa los resultados por objetivo\.\s*$)/.test(linea))
   const respuesta = lineas.join('\n')
     .replace(/[ \t]*\[E\d+\]/g, '')
     .replace(/^[ \t]+/gm, '')
     .trim()
+  if (!respuesta && (conRespaldo || /^\s*O\d+\s*·\s*Con respaldo\b/im.test(texto)))
+    return 'Hay información verificada. Abre los detalles para consultar los objetivos con respaldo.'
   if (!respuesta) return 'No pude verificar la respuesta con los antecedentes disponibles.'
   if (parcial && !respuesta.includes('¿') && !/\b(?:falta|pendiente|sin verificar|no pude|no se pudo)\b/i.test(respuesta))
     return respuesta + '\nQueda parte de la consulta sin verificar.'

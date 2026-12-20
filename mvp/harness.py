@@ -480,7 +480,7 @@ def _investigar(pregunta, historial, catalogo, vigente, *, proveedor="deepseek",
             if "E"+ref in refs:
                 pasos[int(ref)-1]["hechos"] = filas
         informe = suficiencia.informe(balance, hechos, texto, revalidados=bool(revalidar and hechos),
-                                      incluir_estados=not pedir)
+                                      incluir_estados=not pedir, metas=metas, pasos=pasos)
         if cita_pendiente and not informe:
             informe = "Se encontraron fuentes, pero no se pudo verificar la cita de la respuesta."
         if pregunta_pendiente:
