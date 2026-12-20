@@ -48,6 +48,11 @@ jobs:
         run: |
           python -m unittest discover -s pruebas/ag10 -v
           python pruebas/ag10/regresion.py
+      - name: Probar el Controller de AG27 sin proveedor externo
+        if: matrix.carpeta == 'mvp'
+        env:
+          PYTHONHASHSEED: "0"
+        run: python -m unittest discover -s pruebas/ag27 -v
       - name: Ejecutar pruebas y contar omisiones
         run: python pruebas/ci.py ${{ matrix.carpeta }}
       - name: Verificar aislamiento de memoria en GRAIL
