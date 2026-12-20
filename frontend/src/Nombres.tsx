@@ -1,4 +1,5 @@
 import { createContext, useContext, useMemo, type ReactNode } from 'react'
+import { I } from './ui'
 import type { Partida } from './tipos'
 
 type Ficha = Pick<Partida, 'id' | 'actividad' | 'zona'> | { codigo: string; actividad: string }
@@ -27,25 +28,25 @@ function crearNombres(partidas: readonly Ficha[], demo: boolean) {
     return [item.id, item] as const
   }))
   // Un identificador compuesto y una cita [E1] se conservan íntegros.
-  const patron = /(?<![\p{L}\p{N}_-])(?:(?:Recepción|Entrega) H05|[\p{L}\p{N}_]+(?:-[\p{L}\p{N}_]+)*)(?![\p{L}\p{N}_-])/gu
+  const patron = /\(([\p{L}\p{N}_-]+)\)|(?<![\p{L}\p{N}_-])(?:(?:Recepción|Entrega) H05|[\p{L}\p{N}_]+(?:-[\p{L}\p{N}_]+)*)(?![\p{L}\p{N}_-])/gu
   return (texto: string, mencionadas: string[] = [], sugerencia = false) => {
     const vistas = new Set(mencionadas)
-    return texto.replace(patron, (id, pos) => {
+    return texto.replace(patron, (original, parentesis, pos) => {
+      const id = parentesis ?? original
       if (demo && id.endsWith(' H05')) return 'Entrega de la obra'
       const f = catalogo.get(id)
-      if (!f && !(demo && (id === 'H05' || hitos.has(id)))) return id
-      if (texto[pos - 1] === '[' && texto[pos + id.length] === ']') return id
+      if (!f && !(demo && (id === 'H05' || hitos.has(id)))) return original
+      if (/^E\d+$/.test(id) && texto[pos - 1] === '[' && texto[pos + id.length] === ']') return original
       const antes = texto.slice(0, pos).replace(/\*\*/g, '')
       const inicio = /(?:^|[.!?\n])\s*(?:[-•] )?$/.test(antes)
       if (demo && id === 'H05') return inicio ? 'La entrega de la obra' : 'la entrega de la obra'
       if (demo && hitos.has(id)) return hitos.get(id)!
-      if (!f) return id
+      if (!f) return original
       const repetida = vistas.has(id)
       vistas.add(id)
-      if (antes.endsWith('(') && texto[pos + id.length] === ')') {
-        const prefijo = antes.slice(0, -1).trimEnd().toLowerCase()
-        if ([f.nombre, f.corto, f.actividad].some(n => prefijo.endsWith(n.toLowerCase()))) return id
-        return repetida ? f.corto : f.nombre + ' · ' + id
+      if (parentesis) {
+        const prefijo = antes.trimEnd().toLowerCase()
+        if ([f.nombre, f.corto, f.actividad].some(n => prefijo.endsWith(n.toLowerCase()))) return original
       }
       // En una recomendación de refuerzo se lee «Reforzar la estructura metálica».
       // Las preguntas conservan la primera mención con su código.
@@ -68,4 +69,28 @@ export function Nombres({ partidas, demo = false, children }: {
 
 export function Nombre({ children }: { children: string }) {
   return <>{useNombres()(children)}</>
+}
+
+// El select nativo mantiene el teclado, el lector de pantalla y los valores del formulario.
+// La etiqueta visible puede ocupar varias líneas incluso en un teléfono estrecho.
+export function SelectorPartida({ ids, valor, elegir, bloqueado, vacio, permitirVacio, name }: {
+  ids: string[]
+  valor: string
+  elegir: (id: string) => void
+  bloqueado: boolean
+  vacio?: string
+  permitirVacio?: boolean
+  name?: string
+}) {
+  const nombres = useNombres()
+  return (
+    <span className="selector-partida">
+      <span aria-hidden="true">{valor ? nombres(valor) : vacio}</span>
+      <I name="ChevronDown" size={16} />
+      <select name={name} value={valor} onChange={e => elegir(e.target.value)} disabled={bloqueado}>
+        {vacio && <option value="" disabled={!permitirVacio}>{vacio}</option>}
+        {ids.map(id => <option key={id} value={id}>{nombres(id)}</option>)}
+      </select>
+    </span>
+  )
 }

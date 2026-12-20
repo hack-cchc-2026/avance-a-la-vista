@@ -1,4 +1,4 @@
-import { Nombre } from './Nombres'
+import { Nombre, SelectorPartida } from './Nombres'
 import { useRef, useEffect, useState, type CSSProperties, type FormEvent, type KeyboardEvent } from 'react'
 import { solicitarApi, type Accion, type Panel, type Respaldo, type Rol } from './motor'
 import { nombreDotacion, sinRefuerzo } from './propuesta'
@@ -536,13 +536,7 @@ export function Gemelos({
       <div className="gm-seleccion">
         <label>
           Partida
-          <select value={partida} onChange={(e) => seleccionar(e.target.value)} disabled={ocupado}>
-            {p.partidas.map((r) => (
-              <option key={r.id} value={r.id}>
-                <Nombre>{r.id}</Nombre>
-              </option>
-            ))}
-          </select>
+          <SelectorPartida ids={p.partidas.map(r => r.id)} valor={partida} elegir={seleccionar} bloqueado={ocupado} />
         </label>
         {partida === 'P165' && sinRefuerzo(p) ? (
           <p>

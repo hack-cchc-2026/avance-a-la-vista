@@ -1,4 +1,4 @@
-import { Nombre } from './Nombres'
+import { Nombre, SelectorPartida } from './Nombres'
 import React, { useState } from 'react'
 import { fecha, numero, pesos } from './formato'
 import { I } from './ui'
@@ -432,21 +432,14 @@ export function Promesas({ p, accion, ocupado }: Props) {
               <p>Incluye todo el trabajo pendiente de la partida.</p>
               <label>
                 Partida
-                <select
+                <SelectorPartida
                   name="partida"
-                  value={partida?.id ?? ''}
-                  onChange={(e) => elegir(e.target.value)}
-                  disabled={ocupado}
-                >
-                  <option value="" disabled>
-                    Selecciona una partida abierta
-                  </option>
-                  {opciones.map((r) => (
-                    <option value={r.id} key={r.id}>
-                      <Nombre>{r.id}</Nombre>
-                    </option>
-                  ))}
-                </select>
+                  ids={opciones.map(r => r.id)}
+                  valor={partida?.id ?? ''}
+                  elegir={elegir}
+                  bloqueado={ocupado}
+                  vacio="Selecciona una partida abierta"
+                />
               </label>
               {partida && (
                 <Registro key={partida.id} partida={partida} p={p} ocupada={ocupado} accion={accion} />

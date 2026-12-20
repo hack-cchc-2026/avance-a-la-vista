@@ -1,4 +1,4 @@
-import { Nombre, Nombres } from './Nombres'
+import { Nombre, Nombres, SelectorPartida } from './Nombres'
 import { TextoRespuesta } from './TextoRespuesta'
 import { avisoVerificacion, DetalleTurno, lectura, ObjetivosTurno, paraLectura } from './DetalleTurno'
 import { FuenteTerreno, ParteSemanal } from './FuenteTerreno'
@@ -737,17 +737,12 @@ export function AgentesObra({
         </div>
         <label className="ct-campo">
           Partida
-          <select
-            disabled={cargando || desactualizada}
-            value={codigo}
-            onChange={(e) => navegar('Consultar', e.target.value)}
-          >
-            {obra.partidas.map((p) => (
-              <option key={p.codigo} value={p.codigo}>
-                {p.codigo} {p.actividad}
-              </option>
-            ))}
-          </select>
+          <SelectorPartida
+            ids={obra.partidas.map(p => p.codigo)}
+            valor={codigo}
+            bloqueado={cargando || desactualizada}
+            elegir={id => navegar('Consultar', id)}
+          />
         </label>
       </div>
       <div className="ao-hoja">

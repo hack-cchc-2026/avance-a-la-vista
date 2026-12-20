@@ -1,4 +1,4 @@
-import { Nombre } from './Nombres'
+import { SelectorPartida } from './Nombres'
 import { useState } from 'react'
 import { useEstadoServidor } from './EstadoServidor'
 import { pesos } from './formato'
@@ -152,12 +152,14 @@ export function Explorador({ inventario, version, ensayo }: {
         : 'Fuentes al día'}</p>
       <form onSubmit={e => { e.preventDefault(); void consultar() }}>
         <label>Partida
-          <select value={entidad} disabled={leyendo} onChange={e => {
-            cambiar(e.target.value); mostrar(undefined); avisar('')
-          }}>
-            <option value="">Todas las partidas</option>
-            {entidades.map(id => <option key={id} value={id}><Nombre>{id}</Nombre></option>)}
-          </select>
+          <SelectorPartida
+            ids={entidades}
+            valor={entidad}
+            bloqueado={leyendo}
+            vacio="Todas las partidas"
+            permitirVacio
+            elegir={id => { cambiar(id); mostrar(undefined); avisar('') }}
+          />
         </label>
         <button className="vbtn" disabled={leyendo}>{leyendo ? 'Buscando…' : 'Consultar evidencias'}</button>
       </form>

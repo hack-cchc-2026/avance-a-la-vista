@@ -1332,7 +1332,7 @@ async function ensayo() {
     const originalPregunta = '¿Qué pasa con P165 y H05?'
     const respuestaNombres = eventos(nuevo, 'cierre')
     respuestaNombres.at(-1).texto = 'H05 se proyecta 4 días tarde. **P165** y P123. Reforzar P165 no adelanta H05. ' +
-      'Envolvente 03 (P063), EINS-P165-104, AP165 y P165_X. FAB123, PRU123 y RECEP. $100.000 el 15/04/2030 [E1].'
+      'Envolvente 03 (P063), EINS-P165-104, AP165 y P165_X. FAB123, PRU123 y RECEP. Revisar (P019). $100.000 el 15/04/2030 [E1].'
     siguiente = { caso: 'cierre', flujo: respuestaNombres }
     await campo.fill(originalPregunta)
     await click('Enviar')
@@ -1347,6 +1347,7 @@ async function ensayo() {
       assert.match(visible, /^La entrega de la obra se proyecta 4 días tarde/)
       assert.match(visible, /Equipamiento del Bloque D \(P123\). Reforzar la estructura metálica no adelanta la entrega de la obra/)
       assert.match(visible, /Envolvente 03 \(P063\), EINS-P165-104, AP165 y P165_X. Fabricación, Pruebas y Recepción/)
+      assert.match(visible, /Revisar Instalaciones sanitarias 02 del Bloque B \(P019\)/)
       assert.match(visible, /\$100\.000 el 15\/04\/2030/)
     }
     assert.deepEqual(errores, [])
