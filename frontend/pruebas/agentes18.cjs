@@ -288,7 +288,7 @@ async function probar() {
       if (datos.accion === 'chat') {
         permisos.push(datos.compartir_texto)
         actas.chat = [{
-          id: 18 + permisos.length, pregunta: datos.pregunta, conclusion: 'Revisa el sector este [E1].',
+          id: 18 + permisos.length, pregunta: datos.pregunta, conclusion: 'Revisa el sector este [E1]. **200000 CLP** de 5000000 CLP el 2027-02-17.',
           nativo: true, revision: v.revision, cursor: actas.cursor, proveedor: 'sintetico',
           llamadas: [], referencias: datos.compartir_texto ? ['E1'] : ['E1', 'E2'],
           suficiencia: datos.compartir_texto ? [
@@ -355,7 +355,11 @@ async function probar() {
     await permiso.check()
     await esperar('Consultar P001')
     assert(!(await permiso.isChecked()))
-    await p.getByText('Revisa el sector este.', { exact: true }).waitFor()
+    const mensaje = p.locator('.ch-texto:visible').filter({ hasText: 'Revisa el sector este.' }).first()
+    await mensaje.waitFor()
+    assert.equal(await mensaje.locator('strong').innerText(), '$200.000')
+    assert.match(await mensaje.innerText(), /\$200\.000 de \$5\.000\.000 el 17 feb 2027/)
+    assert.doesNotMatch(await mensaje.innerText(), /\*\*|CLP/)
     const turno = p.locator('article').filter({ hasText: 'Revisa el sector este.' })
     const detalles = turno.getByRole('button', { name: 'Ver detalles', exact: true })
     await turno.getByText('Hay interpretaciones sin verificar').waitFor()

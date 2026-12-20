@@ -1,3 +1,4 @@
+import { cierreVigente } from './motor'
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { Panel } from './motor'
 import { cambioDeVersion, useEstadoServidor } from './EstadoServidor'
@@ -587,15 +588,17 @@ function ChatActual({
       resumen
     )
   }
+  const baseVigente = cierreVigente(p)
   const panel = (
     <>
       <section className="ch-obra">
         <div className="ch-rotulo">
           Cierre del {fecha(p.calculo.corte, true)}
         </div>
+        {baseVigente && <p>Cierre vigente · {baseVigente.personas} personas · {pesos(baseVigente.utilidad)} · {fecha(baseVigente.entrega, true)}</p>}
         <div className="ch-indicadores">
           <div>
-            Utilidad prevista<b>{pesos(p.activo.utilidad)}</b>
+            {baseVigente ? 'Escenario por respaldar' : 'Utilidad prevista'}<b>{pesos(p.activo.utilidad)}</b>
           </div>
           <div>
             Entrega proyectada<strong>{fecha(p.activo.entrega, true)}</strong>
@@ -859,6 +862,10 @@ function ChatActual({
               )
             ) : (
               <div className="ch-mensajes" key={hilo?.id}>
+                {baseVigente && <p className="ao-nota">
+                  Escenario por respaldar · {p.activo.personas} personas · {pesos(p.activo.utilidad)} · {fecha(p.activo.entrega, true)}.
+                  Cierre vigente · {baseVigente.personas} personas · {pesos(baseVigente.utilidad)} · {fecha(baseVigente.entrega, true)}.
+                </p>}
                 {hilo?.turnos.map((t, i) => (
                   <Intercambio
                     key={i}

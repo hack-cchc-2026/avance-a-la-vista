@@ -96,6 +96,18 @@ type Calculo = Escenario & {
   ac: number
   pv: number
 }
+type Declaracion = { autor: number | null; tipo: string; hora: string }
+export function autoria(d: Declaracion) {
+  return [d.autor == null ? 'Jefatura de terreno' : 'Cuenta ' + d.autor,
+    fecha(d.hora, true), d.hora.slice(11, 19) + ' UTC', d.tipo].join(' · ')
+}
+
+export function cierreVigente(p: Panel) {
+  const base = p.investigacion.comparacion?.base
+  if (!base || Object.values(p.respaldos).every(Boolean)) return
+  return p.escenarios.find(e => e.id === base)
+}
+
 type Estado = {
   personas: Dotacion
   ronda: number
@@ -103,7 +115,7 @@ type Estado = {
   reloj: 'inicio' | 'sin_acta' | 'vencida'
   control?: { avance: number; fecha: string }
   restriccion?: RespuestaRol | null
-  reportes?: Partial<Record<Rol, { respuesta: RespuestaRol; version: number; clave: string }>>
+  reportes?: Partial<Record<Rol, { respuesta: RespuestaRol; version: number; clave: string; declaracion?: Declaracion }>>
   checks: Partial<Record<Respaldo, string>>
   decision: {
     resultado: 'aprobar' | 'rechazar'
@@ -130,7 +142,7 @@ type Registro = {
       contrastes?: unknown[]
     }
     referencia?: string
-    gemelo?: { partida: string; respuesta: RespuestaRol }
+    gemelo?: { declaracion?: Declaracion; partida: string; respuesta: RespuestaRol }
     control?: { avance: number; fecha: string }
     impacto?: Impacto
     filas?: Fila[]
@@ -248,6 +260,7 @@ function evento(h: Registro) {
     detalle = [
       detalle,
       gemelo.partida,
+      gemelo.declaracion && autoria(gemelo.declaracion),
       control ? fecha(control.fecha, true) + ', ' + control.avance + ' m²' : '',
       respaldo,
     ]

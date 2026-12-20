@@ -30,6 +30,19 @@ class Investigacion(unittest.TestCase):
                  partida=caso["partida"], clave=t["clave"])
         return self.app.accion(accion, **{**b, **otros})
 
+    def test_declaracion_capacidad(self):
+        self.app.accion("dotacion", personas=6)
+        panel = self.responder(referencia="Test", usuario=99)
+        registro = panel["historial"][0]
+        self.assertIn("Escenario por respaldar", registro["tipo"])
+        declaracion = registro["detalle"]["gemelo"]["declaracion"]
+        self.assertEqual(declaracion["autor"], 1)
+        self.assertEqual(declaracion["tipo"], "Declarada sin documento")
+        self.assertTrue(declaracion["hora"].endswith("+00:00"))
+        self.assertEqual(panel["estado"]["reportes"]["terreno"]["declaracion"], declaracion)
+        self.assertEqual(panel["investigacion"]["comparacion"]["base"], "A0")
+        self.assertEqual(panel["investigacion"]["fase"], "Recopilar evidencia")
+
     def test_ciclo(self):
         self.assertIn("$800.000", self.caso()["recomendacion"])
         self.assertIn("4 personas adicionales", self.caso()["tareas"][0]["pregunta"])

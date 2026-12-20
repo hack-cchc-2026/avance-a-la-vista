@@ -1,3 +1,4 @@
+import { cierreVigente } from './motor'
 import React, { useState } from 'react'
 import { type Panel, type Accion, type Dotacion, type Respaldo, costos } from './motor'
 import { I, Modal, Selector } from './ui'
@@ -20,13 +21,19 @@ type Props = {
   ficha: () => void
 }
 function Indicadores({ p }: { p: Panel }) {
+  const base = cierreVigente(p)
   const a = p.activo
   const conserva = Number.isFinite(a.conservada) && a.conservada >= 0 && a.conservada <= 100
   return (
     <section className="valor51" aria-label="Proyección del escenario activo">
+      {base && (
+        <p className="base-dotacion">
+          <b>Cierre vigente · {base.personas} personas</b> · Utilidad {pesos(base.utilidad)} · Entrega {fecha(base.entrega, true)}
+        </p>
+      )}
       <div className="cifras51">
         <div>
-          <span>Utilidad prevista</span>
+          <span>{base ? 'Escenario por respaldar · ' + a.personas + ' personas' : 'Utilidad prevista'}</span>
           <strong className="importe51">
             <Cifra texto={pesos(a.utilidad)} escenario={a.personas} />
           </strong>
@@ -400,7 +407,7 @@ export function Resumen({ p, situarChat, ir, accion, ocupado, ficha, revisar, co
               <dd>{pesos(a.costo)}</dd>
             </div>
             <div>
-              <dt>Utilidad prevista</dt>
+              <dt>{cierreVigente(p) ? 'Utilidad del escenario por respaldar' : 'Utilidad prevista'}</dt>
               <dd>{pesos(a.utilidad)}</dd>
             </div>
             <div>
