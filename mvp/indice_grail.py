@@ -74,11 +74,11 @@ def _coseno(a, b, pesos):
     return sum(a[k]*b[k]*pesos[k]**2 for k in a.keys() & b.keys()) / (norm(a)*norm(b) or 1)
 
 
-def _filtro_codigos(consulta):
+def filtro_codigos(consulta):
     """Intersección por defecto. Solo una comparación admite alternativas."""
     normal = unicodedata.normalize("NFKD", consulta.casefold()).encode("ascii", "ignore").decode()
     partes = re.split(r"\s+(?:vs\.?|versus|frente a|contra|con|y)\s+|,\s*", normal)
-    compara = re.search(r"\b(?:compar\w*|contrast\w*|diferencias?|versus|vs|frente a|contra)\b", normal)
+    compara = re.search(r"\b(?:compar(?:a\w*|e\w*)|contrast\w*|diferencias?|versus|vs|frente a|contra)\b", normal)
     codigos = {x for x in conceptos(consulta) if CODIGO.fullmatch(x)}
     if not compara or len(codigos) < 2:
         return lambda fila: codigos <= fila.keys()
@@ -119,7 +119,7 @@ def _ordenar(consulta, listas, limite):
 def recuperar(proyecto, documentos, consulta, modo, limite):
     """Cada documento proviene del cruce GRAIL/SQLite de un solo proyecto."""
     q = conceptos(consulta)
-    cumple = _filtro_codigos(consulta)
+    cumple = filtro_codigos(consulta)
     frecuencias = Counter()
     bloques = []
     sustituidos = {d["sustituye"]: e["fuente"] for e,d,_,_ in documentos

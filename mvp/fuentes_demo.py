@@ -137,6 +137,7 @@ def _recuperar(ruta, refs, version, entidad, consulta, limite, explorar):
         raise ValueError("Índice incompleto.")
     candidatos = []
     conceptos = indice_grail.conceptos(consulta or "")
+    cumple = indice_grail.filtro_codigos(consulta or "")
     codigos = {k.upper() for k in conceptos if indice_grail.CODIGO.fullmatch(k)}
     for doc in docs:
         fuente = doc["source"]
@@ -149,7 +150,7 @@ def _recuperar(ruta, refs, version, entidad, consulta, limite, explorar):
         for n, fila in enumerate(filas, 2):
             claves = set(_partidas(fila))
             claves.update(fila[k] for k in ("recurso_id","producto_id","bodega_id") if k in fila)
-            if (entidad and entidad not in claves) or (codigos and not claves & codigos):
+            if (entidad and entidad not in claves) or (codigos and not cumple(indice_grail.conceptos(" ".join(claves)))):
                 continue
             # Una fuente por partida: agrupar sus recursos sin mezclar filas de otras partidas.
             codigo = entidad or next(iter(sorted(claves & codigos)), _partidas(fila)[0])
