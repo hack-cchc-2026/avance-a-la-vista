@@ -1195,3 +1195,13 @@ main.marco-chat {
   margin-top:12px;
 }
 .ch-balance span:first-child { color:var(--navy);font-weight:600 }
+
+.ch-objetivos {
+  margin-block: .75rem;
+  padding: .6rem .75rem;
+  border-left: 3px solid currentColor;
+  font-size: .875rem;
+  overflow-wrap: anywhere;
+}
+.ch-objetivos summary { cursor: pointer; font-weight: 600; }
+.ch-objetivos p { margin: .5rem 0 0; }

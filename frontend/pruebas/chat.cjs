@@ -541,6 +541,11 @@ async function ensayo() {
     Object.assign(flujo.at(-1), {
       nativo: true, fuentes: ['I07'], cobertura: [8, 12],
       texto: 'Compara **ambas dotaciones** [E1].',
+      parcial: 'rondas',
+      suficiencia: [
+        { id: 'O1', objetivo: 'Verificar índice', estado: 'confirmada', detalle: 'Con respaldo', referencias: ['E1'] },
+        { id: 'O2', objetivo: 'Revisar la orden', estado: 'sin_resultados', detalle: 'Sin coincidencias', referencias: [] }
+      ],
       pasos: [{ ronda: 1, solicitud: { partida: 'P165', herramienta: 'confiabilidad',
         referencia: 'E1', argumentos: { partida: 'P165' } },
         hechos: [{ partida: 'P165', indicador: 'indice', valor: '76', ruta: '/indice' }],
@@ -556,6 +561,8 @@ async function ensayo() {
     assert(!(await almacen()).includes('contenido privado simulado'))
     console.log('✓ El cierre nuevo conserva el historial sin reenviar preguntas anteriores')
     await ver('Dotaciones evaluadas · 8, 12 personas')
+    await ver('Objetivos con respaldo · 1 de 2')
+    await ver('O2 · Revisar la orden')
     await click('Consultar evidencia E1')
     await ver('Muestra sintética')
     await p.getByText('P165 · indice · 76').click()
@@ -563,6 +570,8 @@ async function ensayo() {
     await click('Volver a la respuesta')
     await p.setViewportSize({ width: 360, height: 800 })
     await p.reload()
+    await ver('Objetivos con respaldo · 1 de 2')
+    await ver('O2 · Revisar la orden')
     await click('Consultar evidencia E1')
     await ver('Muestra sintética')
     await p.getByText('P165 · indice · 76').click()

@@ -250,8 +250,17 @@ function Sintesis({ r, eventos }: { r: ResultadoChat; eventos: Evento[] }) {
           ))}
         </section>
       )}
+      {!!r.suficiencia?.length && (
+        <details className="ch-objetivos" open={!!r.parcial}>
+          <summary>Objetivos con respaldo · {r.suficiencia.filter(m => m.estado === 'confirmada').length} de {r.suficiencia.length}</summary>
+          {r.suficiencia.map(m => (
+            <p key={m.id}><strong>{m.id} · {m.objetivo}</strong><br />
+              {m.detalle}{m.referencias.length ? ' · ' + m.referencias.join(', ') : ''}</p>
+          ))}
+        </details>
+      )}
       <div className="ch-balance">
-        <span>{r.aclaracion ? 'Aclaración solicitada' : 'Cifras y referencias comprobadas'}</span>
+        <span>{r.parcial ? 'Investigación parcial · límite de ' + r.parcial : r.aclaracion ? 'Aclaración solicitada' : 'Cifras y referencias comprobadas'}</span>
         <span>{r.pasos.length} {r.pasos.length === 1 ? 'acción' : 'acciones'}</span>
         {!!r.cobertura?.length && <span>Dotaciones evaluadas · {r.cobertura.join(', ')} personas</span>}
         {correcciones > 0 && <span>{correcciones} {correcciones === 1 ? 'corrección' : 'correcciones'}</span>}
@@ -289,6 +298,8 @@ function titulo(e: Evento): string {
     case 'herramienta':
       if (e.codigo === 'GRAIL') return 'GRAIL · Consulta de memoria'
       return firma(e.codigo ?? '') + ' · ' + e.partida
+    case 'suficiencia':
+      return 'Revisión de objetivos pendientes · Ronda ' + e.ronda
     case 'verificacion':
       return 'Comprobación de cifras y fuentes'
     case 'correccion':
