@@ -226,6 +226,16 @@ function Sintesis({ r, eventos }: { r: ResultadoChat; eventos: Evento[] }) {
           onKeyDown={e => { if (e.key === 'Escape') { e.stopPropagation(); cerrar() } }}>
           <button type="button" className="linkbtn" onClick={cerrar}>Volver a la respuesta</button>
           <strong>{activa} · {paso.solicitud.herramienta?.replaceAll('_', ' ')} · Ronda {paso.ronda}</strong>
+          {!!paso.hechos?.length && <section aria-label="Hechos vinculados a la respuesta">
+            <b>Hechos vinculados a la respuesta</b>
+            {paso.hechos.map((hecho, i) => (
+              <details key={i}>
+                <summary>{[hecho.partida, String(hecho.indicador).replaceAll('_',' '), hecho.valor,
+                  hecho.unidad, hecho.corte].filter(Boolean).map(String).join(' · ')}</summary>
+                <Evidencia datos={hecho} />
+              </details>
+            ))}
+          </section>}
           {paso.solicitud.argumentos && Object.keys(paso.solicitud.argumentos).length > 0 && <>
             <b>Parámetros de consulta</b>
             <Evidencia datos={paso.solicitud.argumentos} />
