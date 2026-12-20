@@ -18,6 +18,7 @@ export default defineConfig({
         '/semanal.js',
         '/agentes.js',
         '/ejecutivo.js',
+        '/tema.js',
         '/ejemplos',
         '/odinia.html',
         '/chat.js',

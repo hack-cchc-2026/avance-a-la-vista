@@ -1,8 +1,17 @@
 <!doctype html>
 <html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#16233a">
+<script src="/tema.js"></script>
 <script defer src="/ejecutivo.js"></script>
 <title>OdinIA · Mis obras</title><link rel="icon" href="/marca.svg">
 <link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="/gestion.css"></head>
-<body><header><div class="wrap bar"><a href="/" class="marca" aria-label="Volver a la cartera de OdinIA"><img width="37" height="37" src="/marca.svg" alt="">OdinIA</a><div id="cuenta" class="line"></div></div><nav class="wrap" id="menu"></nav></header>
+<body><header><div class="wrap bar"><a href="/" class="marca" aria-label="Volver a la cartera de OdinIA"><img width="37" height="37" src="/marca.svg" alt="">OdinIA</a>
+<button type="button" id="cambiar-tema" aria-label="Activar modo oscuro">
+  <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <path class="luna" d="M20.8 13.3A9 9 0 0 1 10.7 3.2a9 9 0 1 0 10.1 10.1Z"/>
+    <g class="sol"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19M5 19l1.4-1.4M17.6 6.4 19 5"/></g>
+  </svg>
+</button>
+<div id="cuenta" class="line"></div></div><nav class="wrap" id="menu"></nav></header>
 <main class="wrap"><div id="mensaje" role="alert"></div><div id="vista">Abriendo cartera…</div></main>
 <script src="/agentes.js"></script><script src="/semanal.js"></script><script src="/cchc.js"></script><script src="/gestion.js"></script></body></html>

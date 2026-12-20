@@ -6,6 +6,25 @@ const base = process.env.PANEL_TEST
 assert.equal(base, 'http://127.0.0.1:18906')
 assert.equal(process.env.ENSAYO_TEMPORAL, 'SI')
 
+async function botonTema(p, tema) {
+  const name = tema === 'dark' ? 'Activar modo claro' : 'Activar modo oscuro'
+  const boton = p.getByRole('button', { name, exact: true })
+  await boton.waitFor()
+  const estado = await boton.evaluate(n => {
+    const { width, height, left, right, top, bottom } = n.getBoundingClientRect()
+    return {
+      tema: getComputedStyle(document.documentElement).colorScheme,
+      habilitado: n instanceof HTMLButtonElement && !n.disabled,
+      visible: left >= 0 && right <= innerWidth && top >= 0 && bottom <= innerHeight &&
+        width >= 44 && height >= 44,
+    }
+  })
+  assert.equal(estado.tema, tema)
+  assert(estado.habilitado, name + ' debe ser un botón nativo habilitado')
+  assert(estado.visible, name + ' requiere un área visible de al menos 44 × 44 px')
+  return boton
+}
+
 async function prueba() {
   const browser = await chromium.launch({
     executablePath: process.env.CHROME,
@@ -17,13 +36,29 @@ async function prueba() {
       locale: 'es-CL',
       viewport: { width: 1366, height: 760 },
     })
-    await require('./sesion.cjs').acceso(ctx, base)
-    const p = await ctx.newPage()
-    p.setDefaultTimeout(6000)
+    ctx.setDefaultTimeout(6000)
     const errores = []
-    p.on('pageerror', e => errores.push(e.message))
-    await p.route('**/*', r => r.request().url().startsWith(base + '/') ? r.continue() : r.abort())
+    ctx.on('page', pagina => pagina.on('pageerror', e => errores.push(e.message)))
+    await ctx.route('**/*', r => r.request().url().startsWith(base + '/') ? r.continue() : r.abort())
 
+    // Elegir el tema contrario antes de entrar y conservarlo al recargar y al cambiar de vista.
+    const sistema = process.env.PANEL_TEMA
+    const elegido = sistema === 'dark' ? 'light' : 'dark'
+    const cartera = await ctx.newPage()
+    await cartera.setViewportSize({ width: 320, height: 740 })
+    await cartera.goto(base)
+    const selector = await botonTema(cartera, sistema)
+    await selector.press('Space')
+    const cambiado = await botonTema(cartera, elegido)
+    assert(await cambiado.evaluate(n => n === document.activeElement), 'El botón perdió el foco')
+    await cartera.reload()
+    await botonTema(cartera, elegido)
+    await require('./sesion.cjs').acceso(ctx, base)
+    await cartera.reload()
+    await cartera.getByRole('navigation', { name: 'Cartera' }).waitFor()
+    await botonTema(cartera, elegido)
+
+    const p = await ctx.newPage()
     const nav = p.locator('.rail51 nav')
     const ir = name => nav.getByRole('button', { name, exact: true }).click()
     const final = p.locator('.importe51 .cifra-final')
@@ -44,7 +79,29 @@ async function prueba() {
     await p.clock.setFixedTime(hora)
     await p.goto(base + '/demo#chat')
     await nav.locator('[aria-current][aria-label="Chat IA"]').waitFor()
-    assert.equal(await p.evaluate(() => getComputedStyle(document.documentElement).colorScheme), process.env.PANEL_TEMA)
+    const restaurar = await botonTema(p, elegido)
+    await restaurar.click()
+    await botonTema(p, sistema)
+    await botonTema(cartera, sistema)
+    await cartera.getByRole('button', { name: 'Mi cuenta' }).click()
+    const apariencia = cartera.getByRole('combobox', { name: 'Apariencia en este navegador' })
+    await cartera.emulateMedia({ colorScheme: elegido })
+    await botonTema(cartera, sistema)
+    await apariencia.selectOption('system')
+    await botonTema(cartera, elegido)
+    await cartera.emulateMedia({ colorScheme: sistema })
+    await botonTema(cartera, sistema)
+    // No debe pedir descartar datos al cambiar solo la apariencia.
+    await cartera.getByRole('button', { name: 'Mis obras', exact: true }).click()
+    await cartera.getByRole('heading', { name: 'Mis obras', exact: true }).waitFor()
+    await cartera.goto(base + '/operacion')
+    await (await botonTema(cartera, sistema)).click()
+    await botonTema(p, elegido)
+    await cartera.getByRole('button', { name: 'Mi cuenta' }).click()
+    await cartera.locator('#preferencia-tema').selectOption('system')
+    await botonTema(p, sistema)
+    await cartera.close()
+    console.log('✓ Tema por teclado y clic, foco, recarga, sistema y sincronización entre cartera, gestión y demo')
     assert.equal(await p.evaluate(k => localStorage.getItem(k), marca), null)
     await ir('Hoy')
     await pausarGiro()
