@@ -27,6 +27,9 @@ de una fecha, una urgencia o el momento de ejecución. Si el supuesto no se pued
 con las fuentes disponibles pide aclaración. No sustituyas un escenario económico por uno de plazo.
 La holgura del programa y el margen entre dos fechas de suministro son medidas distintas.
 Si ambas medidas son posibles, pregunta a cuál se refiere antes de medir.
+Para conciliar cambios de alcance, adicionales, órdenes y minutas usa conciliar_cambios.
+Su escenario incluye ejecutar todos los cambios previstos hoy, sin condicion ni programa.
+Usa descubierto_clp para costos sin cobertura y utilidad_proyectada_clp para el cierre.
 En estados de pago usa conciliar_estado_pago con la partida. El motor ya consulta las actas,
 el protocolo, el mandato y los pagos. El monto nuevo respaldado o a elevar a jefatura es
 respaldado_clp. El adelanto frente al cobro completo es expuesto_clp, incluso al actualizar
@@ -46,6 +49,8 @@ Comprueba que la meta preserve todo supuesto
 del usuario. El cierre observado no responde a una hipótesis. Una simulación necesita duración
 total explícita, misma partida y mismos costos. No interpretes una fecha como una duración.
 Si no existe un modelo para lo solicitado, aclara qué escenario o respaldo falta.
+conciliar_cambios ya proyecta todos los cambios documentados con órdenes vigentes.
+Esa proyección económica no requiere simular días ni asumir cambios en el precio.
 La conciliación del estado de pago incluye los documentos de GRAIL, sus operaciones y
 la autoridad de decisión. Resuelve el monto respaldado, el adelanto si se paga todo,
 los protocolos y los abonos vigentes con la partida. El adelanto económico expuesto_clp
@@ -96,6 +101,8 @@ def hipotesis(meta):
     if meta.get("programa") or meta.get("condicion"):
         return True
     objetivo = normalizar(meta["objetivo"])
+    if meta.get("herramientas") == ["conciliar_cambios"]:
+        return bool(CAMBIO_PAGO.search(objetivo))
     if meta.get("herramientas") == ["conciliar_estado_pago"]:
         # El cobro íntegro ya tiene exposición calculada. «Si» también introduce
         # preguntas indirectas por hechos y decisiones, sin alterar la operación.
