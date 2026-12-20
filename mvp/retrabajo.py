@@ -16,6 +16,7 @@ INDICADORES = {
     "costo_retrabajo_clp": "tarifa", "costo_observado_clp": "tarifa",
     "observado_lote": "observado", "observado_lote_pct": "observado", "aceptado_pct": "aceptado",
     "correccion_declarada": "declaracion", "recibido_adicional": "reinspeccion",
+    "costo_por_conciliar": "reinspeccion",
 }
 DESCRIPCION = (
     "Concilia en GRAIL las superficies instaladas, aceptadas y observadas, los lotes por sector "
@@ -30,7 +31,8 @@ DESCRIPCION = (
 def _leer(fila, partida):
     asunto = normalizar(fila["asunto"] or "")
     texto = normalizar(fila["texto"]).strip()
-    if (not fila["folio"] or fila["restringida"]
+    if (not fila["folio"] or fila["restringida"] or fila.get("truncado")
+            or fila.get("vigencia") in ("historica", "sustituida", "anulada")
             or lectura_acta.situacion(asunto, texto)["estado"] != "constatado"):
         return
     rol = re.split(r"\s*[·:]\s*", asunto)[0]
@@ -47,6 +49,8 @@ def _leer(fila, partida):
             yield "tarifa", int(m[1].replace(".", ""))
         if rol in ("inspeccion", "ito") and "reinspeccion" in asunto and (m := RECEPCION.fullmatch(frase)):
             yield "adicional", (int(m[1].replace(".", "")), m[2])
+            if re.search(r"(?:^|[.;] )falta (?:liquidar|conciliar) el costo (?:ya )?incurrido(?=[.;]|$)", texto):
+                yield "costo_por_conciliar", True
         if rol == "instalador" and (m := DECLARACION.fullmatch(frase)):
             yield "declaracion", (int(m[1].replace(".", "")), m[2])
         if rol == "bodega" and (m := LOTE.fullmatch(frase)):
@@ -122,6 +126,11 @@ def conciliar(partida, grail, lote=None):
         recibidas[identidad] = (n, sector, f["corte"])
         fuentes["reinspeccion" if len(recibidas) == 1 else "recepcion_" + identidad] = f
         sectores[sector]["pendiente"] -= n
+
+    # El saldo físico y la liquidación económica son hechos distintos. Exigir
+    # la salvedad en la misma acta, sin extrapolar entre varias recepciones.
+    if len(recibidas) == 1 and any(f == fuentes["reinspeccion"] for _, f in datos["costo_por_conciliar"]):
+        salida["costo_por_conciliar"] = "pendiente de liquidación"
 
     saldo = sum(d["pendiente"] for d in sectores.values())
     if datos["declaracion"] and (declaracion := vigente("declaracion")):
@@ -201,6 +210,14 @@ def indicadores(texto, datos, numero, fecha):
         frase = fecha.sub("", frase)
         valores = numero.findall(frase)
         if not valores:
+            if (re.search(r"\b(?:costo|gasto) (?:ya )?incurrido\b", frase)
+                    and re.search(r"\b(?:liquid\w*|conciliad\w*|por conciliar)\b", frase)):
+                if (not acreditado(datos, "costo_por_conciliar")
+                        or citados - {datos["fuentes"]["reinspeccion"]["folio"].lower()}
+                        or not re.search(r"\b(?:falta|pendiente|por (?:conciliar|liquidar)|sin (?:conciliar|liquidar))\b", frase)
+                        or re.search(r"\b(?:no|pagad\w*|ya (?:se )?(?:liquid\w*|concili\w*))\b", frase)):
+                    raise ValueError("Verifica la liquidación pendiente en el acta de reinspección.")
+                yield "costo_por_conciliar"
             continue
         if "%" in frase:
             if not re.fullmatch(r"[0-9]+(?:[.,][0-9]{1,2})?", valores[0]) or len(valores) != 1:
@@ -237,7 +254,9 @@ def indicadores(texto, datos, numero, fecha):
                 raise ValueError("Identifica el costo pendiente de reparación.")
         elif re.search(r"\bm2\b", frase):
             campos = [k for k, pat in (("correccion_declarada", r"declar\w*|informad\w*"),
-                       ("recibido_adicional", r"adicional\w*"), ("instalado", r"instalad[oa]s?|instalaron"),
+                       ("recibido_adicional", r"adicional\w*|correccion(?:es)? recibid[ao]s?(?: y firmad[ao]s?)? "
+                                              r"(?:por (?:la )?inspeccion|en (?:la )?reinspeccion)"),
+                       ("instalado", r"instalad[oa]s?|instalaron"),
                        ("aceptado", r"aceptad\w*"),
                        ("observado", r"observad\w*"), ("retrabajo_pendiente", r"pendientes?|abiert\w*|por reparar"))
                       if re.search(rf"\b(?:{pat})\b", frase)]

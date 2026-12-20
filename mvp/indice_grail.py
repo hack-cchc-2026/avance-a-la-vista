@@ -12,7 +12,7 @@ import semantica_grail
 import observabilidad
 import paginacion_grail as paginas
 
-EXTRACTOR = "contexto-obra-es-5"
+EXTRACTOR = "contexto-obra-es-6"
 EMBEDDING = "bm25-contexto-e5-1"
 MODOS = ("local", "document", "cascade", "global")
 # Vocabulario del índice. Las equivalencias nunca eligen herramientas ni redactan respuestas.
@@ -20,6 +20,7 @@ GRUPOS = (
     "dotacion personal personas trabajadores cuadrilla cuadrillas operarios plantilla mano_de_obra gente cabros",
     "costo costos gasto gastos gastada gastado",
     "contrato contratos subcontrato subcontratos contrataron contratado contratados",
+    "muestra muestras muestreo muestreos muestreado muestreada",
     "abastecimiento suministro suministros insumos materiales material aprovisionamiento",
     "orden ordenes pedido pedidos compra compras",
     "bodega bodegas almacen almacenes", "cubierta cubiertas techo techos",

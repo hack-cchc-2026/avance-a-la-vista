@@ -9,6 +9,11 @@ _RECEPCION = re.compile(r"\b(?:recepcion|recibio|recibieron|acuse)\b")
 _SALIDA = re.compile(r"\b(?:que|cuanto|cuanta|cuantas|cuantos)\b.{0,50}\bsali(?:o|eron) del patio\b")
 _PORCENTAJE = re.compile(r"\b(?:que|cual (?:es|fue) (?:el|la)) (?:proporcion|porcentaje)\b")
 _CANTIDAD = re.compile(r"\b(?:cuant[oa]s?|que (?:monto|cantidad|importe|valor|saldo|tonelaje))\b")
+_TARIFA = re.compile(r"\b(?:cuesta|cuestan|costo|coste|tarifa|valor|precio|vale)\b")
+_POR_DIA = re.compile(r"\b(?:(?:cada|por|por cada) dia|diari[oa])\b")
+_EXCLUSION = re.compile(
+    r"\b(?:fuera del muestreo|excluid[oa] del muestreo|sin muestras?|no (?:fue muestread[oa]|"
+    r"se (?:muestreo|recibieron muestras)|tuvo muestras))\b")
 _AMBIGUA = "¿Qué recepción quieres verificar, la de origen o la del traslado en destino?"
 
 
@@ -66,12 +71,19 @@ def pendiente(pregunta, historial, texto, evidencias, referencias, vinculados):
         falta = _recepcion(consulta, historial, respuesta, fuentes)
         if falta:
             return falta
-    medidas = {h["indicador"] for r in referencias for h in vinculados.get(r, [])
-               if h["indicador"] not in ("corte", "referencia_documental") and h.get("valor") is not None}
+    hechos = [h for r in referencias for h in vinculados.get(r, []) if h.get("valor") is not None]
+    medidas = {h["indicador"] for h in hechos
+               if h["indicador"] not in ("corte", "referencia_documental", "lote_sin_muestras", "costo_por_conciliar")}
+    if (_TARIFA.search(consulta) and _POR_DIA.search(consulta)
+            and not any(h.get("unidad") == "clp/dia" and h["indicador"] in medidas for h in hechos)):
+        return "¿Qué fuente respalda el costo por día y en qué condiciones se aplica?"
+    if ("lote" in consulta and "muestr" in consulta and _EXCLUSION.search(consulta)
+            and not any(h["indicador"] == "lote_sin_muestras" for h in hechos)):
+        return "¿Qué registro de laboratorio identifica el lote sin muestras?"
     if _SALIDA.search(consulta) and "salida_patio" not in medidas:
         return pedir_medida(consulta)
     if _PORCENTAJE.search(consulta):
-        porcentajes = {h["indicador"] for r in referencias for h in vinculados.get(r, [])
+        porcentajes = {h["indicador"] for h in hechos
                        if h.get("unidad") == "%" and h["indicador"] in medidas}
         if "observacion" in consulta and "superficie" in consulta:
             porcentajes &= {"observado_lote_pct"}
