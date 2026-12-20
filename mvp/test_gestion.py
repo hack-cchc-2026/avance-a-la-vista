@@ -98,6 +98,22 @@ class Gestion(unittest.TestCase):
         self.api("obra",dict(accion="guardar",obra=proyecto(),id=1,revision=1),409)
         self.assertEqual(self.api()["obras"][0]["revision"],3)
 
+    def test_explorar_grail(self):
+        ruta = "/api/archivo/grail?ensayo=1&version=1&entidad=P040"
+        self.api(ruta, code=403)
+        self.assertFalse(self.db.exists())
+        self.api("demo", {})
+        inventario = self.api("/api/archivo")["grail"]
+        self.assertEqual(len(inventario["fuentes"]), 6)
+        self.assertEqual(inventario["pendientes"], 1)
+        self.assertEqual(self.api(ruta)["resultado"]["estado"], "pendiente")
+        self.api(ruta.replace("ensayo=1","ensayo=2"), code=409)
+        self.api(ruta.replace("version=1","version=2"), code=409)
+        self.api(ruta + "&entidad=P040", code=422)
+        self.api(ruta.replace("P040","P999"), code=422)
+        self.api("salir", {})
+        self.api(ruta, code=401)
+
     def test_demo(self):
         with patch("instalacion.activar") as iniciar:
             self.api()

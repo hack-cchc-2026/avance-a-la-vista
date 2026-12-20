@@ -5,6 +5,7 @@ import { I } from './ui'
 import './estado-servidor.css'
 
 export type Servicios = {
+  recuperando?: boolean
   modelo?: string
   flash: boolean
   grail: boolean
@@ -32,7 +33,7 @@ async function actualizar() {
       signal: actual.signal,
     })
     if (!respuesta.ok) throw Error('Estado del servidor no disponible')
-    const { commit, flash, grail, modelo } = await respuesta.json()
+    const { commit, flash, grail, modelo, grail_estado } = await respuesta.json()
     if (
       typeof commit !== 'string' ||
       (commit !== '' && !/^(?:[0-9a-f]{40}|[0-9a-f]{64})$/i.test(commit)) ||
@@ -40,7 +41,7 @@ async function actualizar() {
       typeof grail !== 'boolean'
     )
       throw Error('Respuesta de versión incompleta')
-    siguiente = { commit, flash, grail, modelo: typeof modelo === 'string' ? modelo : '', estado: 'listo' }
+    siguiente = { commit, flash, grail, recuperando: grail_estado === 'recuperando', modelo: typeof modelo === 'string' ? modelo : '', estado: 'listo' }
   } catch {
     // Conserva el identificador conocido y evita ofrecer servicios sin confirmación.
     siguiente = { ...inicial, commit: datos.commit, estado: 'error' }
@@ -53,6 +54,7 @@ async function actualizar() {
     datos.commit === siguiente.commit &&
     datos.modelo === siguiente.modelo &&
     datos.flash === siguiente.flash &&
+    datos.recuperando === siguiente.recuperando &&
     datos.grail === siguiente.grail &&
     datos.estado === siguiente.estado
   )
@@ -86,6 +88,8 @@ function suscribir(notificar: () => void) {
 const leer = () => datos
 const sinSuscripcion = () => () => {}
 
+export { actualizar as actualizarEstadoServidor }
+
 export function useEstadoServidor(activo = true) {
   return useSyncExternalStore(activo ? suscribir : sinSuscripcion, leer)
 }
@@ -114,7 +118,7 @@ function CopiarVersion({ commit }: { commit: string }) {
 }
 
 function DetalleServidor({ servicios, cerrar }: { servicios: Servicios; cerrar: () => void }) {
-  const { estado, commit, grail, flash } = servicios
+  const { estado, commit, grail, flash, recuperando } = servicios
   const detalle = useRef<HTMLDialogElement>(null)
   useEffect(() => {
     detalle.current?.showModal()
@@ -148,7 +152,7 @@ function DetalleServidor({ servicios, cerrar }: { servicios: Servicios; cerrar: 
               <dl>
                 <div>
                   <dt>GRAIL</dt>
-                  <dd>{grail ? 'Activo' : 'Inactivo'}</dd>
+                  <dd>{recuperando ? 'Reiniciando' : grail ? 'Activo' : 'Inactivo'}</dd>
                 </div>
                 <div>
                   <dt>Servicio externo</dt>

@@ -25,14 +25,20 @@ export function Preguntas({ p, elegir, breve }: Props) {
         const [icono, titulo] = tema(q)
         const codigo = q.match(/\bP\d+\b/)?.[0]
         return (
-          <button type="button" key={q} onClick={() => elegir(q)} title={q} aria-label={q}>
+          <button
+            type="button"
+            key={q}
+            onClick={() => elegir(q)}
+            title={q}
+            aria-label={breve ? [titulo, codigo, textoLocal(q)].filter(Boolean).join(' ') : undefined}
+          >
             <span>
               <I name={icono} size={breve ? 16 : 19} />
             </span>
             <div>
               <b>
                 {titulo}
-                {codigo && <em>{codigo}</em>}
+                {codigo && <> <em>{codigo}</em></>}
               </b>
               {!breve && <small>{textoLocal(q)}</small>}
             </div>

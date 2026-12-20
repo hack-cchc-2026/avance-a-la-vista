@@ -2,6 +2,8 @@ import React, { useEffect, useRef, useState } from 'react'
 import { type Panel, solicitarApi } from './motor'
 import { cuentaId } from './sesion'
 import { fecha } from './formato'
+import { actualizarEstadoServidor } from './EstadoServidor'
+import { Explorador, type Inventario } from './Grail'
 import { I } from './ui'
 import {
   cantidad,
@@ -21,6 +23,7 @@ type Props = {
 type ArchivoEnsayo = {
   version: number
   ensayo: number
+  grail: Inventario
   documentos: Original[]
 }
 
@@ -30,6 +33,7 @@ export function Archivo(props: Props) {
 }
 
 function ArchivoActual({ p, irChat, actualizar, lector }: Props) {
+  const [inventario, guardar] = useState<Inventario>()
   const [documentos, mostrar] = useState<Original[] | null>(null)
   const [error, fallar] = useState('')
   const [intento, recargar] = useState(0)
@@ -53,10 +57,11 @@ function ArchivoActual({ p, irChat, actualizar, lector }: Props) {
           return
         }
         for (const d of r.documentos) comprobarPropuesta(d, d.fragmentos)
+        guardar(r.grail)
         mostrar(r.documentos)
         fallar('')
         // Un minuto de sincronización automática. Después se puede volver a consultar con Actualizar.
-        if (vez < 15 && r.documentos.some((d) => !d.verificado))
+        if (vez < 15 && (r.grail.pendientes || r.grail.fuentes.some(f => !f.verificado)))
           timer = window.setTimeout(() => void consultar(vez + 1), 4000)
       } catch (e) {
         if (vigente) {
@@ -99,7 +104,14 @@ function ArchivoActual({ p, irChat, actualizar, lector }: Props) {
           <h1>Memoria documental</h1>
         </div>
         <div className="ad-acciones">
-          <button className="vbtn" onClick={() => recargar((i) => i + 1)} disabled={leyendo}>
+          <button
+            className="vbtn"
+            onClick={() => {
+              void actualizarEstadoServidor()
+              recargar((i) => i + 1)
+            }}
+            disabled={leyendo}
+          >
             <I name="RotateCcw" size={16} /> Actualizar
           </button>
           {!lector && (
@@ -130,10 +142,11 @@ function ArchivoActual({ p, irChat, actualizar, lector }: Props) {
               </div>
               <span role="status">
                 <I name={pendientes ? 'Clock3' : 'ShieldCheck'} />
-                {pendientes ? pendientes + ' por sincronizar' : 'Memoria verificada'}
+                {pendientes ? cantidad(pendientes, 'documento pendiente', 'documentos pendientes') : 'Documentos verificados'}
               </span>
             </div>
           )}
+          {inventario && <Explorador key={intento} inventario={inventario} version={p.version} ensayo={ensayo} />}
           <div className="ad-columnas" data-diferencias={!!diferencias}>
             {!!diferencias && (
               <section className="ad-discrepancias" aria-label="Posibles contradicciones">
@@ -163,7 +176,7 @@ function ArchivoActual({ p, irChat, actualizar, lector }: Props) {
               </h2>
               {!docs.length && (
                 <div className="ad-vacio">
-                  <h3>Aún no hay documentos en este ensayo</h3>
+                  <h3>Aún no hay actas ni planillas archivadas</h3>
                   <p>
                     Aquí aparecen las actas que archives en Chat IA y las planillas que apliques al cierre.
                   </p>

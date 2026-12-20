@@ -49,6 +49,7 @@ async function probar() {
       envios.push(req.postDataJSON())
       if (u.pathname === '/api/controller') return r.continue()
       if (u.pathname === '/api/chat/eventos' && servicio) {
+        const memoria = { estado: 'pendiente', evidencias: [], pendientes: 2 }
         const plazo = req.postDataJSON().pregunta === '¿Cuál es el plazo?'
         const codigo = plazo ? 'C01' : 'S05'
         const herramienta = plazo ? 'cierre' : 'simular_dotacion'
@@ -65,7 +66,8 @@ async function probar() {
           { tipo: 'cierre', ensayo, version, ms: 1 },
           { tipo: 'consulta', ronda: 1, ms: 2 },
           { tipo: 'plan', herramientas: [herramienta], partida: herramienta, ms: 4 },
-          { tipo: 'herramienta', partida: herramienta, codigo, datos: evidencia, ms: 6 },
+          { tipo: 'herramienta', partida: herramienta, codigo, referencia: 'E1', datos: evidencia, ms: 6 },
+          { tipo: 'herramienta', codigo: 'GRAIL', partida: 'buscar_grail', referencia: 'E2', datos: memoria, ms: 10 },
           { tipo: 'proveedor', id: 'diagnostico-interno', tokens: 123, ms: 15 },
           { tipo: 'verificacion', ms: 31 },
           {
@@ -83,6 +85,11 @@ async function probar() {
                 ronda: 1,
                 solicitud: { partida: herramienta, herramienta, argumentos, referencia: 'E1' },
                 datos: { [codigo]: evidencia },
+              },
+              {
+                ronda: 1,
+                solicitud: { partida: 'buscar_grail', herramienta: 'buscar_grail', referencia: 'E2', argumentos: { entidad: 'P165' } },
+                datos: { GRAIL: memoria },
               },
             ],
 
@@ -149,7 +156,8 @@ async function probar() {
     await btn('Hoy').click()
     const comparar = inicial.sugerencias.find((q) => q.includes('12 personas'))
     assert(comparar)
-    await btn(comparar).click()
+    const compararDotaciones = p.getByRole('button', { name: /^Comparar dotaciones P165/ })
+    await compararDotaciones.click()
     assert.equal(await campo.inputValue(), comparar)
     await campo.fill(comparar + ' Revisa riesgos.')
     await btn('Chat IA').click()
@@ -167,7 +175,7 @@ async function probar() {
     ])
       await foto('chat-' + w, w, h)
     await btn('Hoy').click()
-    await btn(comparar).click()
+    await compararDotaciones.click()
     assert(await btn('Enviar').isDisabled())
     await campo.press('Enter')
     assert.equal(envios.length, 0)
@@ -177,7 +185,7 @@ async function probar() {
     await p.locator('.envio55:enabled').waitFor()
     assert.equal(await p.getByRole('checkbox', { name: /Autorizar envío a/ }).count(), 0)
     assert.equal(await p.getByText(/Se comparte la pregunta/).count(), 0)
-    await btn(comparar).click()
+    await compararDotaciones.click()
     for (const width of [320, 390, 768]) {
       await foto('aviso-' + width, width, 844)
       const area = await campo.boundingBox()
@@ -205,6 +213,16 @@ async function probar() {
     await btn('Chat IA').click()
     await p.getByText('Consulta simulada con fuentes de la obra.').waitFor()
     await foto('simulada')
+    const traza = p.locator('.ch-traza').filter({ hasText: 'Cronología de la ejecución' }).last()
+    await traza.locator('summary').first().click()
+    const memoria = traza.locator('li').filter({ hasText: 'GRAIL · Consulta de memoria' })
+    await memoria.locator('summary').click()
+    await memoria.getByText('2 eventos pendientes').waitFor()
+    await memoria.getByText('E2 · Consultada sin cita directa').waitFor()
+    await memoria.getByText('P165', { exact: true }).waitFor()
+    assert.equal(await memoria.getByText('0 elementos').count(), 0)
+    await foto('grail-pendiente')
+    await traza.locator('summary').first().click()
     const [file] = await Promise.all([p.waitForEvent('download'), btn('Descargar JSON').click()])
     const datos = await fs.readFile(await file.path(), 'utf8')
     const historial = await p.evaluate(() =>

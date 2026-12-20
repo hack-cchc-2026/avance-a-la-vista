@@ -1,4 +1,5 @@
 import React from 'react'
+import { Hallazgos } from './Grail'
 import { I } from './ui'
 import { ConMontos } from './Cifras'
 import {
@@ -304,7 +305,8 @@ function Sintesis({ r, eventos }: { r: ResultadoChat; eventos: Evento[] }) {
             <div key={k}>
               <b>{firma(k)} · {k === 'S05' ? 'Cálculo simulado' : k === 'GRAIL' ? 'Antecedentes registrados' : 'Datos consultados'}</b>
               {typeof datos.supuestos === 'string' && <p>Supuestos · {datos.supuestos}</p>}
-              <Evidencia datos={datos} />
+              {k === 'GRAIL' && Array.isArray(datos.evidencias)
+                ? <Hallazgos datos={datos} /> : <Evidencia datos={datos} />}
             </div>
           ))}
         </section>
@@ -344,8 +346,10 @@ function titulo(e: Evento): string {
     case 'respuesta':
       return 'Respuesta recibida'
     case 'plan':
+      if (e.partida === 'buscar_grail') return 'Buscar antecedentes en GRAIL'
       return 'Selección para ' + e.partida + ' · ' + e.herramientas?.join(', ')
     case 'herramienta':
+      if (e.codigo === 'GRAIL') return 'GRAIL · Consulta de memoria'
       return firma(e.codigo ?? '') + ' · ' + e.partida
     case 'verificacion':
       return 'Comprobación de cifras y fuentes'
@@ -357,7 +361,22 @@ function titulo(e: Evento): string {
       return 'Consulta'
   }
 }
-function Cronologia({ eventos, viva }: { eventos: Evento[]; viva: boolean }) {
+function ConsultaGrail({ evento, respuesta }: { evento: Evento; respuesta?: ResultadoChat }) {
+  const solicitud = evento.referencia && respuesta?.pasos.find(
+    p => p.solicitud.referencia === evento.referencia && p.solicitud.herramienta === 'buscar_grail'
+  )?.solicitud
+  return <>
+    {solicitud && <>
+      <b>{evento.referencia} · {respuesta?.texto.includes('[' + evento.referencia + ']')
+        ? 'Citada en la respuesta' : 'Consultada sin cita directa'}</b>
+      {solicitud.argumentos && Object.keys(solicitud.argumentos).length
+        ? <Evidencia datos={solicitud.argumentos} /> : <p>Antecedentes recientes, sin filtros.</p>}
+    </>}
+    <Hallazgos datos={evento.datos ?? {}} />
+  </>
+}
+
+function Cronologia({ eventos, viva, respuesta }: { eventos: Evento[]; viva: boolean; respuesta?: ResultadoChat }) {
   return (
     <details className="ch-traza" open={viva}>
       <summary>
@@ -373,7 +392,8 @@ function Cronologia({ eventos, viva }: { eventos: Evento[]; viva: boolean }) {
                 <summary>
                   {titulo(e)} <I name="ChevronDown" size={15} />
                 </summary>
-                <Evidencia datos={e.datos} />
+                {e.codigo === 'GRAIL' && Array.isArray(e.datos.evidencias)
+                  ? <ConsultaGrail evento={e} respuesta={respuesta} /> : <Evidencia datos={e.datos} />}
               </details>
             ) : (
               <span>{titulo(e)}</span>
@@ -559,7 +579,7 @@ export function Intercambio({
           </small>
         </>
       )}
-      {t.eventos.length > 0 && <Cronologia viva={vivo} eventos={t.eventos} />}
+      {t.eventos.length > 0 && <Cronologia viva={vivo} eventos={t.eventos} respuesta={r} />}
       {r && (
         <details className="ch-traza">
           <summary>
@@ -582,7 +602,7 @@ export function Intercambio({
                     {firma(k)}
                     <I name="ChevronDown" size={15} />
                   </summary>
-                  <Evidencia datos={d} />
+                  {k === 'GRAIL' && Array.isArray(d.evidencias) ? <Hallazgos datos={d} /> : <Evidencia datos={d} />}
                 </details>
               ))}
             </div>

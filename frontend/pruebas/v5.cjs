@@ -247,6 +247,23 @@ async function probar() {
     )
     await clic('Archivo')
     await btn('Adjuntar en el chat').waitFor()
+    const explorador = p.getByRole('region', { name: 'Explorar GRAIL' })
+    if (process.env.GRAIL !== 'SI') {
+      const inactiva = explorador.getByText(/Sincronización inactiva/)
+      await inactiva.waitFor()
+      await p.route('**/api/version', (r) => r.fulfill({ status: 503, json: {} }), { times: 1 })
+      await p.evaluate(() => window.dispatchEvent(new Event('online')))
+      await explorador.getByText(/No se pudo verificar el estado de GRAIL/).waitFor()
+      await clic('Actualizar')
+      await inactiva.waitFor()
+    }
+    await explorador.getByRole('combobox', { name: 'Partida', exact: true }).selectOption('P040')
+    await explorador.getByText(/Fuentes de origen/).click()
+    await explorador.getByText('Programación original', { exact: true }).waitFor()
+    await explorador.getByRole('button', { name: 'Consultar evidencias' }).click()
+    await explorador.locator('.gr-hallazgos').waitFor()
+    if (process.env.GRAIL !== 'SI') await explorador.getByText(/Verificación pendiente/).waitFor()
+    await captura('05-GRAIL')
     for (let i = 1; i <= 2; i++) {
       await clic('Adjuntar en el chat')
       await query('#archivo-chat').setInputFiles('../mvp/demo-documental/acta-' + i + '.txt')

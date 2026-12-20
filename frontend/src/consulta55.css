@@ -588,10 +588,13 @@
     overflow-y: auto;
   }
 }
-@media (max-width: 379px) {
+/* El encabezado de obra ya muestra el código y el corte sobre el chat móvil. */
+@media (max-width: 479px) {
   .ch-area .ch-modelo {
     display: none;
   }
+}
+@media (max-width: 379px) {
   .ch-area .titulo55 {
     display: none;
   }

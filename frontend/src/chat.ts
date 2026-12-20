@@ -7,6 +7,7 @@ export type Evento = {
   tipo: string
   ms: number
   datos?: Datos
+  referencia?: string
   codigo?: string
   partida?: string
   herramientas?: string[]
@@ -164,6 +165,7 @@ function evidencia({
   ms,
   datos,
   codigo,
+  referencia,
   partida,
   herramientas,
   ronda,
@@ -180,6 +182,7 @@ function evidencia({
     ms,
     datos,
     codigo,
+    referencia,
     partida,
     herramientas,
     ronda,
