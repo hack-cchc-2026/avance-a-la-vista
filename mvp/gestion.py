@@ -13,6 +13,7 @@ import instalacion
 import despliegue
 import gateway
 import perfil_ia
+import procedencia_obra
 import agentes_obra
 import correcciones
 import evolucion
@@ -63,6 +64,7 @@ def preparar(al_abrir=None):
         agentes_obra.preparar(con)
         import semanal
         semanal.preparar(con)
+        procedencia_obra.preparar(con)
         causas_corte.preparar(con)
         evolucion.preparar(con)
         import memoria_ejecutiva
@@ -166,23 +168,29 @@ def entrar(con,b,sid):
     return token
 
 
-def guardar(con,b,u,origen=None):
+def guardar(con,b,u,origen=None,*,semanal=False):
     oid = b.get("id")
     accion = b.get("accion")
     permitir(u["rol"]!="lector")
     if oid is None:
         permitir(admin(u) and accion=="guardar")
         nueva = validar(b.get("obra"))
+        ensayo = procedencia_obra.declaracion(b)
         if origen:
             nueva["cchc"] = origen
         contenido = json.dumps(nueva,ensure_ascii=False)
         oid = con.execute("INSERT INTO proyectos VALUES(NULL,1,0,?)",(contenido,)).lastrowid
+        tipo = "cchc" if origen else "semanal" if semanal else "sintetica" if ensayo else "ficha"
+        procedencia_obra.registrar(con, oid, tipo)
         rev = 1
     else:
         numero(oid,1)
         permitir(acceso(u,oid))
         antes = con.execute("SELECT * FROM proyectos WHERE id=?",(oid,)).fetchone()
         permitir(antes and antes["revision"]==b.get("revision"),"La obra cambió. Actualiza la vista.",409)
+        declarado = procedencia_obra.declaracion(b)
+        exigir(declarado is None or declarado is procedencia_obra.sintetico(con, oid),
+               "La procedencia de la obra se conserva en todas sus revisiones.")
         rev = antes["revision"]+1
         if accion=="guardar":
             permitir(not antes["archivada"])
@@ -237,7 +245,7 @@ def panel(con,u):
             abiertos = [x[0] for x in con.execute("SELECT partida FROM casos WHERE obra=? AND estado='abierto' ORDER BY id",(r["id"],))]
             promesas = agentes_obra.indice_obra.historial(con,r["id"])
             obras.append(dict(id=r["id"],semanal=r["id"] in ensayos,revision=r["revision"],archivada=bool(r["archivada"]),
-                              abiertos=abiertos,cumplidas=sum(x[3] for x in promesas),verificadas=len(promesas),
+                              sintetico=procedencia_obra.sintetico(con,r["id"]), abiertos=abiertos,cumplidas=sum(x[3] for x in promesas),verificadas=len(promesas),
                               historial=historial,**json.loads(r["contenido"])))
     return dict(yo=publico(u),obras=obras,flash=flash_configurado(),demo=bool(acceso(u,0) and con.execute(
         "SELECT 1 FROM proyectos WHERE id=0").fetchone()),
@@ -316,7 +324,8 @@ def operar(metodo,ruta,cuerpo,sid):
             elif ruta=="/api/gestion/demo":
                 permitir(admin(u))
                 instalacion.activar()
-                con.execute("INSERT OR IGNORE INTO proyectos VALUES(0,1,0,'{}')")
+                if con.execute("INSERT OR IGNORE INTO proyectos VALUES(0,1,0,'{}')").rowcount:
+                    procedencia_obra.registrar(con, 0, "demo")
             elif ruta=="/api/gestion/memoria":
                 import memoria_cartera
                 return memoria_cartera.operar(con,b,sid),None
@@ -339,9 +348,10 @@ def operar(metodo,ruta,cuerpo,sid):
                     return base,None
                 exigir(b.get("accion")=="confirmar","Acción de importación inválida.")
                 oid = guardar(con,dict(accion="guardar",obra=ficha),u,origen=base)
-                return dict(id=oid),None
+                return dict(id=oid, sintetico=procedencia_obra.sintetico(con, oid)),None
             elif ruta=="/api/gestion/obra":
-                return dict(id=guardar(con,b,u)),None
+                oid = guardar(con,b,u)
+                return dict(id=oid, sintetico=procedencia_obra.sintetico(con, oid)),None
             elif ruta=="/api/gestion/calcular":
                 permitir(u["rol"]!="lector")
                 return validar(b.get("obra")),None

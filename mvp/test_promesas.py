@@ -39,7 +39,10 @@ class Registro(unittest.TestCase):
         cerrado = self.cierre(p)["promesas"][0]
         self.assertEqual(cerrado["resultado"]["plazo"], 1)
         self.cierre(p, code=422)
-        exportado = self.app.req("promesas/ejemplos")["ejemplos"]
+        lote = self.app.req("promesas/ejemplos")
+        self.assertTrue(lote["sintetico"] and lote["solo_simulacion"])
+        exportado = lote["ejemplos"]
+        self.assertTrue(exportado[0]["sintetico"] and exportado[0]["entradas"]["sintetico"])
         self.assertEqual(len(exportado), 1)
         self.assertNotIn("privada", json.dumps(exportado))
         self.assertNotIn("aceptacion", exportado[0]["entradas"])

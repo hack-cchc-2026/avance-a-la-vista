@@ -82,9 +82,9 @@ def operar(con,b,u):
     if b.get("accion")=="crear":
         caso = b.get("escenario")
         exigir(isinstance(caso,str) and caso in ESCENARIOS,"Escenario desconocido.")
-        oid = gestion.guardar(con,dict(accion="guardar",obra=inicial(caso)),u)
+        oid = gestion.guardar(con,dict(accion="guardar",obra=inicial(caso)),u,semanal=True)
         con.execute("INSERT INTO ensayos_semana VALUES(?,?,1,'[]')",(oid,caso))
-        return dict(id=oid)
+        return dict(id=oid, sintetico=True)
     oid = numero(b.get("id"),1)
     r = con.execute("""SELECT e.*,p.contenido,p.revision AS actual FROM ensayos_semana e
         JOIN proyectos p ON p.id=e.obra WHERE e.obra=? AND p.archivada=0""",(oid,)).fetchone()
@@ -93,7 +93,7 @@ def operar(con,b,u):
     historial = json.loads(r["historial"])
     n = len(historial)+1
     if b.get("accion")=="ver":
-        return dict(escenario=caso,historial=historial,base=inicial(caso),cortes=evolucion.serie(con,oid),
+        return dict(escenario=caso,sintetico=True,historial=historial,base=inicial(caso),cortes=evolucion.serie(con,oid),
                     vigente=rev==r["actual"],siguiente=str(INICIO+timedelta(days=n*7-1)) if n<=4 else None)
     exigir(b.get("accion")=="cargar" and n<=4,"Corte no disponible.")
     gestion.permitir(rev==r["actual"]==numero(b.get("revision"),1) and b.get("semana")==n,
@@ -115,4 +115,4 @@ def operar(con,b,u):
     con.execute("UPDATE ensayos_semana SET revision=?,historial=? WHERE obra=?",
                 (rev+1,json.dumps(historial),oid))
     evolucion.analizar(con,oid)
-    return dict(id=oid)
+    return dict(id=oid, sintetico=True)

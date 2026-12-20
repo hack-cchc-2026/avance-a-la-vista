@@ -32,7 +32,7 @@ DESCRIPCIONES = {
 
 def documentos_verificados(panel, memoria, partida):
     if not verificador.comprobar_memoria(panel, memoria) or memoria["pendientes"]:
-        return dict(estado="Sin memoria verificada disponible")
+        return dict(sintetico=True, estado="Sin memoria verificada disponible")
     eventos = [e["gemelo"] for e in memoria["antecedentes"]
                if e.get("gemelo", {}).get("partida") == partida]
     docs = memoria.get("documentos", [])
@@ -41,7 +41,7 @@ def documentos_verificados(panel, memoria, partida):
     revisiones = [f"v{d['version']} · {i['campo']} · {i['siguiente']}"
                   for d in docs if d["verificado"] for i in d.get("investigaciones",[])
                   if i["partida"]==partida]
-    return dict(estado="Verificada", investigaciones=" | ".join(revisiones[:6]) or "Sin investigaciones",
+    return dict(sintetico=True, estado="Verificada", investigaciones=" | ".join(revisiones[:6]) or "Sin investigaciones",
                 documentos=" | ".join(hechos) or "Sin datos comparables",
                 contradicciones=" | ".join(diferencias) or "Sin diferencias registradas", reportes=" · ".join(
         f"{e['rol']} v{e['version']} {e['respuesta']}" for e in eventos[:6]) or "Sin reportes")
@@ -51,9 +51,9 @@ def ficha_gemelo(codigo, panel, memoria, partida):
     c, caso = panel["calculo"], panel["investigacion"]
     fila = next((f for f in c["partidas"] if f["id"] == partida), None)
     if not fila:
-        return dict(estado="Partida ausente en el cierre")
+        return dict(sintetico=True, estado="Partida ausente en el cierre")
     ficha = gemelos.proyectar(panel, memoria, partida, ROLES[codigo])["fichas"][0]
-    datos = dict(rol=ficha["nombre"], estado=ficha["estado"], fuente=ficha["fuente"])
+    datos = dict(sintetico=True, rol=ficha["nombre"], estado=ficha["estado"], fuente=ficha["fuente"])
     if codigo == "B03":
         datos.update(partida=partida, recursos=ficha["recursos"])
     for i, (nombre, valor) in enumerate(ficha["datos"]):
@@ -93,7 +93,7 @@ def escenario(panel, personas, alza_materiales=0, alcance="obra"):
                  alza_materiales_pct=alza_materiales, alcance=alcance, moneda="CLP",
                  vigencia=panel["estado"]["reloj"], supuestos="Sin variación de suministro ni productividad")
     _, _, holguras, _, ruta = motor.red(motor.items(panel["estado"]), personas, panel["estado"]["horas"])
-    datos.update(ruta=ruta, criticas=[p["id"] for p in c["partidas"]
+    datos.update(sintetico=True, ruta=ruta, criticas=[p["id"] for p in c["partidas"]
                                      if p["avance"] < p["total"] and holguras[p["id"]] == 0],
                  fuente=dict(motor="CPM", version=panel["version"], corte=c["corte"]),
                  unidad_plazo="días corridos", cotizacion_disponible=bool(oferta))
@@ -135,14 +135,14 @@ def contexto_simulacion(supuestos):
 def capacidades(db, panel, recuerdos, anterior, vigente=lambda: None):
     def simular(**args):
         if anterior.get("ambiguo") and not {"alza_materiales", "alcance"} <= args.keys():
-            return dict(falta="Hay varios escenarios anteriores. Aclara porcentaje y alcance con el usuario.")
+            return dict(sintetico=True, falta="Hay varios escenarios anteriores. Aclara porcentaje y alcance con el usuario.")
         return escenario(panel, **({k:v for k,v in anterior.items() if k != "ambiguo"} | args))
 
     c, estado = panel["calculo"], panel["estado"]
     def cierre():
         return {k:c[k] for k in ("obra","corte","objetivo","entrega","atraso","criticas","costo","utilidad",
                                   "extension","personas","promesa","margen")} | {
-            "moneda":"CLP", "version":panel["version"],
+            "sintetico":True, "moneda":"CLP", "version":panel["version"],
             "condiciones_pendientes":[v for k,v in panel["condiciones"].items() if k not in estado["checks"]]}
     def pronostico(partida):
         p = next((x for x in panel["promesas"] if x["partida"] == partida and not x["resultado"]), {})
@@ -176,7 +176,7 @@ def capacidades(db, panel, recuerdos, anterior, vigente=lambda: None):
             resultado = p["resultado"] or {}
             filas.append(dict(meta=p["meta"], version=p["version_emision"], indice=p["indice"],
                               aceptacion=resultado.get("aceptacion"), atraso=resultado.get("atraso")))
-        return dict(partida=partida, total=len(filas), ultimas=filas[:5])
+        return dict(sintetico=True, partida=partida, total=len(filas), ultimas=filas[:5])
 
     codigo_partida = dict(partida=dict(type="string",maxLength=32))
     catalogo["consultar_promesas"] = Herramienta(

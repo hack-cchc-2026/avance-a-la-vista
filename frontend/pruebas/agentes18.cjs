@@ -56,6 +56,7 @@ async function probar() {
     for (const nombre of ['Proyecto Norte', 'Proyecto Sur']) {
       await post('obra', {
         accion: 'guardar',
+        sintetico: nombre === 'Proyecto Sur',
         obra: {
           nombre,
           inicio: '2030-04-01',
@@ -111,6 +112,9 @@ async function probar() {
         'Hay desborde horizontal.',
       )
     await p.goto(url)
+    const tarjeta = nombre => p.locator('.ct-fila').filter({ hasText: nombre })
+    assert.match(await tarjeta('Proyecto Sur').innerText(), /Datos sintéticos/)
+    assert.doesNotMatch(await tarjeta('Proyecto Norte').innerText(), /Datos sintéticos/)
     await abrir('Proyecto Norte')
     await clic('Actas')
     await adjuntar(8)

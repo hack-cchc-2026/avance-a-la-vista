@@ -130,6 +130,6 @@ def ejemplos(con, ensayo):
         campos = ("obra_id", "partida", "emision", "necesidad", "meta", "cantidad_m2",
                   "equipo_plan", "equipo_confirmado", "rendimiento_previo",
                   "pedido_confirmado", "bloqueo", "presupuesto_clp")
-        filas.append(dict(promesa_id=p["id"], entradas={k:p[k] for k in campos},
+        filas.append(dict(promesa_id=p["id"], sintetico=True, entradas=dict(sintetico=True, **{k:p[k] for k in campos}),
                           resultado=dict(aceptacion=r["aceptacion"], plazo=r["plazo"])))
-    return dict(ensayo=ensayo, solo_simulacion=True, ejemplos=filas)
+    return dict(ensayo=ensayo, sintetico=True, solo_simulacion=True, ejemplos=filas)

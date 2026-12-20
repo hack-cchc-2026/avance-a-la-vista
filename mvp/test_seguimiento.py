@@ -141,7 +141,7 @@ class Seguimiento(unittest.TestCase):
         with closing(gestion.conectar()) as con,con:
             for i in range(50):
                 agentes_obra.registrar(con,1,1,"B","Prueba","promesa",
-                    dict(variables=[i%2,1,0,0],meta="2030-01-12",inicio="2030-01-10",fin="2030-01-12"))
+                    dict(sintetico=False,variables=[i%2,1,0,0],meta="2030-01-12",inicio="2030-01-10",fin="2030-01-12"))
                 pid=con.execute("SELECT last_insert_rowid()").fetchone()[0]
                 agentes_obra.registrar(con,1,1,"B","Prueba","resultado",
                     dict(promesa=pid,estado="incumplida" if i%2 else "cumplida",fecha="2030-01-12"))

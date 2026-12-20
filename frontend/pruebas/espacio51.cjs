@@ -248,6 +248,7 @@ async function prueba() {
       assert.equal(r.status(), 200)
       const informe = await r.json()
       assert.equal(informe.obra, ruta)
+      assert.equal(informe.sintetico, true)
       assert.equal(informe.partida, 'ELE')
       assert.equal(informe.tipo, 'ruta')
       assert.equal(informe.modo, 'Reglas locales')
@@ -293,6 +294,24 @@ async function prueba() {
       .locator('#memoriaCartera')
       .getByText('Costos', { exact: true })
       .waitFor()
+    const alta = await p.request.post(base + '/api/gestion/obra', {
+      data: {
+        accion: 'guardar',
+        obra: {
+          nombre: 'Control operativo', inicio: '2030-01-01', termino: '2030-04-01',
+          contrato: 400, generales: 20, partidas: [],
+        },
+      },
+    })
+    assert.equal(alta.status(), 200)
+    await click('Controller ejecutivo')
+    await btn('Ver ensayos sintéticos').waitFor()
+    assert.match(await p.locator('#vista').innerText(), /Control operativo/)
+    assert.doesNotMatch(await p.locator('#vista').innerText(), /Pérdida de margen/)
+    await click('Ver ensayos sintéticos')
+    await btn('Ver cartera operativa').waitFor()
+    assert.match(await p.locator('#vista').innerText(), /Pérdida de margen/)
+    assert.doesNotMatch(await p.locator('#vista').innerText(), /Control operativo/)
     await regresar()
     await btn('Abrir demo').waitFor()
     assert.equal((await estado()).version, actualizado.version)

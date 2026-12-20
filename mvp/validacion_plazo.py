@@ -17,7 +17,8 @@ def _resumen(filas, fuente):
 
 
 def evaluar(muestras):
-    filas = muestras["muestras"]
+    filas = [m for m in muestras["muestras"] if m.get("sintetico") is muestras["sintetico"]
+             and m.get("obra")==muestras["obra"]]
     comunes = [m for m in filas if m["version_modelo"]==VERSION and
                all(m[k] is not None for k in FUENTES)]
     cobertura = {k:sum(m[k] is not None and (k!="modelo" or m["version_modelo"]==VERSION)

@@ -3,13 +3,7 @@ import json
 from collections import Counter
 
 from obras import cadena, exigir, numero
-
-
-def sintetico(con, oid):
-    if con.execute("SELECT 1 FROM ensayos_semana WHERE obra=?", (oid,)).fetchone():
-        return True
-    fila = con.execute("SELECT contenido FROM proyectos WHERE id=?", (oid,)).fetchone()
-    return bool(fila and "cchc" in json.loads(fila[0]))
+from procedencia_obra import sintetico
 
 
 def fecha_corte(con, oid, revision):

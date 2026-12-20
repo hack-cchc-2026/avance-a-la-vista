@@ -32,10 +32,11 @@ async function consultarCartera(b){
  const primera=r.obras.find(o=>o.id===r.prioridad);
  const resto=r.obras.filter(o=>o!==primera);
  const sinPrograma=r.obras.filter(o=>!o.partidas).length;
- pantalla(`<div class="between title"><div><div class="over">Cartera · ${r.fecha}</div><h1>Controller ejecutivo</h1></div>
- ${boton('ejecutivo','Actualizar cartera')}</div>
+ pantalla(`<div class="between title"><div><div class="over">${r.sintetico?'Ensayos · Datos sintéticos':'Cartera operativa'} · ${r.fecha}</div><h1>Controller ejecutivo</h1></div>
+ <div class="line">${r.otro_origen?boton(r.sintetico?'ejecutivo:cartera':'ejecutivo:ensayos',r.sintetico?'Ver cartera operativa':'Ver ensayos sintéticos'):''}
+ ${boton(r.sintetico?'ejecutivo:ensayos':'ejecutivo:cartera','Actualizar cartera')}</div></div>
  <div class="stack">
- <form class="card stack" id="consultaEjecutiva" data-continuar="${r.continuar||''}">
+ <form class="card stack" id="consultaEjecutiva" data-sintetico="${r.sintetico}" data-continuar="${r.continuar||''}">
  <div id="alcanceEjecutivo" ${r.continuar?'':'hidden'}><div class="between"><strong>${r.continuar?'Consulta #'+r.continuar+' · '+esc(r.obras[0].nombre):''}</strong>${boton('todaCartera','Preguntar por toda la cartera','small')}</div></div>
  <label>Filtrar por<select name="foco">${Object.entries(r.filtros).map(([k,v])=>`<option value="${esc(k)}" ${r.foco===v?'selected':''}>${esc(v)}</option>`).join('')}</select></label>
  ${r.flash?campo('pregunta','Pregunta opcional para el agente',r.analisis.texto?r.pregunta:'','text','minlength="3" maxlength="400"'):''}

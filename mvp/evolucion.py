@@ -2,6 +2,7 @@
 from datetime import date
 import json
 
+import procedencia_obra
 import tendencias
 
 from obras import cadena, exigir, numero
@@ -102,4 +103,4 @@ def consultar(con,b,u):
     gestion.permitir(gestion.acceso(u,oid))
     r = con.execute("SELECT revision FROM proyectos WHERE id=? AND archivada=0",(oid,)).fetchone()
     gestion.permitir(r and r["revision"]==numero(b.get("revision"),1),"Actualiza la cartera.",409)
-    return dict(id=oid,cortes=serie(con,oid))
+    return dict(id=oid,sintetico=procedencia_obra.sintetico(con,oid),cortes=serie(con,oid))

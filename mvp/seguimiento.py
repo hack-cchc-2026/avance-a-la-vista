@@ -10,6 +10,7 @@ import time
 import gateway
 import informe_agente
 import herramienta_grail
+import procedencia_obra
 import memoria_ejecutiva
 from obras import cadena, exigir, numero, validar
 
@@ -100,10 +101,11 @@ def analizar(con,oid,obra,hoy):
         grupos.setdefault(r["partida"],[]).append(dict(id=r["id"],revision=r["revision"],
             tipo=r["tipo"],datos=json.loads(r["resumen"]),verificada=bool(r["observacion"])))
     programa = grupos[""][0]
-    # En un ensayo semanal la fecha de observación es el corte, aunque el
+    # En una obra sintética la fecha de observación es el corte, aunque el
     # proceso en segundo plano vuelva a revisar la obra con el reloj del PC.
     import muestras_obra
-    if muestras_obra.sintetico(con,oid):
+    sintetico = procedencia_obra.sintetico(con,oid)
+    if sintetico:
         hoy = muestras_obra.fecha_corte(con,oid,programa["revision"]) or hoy
     informes = {}
     for p in obra["partidas"]:
@@ -120,7 +122,7 @@ def analizar(con,oid,obra,hoy):
             for rol in ("terreno","direccion"):
                 if len(roles)<2 and rol not in roles:
                     roles.append(rol)
-        informe = dict(alertas=alertas,fuentes={x:fichas[x] for x in roles},prioridad=0,
+        informe = dict(sintetico=sintetico,alertas=alertas,fuentes={x:fichas[x] for x in roles},prioridad=0,
                        planificador="local",llamadas=[])
         huella = hashlib.sha256(json.dumps([alertas,informe["fuentes"]],sort_keys=True).encode()).hexdigest()
         informes[k] = (ultimo,huella,informe)
@@ -130,7 +132,8 @@ def analizar(con,oid,obra,hoy):
 def priorizar(informes,revisar,grail=None):
     alertas = [(k,i,a) for k,(_,_,d) in informes.items() for i,a in enumerate(d["alertas"])][:16]
     opciones = {"alerta_"+str(n):fila for n,fila in enumerate(alertas,1)}
-    fuentes = {clave:dict(rol=a["rol"],hallazgo=a["detalle"]) for clave,(_,_,a) in opciones.items()}
+    fuentes = {clave:dict(rol=a["rol"],hallazgo=a["detalle"],sintetico=informes[k][2]["sintetico"])
+               for clave,(k,_,a) in opciones.items()}
     try:
         resultado = informe_agente.analizar("Contrasta las alertas de ejecución y prioriza la más urgente.",
                                             fuentes,revisar,grail=grail)
@@ -182,6 +185,7 @@ def ciclo(oid,hoy=None):
             return
         autorizado = cfg["autoriza"] if cfg else None
         permiso_inicial = permiso(con,oid,autorizado)
+        sintetico = procedencia_obra.sintetico(con, oid)
         informes = analizar(con,oid,validar(json.loads(r["contenido"])),hoy)
         anteriores = anteriores_obra(con,oid)
     pendientes = {k:x for k,x in informes.items() if x[2]["alertas"] and
@@ -206,7 +210,7 @@ def ciclo(oid,hoy=None):
             grail = None
             if permiso_inicial.startswith("grail:"):
                 grail = herramienta_grail.obra(None, oid, r["revision"], vigente,
-                                               vigilancia=(autorizado, permiso_inicial))
+                                               vigilancia=(autorizado, permiso_inicial), sintetico=sintetico)
             modo = priorizar(pendientes,vigente,grail)
     with closing(gestion.conectar()) as con,con:
         con.execute("BEGIN IMMEDIATE")

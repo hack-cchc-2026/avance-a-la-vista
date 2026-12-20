@@ -7,7 +7,7 @@ import resguardo
 from harness import Herramienta
 
 
-def herramienta(leer, revisar, *, alias=()):
+def herramienta(leer, revisar, *, alias=(), sintetico=None):
     parametros = dict(
         consulta=dict(type="string", maxLength=400, description="Texto libre para recuperar hechos o conceptos."),
         entidad=dict(type="string", maxLength=120, description="Código exacto de partida, entidad o evento."),
@@ -30,7 +30,11 @@ def herramienta(leer, revisar, *, alias=()):
         except ValueError:
             raise bloqueos.FiltroInvalido("Filtros de memoria inválidos.") from None
         revisar()
-        return resguardo.grail(datos)
+        resultado = resguardo.grail(datos)
+        origen = alias[filtros["fuente"]].get("sintetico") if alias else sintetico
+        if origen is not None:
+            resultado["sintetico"] = origen
+        return resultado
 
     contrato = Herramienta(
         "Busca antecedentes verificados. Sin filtros devuelve eventos recientes. Combina entidad y texto "
@@ -45,13 +49,13 @@ def herramienta(leer, revisar, *, alias=()):
 
 def demo(db, panel, revisar):
     return herramienta(lambda **f: fuentes_demo.consultar(
-        db, ensayo=panel["estado"]["ronda"], version=panel["version"], **f), revisar)
+        db, ensayo=panel["estado"]["ronda"], version=panel["version"], **f), revisar, sintetico=True)
 
 
-def obra(sid, oid, revision, revisar, *, cortes=None, vigilancia=None, texto_partida=None):
+def obra(sid, oid, revision, revisar, *, cortes=None, vigilancia=None, texto_partida=None, sintetico=None):
     return herramienta(lambda **f: consulta_grail.buscar_obra(
         sid=sid, obra=oid, revision=revision, cortes=cortes, vigilancia=vigilancia,
-        texto_partida=texto_partida, **f), revisar)
+        texto_partida=texto_partida, **f), revisar, sintetico=sintetico)
 
 
 def cartera(sid, opciones, revisar):

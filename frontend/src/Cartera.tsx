@@ -276,6 +276,7 @@ function MisObras({
           <div className="ct-dato">
             <small>
               {o.semanal ? 'Ensayo semanal' : 'Obra'} {o.id} · Revisión {o.revision}
+              {o.sintetico && ' · Datos sintéticos'}
             </small>
             <h3>{o.nombre}</h3>
             <p>
@@ -913,11 +914,12 @@ function Espacio({
               }}
               volver={() => ir({ pagina: 'obras' })}
               ejecutar={ejecutar}
-              guardar={async (obra, corte) => {
+              guardar={async (obra, corte, sintetico) => {
                 await gestionar('obra', {
                   id: vista.obra?.id,
                   revision: vista.obra?.revision,
                   accion: 'guardar',
+                  sintetico,
                   corte,
                   obra,
                 })

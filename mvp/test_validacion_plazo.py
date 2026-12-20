@@ -37,10 +37,10 @@ class Validacion(unittest.TestCase):
         self.assertIsNone(r["comparacion"])
 
     def test_pares_y_calibracion(self):
-        filas = [dict(version_modelo=vp.VERSION,modelo=100*(i%2),humano=25,frecuencia=50,
+        filas = [dict(obra=1,sintetico=False,version_modelo=vp.VERSION,modelo=100*(i%2),humano=25,frecuencia=50,
                       cumplida=bool(i%2)) for i in range(10)]
         def evaluar(casos):
-            return vp.evaluar(dict(muestras=casos,sintetico=False))
+            return vp.evaluar(dict(obra=1,muestras=casos,sintetico=False))
         self.assertIsNone(evaluar(filas[:9])["comparacion"])
         self.assertIsNone(evaluar(filas[::2]*2)["comparacion"])
         r = evaluar(filas+[dict(filas[0],humano=None),dict(filas[1],version_modelo="anterior")])

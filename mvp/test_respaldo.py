@@ -56,6 +56,17 @@ class Respaldo(unittest.TestCase):
             self.assertEqual([o["nombre"] for o in self.t.api()["obras"]], ["Segunda", "Escuela"])
             self.assertFalse(self.t.api()["demo"])
 
+    def test_origen_de_las_obras_restauradas(self):
+        self.t.api("obra", dict(accion="guardar", obra=test_gestion.proyecto(), sintetico=True))
+        copia, _ = self.copiar()
+        nueva, _ = respaldo.restaurar(copia, self.destino, self.clave)
+        with patch.dict(os.environ, OBRA_DB=str(nueva)):
+            gestion.preparar()
+            self.t.api("entrar", self.t.alta)
+            self.assertEqual({o["id"]: o["sintetico"] for o in self.t.api()["obras"]},
+                             {1: False, 2: True})
+            self.assertEqual([o["id"] for o in self.t.api("ejecutivo", {})["obras"]], [1])
+
     def test_clave_permisos_y_destino(self):
         with self.assertRaises(FileExistsError):
             respaldo.inicializar(self.clave)

@@ -78,6 +78,9 @@ class Demo(unittest.TestCase):
         catalogo = chat_nativo.capacidades(None, panel, {}, {})
         simular = catalogo["simular_dotacion"].ejecutar
         r = simular(personas=10, alza_materiales=15)
+        self.assertTrue(r["sintetico"])
+        self.assertTrue(catalogo["cierre"].ejecutar()["sintetico"])
+        self.assertTrue(catalogo["consultar_promesas"].ejecutar("P165")["sintetico"])
         self.assertIsNone(r["utilidad"])
         self.assertIsNone(r["neto"])
         self.assertFalse(r["cotizacion_disponible"])
