@@ -18,6 +18,8 @@ import cambios_contrato
 import despachos
 import respaldo_pago
 import retrabajo
+import inventario
+import respaldo_inventario
 
 
 def normalizar(texto):
@@ -145,6 +147,17 @@ def extraer(dato, ruta="", partida="", corte="", u="", historico=False, campo=""
                 for indicador in cambios_contrato.INDICADORES:
                     yield Hecho(f"{ruta}/{indicador}", dato["partida"], indicador, str(dato[indicador]),
                                 "clp", dato["corte"], "conciliado", False)
+            return
+        if dato.get("tipo") == "conciliacion_inventario":
+            if dato.get("estado") == "conciliado":
+                for indicador in inventario.INDICADORES:
+                    if indicador not in dato:
+                        continue
+                    origenes = inventario.origenes(dato, indicador)
+                    fuente = max(origenes, key=lambda f: (f["corte"], f["evento"]))
+                    yield Hecho(f"{ruta}/{indicador}", dato["partida"], indicador, str(dato[indicador]),
+                                medida(indicador, dato["unidad"]), fuente["corte"], "conciliado", False,
+                                folio=fuente["folio"])
             return
         if dato.get("tipo") == "despachos":
             if dato.get("estado") == "conciliado":
@@ -377,6 +390,9 @@ def asociar(texto, evidencias, cifras):
     """Devuelve por cita las rutas de hechos que sustentan el texto precedente."""
     hechos = {k: list(extraer(v["datos"], partida=v.get("partida", ""))) for k, v in evidencias.items()}
     pagos = {k for k, v in evidencias.items() if v.get("codigo") == "EP"}
+    inventarios = {k for k, v in evidencias.items() if v.get("codigo") == "INV"}
+    if inventarios:
+        respaldo_inventario.verificar_decision(normalizar(texto))
     if pagos:
         respaldo_pago.verificar_decision(normalizar(texto))
     vinculados = {}
@@ -439,11 +455,12 @@ def asociar(texto, evidencias, cifras):
             for campo in despachos.validar(bloque, datos):
                 vincular([(k, h) for k, h in disponibles if h.indicador == campo], campo)
             continue
-        if pagos.intersection(refs):
+        if (pagos | inventarios).intersection(refs):
             if len(refs) != 1:
                 raise ValueError("Cita la conciliación por separado.")
             datos = evidencias[refs[0]]["datos"]
-            for campo in respaldo_pago.indicadores(normalizar(bloque), datos, NUMERO, FECHA):
+            respaldo = respaldo_inventario if refs[0] in inventarios else respaldo_pago
+            for campo in respaldo.indicadores(normalizar(bloque), datos, NUMERO, FECHA):
                 vincular([(k, h) for k, h in disponibles if h.indicador == campo], campo)
             continue
         if any(evidencias[k].get("codigo") == "RT" for k in refs):
@@ -643,6 +660,8 @@ def asociar(texto, evidencias, cifras):
                 if negativa and objetivo != "aprobada":
                     raise ValueError("Indica el estado registrado en lugar de inferirlo por negación.")
                 vincular([(k, h) for k, h in candidatos if h.estado in validos], m[0])
+    for ref in inventarios.intersection(vinculados):
+        respaldo_inventario.verificar_saldo(evidencias[ref]["datos"], vinculados[ref])
     resto = texto[anterior:]
     final = normalizar(resto)
     if (

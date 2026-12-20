@@ -10,6 +10,7 @@ import estado_pago
 import cambios_contrato
 import despachos
 import herramienta_grail
+import inventario
 import gestion
 import corte_economico
 from harness import Herramienta, investigar
@@ -160,6 +161,12 @@ def capacidades(sid, oid, revision, *, texto_partida=None):
         if any(normalizar(p["unidad"]) == "m2" for p in obra["partidas"]):
             catalogo["conciliar_retrabajo"] = Herramienta(
                 retrabajo.DESCRIPCION, codigo, ("partida",), con_actas(retrabajo.conciliar), "RT")
+        catalogo["conciliar_inventario"] = Herramienta(
+            "Balance de materiales de la partida en GRAIL. Calcula salidas de patio, cubicación con merma "
+            "admisible, exceso inicial sobre lo previsto, adicionales y segregación. Distingue reserva, "
+            "despacho firmado y traslado con acuse, sin duplicar guías. Determina lo pendiente de aclarar "
+            "y su valor, incluso tras un recuento. Solo lectura. Indicadores: " + ", ".join(inventario.INDICADORES) + ".",
+            codigo, ("partida",), con_actas(inventario.conciliar), "INV")
         for rol, clave in ROLES.items():
             descripcion = agentes_obra.ROLES[rol]+" de una partida del cierre."
             if rol == "terreno":

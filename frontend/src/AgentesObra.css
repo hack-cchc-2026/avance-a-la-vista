@@ -122,14 +122,14 @@
 .ao details p + p {
   margin-top: 8px;
 }
-.ao-pago {
+:is(.ao-pago, .ao-inventario) {
   border: 1px solid var(--edge);
   border-radius: 10px;
   padding: 14px 16px;
   overflow-wrap: anywhere;
   font-variant-numeric: tabular-nums;
 }
-.ao-pago dl > div {
+:is(.ao-pago, .ao-inventario) dl > div {
   display: flex;
   flex-wrap: wrap;
   justify-content: space-between;
@@ -137,15 +137,15 @@
   padding-block: 9px;
   border-top: 1px solid var(--edge);
 }
-.ao-pago dt {
+:is(.ao-pago, .ao-inventario) dt {
   color: var(--mid);
 }
-.ao-pago dd {
+:is(.ao-pago, .ao-inventario) dd {
   margin: 0;
   font-family: var(--cifras);
   text-wrap: pretty;
 }
-.ao-pago summary {
+:is(.ao-pago, .ao-inventario) summary {
   padding-top: 0;
 }
 .ao-par {

@@ -387,7 +387,7 @@ def vista(con,b,u,o,p,registros):
     chat = [dict(json.loads(r["turno"]),id=r["id"]) for r in con.execute("""SELECT id,turno FROM dialogos
         WHERE obra=? AND cuenta=? AND partida=? ORDER BY id DESC LIMIT 20""",(b["id"],u["id"],p["codigo"]))]
     return dict(id=b["id"],revision=b["revision"],partida=p["codigo"],cursor=entrada(registros),
-                costo_pendiente=indice_costo.pendiente(registros),
+                unidad_fisica=p["unidad"], costo_pendiente=indice_costo.pendiente(registros),
                 muestras=muestras, intervenciones=efectividad.comparar(muestras,p),
                 corte=muestras_obra.fecha_corte(con,b["id"],b["revision"]),
                 indice=indice,seguimiento=seguimiento.estado(con,b["id"],p["codigo"]),
@@ -435,6 +435,11 @@ def consultar(b,v,revisar,sid):
     if v.get("preferencia"):
         formato = v["preferencia"]["formato"]
         solicitud = f"Formato preferido por el usuario si no indica otro: {formato}. " + solicitud
+    # Usar solo la unidad de la ficha autorizada de esta revisión. La pregunta
+    # sigue intacta en el historial y el verificador contrasta la unidad con el acta.
+    unidad_fisica = v["unidad_fisica"]
+    if re.fullmatch(r"[a-zA-Zµ°²³%]+[23]?(?:/[a-zA-Z]+)?", unidad_fisica) and not resguardo.reservado(unidad_fisica):
+        solicitud = f"Unidad física de {v['partida']} en la ficha: {unidad_fisica}. " + solicitud
     resultado = next(e for e in harness.investigar(solicitud,historial,catalogo,controlar,
                      proveedor=proveedor) if e["tipo"] == "resultado")
     pasos, citas = [], []
@@ -445,7 +450,7 @@ def consultar(b,v,revisar,sid):
         filas_citadas = {int(m[1]) for h in paso.get("hechos", [])
                          if (m := re.match(r"^/evidencias/(\d+)/", h["ruta"]))}
         evidencias = paso["datos"].get("GRAIL", {}).get("evidencias", [])
-        conciliacion = next((paso["datos"][k] for k in ("EP", "CC", "DS", "RT") if k in paso["datos"]), {})
+        conciliacion = next((paso["datos"][k] for k in ("EP", "CC", "INV", "DS", "RT") if k in paso["datos"]), {})
         if s["referencia"] in resultado["referencias"] and conciliacion.get("partida") == v["partida"]:
             for f in conciliacion.get("fuentes", {}).values():
                 cita = dict(acta=f["evento"], ref=f["ref"], folio=f["folio"], cita=s["referencia"])
