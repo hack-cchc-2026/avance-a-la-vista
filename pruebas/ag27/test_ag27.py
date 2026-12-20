@@ -7,7 +7,7 @@ import sqlite3
 import sys
 import tempfile
 import unittest
-from contextlib import ExitStack, closing, nullcontext, redirect_stderr
+from contextlib import ExitStack, closing, nullcontext, redirect_stderr, redirect_stdout
 from pathlib import Path
 from unittest.mock import patch
 
@@ -82,6 +82,24 @@ class Informe(unittest.TestCase):
                 con.execute("INSERT INTO lotes(datos) VALUES(?)", ('{"pregunta":"privado"}',))
             self.assertNotIn("privado", str(consistencia.leer()))
             self.assertFalse((Path(carpeta) / "obra.db").exists())
+
+    def test_cli_y_panel_integrado_comparten_la_ubicacion_de_resultados(self):
+        ubicaciones = []
+
+        def medir(args):
+            ubicaciones.append(Path(os.environ["OBRA_DB"]))
+            return {"informes": []}
+
+        with patch.dict(os.environ), patch.object(evaluar, "comparar", medir), redirect_stdout(io.StringIO()):
+            os.environ.pop("OBRA_DB", None)
+            self.assertEqual(evaluar.main(["--guardar"]), 0)
+            self.assertNotIn("OBRA_DB", os.environ)
+            otra = Path(__file__).resolve().parent / "obra.sqlite3"
+            os.environ["OBRA_DB"] = str(otra)
+            self.assertEqual(evaluar.main(["--guardar"]), 0)
+        self.assertEqual(
+            ubicaciones, [Path(__file__).resolve().parents[2] / ".local" / "ensayos.sqlite3", otra]
+        )
 
     def test_proveedor_real_requiere_opcion_explicita_y_tope(self):
         for opciones in (

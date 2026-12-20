@@ -3,9 +3,11 @@
 import argparse
 import json
 import math
+import os
 import sqlite3
 import sys
 from pathlib import Path
+from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "mvp"))
 
@@ -99,7 +101,13 @@ def comparar(args):
 def main(argv=None):
     args = argumentos(argv)
     try:
-        resultados = comparar(args)
+        # Igual que iniciar.py (panel integrado). El arranque nativo tiene otra ruta por defecto.
+        predeterminada = Path(__file__).resolve().parents[2] / ".local" / "ensayos.sqlite3"
+        base = Path(os.environ.get("OBRA_DB", str(predeterminada))).expanduser()
+        if not base.is_absolute():
+            raise ValueError
+        with patch.dict(os.environ, OBRA_DB=str(base.resolve())):
+            resultados = comparar(args)
     except ciclo.SinPresupuesto:
         print("Se alcanzó el límite de llamadas. Comparación incompleta y sin guardar.", file=sys.stderr)
         return 2
