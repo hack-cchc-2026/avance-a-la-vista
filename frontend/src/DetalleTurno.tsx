@@ -1,25 +1,64 @@
 import { useId, useRef, useState, type ReactNode } from 'react'
 import { I } from './ui'
+import type { ResultadoChat } from './chat'
 import './DetalleTurno.css'
+
+type Verificacion = {
+  parcial?: ResultadoChat['parcial'] | null
+  suficiencia?: ResultadoChat['suficiencia']
+}
+
+// Una pregunta o un importe válido pueden convivir con otra cita que falló.
+export function avisoVerificacion(turno?: Verificacion) {
+  if (turno?.parcial === 'cita_invalida') return 'No se pudieron verificar todas las citas'
+  if (turno?.suficiencia?.some(m => m.estado === 'solo_cita')) return 'Hay interpretaciones sin verificar'
+}
 
 // El informe del servidor intercala estados de objetivos con frases verificadas.
 // La vista de detalle y la exportación siempre reciben la respuesta original.
-export function lectura(texto: string, parcial: boolean) {
-  const lineas = texto.split(/\r?\n/).filter(linea =>
-    !/^\s*(?:O\d+\s*·|Investigación parcial\. Revisa los resultados por objetivo\.\s*$)/.test(linea))
-  const respuesta = lineas.join('\n')
+export function lectura(texto: string, turno: Verificacion) {
+  // O1 puede ser tanto un objetivo como el código de una partida con mediciones.
+  const estados = new Set(turno.suficiencia?.map(m => m.id + ' · ' + m.detalle))
+  const respuesta = texto
     .replace(/[ \t]*\[E\d+\]/g, '')
-    .replace(/^[ \t]+/gm, '')
-    .trim()
+    .split(/\r?\n/)
+    .map(linea => linea.trim())
+    .filter(linea => !estados.has(linea) && linea !== 'Investigación parcial. Revisa los resultados por objetivo.')
+    .join('\n').trim()
   if (!respuesta) return 'No pude verificar la respuesta con los antecedentes disponibles.'
-  if (parcial && !respuesta.includes('¿') && !/\b(?:falta|pendiente|sin verificar|no pude|no se pudo)\b/i.test(respuesta))
+  if (turno.parcial && !avisoVerificacion(turno) && !respuesta.includes('¿') && !/\b(?:falta|pendiente|sin verificar|no pude|no se pudo)\b/i.test(respuesta))
     return respuesta + '\nQueda parte de la consulta sin verificar.'
   return respuesta
 }
 
-export function DetalleTurno({ children }: { children: ReactNode }) {
+export function ObjetivosTurno({ turno, referencia }: {
+  turno: Verificacion
+  referencia?: (ref: string) => ReactNode
+}) {
+  const metas = turno.suficiencia
+  if (!metas?.length) return null
+  const confirmadas = metas.filter(m => m.estado === 'confirmada').length
+  return (
+    <details className="ch-objetivos" open={!!turno.parcial || confirmadas < metas.length}>
+      <summary>
+        Objetivos con respaldo ({confirmadas} de {metas.length})
+        <I name="ChevronDown" size={16} />
+      </summary>
+      {metas.map(m => (
+        <p key={m.id}><strong>[{m.id}] {m.objetivo}</strong><br />
+          {m.detalle}{m.referencias.map(ref => (
+            <span key={ref}> {referencia ? referencia(ref) : '[' + ref + ']'}</span>
+          ))}
+        </p>
+      ))}
+    </details>
+  )
+}
+
+export function DetalleTurno({ turno, children }: { turno: Verificacion; children: ReactNode }) {
   const [abierto, mostrar] = useState(false)
   const id = useId()
+  const aviso = avisoVerificacion(turno)
   const boton = useRef<HTMLButtonElement>(null)
   const etiqueta = abierto ? 'Ocultar detalles' : 'Ver detalles'
   return (
@@ -31,9 +70,11 @@ export function DetalleTurno({ children }: { children: ReactNode }) {
       }
     }}>
       <button type="button" ref={boton} aria-controls={id} aria-expanded={abierto}
+        aria-describedby={aviso ? id + '-aviso' : undefined}
         aria-label={etiqueta} title={etiqueta} onClick={() => mostrar(!abierto)}>
         <I name="Info" size={16} />
       </button>
+      {aviso && <small id={id + '-aviso'}>{aviso}</small>}
       <div id={id} hidden={!abierto}>{abierto && children}</div>
     </div>
   )

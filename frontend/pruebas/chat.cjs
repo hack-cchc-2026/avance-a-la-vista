@@ -423,8 +423,9 @@ async function ensayo() {
     await permiso.check()
     await enviar('acta', segunda, doc)
     await ver(sinCitas(respuestaActa))
+    await ultimo.getByText('Hay interpretaciones sin verificar').waitFor()
     await abrirDetalles()
-    await ver('Hay interpretaciones sin verificar')
+    assert.doesNotMatch(await ultimo.innerText(), /Cifras y referencias comprobadas/)
     await ver('Objetivos con respaldo (0 de 1)')
     assert(await p.locator('.ch-objetivos[open]').getByText(/Fuente citada · interpretación sin verificar/).isVisible())
     await p.locator('.ch-discrepancias').getByText(diferenciaActa, { exact: true }).waitFor()
@@ -719,7 +720,7 @@ async function ensayo() {
     for (const [codigo, causa] of [
       ['plan_invalido', 'falta precisar la consulta'],
       ['herramienta_rechazada', 'falta corregir los datos de la consulta'],
-      ['cita_invalida', 'no se pudieron verificar todas las citas'],
+      ['cita_invalida', 'No se pudieron verificar todas las citas'],
     ]) {
       const resultado = {
         ...flujo.at(-1), parcial: codigo, cobertura: [],
@@ -732,14 +733,20 @@ async function ensayo() {
       siguiente = { caso: 'nativo', flujo: [flujo[0], resultado] }
       await click('Enviar')
       await ultimo.getByText('¿Qué corte deseas verificar?', { exact: true }).waitFor()
+      if (codigo === 'cita_invalida') {
+        await ultimo.getByText(causa).waitFor()
+        assert.equal(await ultimo.getByRole('button', { name: 'Ver detalles' }).getAttribute('aria-expanded'), 'false')
+      }
       await abrirDetalles()
-      await ver('Investigación parcial, ' + causa)
+      if (codigo !== 'cita_invalida') await ver('Investigación parcial, ' + causa)
+      assert.doesNotMatch(await ultimo.innerText(), /Cifras y referencias comprobadas/)
     }
     await p.reload()
+    await ultimo.getByText('No se pudieron verificar todas las citas').waitFor()
     await abrirDetalles(p.locator('.ch-turno').nth(-3))
     await abrirDetalles()
     await ver('Investigación parcial, falta precisar la consulta')
-    await ver('Investigación parcial, no se pudieron verificar todas las citas')
+    assert.equal(await ultimo.getByText('No se pudieron verificar todas las citas').count(), 1)
     assert.deepEqual(errores, [])
     console.log('✓ El chat conserva aclaraciones y parciales diferenciados al recargar')
 
@@ -751,7 +758,7 @@ async function ensayo() {
       parcial: 'rondas', cobertura: [], referencias: ['E1', 'E3', 'E4'],
       suficiencia: [
         ...flujo.at(-1).suficiencia,
-        { id: 'O2', objetivo: 'Revisar la orden', estado: 'sin_hecho', detalle: 'Falta verificar', referencias: ['E3', 'E4'] },
+        { id: 'O2', objetivo: 'Revisar la orden', estado: 'sincronizacion', detalle: 'Sincronización pendiente', referencias: ['E3', 'E4'] },
       ],
     })
     await campo.fill('Revisa la orden antes de recomendar una dotación')

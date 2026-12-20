@@ -1,3 +1,23 @@
+.detalle-turno {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  column-gap: 4px;
+}
+.detalle-turno > small[id] {
+  color: var(--accent-text);
+  font-size: .9rem;
+  line-height: 1.45;
+}
+.detalle-turno .ch-objetivos summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 44px;
+}
+.detalle-turno .ch-objetivos summary::-webkit-details-marker { display: none }
+.detalle-turno .ch-objetivos[open] summary svg { transform: rotate(180deg) }
 .detalle-turno > button {
   display: inline-flex;
   align-items: center;
@@ -21,7 +41,8 @@
   outline-offset: 2px;
 }
 .detalle-turno > div:not([hidden]) {
-  margin-top: 6px;
+  grid-column: 1 / -1;
+  margin-top: 4px;
   padding: 12px 0;
   border-top: 1px solid var(--edge);
   overflow-wrap: anywhere;

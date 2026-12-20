@@ -1,5 +1,5 @@
 import React from 'react'
-import { DetalleTurno, lectura } from './DetalleTurno'
+import { DetalleTurno, lectura, ObjetivosTurno } from './DetalleTurno'
 import { Hallazgos } from './Grail'
 import { I } from './ui'
 import { ConMontos } from './Cifras'
@@ -284,7 +284,7 @@ function Respuesta({ r }: { r: ResultadoChat }) {
   return (
     <>
       {aviso && <p className="ch-error" role="alert">{aviso}</p>}
-      <TextoRespuesta texto={lectura(r.texto, !!r.parcial)} contenido={parte => textoConMontos(r, parte)} />
+      <TextoRespuesta texto={lectura(r.texto, r)} contenido={parte => textoConMontos(r, parte)} />
       {!!r.discrepancias?.length && <p>Hay diferencias entre el documento y la obra. Revisa los detalles antes de decidir.</p>}
     </>
   )
@@ -296,6 +296,7 @@ function Sintesis({ r, eventos }: { r: ResultadoChat; eventos: Evento[] }) {
   const paso = activa && (citada(activa) || r.suficiencia?.some(m => m.referencias.includes(activa))) &&
     r.pasos.find(p => p.solicitud.referencia === activa)
   const sinContraste = r.suficiencia?.some(m => m.estado === 'solo_cita')
+  const confirmadas = r.suficiencia?.every(m => m.estado === 'confirmada') ?? true
   const limite = r.parcial && motivosParciales[r.parcial]
   const comparacion = escenariosCitados(r)
   const correcciones = eventos.filter(e => e.tipo === 'correccion').length
@@ -365,25 +366,13 @@ function Sintesis({ r, eventos }: { r: ResultadoChat; eventos: Evento[] }) {
         </section>
       )}
       {!sinContraste && comparacion?.tabla && <TablaDotaciones {...comparacion.tabla} />}
-      {!!r.suficiencia?.length && (
-        <details className="ch-objetivos" open={!!r.parcial || sinContraste}>
-          <summary>Objetivos con respaldo ({r.suficiencia.filter(m => m.estado === 'confirmada').length} de {r.suficiencia.length})</summary>
-          {r.suficiencia.map(m => (
-            <p key={m.id}><strong>[{m.id}] {m.objetivo}</strong><br />
-              {m.detalle}{m.referencias.map(ref => (
-                <React.Fragment key={ref}> {citada(ref) ? '[' + ref + ']' : contenido('[' + ref + ']')}</React.Fragment>
-              ))}</p>
-          ))}
-        </details>
-      )}
+      <ObjetivosTurno turno={r} referencia={ref => citada(ref) ? '[' + ref + ']' : contenido('[' + ref + ']')} />
       <div className="ch-balance">
-        {limite ? (
+        {limite && r.parcial !== 'cita_invalida' ? (
           <span>Investigación parcial{limite.startsWith('límite') ? ' por ' : ', '}{limite}</span>
         ) : r.aclaracion ? (
           <span>Aclaración solicitada</span>
-        ) : sinContraste ? (
-          <span>Hay interpretaciones sin verificar</span>
-        ) : !comparacion?.aviso && <span>Cifras y referencias comprobadas</span>}
+        ) : !limite && confirmadas && !comparacion?.aviso && <span>Cifras y referencias comprobadas</span>}
         <span>{r.pasos.length} {r.pasos.length === 1 ? 'paso registrado' : 'pasos registrados'}</span>
         {!!r.cobertura?.length && <span>Se evaluaron {r.cobertura.join(', ')} personas</span>}
         {correcciones > 0 && <span>{correcciones} {correcciones === 1 ? 'corrección' : 'correcciones'}</span>}
@@ -564,7 +553,7 @@ export function Intercambio({
       {!r && t.eventos.length > 0 && <Cronologia viva={vivo} eventos={t.eventos} />}
       {r && <>
         {r.nativo ? <Respuesta r={r} /> : <Comparar tabla={r.comparativa} texto={r.texto} />}
-        <DetalleTurno>
+        <DetalleTurno turno={r}>
           {imp && (
             <div className="ch-neto" data-negativo={imp.utilidad < 0}>
               <div>

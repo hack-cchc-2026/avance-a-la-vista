@@ -259,6 +259,18 @@ async function probar() {
       },
     })
     const acta = actas.registros[0]
+    const instalada = medicion.registros[0]
+    const terreno = {
+      partida: 'P001',
+      mediciones: [
+        { indicador: 'instalado', partida: 'P001', unidad: 'm²', valor: 38, corte: '2030-04-16',
+          fuente: { tipo: 'acta', evento: instalada.id, folio: 'MT-25', ref: 'F3' } },
+        { indicador: 'validado', partida: 'P001', unidad: 'm²', valor: 0, corte: null,
+          fuente: { tipo: 'programa' } },
+      ],
+      sin_respaldo: ['pagado'],
+      conflictos_medicion: [{ indicador: 'declarado', unidad: 'm²', corte: '2030-04-16' }],
+    }
     assert.equal(acta.consultables, 1)
     assert.equal(acta.datos.hechos.length, 0)
     const permisos = []
@@ -268,10 +280,16 @@ async function probar() {
       if (datos.accion === 'chat') {
         permisos.push(datos.compartir_texto)
         actas.chat = [{
-          id: 19, pregunta: datos.pregunta, conclusion: 'Revisa el sector este [E1].',
+          id: 18 + permisos.length, pregunta: datos.pregunta, conclusion: 'Revisa el sector este [E1].',
           nativo: true, revision: v.revision, cursor: actas.cursor, proveedor: 'sintetico',
           llamadas: [], referencias: datos.compartir_texto ? ['E1'] : ['E1', 'E2'],
-          pasos: datos.compartir_texto ? [] : [{
+          suficiencia: datos.compartir_texto ? [
+            { id: 'O1', objetivo: 'Avance instalado', estado: 'confirmada', detalle: 'Con respaldo', referencias: ['E1'] },
+            { id: 'O2', objetivo: 'Medición por sector', estado: 'solo_cita', detalle: 'Fuente citada', referencias: ['E1'] },
+          ] : [],
+          pasos: datos.compartir_texto ? [
+            { rol: 'consultar_terreno', referencia: 'E1', dato: JSON.stringify({ R04: terreno }) },
+          ] : [{
             rol: 'conciliar_estado_pago', referencia: 'E1',
             dato: JSON.stringify({ EP: {
               estado: 'conciliado', solicitud: 'EP-3', subcontrato: 'SC-15', corte: '2030-04-16',
@@ -296,7 +314,10 @@ async function probar() {
                 recuento: {folio:'R3'} },
             }}),
           }],
-          citas_actas: datos.compartir_texto ? [{acta: acta.id, folio: 'D04', ref: 'F3', cita: 'E1'}] : [],
+          citas_actas: datos.compartir_texto ? [
+            {acta: acta.id, folio: 'D04', ref: 'F3', cita: 'E1'},
+            {acta: instalada.id, folio: 'MT-25', ref: 'F3', cita: 'E1'},
+          ] : [],
         }]
       } else assert.equal(datos.accion, 'ver')
       return r.fulfill({ json: { ...actas, proveedores: [{id:'sintetico', modelo:'ensayo'}] } })
@@ -318,14 +339,51 @@ async function probar() {
     await esperar('Consultar P001')
     assert(!(await permiso.isChecked()))
     await p.getByText('Revisa el sector este.', { exact: true }).waitFor()
-    await p.getByRole('button', { name: 'Ver detalles', exact: true }).click()
-    await p.locator('summary').filter({ hasText: '[E1] Ver D04, F3' }).click()
-    await p.getByText('Medición pendiente del sector este.').waitFor()
-    await p.setViewportSize({ width: 375, height: 812 })
-    await ancho()
+    const turno = p.locator('article').filter({ hasText: 'Revisa el sector este.' })
+    const detalles = turno.getByRole('button', { name: 'Ver detalles', exact: true })
+    await turno.getByText('Hay interpretaciones sin verificar').waitFor()
+    assert.doesNotMatch(await turno.innerText(), /D04|MT-25|\[E1\]/)
+    await detalles.press('Enter')
+    await turno.getByText('Objetivos con respaldo (1 de 2)').waitFor()
+    const citas = turno.getByRole('region', { name: 'Actas citadas' })
+    const sector = citas.locator('summary').filter({ hasText: 'Folio D04' })
+    const avance = citas.locator('summary').filter({ hasText: 'Folio MT-25' })
+    assert.equal(await citas.getByText('Referencia E1').count(), 2)
+    await sector.press('Enter')
+    await citas.getByText('Medición pendiente del sector este.').waitFor()
+    assert.doesNotMatch(await citas.innerText(), /38 m²/)
+    await sector.press('Enter')
+    await avance.press('Enter')
+    await citas.getByText('Se registraron 38 m² instalados.').waitFor()
+    assert.doesNotMatch(await citas.innerText(), /sector este/)
+    await turno.getByText('Fuentes y ejecución').click()
+    const medidas = turno.locator('.ao-terreno')
+    const original = medidas.getByText('Registro original de Terreno')
+    await original.click()
+    assert.match(await medidas.innerText(), /"R04"/)
+    await original.click()
+    assert.match(await medidas.innerText(), /Acta MT-25, F3/)
+    assert.match(await medidas.innerText(), /Programa/)
+    assert.match(await medidas.innerText(), /Mediciones en conflicto/)
+    assert.match(await medidas.innerText(), /Sin respaldo.*pagado/)
+    assert.doesNotMatch(await turno.innerText(), /"R04"|consultar_terreno/)
+    for (const width of [1280, 768, 320, 375]) {
+      await p.setViewportSize({ width, height: 812 })
+      await ancho()
+      assert(await turno.evaluate(el => el.scrollWidth <= el.clientWidth))
+      if (process.env.CAPTURA_18) {
+        const path = require('node:path')
+        await turno.screenshot({ path: path.join(path.dirname(process.env.CAPTURA_18), 'citas-' + width + '.png') })
+      }
+    }
+    await avance.press('Escape')
+    assert(await detalles.evaluate(el => el === document.activeElement))
+    assert.equal(await citas.count(), 0)
     await p.locator('[name=pregunta]').fill('Consulta la partida')
     await esperar('Consultar P001')
     assert.deepEqual(permisos, [true, false])
+    await detalles.click()
+    assert.equal(await citas.count(), 0)
     const pago = p.locator('.ao-pago')
     await pago.getByText('Aceptación ITO (M2)').waitFor()
     assert.match(await pago.innerText(), /\$90\.000 − \$60\.000 = \$30\.000/)
@@ -342,7 +400,23 @@ async function probar() {
       const path = require('node:path')
       await pago.screenshot({ path: path.join(path.dirname(process.env.CAPTURA_18), 'conciliacion-pago.png') })
     }
-    console.log('✓ Acta sin hechos, permiso de un turno y cita navegable')
+    // Un código de partida también puede ser el identificador de un objetivo.
+    actas.chat = [{ ...actas.chat[0], pregunta: 'Verificar avance de O1', parcial: 'cita_invalida',
+      conclusion: 'O1 · Con respaldo [E1]\nO1 · 2030-04-16 · instalado · 38 · m² [E1]',
+      suficiencia: [{ id: 'O1', objetivo: 'Avance', estado: 'confirmada', detalle: 'Con respaldo', referencias: ['E1'] }],
+      pasos: [], citas_actas: [{ acta: instalada.id, folio: 'MT-25', ref: 'F99', cita: 'E1' }],
+    }]
+    await p.reload()
+    await abrir('Proyecto Norte')
+    const anterior = p.locator('article').filter({ hasText: 'Verificar avance de O1' })
+    await anterior.getByText('No se pudieron verificar todas las citas').waitFor()
+    assert.match(await anterior.innerText(), /O1 · 16 abr 2030 · instalado · 38 · m²/)
+    assert.doesNotMatch(await anterior.innerText(), /O1 · Con respaldo/)
+    await anterior.getByRole('button', { name: 'Ver detalles' }).click()
+    await anterior.getByText(/Párrafo no disponible/).waitFor()
+    assert.equal(await anterior.locator('blockquote').count(), 0)
+    assert.deepEqual(permisos, [true, false])
+    console.log('✓ Dos folios por referencia, permiso por turno y cita ausente sin sustitución')
     assert.deepEqual(errores, [])
     console.log(
       'PR 18 OK · dos obras P001 aisladas · contraste 8/12 por fecha · sin proveedor · gemelos · promesas · memoria y cursor · foco y borrador en conflicto · perfil lector · 375 y 1280 px',

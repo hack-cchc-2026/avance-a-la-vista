@@ -137,6 +137,8 @@ export type Vista = {
     id: number
     nativo?: boolean
     parcial?: ResultadoChat['parcial'] | null
+    suficiencia?: ResultadoChat['suficiencia']
+    aclaracion?: boolean
     pregunta: string
     proveedor: string
     revision: number
