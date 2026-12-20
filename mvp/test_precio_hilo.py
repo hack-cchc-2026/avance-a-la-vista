@@ -6,6 +6,7 @@ from unittest.mock import patch
 import alcance_obra
 import estado_pago
 import harness
+import suficiencia
 import test_actas_grail
 import test_estado_pago as ep
 from test_harness import conforme, fin, llamadas, peticion
@@ -36,6 +37,7 @@ class PrecioEnHilo(unittest.TestCase):
     def test_unidad_contrato_y_folio_son_indivisibles(self):
         datos = ep.calcular(ep.BASE)
         for texto in (RESPUESTA, RESPUESTA.replace("según contrato", "según el contrato"),
+                      RESPUESTA.replace("según contrato SC-9, folio", "contrato folio"),
                       RESPUESTA.replace("precio unitario", "valor unitario contratado")):
             h, = verificar("EP", datos, texto)
             self.assertEqual((h["ruta"], h["unidad"], h["folio"]), ("/precio_unitario_clp", "clp/punto", "D01"))
@@ -45,6 +47,17 @@ class PrecioEnHilo(unittest.TestCase):
                      ("según contrato", "y total del contrato"), ("06-16", "06-15")):
             with self.subTest(cambio=b), self.assertRaises(ValueError):
                 verificar("EP", datos, RESPUESTA.replace(a, b))
+
+    def test_la_unidad_del_plan_y_la_del_hecho_conservan_el_denominador(self):
+        datos = ep.calcular(ep.BASE)
+        paso = dict(solicitud=dict(herramienta="conciliar_estado_pago", referencia="E1", argumentos={}),
+                    datos={"EP": datos})
+        hechos = {"1": verificar("EP", datos, RESPUESTA)}
+        for unidad in ("CLP por punto", "CLP/punto", "CLP / punto", "CLP por cada punto", "CLP por m²", "USD/punto"):
+            with self.subTest(unidad=unidad):
+                meta = dict(PRECIO, id="O1", unidad=unidad)
+                estado = suficiencia.evaluar([meta], [paso], ["1"], hechos, RESPUESTA)[0]["estado"]
+                self.assertEqual(estado, "confirmada" if unidad.startswith("CLP") and "punto" in unidad else "sin_hecho")
 
     @unittest.skipUnless(importlib.util.find_spec("grail"), "Requiere graphgrail")
     def test_p01_y_p14_en_el_mismo_corte(self):

@@ -31,7 +31,7 @@ _SIN_GIRO = re.compile(
 _SALDO = re.compile(
     r"\bsaldo (?:aceptado )?pendiente(?: de pago)?(?: de lo aceptado| del (?:monto|importe) aceptado)?\b")
 _PRECIO_CONTRATO = re.compile(r"\b(precio|valor) unitario (?:contratado|del contrato)\b")
-_SEGUN_CONTRATO = re.compile(r"\bsegun (?:el )?contrato\b")
+_SEGUN_CONTRATO = re.compile(r"\b(?:segun (?:el )?contrato|contrato(?= +folio\b))\b")
 _PAGO_PARCIAL = re.compile(
     r"\b(?:no se (?:ha pagado|pago) (?:todo|integramente) lo aceptado"
     r"|lo aceptado (?:se ha pagado|esta pagado|esta cubierto) (?:solo )?parcialmente)\b")
