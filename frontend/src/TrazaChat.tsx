@@ -195,6 +195,7 @@ function Evidencia({ datos, nivel = 0 }: { datos: Datos; nivel?: number }) {
 function Sintesis({ r, eventos }: { r: ResultadoChat; eventos: Evento[] }) {
   const [activa, elegir] = React.useState<string>()
   const paso = r.pasos.find(p => p.solicitud.referencia === activa)
+  const sinContraste = r.suficiencia?.some(m => m.estado === 'solo_cita')
   const correcciones = eventos.filter(e => e.tipo === 'correccion').length
   const panel = React.useId()
   const detalle = React.useRef<HTMLElement>(null)
@@ -230,7 +231,7 @@ function Sintesis({ r, eventos }: { r: ResultadoChat; eventos: Evento[] }) {
             <b>Hechos vinculados a la respuesta</b>
             {paso.hechos.map((hecho, i) => (
               <details key={i}>
-                <summary>{[hecho.partida, String(hecho.indicador).replaceAll('_',' '), hecho.valor,
+                <summary>{[hecho.partida, hecho.material, String(hecho.indicador).replaceAll('_',' '), hecho.valor,
                   hecho.unidad, hecho.corte].filter(Boolean).map(String).join(' · ')}</summary>
                 <Evidencia datos={hecho} />
               </details>
@@ -251,7 +252,7 @@ function Sintesis({ r, eventos }: { r: ResultadoChat; eventos: Evento[] }) {
         </section>
       )}
       {!!r.suficiencia?.length && (
-        <details className="ch-objetivos" open={!!r.parcial}>
+        <details className="ch-objetivos" open={!!r.parcial || sinContraste}>
           <summary>Objetivos con respaldo · {r.suficiencia.filter(m => m.estado === 'confirmada').length} de {r.suficiencia.length}</summary>
           {r.suficiencia.map(m => (
             <p key={m.id}><strong>{m.id} · {m.objetivo}</strong><br />
@@ -260,7 +261,7 @@ function Sintesis({ r, eventos }: { r: ResultadoChat; eventos: Evento[] }) {
         </details>
       )}
       <div className="ch-balance">
-        <span>{r.parcial ? 'Investigación parcial · límite de ' + r.parcial : r.aclaracion ? 'Aclaración solicitada' : 'Cifras y referencias comprobadas'}</span>
+        <span>{r.parcial ? 'Investigación parcial · límite de ' + r.parcial : r.aclaracion ? 'Aclaración solicitada' : sinContraste ? 'Hay interpretaciones sin verificar' : 'Cifras y referencias comprobadas'}</span>
         <span>{r.pasos.length} {r.pasos.length === 1 ? 'acción' : 'acciones'}</span>
         {!!r.cobertura?.length && <span>Dotaciones evaluadas · {r.cobertura.join(', ')} personas</span>}
         {correcciones > 0 && <span>{correcciones} {correcciones === 1 ? 'corrección' : 'correcciones'}</span>}

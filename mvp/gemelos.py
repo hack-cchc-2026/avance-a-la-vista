@@ -1,5 +1,5 @@
 """Gemelos operativos de DEMO-01. Proyecciones por rol sobre un solo cierre."""
-from decimal import Decimal as D
+from decimal import Decimal as D, InvalidOperation
 
 import motor
 import verificador
@@ -17,7 +17,8 @@ def clp(n):
     return "$" + f"{n:,}".replace(",", ".")
 
 
-def materiales(fila):
+def saldos_materiales(fila):
+    """El disponible ya excluye cuarentena. No compensar el faltante con material retenido."""
     k = fila["id"]
     inventario = {r["recurso_id"]: r for r in motor.db.leer("inventario")
                   if r["partida_id"] == k and r["fecha"] == str(motor.CUT)}
@@ -29,20 +30,41 @@ def materiales(fila):
             continue
         recurso = apu["recurso_id"]
         inv, vale = inventario.get(recurso), consumos.get(recurso)
-        nombre = apu["nombre"]
-        if not inv or not vale or inv["unidad"] != apu["unidad"]:
-            salida.append((nombre, "Pendiente de conciliación"))
+        registro = dict(recurso=recurso, nombre=apu["nombre"], partida=k, corte=str(motor.CUT),
+                        unidad=apu["unidad"], conciliado=False,
+                        vigencia="historica" if fila["avance"] != motor.base[k]["avance"] else "original")
+        salida.append(registro)
+        if not inv or not vale or inv.get("unidad") != apu["unidad"]:
             continue
-        falta = max(D(0), D(apu["cantidad_teorica"]) - D(vale["consumo_confirmado"])
-                    - D(vale["saldo_terreno"]) - D(inv["disponible"]))
-        unidad = inv["unidad"]
-        salida.extend([(nombre + " · disponible", f"{inv['disponible']} {unidad}"),
-                       (nombre + " · cuarentena", f"{inv['cuarentena']} {unidad}"),
-                       (nombre + " · faltante al corte", f"{falta:.3f} {unidad}")])
+        try:
+            cantidades = [D(apu["cantidad_teorica"]), D(vale["consumo_confirmado"]),
+                          D(vale["saldo_terreno"]), D(inv["disponible"]), D(inv["cuarentena"])]
+        except (KeyError, InvalidOperation, TypeError):
+            continue
+        if any(not valor.is_finite() or valor < 0 for valor in cantidades):
+            continue
+        teorica, consumo, terreno, disponible, cuarentena = cantidades
+        requerido = max(D(0), teorica - consumo - terreno)
+        falta = max(D(0), requerido - disponible)
+        registro.update(conciliado=True, requerido=str(requerido), disponible=str(disponible),
+                        cuarentena=str(cuarentena), faltante=str(falta))
     return salida
 
 
-def diagnostico(rol, panel, f):
+def materiales(recursos):
+    salida = []
+    for r in recursos:
+        nombre, unidad = r["nombre"], r["unidad"]
+        if not r["conciliado"]:
+            salida.append((nombre, "Pendiente de conciliación"))
+            continue
+        salida.extend([(nombre + " · disponible", f"{r['disponible']} {unidad}"),
+                       (nombre + " · cuarentena", f"{r['cuarentena']} {unidad}"),
+                       (nombre + " · faltante al corte", f"{D(r['faltante']):.3f} {unidad}")])
+    return salida
+
+
+def diagnostico(rol, panel, f, recursos=None):
     c, s = panel["calculo"], panel["estado"]
     k = f["id"]
     saldo = f["total"] - f["avance"]
@@ -90,7 +112,7 @@ def diagnostico(rol, panel, f):
             if c["revision"] is not None and c["revision"] < c["meta"]:
                 tarea = "El ritmo observado no alcanza la meta. Verifica qué frente adicional puede habilitarse."
         return datos, tarea, "Avance aceptado, programa y horas aprobadas"
-    datos = materiales(f)
+    datos = materiales(recursos if recursos is not None else saldos_materiales(f))
     tarea = "Contrasta los vales con el saldo físico antes de confirmar disponibilidad."
     if not datos:
         tarea = "Faltan insumos controlados para calcular el saldo. Solicita el inventario."
@@ -110,7 +132,8 @@ def proyectar(panel, memoria, partida="P165", rol=None):
     fichas = []
     for codigo in ([rol] if rol else ROLES):
         nombre, clave, pregunta = ROLES[codigo]
-        datos, tarea, fuente = diagnostico(codigo, panel, f)
+        recursos = saldos_materiales(f) if codigo == "bodega" else None
+        datos, tarea, fuente = diagnostico(codigo, panel, f, recursos)
         promesa = next((p for p in panel["promesas"] if p["partida"] == partida), None)
         if promesa:
             if codigo == "bodega":
@@ -157,5 +180,7 @@ def proyectar(panel, memoria, partida="P165", rol=None):
                     tarea = "Solicita evidencia antes de confirmar. " + tarea
         fichas.append(dict(rol=codigo, nombre=nombre, datos=datos, tarea=tarea,
                            fuente=fuente, estado=estado, control=control, historial=historial))
+        if recursos is not None:
+            fichas[-1]["recursos"] = recursos
     return dict(version=panel["version"], ensayo=s["ronda"], partida=partida, fichas=fichas,
                 memoria="Inconsistente" if not valido else "Pendiente" if memoria["pendientes"] else "Verificada")

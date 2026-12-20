@@ -9,6 +9,8 @@ import re
 import unicodedata
 from dataclasses import asdict, dataclass, replace
 
+import respaldo_bodega
+
 
 def normalizar(texto):
     return "".join(
@@ -50,6 +52,7 @@ OMITIR = {
     "filas_csv",
     "origen",
     "procedencia",
+    "recurso",
     "examinados",
     "pendientes",
     "ultima_version_verificada",
@@ -114,6 +117,9 @@ class Hecho:
     estado: str
     historico: bool
     orden: str = ""
+    recurso: str = ""
+    material: str = ""
+    relacion: str = ""
 
 
 def extraer(dato, ruta="", partida="", corte="", u="", historico=False, campo="", situacion=""):
@@ -147,6 +153,16 @@ def extraer(dato, ruta="", partida="", corte="", u="", historico=False, campo=""
             )
             nombre = str(dato.get("campo") or dato.get("indicador") or campo) if k == "valor" else k
             for hoja in extraer(v, ruta + "/" + clave, entidad, corte, u, historico, nombre, situacion):
+                if (
+                    re.fullmatch(r"/recursos/\d+", ruta)
+                    and dato.get("conciliado") is True
+                    and dato.get("recurso")
+                    and dato.get("nombre")
+                    and k in respaldo_bodega.MEDIDAS
+                ):
+                    hoja = replace(
+                        hoja, recurso=str(dato["recurso"]), material=normalizar(dato["nombre"]), estado=""
+                    )
                 orden = dato.get("orden") or dato.get("oc")
                 yield (
                     replace(hoja, orden=orden.upper()) if isinstance(orden, str) and not hoja.orden else hoja
@@ -266,13 +282,24 @@ def asociar(texto, evidencias, cifras):
     vinculados = {}
     codigos = {h.partida.upper() for lista in hechos.values() for h in lista if h.partida}
     anterior = 0
-    for grupo in CITAS.finditer(texto):
+    bodega = {
+        k
+        for k, v in evidencias.items()
+        if v.get("codigo") == "B03" or ("codigo" not in v and v["datos"].get("rol") == "Bodega")
+    }
+    recursos = {
+        normalizar(f["nombre"])
+        for k in bodega
+        for f in evidencias[k]["datos"].get("recursos", [])
+        if f.get("nombre")
+    }
+    for numero, grupo in enumerate(CITAS.finditer(texto), 1):
         bloque = texto[anterior : grupo.start()]
         anterior = grupo.end()
         refs = re.findall(r"\[E(\d+)\]", grupo[0])
         disponibles = [(k, h) for k in dict.fromkeys(refs) for h in hechos[k]]
 
-        def vincular(opciones, detalle, cita=grupo[0]):
+        def vincular(opciones, detalle, cita=grupo[0], segmento=numero):
             if not opciones:
                 raise ValueError(
                     "Sin respaldo individual para "
@@ -285,13 +312,19 @@ def asociar(texto, evidencias, cifras):
                 )
             k, h = opciones[0]
             registro = {a: b for a, b in asdict(h).items() if b}
+            registro["segmento"] = segmento
             fila = vinculados.setdefault(k, [])
             if registro not in fila:
                 fila.append(registro)
 
-        for frase, entidad in separar(bloque, codigos):
-            normal = normalizar(frase)
-            ordenes = set(re.findall(r"\bOC-\d+\b", frase.upper()))
+        cita_bodega = bool(bodega.intersection(refs))
+        frases = (
+            (parte, entidad)
+            for frase, entidad in separar(bloque, codigos)
+            for parte in respaldo_bodega.separar(normalizar(frase), recursos)
+        )
+        for normal, entidad in frases:
+            ordenes = set(re.findall(r"\bOC-\d+\b", normal.upper()))
             if len(ordenes) > 1:
                 raise ValueError("Separa las órdenes y cita sus fuentes individualmente.")
             if ordenes and not any(h.orden in ordenes for _, h in disponibles):
@@ -325,6 +358,15 @@ def asociar(texto, evidencias, cifras):
                 raise ValueError("Separa las cifras por fecha de corte.")
             if cortes:
                 contexto = [(k, h) for k, h in contexto if h.corte in cortes]
+            if cita_bodega or any(respaldo_bodega.mencion(normal, n) for n in recursos):
+                incompleto = any(
+                    not f.get("conciliado")
+                    for k in bodega.intersection(refs)
+                    for f in evidencias[k]["datos"].get("recursos", [])
+                    if (not entidad or f.get("partida") == entidad)
+                    and (not cortes or f.get("corte") in cortes)
+                )
+                contexto = respaldo_bodega.comprobar(normal, recursos, contexto, vincular, bodega, incompleto)
             # En una comparación, el monto debe pertenecer al escenario mencionado.
             equipos = re.findall(r"(?<![\w.,])(\d+)\s+(?:personas?|trabajadores?|operarios?)\b", normal)
             if len(equipos) == 1 and not re.search(r"\d+\s+a\s+\d+|\d+\s+y\s+\d+", normal):
@@ -365,11 +407,20 @@ def asociar(texto, evidencias, cifras):
                 if u == "%" and campo not in ("alza", "avance"):
                     campo = ""
                 valores = set(cifras(m[0]))
+                candidatos = (
+                    respaldo_bodega.magnitud(normal, m.start(), sufijo.end() if sufijo else m.end(), contexto)
+                    if cita_bodega
+                    else contexto
+                )
                 opciones = [
                     (k, h)
-                    for k, h in contexto
+                    for k, h in candidatos
                     if not FECHA.fullmatch(h.valor)
-                    and valores.intersection(cifras(h.valor))
+                    and (
+                        respaldo_bodega.cantidad_exacta(m[0], h.valor)
+                        if h.recurso
+                        else valores.intersection(cifras(h.valor))
+                    )
                     and (not u or h.unidad == u)
                     and indicador_compatible(campo, h.indicador)
                 ]
@@ -416,6 +467,11 @@ def asociar(texto, evidencias, cifras):
                     raise ValueError("Indica el estado registrado en lugar de inferirlo por negación.")
                 vincular([(k, h) for k, h in candidatos if h.estado in validos], m[0])
     resto = texto[anterior:]
-    if NUMERO.search(resto) or ESTADO.search(normalizar(resto)):
+    final = normalizar(resto)
+    if (
+        NUMERO.search(resto)
+        or ESTADO.search(final)
+        or (any(respaldo_bodega.mencion(final, n) for n in recursos) and respaldo_bodega.conclusion(final))
+    ):
         raise ValueError("Coloca la referencia después de cada afirmación crítica.")
     return vinculados

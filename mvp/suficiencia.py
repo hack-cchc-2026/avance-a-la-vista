@@ -4,7 +4,7 @@ import json
 import re
 from collections import defaultdict
 
-from afirmaciones import extraer, normalizar
+from afirmaciones import CITAS, extraer, normalizar
 
 ESTADOS = {
     "sin_conciliar": "Alza sin aplicar por falta de conciliación",
@@ -20,6 +20,7 @@ ESTADOS = {
     "sin_hecho": "Falta verificar el indicador",
     "recuperada": "Fuente localizada",
     "confirmada": "Con respaldo",
+    "solo_cita": "Fuente citada · interpretación sin verificar",
 }
 
 
@@ -92,10 +93,14 @@ def revisar(meta, pasos, citas, vinculados):
         if set(datos) == {"falta"} or estado == "partida ausente en el cierre" or datos.get("total") == 0:
             estados["sin_resultados"].append(ref)
             continue
-        filas = datos.get("evidencias", []) if grail else [datos]
+        bodega = nombre == "consultar_bodega" and "recursos" in datos
+        filas = datos["recursos"] if bodega else datos.get("evidencias", []) if grail else [datos]
         estados["sin_resultados"].append(ref)
         for i, fila in enumerate(filas):
             if not coincide(meta, fila, sol):
+                continue
+            if bodega and not fila.get("conciliado"):
+                estados["sin_hecho"].append(ref)
                 continue
             historica = (
                 fila.get("tipo") == "Línea base"
@@ -111,7 +116,7 @@ def revisar(meta, pasos, citas, vinculados):
             if (diferencias and diferencias != "Sin diferencias registradas") or fila.get("contradiccion"):
                 estados["contradiccion"].append(ref)
                 continue
-            prefijo = f"/evidencias/{i}/" if grail else "/"
+            prefijo = f"/recursos/{i}/" if bodega else f"/evidencias/{i}/" if grail else "/"
             if grail and meta.get("identificador"):
                 for h in extraer(fila):
                     if h.orden == meta["identificador"].upper() and h.indicador == "estado":
@@ -135,15 +140,16 @@ def revisar(meta, pasos, citas, vinculados):
                     continue
                 # Dos simulaciones son hipótesis distintas. Comparar solo hechos
                 # de la misma medida, contexto y corte, sin mezclar escenarios.
-                if grail:
+                if grail or bodega:
                     for h in hechos:
-                        clave = (h.partida or meta.get("partida"), h.orden, h.corte, h.indicador, h.unidad)
+                        entidad = fila["recurso"] if bodega else h.orden
+                        clave = (h.partida or meta.get("partida"), entidad, h.corte, h.indicador, h.unidad)
                         valores[clave][h.valor].add(ref)
             if citas is None:
                 estados["recuperada"].append(ref)
             elif ref[1:] not in citas:
                 estados["sin_cita"].append(ref)
-            elif meta.get("indicador") and not any(
+            elif (meta.get("indicador") or (bodega and meta.get("identificador"))) and not any(
                 h["ruta"].startswith(prefijo) and indicador(meta, h["indicador"])
                 for h in vinculados.get(ref[1:], [])
             ):
@@ -203,21 +209,36 @@ def evaluar(metas, pasos, citas=None, vinculados=None, texto="", personas=()):
         # Una única mención de la misma herramienta no acredita varias
         # subpreguntas sin indicador. Reservar una frase citada por objetivo.
         segmentos = []
-        for linea in texto.splitlines():
-            inicio = 0
-            for grupo in re.finditer(r"(?:\[E[0-9]+\][ ,]*)+", linea):
-                contenido = normalizar(linea[inicio : grupo.start()]).strip(" .-*")
-                inicio = grupo.end()
-                if contenido:
-                    segmentos.append((contenido, set(re.findall(r"E[0-9]+", grupo[0]))))
+        inicio = 0
+        for numero, grupo in enumerate(CITAS.finditer(texto), 1):
+            contenido = normalizar(texto[inicio : grupo.start()]).strip(" .-*\n")
+            inicio = grupo.end()
+            if contenido:
+                segmentos.append((numero, contenido, set(re.findall(r"E[0-9]+", grupo[0]))))
+        inventarios = {
+            p["solicitud"]["referencia"] for p in pasos if p["solicitud"]["herramienta"] == "consultar_bodega"
+        }
         usados = set()
         for meta, item in zip(metas, balance):
             if item["estado"] != "confirmada" or meta.get("indicador"):
                 continue
-            for frase, referencias in segmentos:
-                if frase not in usados and referencias.intersection(item["referencias"]):
-                    usados.add(frase)
-                    break
+            for numero, frase, referencias in segmentos:
+                fuentes = referencias.intersection(item["referencias"])
+                if frase in usados or not fuentes:
+                    continue
+                usados.add(frase)
+                # Cada frase debe tener respaldo propio. Las metas cualitativas
+                # de bodega exigen una relación contrastada con el saldo.
+                # Una cifra de stock real por sí sola no confirma la suficiencia.
+                if not any(
+                    h.get("segmento") == numero
+                    and h["indicador"] != "corte"
+                    and (ref not in inventarios or h.get("relacion"))
+                    for ref in fuentes
+                    for h in (vinculados or {}).get(ref[1:], [])
+                ):
+                    item.update(estado="solo_cita", detalle=ESTADOS["solo_cita"])
+                break
             else:
                 item.update(estado="sin_desglose", detalle=ESTADOS["sin_desglose"])
     return balance
@@ -225,7 +246,9 @@ def evaluar(metas, pasos, citas=None, vinculados=None, texto="", personas=()):
 
 def orientar(balance, disponibles):
     faltan = [
-        m["id"] + " · " + m["detalle"] for m in balance if m["estado"] not in ("confirmada", "recuperada")
+        m["id"] + " · " + m["detalle"]
+        for m in balance
+        if m["estado"] not in ("confirmada", "recuperada", "solo_cita")
     ]
     if not faltan:
         return ""
