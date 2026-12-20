@@ -7,6 +7,7 @@ from collections import defaultdict
 from afirmaciones import extraer, normalizar
 
 ESTADOS = {
+    "sin_cotizacion": "Falta cotización del refuerzo",
     "sin_consulta": "Sin consulta pertinente",
     "sin_resultados": "Sin coincidencias en las fuentes consultadas",
     "sincronizacion": "Sincronización pendiente",
@@ -112,6 +113,14 @@ def revisar(meta, pasos, citas, vinculados):
                     if h.orden == meta["identificador"].upper() and h.indicador == "estado":
                         valores[(h.orden, h.corte, "estado")][h.estado].add(ref)
             if meta.get("indicador"):
+                if (
+                    nombre == "simular_dotacion"
+                    and fila.get("cotizacion_disponible") is False
+                    and meta["indicador"] in ("neto", "utilidad")
+                    and fila.get(meta["indicador"]) is None
+                ):
+                    estados["sin_cotizacion"].append(ref)
+                    continue
                 hechos = [
                     h
                     for h in extraer(fila)
@@ -144,6 +153,7 @@ def revisar(meta, pasos, citas, vinculados):
         "contradiccion",
         "confirmada",
         "recuperada",
+        "sin_cotizacion",
         "sin_cita",
         "sin_hecho",
         "sincronizacion",
@@ -161,8 +171,29 @@ def revisar(meta, pasos, citas, vinculados):
     }
 
 
-def evaluar(metas, pasos, citas=None, vinculados=None, texto=""):
-    balance = [revisar(m, pasos, citas, vinculados or {}) for m in metas]
+def por_escenario(meta, pasos, citas, vinculados, personas):
+    if not personas or meta["herramientas"] != ["simular_dotacion"] or not meta.get("indicador"):
+        return revisar(meta, pasos, citas, vinculados)
+    # Una simulación adicional de referencia no puede cubrir la magnitud
+    # ausente en el escenario solicitado. Comparar todos los extremos.
+    resultados = []
+    for n in personas:
+        escenario = [
+            p
+            for p in pasos
+            if p["solicitud"]["herramienta"] == "simular_dotacion"
+            and p["solicitud"]["argumentos"].get("personas") == n
+        ]
+        item = revisar(meta, escenario, citas, vinculados)
+        if item["estado"] not in ("confirmada", "recuperada"):
+            item["detalle"] += f" · {n} personas"
+            return item
+        resultados.append(item)
+    return {**resultados[0], "referencias": [r for m in resultados for r in m["referencias"]]}
+
+
+def evaluar(metas, pasos, citas=None, vinculados=None, texto="", personas=()):
+    balance = [por_escenario(m, pasos, citas, vinculados or {}, personas) for m in metas]
     if citas is not None:
         # Una única mención de la misma herramienta no acredita varias
         # subpreguntas sin indicador. Reservar una frase citada por objetivo.
@@ -215,7 +246,9 @@ def informe(balance, hechos, texto=""):
     # Preservar líneas completas del agente solo si citan exclusivamente
     # las fuentes respaldadas. Nunca reutilizar texto de una respuesta rechazada.
     validas = {r for m in balance if m["estado"] == "confirmada" for r in m["referencias"]}
-    validas -= {r for m in balance if m["estado"] != "confirmada" for r in m["referencias"]}
+    validas -= {
+        r for m in balance if m["estado"] not in ("confirmada", "sin_cotizacion") for r in m["referencias"]
+    }
     lineas = []
     publicadas = set()
     for linea in texto.splitlines():

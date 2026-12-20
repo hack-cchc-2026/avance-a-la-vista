@@ -186,3 +186,37 @@ class Suficiencia(unittest.TestCase):
         )
         self.assertEqual(res["parcial"], "rondas")
         self.assertNotIn("existe", res["texto"])
+
+    def test_cotizacion_de_ocho_no_cubre_utilidad_de_diez(self):
+        self.catalogo["simular_dotacion"] = harness.Herramienta(
+            "Equipo",
+            {"personas": {"type": "integer", "minimum": 8, "maximum": 10, "enum": [8, 10]}},
+            ("personas",),
+            lambda personas: {
+                "personas": personas,
+                "utilidad": 120 if personas == 8 else None,
+                "cotizacion_disponible": personas == 8,
+                "atraso": 2,
+            },
+            "S05",
+        )
+        metas = [
+            {"objetivo": k, "herramientas": ["simular_dotacion"], "indicador": k}
+            for k in ("atraso", "utilidad")
+        ]
+        for solicitadas in [[10], [8, 10]]:
+            with self.subTest(solicitadas=solicitadas):
+                res = self.ejecutar(
+                    llamadas(peticion("p", "delimitar_escenarios", personas=solicitadas, metas=metas)),
+                    llamadas(
+                        peticion("a", "simular_dotacion", personas=8),
+                        peticion("b", "simular_dotacion", personas=10),
+                    ),
+                    fin(
+                        "8 personas, atraso 2 días. Utilidad CLP 120 [E1].\n10 personas, atraso 2 días [E2]."
+                    ),
+                    rondas=2,
+                )
+                self.assertEqual(res["suficiencia"][1]["estado"], "sin_cotizacion")
+                self.assertEqual(res["suficiencia"][1]["referencias"], ["E2"])
+                self.assertIn("10 personas, atraso 2 días", res["texto"])

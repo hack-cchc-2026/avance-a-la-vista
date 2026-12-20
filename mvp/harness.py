@@ -183,7 +183,7 @@ def _investigar(pregunta, historial, catalogo, vigente, *, proveedor="deepseek",
                 "responde solo con una pregunta entre ¿ y ? sin citas ni afirmaciones.")
     def parcial(motivo, balance=None, hechos=None, texto=""):
         vigente()
-        balance = balance or suficiencia.evaluar(metas, pasos)
+        balance = balance or suficiencia.evaluar(metas, pasos, personas=objetivos)
         hechos = hechos or {}
         refs = list(dict.fromkeys(ref for m in balance for ref in m["referencias"]))
         for ref, filas in hechos.items():
@@ -199,7 +199,7 @@ def _investigar(pregunta, historial, catalogo, vigente, *, proveedor="deepseek",
         yield evento("consulta", ronda=ronda)
         disponibles = tools if ronda < rondas and acciones < max_acciones else []
         if metas and pasos:
-            balance = suficiencia.evaluar(metas, pasos)
+            balance = suficiencia.evaluar(metas, pasos, personas=objetivos)
             guia = suficiencia.orientar(balance, disponibles)
             if guia:
                 mensajes.append(dict(role="system", content=guia))
@@ -229,7 +229,7 @@ def _investigar(pregunta, historial, catalogo, vigente, *, proveedor="deepseek",
                     if "DOC" not in fuentes or not fuentes - {"DOC"}:
                         raise ValueError("Consulta y cita el adjunto y una fuente de obra en el mismo turno.")
                 cobertura.verificar_escenarios(objetivos, pasos, refs, texto, permitidas)
-                balance = suficiencia.evaluar(metas, pasos, refs, vinculados, texto) if refs else []
+                balance = suficiencia.evaluar(metas, pasos, refs, vinculados, texto, objetivos) if refs else []
                 guia = suficiencia.orientar(balance, disponibles)
                 if guia:
                     if ronda < rondas-1 and disponibles:
@@ -240,7 +240,7 @@ def _investigar(pregunta, historial, catalogo, vigente, *, proveedor="deepseek",
                     return
             except ValueError as e:
                 if ronda == rondas+2:
-                    if metas and pasos and suficiencia.orientar(suficiencia.evaluar(metas,pasos), False):
+                    if metas and pasos and suficiencia.orientar(suficiencia.evaluar(metas, pasos, personas=objetivos), False):
                         yield parcial("rondas")
                         return
                     raise
