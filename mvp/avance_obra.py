@@ -65,6 +65,59 @@ def desde_grail(fila):
     yield from lectura_acta.mediciones(texto, p, normalizar(ubicacion.get("asunto") or ""))
 
 
+_TRAMO = re.compile(r"\b(?:del?|desde el|los puntos|puntos?)\s+(\d+)\s+(?:al?|hasta el)\s+(\d+)\b")
+_RECUENTO = re.compile(r"(?<![\w.,+-])(\d+) puntos?\b(?!\s+\d)")
+
+
+def en_taller(fila):
+    """El recuento se deriva del intervalo explícito de Terreno, nunca de restar dos informes."""
+    u = fila.get("ubicacion") or {}
+    if (fila.get("vigencia") != "revision_actual" or fila.get("restringida") or not fila.get("folio")
+            or u.get("folio") != fila["folio"] or u.get("ref") != fila.get("fragmento")
+            or not fila.get("fragmento") or u.get("unidad") != "punto"
+            or not re.fullmatch(r"terreno(?:\s*[·:].*)?", normalizar(u.get("asunto") or ""))):
+        return
+    instalados = [n for campo, n, unidad in desde_grail(fila) if campo == "instalado" and unidad == "punto"]
+    texto = normalizar(fila.get("contenido") or "")
+    tramo = _TRAMO.search(texto)
+    if (len(instalados) != 1 or not tramo or not texto[:tramo.start()].endswith((". ", "; "))
+            or not re.fullmatch(r"(?:permanecen|siguen|estan) en (?:el )?taller,? sin (?:montaje|instalacion) "
+                                r"confirmad[oa](?: al cierre)?\.?", texto[tramo.end():].strip())):
+        return
+    primero, ultimo = map(int, tramo.groups())
+    if primero == instalados[0] + 1 and primero <= ultimo <= u["cantidad"]:
+        return ultimo - primero + 1
+
+
+def comprobar_taller(frase, contexto, folios, vincular):
+    """Los extremos del tramo son identificadores, no dos mediciones de instalación."""
+    if "taller" not in frase or not re.search(r"\bpuntos?\b|\bdel \d+ al \d+", frase):
+        return frase
+    tramos, recuentos = list(_TRAMO.finditer(frase)), list(_RECUENTO.finditer(frase))
+    if (not tramos and not recuentos or len(tramos) > 1 or len(recuentos) > 1
+            or not re.search(r"\bterreno\b", frase) or not re.search(r"\ben (?:el )?taller\b", frase)
+            or re.search(r"\b(?:no|salieron|instalad\w*|montad\w*|"
+                         r"pagad\w*|aceptad\w*|contratista|ito|tesoreria|firmad\w*)\b", frase)
+            or not re.search(r"\b(?:sin (?:montaje|instalacion) confirmad[oa]|"
+                             r"(?:montaje|instalacion) sin confirmar)\b", frase)):
+        raise ValueError("Cita por separado Terreno, el tramo en taller sin montaje confirmado y su folio.")
+    opciones = []
+    for k, h in contexto:
+        if h.indicador != "en_taller" or folios != {h.folio.upper()}:
+            continue
+        if recuentos and recuentos[0][1] != h.valor:
+            continue
+        instalados = {int(m.valor) for ref, m in contexto
+                      if k == ref and m.ruta == h.ruta and m.indicador == "instalado" and m.unidad == "punto"}
+        if tramos and not any((n + 1, n + int(h.valor)) == tuple(map(int, tramos[0].groups())) for n in instalados):
+            continue
+        opciones.append((k, h))
+    if len(opciones) != 1:
+        raise ValueError("Comprueba la cantidad y los extremos del tramo en el mismo folio vigente de Terreno.")
+    vincular(opciones, "puntos en taller")
+    return _TRAMO.sub(" ", _RECUENTO.sub(" ", frase))
+
+
 def proyectar(p, registros, revision, corte, otras):
     """Última medición por concepto y unidad, sin sustituir ni sumar conceptos."""
     programa = next(r for r in registros if r["tipo"] == "programa" and r["revision"] == revision)

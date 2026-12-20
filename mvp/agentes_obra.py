@@ -22,6 +22,7 @@ import abastecimiento
 import avance_obra
 import cambios_contrato
 import despachos
+import estado_pago
 import lectura_acta
 import muestras_obra
 import memoria_temporal
@@ -480,7 +481,9 @@ def consultar(b,v,revisar,sid):
         conciliacion = next((paso["datos"][k] for k in ("EP", "CC", "INV", "DS", "RT", "AC", "PP") if k in paso["datos"]), {})
         if s["referencia"] in resultado["referencias"] and conciliacion.get("partida") == v["partida"]:
             fuentes = conciliacion.get("fuentes", {}).values()
-            if "CC" in paso["datos"]:
+            if "EP" in paso["datos"]:
+                fuentes = estado_pago.fuentes_citadas(conciliacion, paso.get("hechos"))
+            elif "CC" in paso["datos"]:
                 fuentes = cambios_contrato.fuentes_citadas(conciliacion, paso.get("hechos"))
             elif "DS" in paso["datos"]:
                 fuentes = despachos.fuentes_citadas(conciliacion, paso.get("hechos"))

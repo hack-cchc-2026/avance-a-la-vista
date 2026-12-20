@@ -27,6 +27,24 @@ INDICADORES = {
     "expuesto_clp": "criterio", "saldo_clp": "criterio",
 }
 
+_ORIGENES = {
+    "cantidad_aceptada": ("aceptacion_ito_firmada",),
+    "aceptado_clp": ("contrato", "aceptacion_ito_firmada"),
+    "pagado_clp": ("abono",),
+    "saldo_clp": ("contrato", "criterio", "aceptacion_ito_firmada", "abono"),
+    "sin_transferencia": ("sin_transferencia",),
+}
+
+
+def fuentes_citadas(datos, hechos):
+    """Para comparar aceptación y pagos, abrir solo los operandos y el comprobante citado."""
+    fuentes = datos.get("fuentes", {})
+    campos = {h["indicador"] for h in hechos or ()}
+    if not campos or not campos <= _ORIGENES.keys():
+        return fuentes.values()
+    roles = {rol for campo in campos for rol in _ORIGENES[campo]}
+    return [f for rol, f in fuentes.items() if rol in roles]
+
 
 def corresponde(meta, datos):
     """Un número de acta, un folio y un código de cobro son identificadores distintos."""
@@ -39,9 +57,12 @@ def corresponde(meta, datos):
     for patron, campo in ((SC, "subcontrato"), (EP, "solicitud")):
         if any(x.upper() != datos[campo] for x in patron.findall(objetivo)):
             return False
-    rol = INDICADORES.get(meta.get("indicador"))
+    indicador = meta.get("indicador")
+    rol = INDICADORES.get(indicador)
     # El resultado derivado depende de la cadena completa de antecedentes.
     origenes = fuentes if rol in (None, "criterio") else {rol: fuentes[rol]}
+    if indicador in _ORIGENES:
+        origenes = {k: fuentes[k] for k in _ORIGENES[indicador] if k in fuentes}
     folios = {f["folio"].upper() for f in origenes.values()}
     if numeros and "aceptacion_ito_firmada" in origenes:
         folios.add(str(acta))
@@ -58,7 +79,9 @@ def _hechos(f, p):
     asunto = normalizar(f["asunto"] or "")
     t = normalizar(f["texto"]).strip()
     estado = lectura_acta.situacion(asunto, t)
-    if f["restringida"] or estado["estado"] in ("historico", "propuesta"):
+    if (f["restringida"] or f.get("truncado") or not f.get("folio")
+            or f.get("vigencia") in ("historica", "sustituida", "anulada")
+            or estado["estado"] in ("historico", "propuesta")):
         return
     frases = [s.strip() for s in re.split(r"\.\s+|;", t.rstrip("."))]
     autoridad = re.split(r"\s*[·:]\s*", asunto, maxsplit=1)[0].strip()
@@ -100,6 +123,8 @@ def _hechos(f, p):
 def conciliar(partida, grail):
     resultado = dict(tipo="conciliacion_pago", partida=partida["codigo"], autorizacion=False,
                      decision="humana", estado=grail["estado"])
+    if grail.get("filtrado") or grail.get("parcial"):
+        return dict(resultado, estado="no_disponible" if grail.get("filtrado") else "pendiente")
     if grail["estado"] not in ("verificada", "sin_resultados"):
         return resultado
 
@@ -137,14 +162,17 @@ def conciliar(partida, grail):
     aceptada, pagado, cobro = (datos[k] for k in ("aceptacion_ito_firmada", "abono", "solicitud"))
     if not cantidad or not total or aceptada > cantidad or total % cantidad:
         return dict(resultado, estado="incompleto", faltantes=["precio_lineal_entero_y_cantidad_compatible"])
-    if fuentes.get("sin_transferencia", {}).get("evento") != fuentes["abono"]["evento"]:
-        fuentes.pop("sin_transferencia", None)
     if ("protocolo_sin_recepcion" in fuentes and
             fuentes["protocolo_sin_recepcion"]["corte"] < fuentes["aceptacion_ito_firmada"]["corte"]):
         fuentes.pop("protocolo_sin_recepcion")
     precio = total // cantidad
     aceptado = precio * aceptada
     saldo = aceptado - pagado
+    # La negativa de Tesorería debe proceder del mismo párrafo que el último
+    # acumulado y cubrir la aceptación vigente. Un saldo no prueba por sí solo el estado del giro.
+    if (fuentes.get("sin_transferencia") != fuentes["abono"] or saldo <= 0
+            or fuentes["abono"]["corte"] < fuentes["aceptacion_ito_firmada"]["corte"]):
+        fuentes.pop("sin_transferencia", None)
     respaldo = min(cobro, max(0, saldo))
     return dict(resultado, estado="conciliado", subcontrato=next(iter(contratos)),
                 solicitud=next(iter(solicitudes)), fuentes=fuentes, unidad=partida["unidad"],
@@ -153,6 +181,7 @@ def conciliar(partida, grail):
                 contrato_clp=total, cantidad_contratada=cantidad, precio_unitario_clp=precio,
                 cantidad_aceptada=aceptada, aceptado_clp=aceptado, pagado_clp=pagado,
                 saldo_clp=saldo, cobro_clp=cobro, respaldado_clp=respaldo, expuesto_clp=cobro-respaldo,
+                sin_transferencia=True if "sin_transferencia" in fuentes else None,
                 operaciones=[
                     "precio_unitario_clp = contrato_clp / cantidad_contratada",
                     "aceptado_clp = cantidad_aceptada × precio_unitario_clp",

@@ -126,12 +126,12 @@ def verificar(texto, evidencias, vinculados=None):
         raise ValueError("Usa solo fechas ISO presentes en las fuentes citadas.")
     valores = set(cifras(origen))
     hechos = None
-    if re.search(r"\b\d+ muestras?\b", texto, re.I):
-        # Una cantidad en palabras solo sirve tras el cotejo del párrafo,
-        # folio y lote. No convertir en números todos los textos del índice.
+    if re.search(r"\b\d+ (?:muestras?|puntos?)\b", texto, re.I):
+        # Un recuento escrito en palabras o derivado de un intervalo solo
+        # sirve tras vincularlo con el párrafo concreto que lo acredita.
         hechos = afirmaciones.asociar(texto, evidencias, cifras)
         valores.update(Decimal(h["valor"]) for fila in hechos.values() for h in fila
-                       if h["indicador"] == "muestras_ensayadas")
+                       if h["indicador"] in ("muestras_ensayadas", "en_taller"))
     for token in CIFRA.findall(CITA.sub("", texto)):
         if not valores.intersection(cifras(token)):
             posibles = ["[E"+k+"]" for k, v in evidencias.items()
@@ -298,6 +298,10 @@ def _investigar(pregunta, historial, catalogo, vigente, *, proveedor="deepseek",
             "concepto y un límite pequeño. Lee el contenido antes de concluir. Si solo recibes un título "
             "busca por folio o usa recuperar_con. Relee solo si falta un dato esencial en el resumen. "
             "Cita el folio literal junto a la referencia para abrir el párrafo. Separa documentos. "
+            "Para contrastar declaración e instalación, cita primero al emisor que explica la diferencia. "
+            "Si Terreno documenta un tramo en taller, cita juntos Terreno, puntos del tramo, taller, "
+            "falta de montaje confirmado y folio. Separa lo declarado y lo instalado con su cantidad y folio, "
+            "cada uno con una sola referencia de la herramienta del objetivo. "
             "Distingue lo que dice el registro, lo que falta y las hipótesis que propones revisar. "
             "No equipares el presupuesto al valor contratado. Usa solo los parámetros del programa "
             "del plan auditado. Si una hipótesis no está modelada pide los supuestos que faltan.")
@@ -349,6 +353,10 @@ def _investigar(pregunta, historial, catalogo, vigente, *, proveedor="deepseek",
     if "comparar_despachos" in catalogo:
         mensajes[0]["content"] += (
             " Para comparar despachos, cita cada alternativa con una sola cifra en CLP por frase [E1]. "
+            "Al priorizar por costo cita primero la alternativa menor_costo con sus condiciones y "
+            "después los costos incrementales totales de las opciones en líneas separadas. "
+            "El atraso_expreso_dias es una proyección del expreso sujeta a disponibilidad de fábrica. "
+            "Cítala aparte del costo total expreso_clp, que incluye la extensión. "
             "Expresa ahorro_parcial_clp como ahorro del parcial frente a la sustitución si se cumple "
             "la segunda entrega. No lo confundas con recargos. "
             "Al preguntar por condiciones de varios viajes basta con el requisito documentado en pendiente. "
@@ -370,6 +378,9 @@ def _investigar(pregunta, historial, catalogo, vigente, *, proveedor="deepseek",
             "según corresponda. Separa cada importe en su propia frase con un único concepto explícito "
             "(respaldado, expuesto, cobro, aceptado o pagado) e importe en CLP. Sin cálculos adicionales. "
             "Para el precio unitario usa CLP por unidad física de la partida. "
+            "Al contrastar aceptación y pago, compara en CLP el aceptado, el pagado y el saldo. "
+            "Para indicar que no se ha transferido el nuevo monto, cita en una frase propia a Tesorería "
+            "solo si sin_transferencia es verdadero. Un saldo por sí solo no prueba un giro. "
             "Distingue protocolo de acta ITO firmada y respaldo de pago efectivo. Si falta un insumo, "
             "indica cuál, sin estimar. Recomienda qué elevar a revisión. Nunca apruebes ni ordenes un pago.")
     if "leer_adjunto" in catalogo:

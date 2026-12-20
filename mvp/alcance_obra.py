@@ -15,6 +15,9 @@ partida, fecha ISO exacta, historica=true, indicador horas_turno y unidad horas.
 parte de esa misma medición. No lo infieras de la dotación ni de la semana anterior.
 Para cantidades validadas a una fecha usa consultar_avance_corte con indicador validado,
 partida, fecha ISO e historica=true. Cita valor, unidad y fecha. Distingue instalación y aceptación.
+Para explicar una diferencia entre cantidades declaradas e instaladas, identifica al emisor
+y el paradero documentado en buscar_grail. Contrasta declarado e instalado por separado.
+Si un parte individualiza puntos sin montaje en taller, su recuento es en_taller en buscar_grail.
 Solo añade una meta de medición si se pide una cantidad. El campo estado es un
 filtro previo sobre un hecho estructurado, por ejemplo una medición aceptada. Si se pregunta
 por el contenido de un documento, su alcance, el resultado de un cierre o si hubo recepción,
@@ -79,6 +82,9 @@ Para priorizar la formalización de trabajos ya ejecutados usa conciliar_cambios
 ejecutado_sin_cobertura_clp en CLP. El saldo proyectado incluye también presupuestos.
 Si no se conoce el código, omite identificador. El folio de ejecución permite ampliar en GRAIL.
 Para comparar despachos, ventanas y condiciones de suministro usa comparar_despachos.
+Para priorizar ofertas contrasta los costos incrementales totales y sus requisitos en
+esa herramienta. El atraso proyectado del expreso es atraso_expreso_dias, unidad días.
+Su costo con extensión incluida es expreso_clp. La primera opción de compra requiere revisión.
 El atraso del plan parcial es atraso_parcial_dias en días. Es una proyección documentada
 si se cumple la segunda entrega, distinta del atraso_neto_dias del envío único.
 El historial de pedidos está en comparar_despachos. Para contar retrasos de la serie usa
@@ -99,6 +105,8 @@ el protocolo, el mandato y los pagos. El monto nuevo respaldado o a elevar a jef
 respaldado_clp. El adelanto frente al cobro completo es expuesto_clp, incluso al actualizar
 un acta. Es un resultado incorporado en el motor, omite condicion y programa. Para decidir
 sobre un desembolso verifica respaldado_clp. Para abonos efectivos usa pagado_clp.
+Para averiguar si se pagó lo aceptado contrasta aceptado_clp, pagado_clp y saldo_clp
+con conciliar_estado_pago, en CLP. La unidad física de la partida no mide transferencias.
 No hace falta conocer el número de acta para consultar la vigente. El número del acta ITO
 pertenece al objetivo, no equivale al folio del documento."""
 
@@ -135,7 +143,9 @@ También identifica relaciones documentales y desglosa todos los cambios por reg
 Una meta regularizar_clp cubre el conjunto, sin exigir al usuario los códigos por adelantado.
 Esa proyección económica no requiere simular días ni asumir cambios en el precio.
 La conciliación del estado de pago incluye los documentos de GRAIL, sus operaciones y
-la autoridad de decisión. Resuelve el monto respaldado, el adelanto si se paga todo,
+la autoridad de decisión. Para comparar aceptación y pago usa los acumulados y saldo
+en CLP de conciliar_estado_pago, aunque la partida se mida en unidades físicas.
+Resuelve el monto respaldado, el adelanto si se paga todo,
 los protocolos y los abonos vigentes con la partida. El adelanto económico expuesto_clp
 está calculado por el motor para el cobro completo, sin requerir programa ni condicion.
 Si se plantea cambiar el precio, la aceptación o los abonos, o simular un desembolso
