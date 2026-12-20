@@ -169,7 +169,7 @@ def _entero(t):
     return int(t.replace(".", ""))
 
 
-def _cifras(t, p):
+def cifras(t, p):
     """Cifras con magnitudes y calificadores explícitos. No se suman ni interpretan como pago."""
     unidad = re.escape(archivo.normalizar(p["unidad"])) + "s?"
     codigo = re.escape(archivo.normalizar(p["codigo"]))
@@ -263,7 +263,7 @@ def leer(fragmentos, p, corte, otras=()):
                                       explicito=bool(inicio and frase.startswith("avance "))))
             if origen["estado"] != "constatado" or "?" in frase or re.search(r"\b(?:si|no|sin|nunca)\b", frase):
                 continue
-            for campo, valor, unidad in _cifras(frase, p):
+            for campo, valor, unidad in cifras(frase, p):
                 registros.append(dict(origen, sector=lugar, campo=campo, valor=valor, unidad=unidad))
             for valor, zona in _sectores(frase, p):
                 registros.append(dict(origen, sector=zona, campo="observado", valor=valor, unidad=p["unidad"]))

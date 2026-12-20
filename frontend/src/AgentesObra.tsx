@@ -8,6 +8,7 @@ import { I } from './ui'
 import './AgentesObra.css'
 import { Diferencias, ControlTareas, ValidacionPlazo } from './Seguimiento54'
 import { CorreccionesObra, FormatoRespuesta } from './CorreccionesObra'
+import { ConciliacionPago } from './ConciliacionPago'
 
 const vistas = ['Consultar', 'Gemelos', 'Actas', 'Promesas', 'Memoria', 'Correcciones'] as const
 type Panel = (typeof vistas)[number]
@@ -254,6 +255,10 @@ function Dialogo({ v, corregir }: { v: Vista; corregir?: (turno: number) => void
           {t.parcial && <b>Investigación parcial · {motivosParciales[t.parcial]}</b>}
           <h3>{t.pregunta}</h3>
           <p style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{textoLocal(t.conclusion)}</p>
+          {t.pasos.map((x, j) => x.rol === 'conciliar_estado_pago' && x.referencia &&
+            t.referencias?.includes(x.referencia) && (
+              <ConciliacionPago key={j} dato={x.dato} referencia={x.referencia} />
+            ))}
           {v.correcciones.some((c) => c.propia && c.turno === t.id &&
             c.estado !== 'rechazada' && c.estado !== 'revocada') && (
             <small>Tu corrección excluye esta respuesta del contexto de próximas consultas.</small>

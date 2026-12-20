@@ -243,6 +243,15 @@ def _investigar(pregunta, historial, catalogo, vigente, *, proveedor="deepseek",
             "Cita juntos el código del subcontrato, su importe CLP y el folio del contrato. "
             "No equipares el presupuesto al valor contratado. Usa solo los parámetros del programa "
             "del plan auditado. Si una hipótesis no está modelada pide los supuestos que faltan.")
+    if "conciliar_estado_pago" in catalogo:
+        mensajes[0]["content"] += (
+            " Para estados de pago ejecuta conciliar_estado_pago. La conciliación ya muestra operaciones "
+            "y folios en pantalla. Prioriza el dato pedido, sin repetir todo el cuadro. Explica qué se "
+            "descuenta y cita cada resultado con su referencia [E1] "
+            "según corresponda. Separa cada importe en su propia frase con un único concepto explícito "
+            "(respaldado, expuesto, cobro, aceptado o pagado) e importe en CLP. Sin cálculos adicionales. "
+            "Distingue protocolo de acta ITO firmada y respaldo de pago efectivo. Si falta un insumo, "
+            "indica cuál, sin estimar. Recomienda qué elevar a revisión. Nunca apruebes ni ordenes un pago.")
     if "leer_adjunto" in catalogo:
         mensajes[0]["content"] += (
             " Hay un adjunto autorizado. Consulta leer_adjunto y una herramienta de obra. "

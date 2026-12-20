@@ -5,6 +5,8 @@ import json
 
 import agentes_obra
 import avance_obra
+import consulta_grail
+import estado_pago
 import herramienta_grail
 import gestion
 import corte_economico
@@ -79,6 +81,13 @@ def capacidades(sid, oid, revision, *, texto_partida=None):
         return dict(fuente=fuente, partida=p["codigo"], unidad=p["unidad"], moneda="CLP", **medidas,
                     rol=rol, datos=fichas[rol], alertas=[a["detalle"] for a in alertas if a["rol"] == rol][:8])
 
+    def conciliar(partida):
+        _, p, _ = contexto(partida)
+        actas = consulta_grail.actas_calculo(sid, oid, revision, partida)
+        resultado = estado_pago.conciliar(p, actas)
+        vigente()
+        return dict(resultado, fuente=fuente)
+
     @observabilidad.consulta
     def reconstruir(partida, **filtros):
         _, _, registros = contexto(partida)
@@ -131,6 +140,12 @@ def capacidades(sid, oid, revision, *, texto_partida=None):
     }
     if obra["partidas"]:
         codigo = dict(partida=dict(type="string", maxLength=20))
+        catalogo["conciliar_estado_pago"] = Herramienta(
+            "Consulta GRAIL y concilia el cobro vigente de una partida. Calcula cuánto presentar a jefatura "
+            "(respaldado_clp) y el adelanto si se desembolsa todo (expuesto_clp) con aceptación acumulada ITO "
+            "firmada, protocolo, contrato, abonos previos, solicitud y mandato. Distingue aceptación y transferencia. "
+            "Solo lectura. Indicadores: " + ", ".join(estado_pago.INDICADORES) + ".",
+            codigo, ("partida",), conciliar, "EP")
         for rol, clave in ROLES.items():
             descripcion = agentes_obra.ROLES[rol]+" de una partida del cierre."
             if rol == "terreno":

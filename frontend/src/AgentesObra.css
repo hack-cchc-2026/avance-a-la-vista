@@ -122,6 +122,30 @@
 .ao details p + p {
   margin-top: 8px;
 }
+.ao-pago {
+  border: 1px solid var(--edge);
+  border-radius: 10px;
+  padding: 14px 16px;
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+}
+.ao-pago dl > div {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 16px;
+  padding-block: 9px;
+  border-top: 1px solid var(--edge);
+}
+.ao-pago dt {
+  color: var(--mid);
+}
+.ao-pago dd {
+  margin: 0;
+}
+.ao-pago summary {
+  padding-top: 0;
+}
 .ao-par {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
