@@ -180,6 +180,10 @@ def extraer(dato, ruta="", partida="", corte="", u="", historico=False, campo=""
                     yield Hecho(f"{ruta}/{cambios_contrato.EJECUTADO}/{cambio}", dato["partida"],
                                 cambios_contrato.EJECUTADO, str(importe), "clp", dato["corte"],
                                 "ejecutada", False, orden=cambio.upper(), folio=origen["folio"])
+                for cambio, folio in dato.get("sin_orden_firmada", {}).items():
+                    yield Hecho(f"{ruta}/sin_orden_firmada/{cambio}", dato["partida"], "sin_orden_firmada",
+                                folio, "", dato["corte"], "sin_firma", False, orden=cambio.upper(),
+                                relacion="sin_orden_firmada", folio=folio)
                 for codigo, orden in dato.get("ordenes", {}).items():
                     origen = dato["fuentes"]["orden:" + codigo]
                     yield Hecho(f"{ruta}/ordenes/{codigo}/ingreso_clp", dato["partida"], "ingreso_orden_clp",
@@ -199,6 +203,10 @@ def extraer(dato, ruta="", partida="", corte="", u="", historico=False, campo=""
             return
         if dato.get("tipo") == "conciliacion_inventario":
             if dato.get("estado") == "conciliado":
+                if dato.get("control_baja"):
+                    fuente = dato["fuentes"]["criterio"]
+                    yield Hecho(ruta + "/control_baja", dato["partida"], "control_baja", dato["control_baja"],
+                                "", fuente["corte"], "vigente", False, relacion="control_baja", folio=fuente["folio"])
                 for indicador in inventario.INDICADORES:
                     if indicador not in dato:
                         continue
@@ -260,6 +268,10 @@ def extraer(dato, ruta="", partida="", corte="", u="", historico=False, campo=""
             situacion = dato["estado"]
         acta = dato.get("tipo") == "acta" and str(fuente).startswith("memoria_obra:")
         if acta:
+            if cambio := cambios_contrato.bitacora_sin_orden(dato):
+                yield Hecho(ruta + "/contenido", partida, "sin_orden_firmada", dato["folio"], "",
+                            dato["fecha_hecho"], "sin_firma", False, orden=cambio,
+                            relacion="sin_orden_firmada", folio=dato["folio"])
             if muestras := respaldo_laboratorio.extraer(dato):
                 cantidad, lote = muestras
                 yield Hecho(ruta + "/contenido", partida, "muestras_ensayadas", cantidad, "muestras",
@@ -573,6 +585,20 @@ def asociar(texto, evidencias, cifras):
             partida = evidencias[refs[0]]["datos"].get("partida", "").upper()
             if set(re.findall(r"(?i:partida)\s+([A-Z][A-Z0-9-]+)\b", bloque)) - {partida}:
                 raise ValueError("La partida indicada no corresponde a la conciliación.")
+        if len(refs) == 1 and codigo == "GRAIL":
+            # Antes de buscar cantidades, resolver el identificador en el
+            # encabezado y el alcance de la misma bitácora de Terreno.
+            cambio = cambios_contrato.limite_pago(normalizar(bloque), NUMERO, FECHA)
+            if cambio:
+                folios = {s.upper() for s in _FOLIO_ACTA.findall(bloque)}
+                partidas = set(re.findall(r"(?i:partida)\s+([A-Z][A-Z0-9-]+)\b", bloque))
+                compatibles = [(k, h) for k, h in disponibles if h.indicador == "sin_orden_firmada"
+                               and h.orden == cambio.upper() and folios == {h.folio.upper()}
+                               and not partidas - {h.partida.upper()} and not set(FECHA.findall(bloque)) - {h.corte}]
+                if datos.get("filtrado") or datos.get("estado") != "verificada" or len(compatibles) != 1:
+                    raise ValueError("Cita la bitácora vigente por cambio y folio, con su propia referencia.")
+                vincular(compatibles, "orden de cambio")
+                continue
         if any(evidencias[k].get("codigo") == "CC" for k in refs):
             if len(refs) != 1:
                 raise ValueError("Cita la conciliación contractual por separado.")
@@ -787,7 +813,7 @@ def asociar(texto, evidencias, cifras):
                         or (concepto == "validado" and h.corte in cortes
                             and avance_corte.unidad_citada(normal[m.end():], h.unidad)))
                     and not FECHA.fullmatch(h.valor)
-                    and h.indicador not in ("registro_documental", "muestras_ensayadas")
+                    and h.indicador not in ("registro_documental", "muestras_ensayadas", "sin_orden_firmada")
                     and (h.indicador != "subcontrato_clp" or campo == h.indicador)
                     and (
                         respaldo_bodega.cantidad_exacta(m[0], h.valor)

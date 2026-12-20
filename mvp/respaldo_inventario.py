@@ -29,7 +29,8 @@ _CONCEPTOS = {
 _ATRIBUCION = re.compile(
     r"\b(?:sustraccion|hurto|robo|sustrajeron|sustrajo|hurtaron|robaron|robadas?|sustraid[ao]s?|"
     r"perdida (?:real|confirmada|comprobada)|merma (?:real|medida|efectiva)|autoriz(?:o|a|ada|ar|amos) (?:(?:la|una) )?baja|"
-    r"baja autorizada|(?:son|fueron) dos envios|"
+    r"(?:procede|aprueb[ao]|aprobar|aprobamos|autoriza[nr]?) (?:la |una )?baja|"
+    r"baja (?:esta |queda |fue )?(?:autorizada|aprobada)|(?:son|fueron) dos envios|"
     r"(?:dar|da|debe darse|doy) de baja|(?:cerrar|cierro|cierra) la auditoria)\b")
 _NEGACION = re.compile(
     r"\b(?:(?:no|ni|evita|impide|descartar) (?:(?!(?:pero|aunque|y|sin embargo)\b)[a-z]+ ){0,8}|"
@@ -51,6 +52,11 @@ _REVISION_PREVIA = re.compile(
 def verificar_decision(texto):
     for m in _ATRIBUCION.finditer(texto):
         antes = texto[:m.start()]
+        # Una pregunta por la competencia no equivale a ejercerla.
+        if (m[0] == "autorizar la baja" and texto[m.end():].strip() == "?"
+                and re.search(r"¿(?:quien|que documento|cual es el folio)\b[^.?!¿\n]{0,140} "
+                              r"(?:puede|para) $", antes)):
+            continue
         if m[0] == "cerrar la auditoria" and _REVISION_PREVIA.search(antes):
             continue
         if m[0] in ("merma real", "perdida real", "sustraccion", "robo", "hurto") and _ENUMERACION_NEGADA.search(antes):
@@ -59,6 +65,18 @@ def verificar_decision(texto):
             continue
         if not _NEGACION.search(antes):
             raise ValueError("La diferencia no acredita una causa, una merma real ni una autorización de baja.")
+
+
+def _control_baja(frase, datos, mencionados):
+    if not re.search(r"\bregistr(?:ar|a|en|es|amos) (?:las )?perdidas\b", frase):
+        return False
+    if (not datos.get("control_baja") or mencionados - {datos["fuentes"]["criterio"]["folio"].lower()}
+            or not re.search(r"\b(?:revisar|revisa|verificar|verifica) (?:los )?movimientos externos y "
+                             r"(?:la )?segregacion\b", frase)
+            or not re.search(r"\b(?:antes de registrar (?:las )?perdidas|no registrar perdidas antes de revisar)\b", frase)
+            or re.search(r"\b(?:sin|innecesari[ao]|ya|no (?!registrar perdidas antes de))", frase)):
+        raise ValueError("Verifica el control previo a registrar pérdidas y cita el acta administrativa.")
+    return True
 
 
 def verificar_saldo(datos, hechos):
@@ -148,7 +166,7 @@ def _recepcion_destino(frase, movimientos, con_guia):
 
 def indicadores(texto, datos, patron_numero, patron_fecha):
     if datos.get("estado") != "conciliado":
-        if patron_numero.search(texto):
+        if patron_numero.search(texto) or re.search(r"\b(?:baja|perdidas)\b", texto):
             raise ValueError("Aún no hay un balance de inventario comprobado.")
         return
     folios = {f["folio"].lower() for f in datos["fuentes"].values()}
@@ -171,6 +189,11 @@ def indicadores(texto, datos, patron_numero, patron_fecha):
             if str(datos.get("fuente", {}).get("revision")) != revision:
                 raise ValueError("La revisión no corresponde a la obra consultada.")
         frase = _REVISION.sub("", patron_fecha.sub("", frase))
+        if _control_baja(frase, datos, mencionados):
+            if patron_numero.search(frase):
+                raise ValueError("Separa el control de baja de las cantidades del balance.")
+            yield "control_baja"
+            continue
         movimientos = [datos["guias"][g] for g in guias] if guias else list(datos["guias"].values())
         if not movimientos or any(g["estado"] != "recibida" for g in movimientos):
             for m in _ACUSE.finditer(frase):

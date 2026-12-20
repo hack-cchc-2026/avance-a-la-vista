@@ -304,7 +304,9 @@ def _investigar(pregunta, historial, catalogo, vigente, *, proveedor="deepseek",
             "Para resolver una diferencia usa el pendiente neto. Usa las alertas del balance para orientar "
             "la investigación. Si informas el subtotal previo a traslados "
             "y hay traslados conciliados, cita también el saldo pendiente actual en otra frase. "
-            "La merma admisible no es una medición real. Una diferencia no prueba sustracción ni autoriza bajas.")
+            "La merma admisible no es una medición real. Una diferencia no prueba sustracción ni autoriza bajas. "
+            "Para una baja separa la recomendación sin cifras, el exceso inicial, los ajustes y el saldo pendiente. "
+            "Cita cada cantidad por separado. Si existe control_baja, cita también la revisión previa que exige.")
     if "conciliar_cambios" in catalogo:
         mensajes[0]["content"] += (
             " Para cambios contractuales usa conciliar_cambios. Cita un importe en CLP por frase "
@@ -322,6 +324,9 @@ def _investigar(pregunta, historial, catalogo, vigente, *, proveedor="deepseek",
             "Identifica el trabajo en GRAIL por su folio de ejecución. Cita el código del cambio y "
             "su saldo ejecutado sin cobertura en CLP con la referencia de la conciliación. "
             "Una cotización o una proyección no prueban ejecución. "
+            "Si el cambio figura en sin_orden_firmada, su bitácora no acredita un vencimiento. "
+            "Para fechas de pago cita juntos el código, la falta de orden firmada y el límite "
+            "del documento para confirmar fecha de pago, sin añadir fechas ni importes. "
             "Si falta información, pídela sin estimar importes.")
     if "conciliar_retrabajo" in catalogo:
         mensajes[0]["content"] += (
@@ -342,7 +347,8 @@ def _investigar(pregunta, historial, catalogo, vigente, *, proveedor="deepseek",
             "a verificar antes de emitir otra orden, con una referencia para ese conjunto. "
             "Cita solo el recuento de entregas tardías para frecuencia observada, en dígitos. "
             "Separa desfase proyectado, holgura de suministro y atraso neto proyectado en días, "
-            "cada uno con su propia referencia. "
+            "cada uno con su propia referencia. Para atraso_parcial_dias cita el atraso del plan parcial "
+            "en días y la condición de segunda entrega juntos. No vuelvas a descontar holguras. "
             "Explicita la condición de segunda entrega para el parcial y homologación para sustituir. "
             "El historial no acredita una probabilidad exacta. Aclara si la holgura es de suministro o programa.")
     if "conciliar_estado_pago" in catalogo:

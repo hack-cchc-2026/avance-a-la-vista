@@ -16,11 +16,20 @@ DIAS = re.compile(
     + "|".join(PALABRAS)
     + r") dias? (?:de )?(holgura|atraso|la entrega final)\b"
 )
+ATRASO_PARCIAL = re.compile(
+    r"(?:si se cumple|siempre que se cumpla) la segunda entrega,? el despacho parcial "
+    r"(?:deja|tendria) (\d{1,4}|" + "|".join(PALABRAS) + r") dias? (?:de )?atraso final\.?"
+)
+CONDICION_PARCIAL = re.compile(
+    r"\b(?:si se cumple|si se concreta|siempre que se cumpla|(?:sujet[oa]|condicionad[oa]) "
+    r"(?:a|al cumplimiento de)) la segunda entrega\b"
+)
 INDICADORES = {
     "entregas_tardias": "historial",
     "entregas_observadas": "historial",
     "desfase_dias": "taller",
     "atraso_neto_dias": "ventana",
+    "atraso_parcial_dias": "parcial",
     "holgura_suministro_dias": "ventana",
     "holgura_programa_dias": "programa",
     "espera_clp": "ventana",
@@ -34,7 +43,7 @@ DESCRIPCION = (
     "Compara despachos documentados y el hito de la orden de compra con la holgura de programa. "
     "Costos incrementales totales en CLP. Ahorro de sustituir frente a esperar y del parcial frente "
     "a sustituir. Incluye requisitos de reemplazo y confirmación escrita de la segunda entrega "
-    "en dos viajes, historial de entregas y atraso final condicional tras la holgura. Indicadores: "
+    "en dos viajes, historial y atraso del plan parcial condicionado a la segunda entrega. Indicadores: "
     + ", ".join(INDICADORES)
 )
 
@@ -119,13 +128,11 @@ def _leer(f):
         and precio is not None
     ):
         yield "oferta_parcial", precio
-    if (
-        rol == "ingenieria"
-        and "segunda entrega" in texto
-        and "se verifico compatibilidad" in texto
-    ):
-        for dias in medidas["atraso"]:
-            yield "parcial", dias
+    if rol == "ingenieria" and re.search(r"(?:^|\. )se verifico (?:la )?compatibilidad\b", texto):
+        # No tomar los días de otra alternativa mencionada en el mismo informe.
+        for frase in re.split(r"[.;]\s+", texto):
+            if m := ATRASO_PARCIAL.fullmatch(frase):
+                yield "parcial", int(m[1]) if m[1].isdigit() else PALABRAS.index(m[1])
     if rol == "compras" and "ambos viajes" in texto and "segunda entrega" in texto:
         yield "vigencia", (precio, bool(re.search(r"\bsegunda entrega (?:aun )?sin confirmacion escrita\b", texto)))
 
@@ -204,6 +211,11 @@ def comparar(p, actas):
         r["supuestos"]["sustitucion"] = "Sin atraso ni costo de cancelación."
         if "requisitos_sustitucion" in r:
             r["supuestos"]["sustitucion"] += " Verificar homologación, compatibilidad y cupo."
+    # El plazo técnico se puede verificar aunque falte la tarifa de extensión.
+    if ({"oferta_parcial", "parcial"} <= datos.keys()
+            and fuentes["parcial"]["corte"] >= fuentes["oferta_parcial"]["corte"]):
+        r["atraso_parcial_dias"] = datos["parcial"]
+        r["supuestos"]["parcial"] = "Si se cumple la segunda entrega. No sumar expreso."
     if "diario" not in datos:
         return dict(r, faltantes=["diario"])
     tarifa = datos["diario"]
@@ -235,16 +247,8 @@ def comparar(p, actas):
                 estado="contradiccion",
                 conflicto="recargo",
             )
-        if (
-            "parcial" in datos
-            and fuentes["parcial"]["corte"] >= fuentes["oferta_parcial"]["corte"]
-        ):
-            opcion(
-                "parcial",
-                precio,
-                datos["parcial"],
-                "Si se cumple la segunda entrega. No sumar expreso.",
-            )
+        if "atraso_parcial_dias" in r:
+            opcion("parcial", precio, r["atraso_parcial_dias"], r["supuestos"]["parcial"])
             if "sustitucion_clp" in r:
                 r["ahorro_parcial_clp"] = r["sustitucion_clp"] - r["parcial_clp"]
         else:
@@ -261,6 +265,7 @@ ORIGENES = {
     "entregas_tardias": ("historial",), "entregas_observadas": ("historial",),
     "desfase_dias": ("compromiso", "taller"),
     "atraso_neto_dias": ("compromiso", "ventana", "taller"),
+    "atraso_parcial_dias": ("parcial",),
     "holgura_suministro_dias": ("ventana",),
     "holgura_programa_dias": (),
     "espera_clp": ("ventana", "diario", "compromiso", "taller"),
@@ -294,7 +299,7 @@ def validar(texto, datos):
         raise ValueError("El historial no determina la probabilidad de atraso.")
     if {x.upper() for x in ORDEN.findall(texto)} - {datos.get("orden")}:
         raise ValueError("La orden citada no corresponde al suministro.")
-    if "segunda entrega" in texto and "parcial_clp" not in datos:
+    if "segunda entrega" in texto and "atraso_parcial_dias" not in datos:
         raise ValueError("Falta validar el despacho parcial.")
     fecha = re.compile(r"\b\d{4}-\d{2}-\d{2}\b")
     if set(fecha.findall(texto)) - {datos.get("corte")}:
@@ -332,7 +337,7 @@ def validar(texto, datos):
     patron = r"(?<![\w-])(-?\d+(?:\.\d{3})*)\s*(clp|dias?)\b"
     if re.search(r"(?<!\w)\d", re.sub(patron, "", texto)):
         raise ValueError(
-            "Expresa el costo en CLP o la holgura en días, una cifra por cita."
+            "Expresa el costo en CLP, el atraso o la holgura en días, una cifra por cita."
         )
     for valor in re.finditer(patron, texto):
         opciones = {
@@ -343,6 +348,19 @@ def validar(texto, datos):
             "parcial": "parcial_clp",
         }
         if valor[2] != "clp":
+            if "parcial" in texto or "segunda entrega" in texto:
+                if (not re.search(r"\b(?:atraso|retraso|demora)\b", texto)
+                        or not re.search(r"\bparcial\b", texto)
+                        or not CONDICION_PARCIAL.search(texto)
+                        or re.search(r"\b(?:no|sin|holgura|desfase|expreso|espera|sustitucion|reemplazo|"
+                                     r"confirmad[ao]|asegurad[ao])\b", texto)
+                        or len(re.findall(patron, texto)) != 1):
+                    raise ValueError("Cita solo el atraso del parcial en días, condicionado a la segunda entrega.")
+                campo = "atraso_parcial_dias"
+                if datos.get(campo) != int(valor[1]):
+                    raise ValueError("Comprueba el atraso del plan parcial en Ingeniería, separado de la holgura.")
+                yield campo
+                continue
             if "desfase" in texto or "atraso neto" in texto:
                 if ("desfase" in texto) == ("atraso neto" in texto) or "holgura" in texto:
                     raise ValueError("Separa desfase, holgura y atraso neto en líneas con su propia cita.")

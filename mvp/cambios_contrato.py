@@ -20,6 +20,7 @@ DESCRIPCION = (
     "Concilia cambios contractuales de una partida desde actas vigentes. Incluye todas las obras "
     "adicionales proyectadas, revisiones, minutas y órdenes reconocidas. Para formalizar trabajos "
     "ya ejecutados devuelve ejecutado_sin_cobertura_clp por cambio y su fuente de Terreno. No acredita cobros. "
+    "sin_orden_firmada identifica bitácoras que documentan falta de formalización sin fijar fecha de pago. "
     "Incluye vínculos expresos entre órdenes (adicional_a) y revisiones de planos (sustituye). "
     "Indicadores: regularizar_clp (lista completa de saldos por cambio), " + ", ".join(INDICADORES)
 )
@@ -98,6 +99,9 @@ def _datos(f):
                 yield "costo:" + cc[0], monto
                 if rol == "terreno" and estado["estado"] != "propuesta" and _medido(asunto, t):
                     yield "ejecucion:" + cc[0], monto
+                    if (re.search(r"(?:^|\. )no consta (?:una )?orden (?:de cambio )?firmada\.?$", t)
+                            and not re.search(r"\b(?:pag\w*|cobr\w*|vencimiento|abono|transferencia)\b", t)):
+                        yield "sin_orden_firmada:" + cc[0], True
         elif rol == "planos" and (cc := CAMBIO.search(t)) and "en sustitucion de" in t:
             # La revisión valida la cotización existente. Nunca es un adicional más.
             yield "revision:" + cc[0], monto
@@ -115,19 +119,29 @@ def _datos(f):
             yield "minuta", False
 
 
-def orden_documental(fila):
-    """Identificar solo la orden del encabezado que acredita el importe del párrafo."""
+def _hechos_documentales(fila):
+    """Usar el mismo cotejo del encabezado y el párrafo en búsqueda y conciliación."""
     u = fila.get("ubicacion") or {}
     if (fila.get("vigencia") != "revision_actual" or fila.get("estado") != "vigente"
             or not fila.get("folio") or u.get("folio") != fila["folio"] or not fila.get("fragmento")
             or u.get("ref") != fila["fragmento"] or not fila.get("fecha_hecho") or u.get("corte") != fila["fecha_hecho"]
-            or fila.get("truncado") or u.get("restringida") or not fila.get("contenido")
-            or len(ORDEN.findall(normalizar(u.get("asunto") or ""))) != 1):
+            or fila.get("truncado") or u.get("restringida") or not fila.get("contenido") or not u.get("asunto")):
         return
     fuente = dict(folio=fila["folio"], asunto=u["asunto"], texto=fila["contenido"], restringida=False)
-    for clave, valor in _datos(fuente):
+    yield from _datos(fuente)
+
+
+def orden_documental(fila):
+    """Identificar solo la orden del encabezado que acredita el importe del párrafo."""
+    for clave, valor in _hechos_documentales(fila):
         if clave.startswith("orden:"):
             return clave[6:].upper(), valor[1]
+
+
+def bitacora_sin_orden(fila):
+    for clave, _ in _hechos_documentales(fila):
+        if clave.startswith("sin_orden_firmada:"):
+            return clave.split(":")[1].upper()
 
 
 def separar_codigos(frase, fila, codigo):
@@ -191,6 +205,7 @@ def conciliar(partida, grail):
     costo, ingreso = sum(costos.values()), sum(reconocidos.values())
     saldos = {k: max(0, v - reconocidos[k]) for k, v in costos.items()}
     pendientes = sorted((k for k in saldos if saldos[k]), key=lambda k: (-saldos[k], k))
+    formalizados = {v[0] for k, v in datos.items() if k.startswith("orden:")}
     return dict(
         r,
         estado="conciliado",
@@ -219,6 +234,9 @@ def conciliar(partida, grail):
         requisito_ingreso=datos.get("requisito_ingreso"),
         regularizar_clp={k: saldos[k] for k in pendientes},
         ejecutado_sin_cobertura_clp={k: saldos[k] for k in pendientes if "ejecucion:" + k in datos},
+        sin_orden_firmada={k: fuentes["sin_orden_firmada:" + k]["folio"] for k in pendientes
+                           if "sin_orden_firmada:" + k in datos and k not in formalizados
+                           and fuentes["sin_orden_firmada:" + k] == fuentes.get("ejecucion:" + k)},
         recomendacion=dict(accion="Revisar cobertura por monto pendiente", cambios=pendientes),
         operaciones=[
             "descubierto_clp = suma de máximos entre cero y costo menos reconocimiento de cada cambio",
@@ -265,8 +283,8 @@ def fuentes_citadas(datos, hechos):
         if campo == "adicional_a":
             claves.update(("adicional_a:" + cambio, "orden:" + datos["adicional_a"][cambio]))
             continue
-        if campo == "sustituye":
-            claves.add("sustituye:" + cambio)
+        if campo in ("sustituye", "sin_orden_firmada"):
+            claves.add(campo + ":" + cambio)
             continue
         if campo == "ingreso_orden_clp":
             claves.add("orden:" + cambio)
@@ -281,14 +299,44 @@ def fuentes_citadas(datos, hechos):
     return [f for clave, f in fuentes.items() if clave in claves]
 
 
+_PLAZO_PAGO = re.compile(r"\b(?:fecha|plazo)(?: (?:ni|o) (?:fecha|plazo))? de (?:pago|cobro)\b")
+_FALTA_FIRMA = re.compile(r"\b(?:no consta|no hay|sin|falta) (?:una |la )?orden (?:de cambio )?firmada\b")
+_SIN_FECHA = re.compile(
+    r"\b(?:sin|no (?:hay|consta|fija|establece|acredita|documenta|indica|incluye|"
+    r"se puede confirmar|se puede determinar|puedo confirmar|permite confirmar)) (?:una |la )?"
+    + _PLAZO_PAGO.pattern)
+
+
+def limite_pago(texto, numero, fecha):
+    """El número del cambio y la fecha del corte no son un abono ni un vencimiento."""
+    cambios = set(CAMBIO.findall(texto))
+    if not cambios or not _PLAZO_PAGO.search(texto):
+        return
+    resto = _SIN_FECHA.sub(" ", _FALTA_FIRMA.sub(" ", texto))
+    # Solo se permite una fecha rotulada como corte en la misma cita.
+    resto = re.sub(r"\bcorte(?: al| del)?\s*:?\s*" + fecha.pattern, " ", resto)
+    if (len(cambios) != 1 or not _SIN_FECHA.search(texto) or not _FALTA_FIRMA.search(texto)
+            or numero.search(CAMBIO.sub("", resto))
+            or re.search(r"\b(?:pag\w*|cobr\w*|firmad[ao]|aprobad[oa]|abono|transferencia|"
+                         r"vencimiento|importe|clp|no es cierto|es falso)\b", resto)):
+        raise ValueError("Cita un solo cambio, la falta de orden firmada y el límite de la bitácora "
+                         "para acreditar una fecha de pago. Separa el corte y los importes.")
+    return next(iter(cambios))
+
+
 def ruta_citada(texto, datos, numero, fecha):
     """Solo admitir una cifra por cita, con su concepto y su moneda."""
     if datos.get("estado") != "conciliado":
         raise ValueError("Sin conciliación vigente.")
+    if cambio := limite_pago(texto, numero, fecha):
+        if (cambio not in datos.get("sin_orden_firmada", {}) or set(fecha.findall(texto)) - {datos["corte"]}
+                or ORDEN.search(texto) or REVISION.search(texto)):
+            raise ValueError("La bitácora del cambio no respalda esa conclusión al corte.")
+        return "/sin_orden_firmada/" + cambio
     # La cautela sobre el alcance de una orden no niega el requisito de firma.
     texto = re.sub(r"\bno (?:acredita|demuestra|prueba|implica) (?:el |un )?(?:cobro|pago)(?: efectivo)?\b",
                    "", texto)
-    if re.search(r"\b(cobrad[oa]s?|pagad[oa]s?|cobro|pago|recaudad[oa])\b", texto):
+    if re.search(r"\b(cobrad[oa]s?|pagad[oa]s?|cobro|pago|recaudad[oa]|pagara[n]?|cobrara[n]?)\b", texto):
         raise ValueError("Una orden no acredita cobro efectivo.")
     ordenes = set(ORDEN.findall(texto))
     for orden in ordenes:
