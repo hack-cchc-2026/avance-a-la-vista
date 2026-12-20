@@ -198,6 +198,7 @@ class ChatIntegrado(unittest.TestCase):
             turno = self.enviar("¿Paso de ocho a doce en P165?")
             self.assertEqual(turno["cobertura"], [8,12])
             self.assertEqual(turno["referencias"], ["E1","E2"])
+            self.assertEqual(modelo.call_args_list[4].args[1][-1]["role"], "user")
             self.assertIn("Ejecuta simular_dotacion para 12", modelo.call_args_list[4].args[1][-1]["content"])
 
     def test_incompleta_no_se_persiste(self):

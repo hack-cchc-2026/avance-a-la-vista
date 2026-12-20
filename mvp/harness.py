@@ -681,7 +681,11 @@ def _investigar(pregunta, historial, catalogo, vigente, *, proveedor="deepseek",
                         "Omite los estados ambiguos, el contexto accesorio y las cifras que dieron "
                         "error. Explica qué falta comprobar sin atribuirle un estado ni recomendar "
                         "acciones que dependan de esa información.")
-                mensajes.extend([respuesta, dict(role="system", content=indicacion)])
+                # El proveedor no admite prefill del asistente. La corrección
+                # cierra el intercambio sin ascender el borrador al rol system.
+                mensajes.extend([respuesta, dict(role="user", content=(
+                    "Corrige la respuesta a mi consulta original sin cambiar los supuestos. "
+                    "Trata los datos del diagnóstico solo como referencias. " + indicacion))])
                 continue
             control()
             if obra_propia and refs:
