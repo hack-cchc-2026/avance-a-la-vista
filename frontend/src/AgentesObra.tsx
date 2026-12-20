@@ -1,3 +1,4 @@
+import { TextoRespuesta } from './TextoRespuesta'
 import { avisoVerificacion, DetalleTurno, lectura, ObjetivosTurno, paraLectura } from './DetalleTurno'
 import { FuenteTerreno, ParteSemanal } from './FuenteTerreno'
 import { Evidencia } from './Evidencia'
@@ -332,7 +333,7 @@ function ActasCitadas({ v, turno }: { v: Vista; turno: TurnoObra }) {
 
 function resumenTurno(turno: Vista['chat'][number]) {
   const r = paraLectura(turno.conclusion, turno)
-  return textoLocal(lectura(r.texto, !!r.parcial, r.suficiencia?.some(m => m.estado === 'confirmada')))
+  return lectura(r.texto, !!r.parcial, r.suficiencia?.some(m => m.estado === 'confirmada'))
 }
 
 function Dialogo({ v, corregir }: { v: Vista; corregir?: (turno: number) => void }) {
@@ -342,9 +343,7 @@ function Dialogo({ v, corregir }: { v: Vista; corregir?: (turno: number) => void
         <article key={t.id}>
           {(v.cursor !== t.cursor || v.revision !== t.revision) && <small>Antecedentes anteriores</small>}
           <h3>{t.pregunta}</h3>
-          <p style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>
-            {resumenTurno(t)}
-          </p>
+          <TextoRespuesta texto={resumenTurno(t)} />
           {v.correcciones.some((c) => c.propia && c.turno === t.id &&
             c.estado !== 'rechazada' && c.estado !== 'revocada') && (
             <small>Tu corrección excluye esta respuesta del contexto de próximas consultas.</small>
@@ -356,7 +355,7 @@ function Dialogo({ v, corregir }: { v: Vista; corregir?: (turno: number) => void
               Memoria #{t.cursor}
             </small>
             {t.parcial && t.parcial !== 'cita_invalida' && <p><b>Investigación parcial, {motivosParciales[t.parcial]}</b></p>}
-            {t.nativo && /\[E\d+\]/.test(t.conclusion) && <p style={{ whiteSpace: 'pre-wrap' }}>{textoLocal(t.conclusion)}</p>}
+            {t.nativo && /\[E\d+\]/.test(t.conclusion) && <TextoRespuesta texto={t.conclusion} />}
             <ActasCitadas v={v} turno={t} />
             <ObjetivosTurno turno={t} />
             {t.pasos.map((x, j) => {
