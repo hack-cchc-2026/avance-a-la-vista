@@ -9,6 +9,7 @@ import unicodedata
 import fragmentos_grail as fragmentos
 import fusion_grail
 import semantica_grail
+import observabilidad
 
 EXTRACTOR = "contexto-obra-es-2"
 EMBEDDING = "bm25-contexto-e5-1"
@@ -152,7 +153,9 @@ def recuperar(proyecto, documentos, consulta, modo, limite):
     for lista in listas.values():
         lista.sort(key=lambda c: -c["puntaje"])
     elegidos = {}
-    for c in fusion_grail.fusionar(consulta, listas):
+    ordenados = fusion_grail.fusionar(consulta, listas)
+    observabilidad.ranking(ordenados, listas)
+    for c in ordenados:
         elegidos.setdefault(c["i"], c)
     orden = list(elegidos)
     estados = {}

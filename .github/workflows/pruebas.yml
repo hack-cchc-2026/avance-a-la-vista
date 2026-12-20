@@ -41,6 +41,13 @@ jobs:
           if [[ "${{ matrix.carpeta }}" == mvp && -f mvp/requisitos-respaldo.txt ]]; then
             python -m pip install -r mvp/requisitos-respaldo.txt
           fi
+      - name: Comprobar recuperación de AG10 sin llamadas externas
+        if: matrix.carpeta == 'mvp'
+        env:
+          PYTHONHASHSEED: "0"
+        run: |
+          python -m unittest discover -s pruebas/ag10 -v
+          python pruebas/ag10/regresion.py
       - name: Ejecutar pruebas y contar omisiones
         run: python pruebas/ci.py ${{ matrix.carpeta }}
       - name: Verificar aislamiento de memoria en GRAIL

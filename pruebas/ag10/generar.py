@@ -1,5 +1,6 @@
 """Ensayo generativo independiente. Solo envía preguntas y resultados sintéticos recuperados."""
 import argparse
+from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 import json
 from pathlib import Path
@@ -48,9 +49,18 @@ def consultar(arg):
             dict(role="user", content=json.dumps(datos, ensure_ascii=False))], [], timeout=50)
         hechos = json.loads(r["content"])["hechos"]
         ruta = "modelo"
-    except (ValueError, KeyError, TypeError, gateway.NoDisponible):
+    except gateway.NoDisponible:
+        fallo = calificar(c, filas, None)
+        del fallo["formato_invalido"]
+        return dict(fallo, ruta="error", fallo="proveedor")
+    except (ValueError, KeyError, TypeError):
         hechos, ruta = None, "error"
-    return dict(calificar(c, filas, hechos), ruta=ruta)
+    r = dict(calificar(c, filas, hechos), ruta=ruta)
+    if not all(respalda(h, filas) for h in c["hechos"]) or (c["abstener"] and filas):
+        r["fallo"] = "recuperacion"
+    elif not r.get("citas", r.get("abstencion")):
+        r["fallo"] = "generacion"
+    return r
 
 
 if __name__ == "__main__":
@@ -68,6 +78,7 @@ if __name__ == "__main__":
                if (i - 2*(i//10)) % 10 < args.por_categoria]
     with ThreadPoolExecutor(max_workers=2) as pool:
         filas = list(pool.map(consultar, muestra))
-    informe = dict(modelo=modelo, resumen=resumen(filas), resultados=filas)
+    informe = dict(modelo=modelo, resumen=resumen(filas), resultados=filas,
+                   fallos=Counter(r["fallo"] for r in filas if "fallo" in r))
     args.salida.write_text(json.dumps(informe, ensure_ascii=False, indent=2)+"\n")
     print(informe["resumen"]["total"])
