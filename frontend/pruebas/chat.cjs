@@ -382,7 +382,7 @@ async function ensayo() {
       ['P040']
     )
     assert.equal(lote.impacto.utilidad, -5400000)
-    assert.equal(lote.impacto.despues.entrega, '2030-09-16')
+    assert.equal(lote.impacto.despues.entrega, '2026-09-16')
     await bandeja.getByText('Sin aplicar').waitFor()
     await bandeja.locator('summary').filter({ hasText: 'Revisar cambios' }).click()
     assert.match(await bandeja.innerText(), /−\$5\.400\.000/)
@@ -559,7 +559,7 @@ async function ensayo() {
       },
     ])
     extraccion = undefined
-    const nuevaFecha = '2030-04-16'
+    const nuevaFecha = '2026-04-16'
     await dialogo.getByLabel('Fecha de referencia').fill(nuevaFecha)
     assert.equal(await boton('Archivar evidencia').count(), 0)
     const [r] = await Promise.all([
@@ -699,7 +699,7 @@ async function ensayo() {
         entrega: oferta.entrega, personas, atraso: oferta.atraso, utilidad: oferta.utilidad,
         refuerzo: oferta.refuerzo, tiene_cotizacion: true, neto: oferta.utilidad - nuevo.calculo.utilidad,
       } : {
-        personas, entrega: '2030-09-02', atraso: 2, tiene_cotizacion: false, utilidad: null, neto: null,
+        personas, entrega: '2026-09-02', atraso: 2, tiene_cotizacion: false, utilidad: null, neto: null,
       }
       return {
         ronda: 1, solicitud: { partida: 'P165', herramienta: 'simular_dotacion', referencia },
@@ -709,7 +709,7 @@ async function ensayo() {
     }
     Object.assign(flujo.at(-1), {
       nativo: true, fuentes: ['I07', 'S05'], referencias: ['E1', 'E3', 'E4', 'E5'], cobertura: [8, 10, 12],
-      texto: 'Compara **las dotaciones [E1]**. Con 8 personas [E3] al 2030-09-04 CLP 43926426. Neto -$800000 frente a 12 [E4]. 10 personas [E5] sin oferta.',
+      texto: 'Compara **las dotaciones [E1]**. Con 8 personas [E3] al 2026-09-04 CLP 43926426. Neto -$800000 frente a 12 [E4]. 10 personas [E5] sin oferta.',
       suficiencia: [
         { id: 'O1', objetivo: 'Verificar índice', estado: 'confirmada', detalle: 'Con respaldo', referencias: ['E1'] },
       ],
@@ -741,8 +741,8 @@ async function ensayo() {
     assert.equal(await tabla.getByText('Solo cotización').count(), 2)
     await ver('Neto frente a 12 personas en CLP sin IVA. Sin alza de materiales')
     const sintesis = p.locator('.ch-texto').filter({ hasText: 'las dotaciones' }).first()
-    assert((await sintesis.innerText()).includes('4 sep 2030 $43.926.426. Neto −$800.000'))
-    assert((await almacen()).includes('2030-09-04 CLP 43926426'))
+    assert((await sintesis.innerText()).includes('4 sep 2026 $43.926.426. Neto −$800.000'))
+    assert((await almacen()).includes('2026-09-04 CLP 43926426'))
     const evidenciaIndice = p.locator('.ch-turno').last().getByRole('button', { name: 'Consultar evidencia E1' })
     await ver('Objetivos con respaldo (1 de 1)')
     await evidenciaIndice.click()
@@ -1001,7 +1001,7 @@ async function ensayo() {
       const evidencias = [{ fuente: 'eventos:1', version: inicio.version, vigencia }]
       siguiente = { caso: 'nativo', flujo: [flujo[0], {
         ...flujo.at(-1), fuentes: ['GRAIL'], referencias: ['E1'], cobertura: [], suficiencia: [],
-        texto: 'Entrega proyectada 2030-09-04 previa autorización de jefatura [E1].',
+        texto: 'Entrega proyectada 2026-09-04 previa autorización de jefatura [E1].',
         pasos: [{ ronda: 1, solicitud: { partida: 'P165', herramienta: 'buscar_grail', referencia: 'E1' },
           datos: { GRAIL: { estado: 'verificada', evidencias } } }],
       }] }
@@ -1009,9 +1009,9 @@ async function ensayo() {
       await ultimo.getByText(/cierres anteriores sin identificar/).waitFor()
       await p.reload()
       await ultimo.getByText(/cierres anteriores sin identificar/).waitFor()
-      assert.doesNotMatch(await ultimo.innerText(), /Entrega proyectada|2030-09-04|4 sep 2030/)
+      assert.doesNotMatch(await ultimo.innerText(), /Entrega proyectada|2026-09-04|4 sep 2026/)
       await abrirDetalles()
-      await ultimo.getByText(/Entrega proyectada 4 sep 2030/).waitFor()
+      await ultimo.getByText(/Entrega proyectada 4 sep 2026/).waitFor()
       assert.doesNotMatch(await ultimo.innerText(), /Cifras y referencias comprobadas/)
     }
     console.log('✓ Un turno antiguo sin vigencia conserva el original solo en los detalles')

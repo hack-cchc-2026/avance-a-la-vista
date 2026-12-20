@@ -9,7 +9,7 @@ import servicio
 
 PERSONAL = dict(ref="F1", partida="P165", campo="personal", valor=12)
 PLACA = dict(ref="F2", partida="P165", campo="placa", valor="sin confirmar")
-CORTE = "2030-04-15"
+CORTE = "2026-04-15"
 
 
 class Semantica(unittest.TestCase):
@@ -52,7 +52,7 @@ class Semantica(unittest.TestCase):
         self.assertEqual(r["descartados"],len(falsos))
         self.assertEqual(len(r["propuesta"]["hechos"]),1)
         for texto in ["P165 sin confirmar 12 personas","P165 trabajaron 12 días",
-                      "P165 con 12 personas el 2030-04-16","P165 no llegaron 12 personas"]:
+                      "P165 con 12 personas el 2026-04-16","P165 no llegaron 12 personas"]:
             self.assertFalse(semantica.validar(PERSONAL,dict(corte=CORTE,fragmentos={"F1":dict(texto=texto)})))
 
     def test_contrastes_y_seleccion(self):

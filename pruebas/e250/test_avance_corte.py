@@ -69,7 +69,7 @@ class Avance(unittest.TestCase):
                     self.assertEqual([(c["folio"], c["ref"], c["cita"]) for c in chat["citas_actas"]],
                                      [(caso["fuentes"][0], "F4", "E1")])
                     total += 1
-            for control, fecha in (("sin respaldo", "2030-06-01"), ("futuro", "2030-06-23")):
+            for control, fecha in (("sin respaldo", "2026-06-01"), ("futuro", "2026-06-23")):
                 with self.subTest(obra=obra.name, control=control):
                     pregunta = f"¿Qué cantidad de {partida} estaba validada al {fecha} y en qué unidad?"
                     chat = self.preguntar(api, ctx, p, fecha, pregunta, "¿Puedes aportar la ficha de ese corte?")

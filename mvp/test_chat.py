@@ -60,9 +60,9 @@ class Chat(unittest.TestCase):
         reanudar = llamadas(peticion("p", "delimitar_escenarios", personas=[6, 8, 12], metas=metas))
         acciones = llamadas(*(peticion(str(n), "simular_dotacion", personas=n) for n in (6, 8, 12)))
         texto = (
-            "6 personas, utilidad CLP 43046426, entrega 2030-09-08, refuerzo CLP 0, costo total CLP 1674057146 [E1].\n"
-            "8 personas, utilidad CLP 43926426, entrega 2030-09-04, refuerzo CLP 920000, costo total CLP 1673177146 [E2].\n"
-            "12 personas, utilidad CLP 44726426, entrega 2030-08-31, refuerzo CLP 1920000, costo total CLP 1672377146 [E3]."
+            "6 personas, utilidad CLP 43046426, entrega 2026-09-08, refuerzo CLP 0, costo total CLP 1674057146 [E1].\n"
+            "8 personas, utilidad CLP 43926426, entrega 2026-09-04, refuerzo CLP 920000, costo total CLP 1673177146 [E2].\n"
+            "12 personas, utilidad CLP 44726426, entrega 2026-08-31, refuerzo CLP 1920000, costo total CLP 1672377146 [E3]."
         )
         with patch.object(gateway, "turno", side_effect=[reanudar, conforme(4), acciones, fin(texto)]) as modelo:
             segundo = enviar(self.app, "Ambos", hilo=hilo)

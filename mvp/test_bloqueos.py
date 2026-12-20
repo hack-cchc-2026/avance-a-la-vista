@@ -14,7 +14,7 @@ from test_suficiencia import memoria, meta, plan
 
 PREGUNTA = "¿Qué dotación tuvo P165?"
 META = meta(indicador="personas")
-OCHO = memoria({"partida": "P165", "personas": 8, "corte": "2030-04-15"})
+OCHO = memoria({"partida": "P165", "personas": 8, "corte": "2026-04-15"})
 RESPUESTA = fin("En P165 hubo 8 personas [E1].")
 PRIVADO = "dato-de-diagnostico-privado"
 

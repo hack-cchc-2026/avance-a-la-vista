@@ -24,18 +24,18 @@ class VigenciaChat(unittest.TestCase):
         datos = self.caso.buscar()
         filas = datos["evidencias"]
         self.assertEqual([f["version"] for f in filas], [4, 3, 2, 1])
-        self.assertTrue(all('"corte": "2030-04-15"' in f["contenido"] for f in filas))
+        self.assertTrue(all('"corte": "2026-04-15"' in f["contenido"] for f in filas))
         self.assertEqual([f.get("vigencia") for f in filas], ["revision_actual"] + ["historica"] * 3)
         fuente = {"1": dict(codigo="GRAIL", datos=datos)}
         with self.assertRaises(ValueError):
-            harness.verificar("Entrega proyectada 2030-09-04 [E1].", fuente)
+            harness.verificar("Entrega proyectada 2026-09-04 [E1].", fuente)
         with self.assertRaises(ValueError):
-            harness.verificar("En un cierre anterior, con 8 personas, la entrega era el 2030-08-31 [E1].", fuente)
+            harness.verificar("En un cierre anterior, con 8 personas, la entrega era el 2026-08-31 [E1].", fuente)
         hechos = {}
-        texto = "En el cierre anterior, con 8 personas, la entrega era el 2030-09-04 [E1]."
+        texto = "En el cierre anterior, con 8 personas, la entrega era el 2026-09-04 [E1]."
         harness.verificar(texto, fuente, hechos)
         self.assertTrue(all(h["historico"] for h in hechos["1"]))
         hechos = {}
-        texto = "Con 12 personas, la entrega proyectada es el 2030-08-31 [E1]."
+        texto = "Con 12 personas, la entrega proyectada es el 2026-08-31 [E1]."
         harness.verificar(texto, fuente, hechos)
         self.assertFalse(any(h.get("historico") for h in hechos["1"]))

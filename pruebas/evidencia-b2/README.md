@@ -4,7 +4,7 @@ En **Mis obras → Controller**, abre una partida. Los administradores y editore
 
 ## Recorrido reproducible
 
-1. Crea un ensayo de cuatro semanas, entra en **Consultar Controller** y selecciona EST. En **Registrar documento** usa el 10 de enero de 2030 para todos los archivos.
+1. Crea un ensayo de cuatro semanas, entra en **Consultar Controller** y selecciona EST. En **Registrar documento** usa el 10 de enero de 2026 para todos los archivos.
 2. Archiva dos TXT independientes. Escribe en el primero `EST. Terreno confirma 8 personas.` y en el segundo `EST. Terreno confirma 12 personas.`
 3. Comprueba que aparecen ambas citas con número de evento, archivo, fragmento y línea. Pide a Jefatura de terreno la lista de asistencia firmada. [Ver solicitud](b2-1.png).
 4. Registra el folio 34 y una decisión fundada en las ocho firmas verificadas. Comprueba que la alerta desaparece y se conserva el autor y la fecha UTC de ambas acciones. [Ver resolución](b2-2.png).

@@ -152,7 +152,7 @@ def responder(s, b, caso, *, usuario=None):
         f = motor.items(s)["P165"]
         if type(avance) is not int or not f["avance"] <= avance <= f["total"]:
             raise ValueError("El avance acumulado debe estar entre el último cierre y el total de P165.")
-        s["control"] = dict(avance=avance, fecha="2030-04-18")
+        s["control"] = dict(avance=avance, fecha="2026-04-18")
         detalle["control"] = s["control"]
         respuesta = "si"
     else:

@@ -37,7 +37,7 @@ def dinero(v):
     return f"{v:,}".replace(",", ".")
 
 
-fechas = ["2030-05-26", "2030-06-02", "2030-06-09", "2030-06-16"]
+fechas = ["2026-05-26", "2026-06-02", "2026-06-09", "2026-06-16"]
 oficios = [
     "Replanteo",
     "Excavación",
@@ -140,8 +140,8 @@ def generar(raiz, version, i, lineas):
             "nombre": nombre,
             "ubicacion": lugar,
             "responsable": "Oficina técnica " + obra,
-            "inicio": "2030-01-01",
-            "termino": "2030-12-31",
+            "inicio": "2026-01-01",
+            "termino": "2026-12-31",
             "generales": gg,
             "contrato": contrato,
             "partidas": [],
@@ -195,7 +195,7 @@ def generar(raiz, version, i, lineas):
         porciones.append(valores)
     fines = {}
     for j, (key, actividad, unidad, qty, price, pre, dias, etapa) in enumerate(filas):
-        inicio = fines[pre[0]] + timedelta(days=1) if pre else date(2030, 1, 1)
+        inicio = fines[pre[0]] + timedelta(days=1) if pre else date(2026, 1, 1)
         fin = inicio + timedelta(days=dias - 1)
         fines[key] = fin
         importe = price * qty
@@ -206,9 +206,9 @@ def generar(raiz, version, i, lineas):
                 "hitos_suministro",
                 "orden compromiso limite_sin_atraso prevision dias_extension",
                 "OC-T",
-                "2030-06-30",
-                "2030-07-02",
-                "2030-07-14",
+                "2026-06-30",
+                "2026-07-02",
+                "2026-07-14",
                 12,
             )
         add(
@@ -405,7 +405,7 @@ def generar(raiz, version, i, lineas):
         )
     if i == 5:
         for z, desvio in enumerate([3, 7, 0, 1, 4], 1):
-            prom = date(2030, z, 5)
+            prom = date(2026, z, 5)
             add(
                 "historial",
                 "orden proveedor promesa recepcion",
@@ -459,7 +459,7 @@ def generar(raiz, version, i, lineas):
             body,
             str(date.fromisoformat(f) + timedelta(days=j - 9))
             if post
-            else ("2030-05-01" if (i, j) in [(2, 8), (4, 6), (6, 6)] else f),
+            else ("2026-05-01" if (i, j) in [(2, 8), (4, 6), (6, 6)] else f),
         )
         if version == "v2" and i == 5 and ref == "D02":
             # TAB es una actividad independiente. Su término no es el fin de la obra.

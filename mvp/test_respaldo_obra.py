@@ -13,7 +13,7 @@ from test_ag16 import plan
 from test_harness import conforme, fin, llamadas, peticion
 
 
-FECHA = "2030-06-16"
+FECHA = "2026-06-16"
 CONTRATO = dict(id="O1", objetivo="Valor del subcontrato de la partida INST", partida="INST",
                 herramientas=["buscar_grail"], indicador="subcontrato_clp")
 ORIGINAL = dict(fuente=dict(obra=3), partida="INST", rol="administracion",
@@ -152,7 +152,7 @@ class Citas(unittest.TestCase):
         hecho = next(h for h in hechos["1"] if h["indicador"]=="subcontrato_clp")
         self.assertEqual((hecho["ruta"], hecho["folio"], hecho["orden"], hecho["corte"]),
                          ("/evidencias/1/contenido", "D01", "SC-9", FECHA))
-        for cambios in (dict(partida="OTR"), dict(fecha="2030-06-15"), dict(unidad="USD"),
+        for cambios in (dict(partida="OTR"), dict(fecha="2026-06-15"), dict(unidad="USD"),
                          dict(estado="aprobada"), dict(identificador="SC-99"), dict(folio="D02")):
             with self.subTest(cambios=cambios):
                 self.assertNotEqual(contrastar(dict(meta, **cambios), texto, *otras)[0], "confirmada")
@@ -167,7 +167,7 @@ class Citas(unittest.TestCase):
     def test_fuente_incompatible_no_sirve_incluso_si_repite_la_cifra(self):
         texto = "Valor del subcontrato SC-9 de INST por 480000000 CLP según D01 [E1]."
         for fila in [acta("D02"), acta(codigo="SC-19"), acta(estado="propuesta"), acta(truncado=True),
-                     acta(vigencia="historica"), acta(fecha_hecho="2030-06-15"), acta(fuente="eventos:8"),
+                     acta(vigencia="historica"), acta(fecha_hecho="2026-06-15"), acta(fuente="eventos:8"),
                      acta(contenido="Se propone contratar por 480000000 CLP."),
                      acta(contenido="Presupuesto de costo por 480000000 CLP."),
                      acta(contenido="No se contrataron trabajos por 480000000 CLP."),
@@ -177,7 +177,7 @@ class Citas(unittest.TestCase):
                 contrastar(CONTRATO, texto, fila)
         for frase in [texto.replace("CLP","USD"), texto.replace("INST","OTR"),
                       texto.replace("D01","D07"), texto.replace("SC-9","SC-1"),
-                      texto.replace("según", "al 2030-06-15 según")]:
+                      texto.replace("según", "al 2026-06-15 según")]:
             with self.subTest(frase=frase), self.assertRaises(ValueError):
                 contrastar(CONTRATO, frase, acta())
 

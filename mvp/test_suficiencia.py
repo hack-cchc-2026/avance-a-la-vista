@@ -27,13 +27,13 @@ class Suficiencia(unittest.TestCase):
     def setUp(self):
         self.leer = Mock()
         self.vacio = memoria(estado="sin_resultados")
-        self.ocho = {"partida": "P165", "personas": 8, "corte": "2030-04-15"}
+        self.ocho = {"partida": "P165", "personas": 8, "corte": "2026-04-15"}
         self.m = meta(indicador="personas")
         self.fecha = {"objetivo": "Plazo de entrega", "herramientas": ["cierre"], "indicador": "entrega"}
         self.catalogo = {
             "buscar_grail": herramienta_grail.herramienta(self.leer, lambda: None),
             "cierre": harness.Herramienta(
-                "Cierre", {}, (), lambda: {"entrega": "2030-09-04", "atraso": 4}, "C01"
+                "Cierre", {}, (), lambda: {"entrega": "2026-09-04", "atraso": 4}, "C01"
             ),
         }
 
@@ -69,11 +69,11 @@ class Suficiencia(unittest.TestCase):
             buscar("OC-777"),
             fin("La orden no existe [E1]."),
             llamadas(peticion("a", "cierre"), peticion("b", "buscar_grail", entidad="OC-777")),
-            fin("La orden nunca existió [E3]. Entrega 2030-09-04 [E2]."),
+            fin("La orden nunca existió [E3]. Entrega 2026-09-04 [E2]."),
             max_acciones=3,
         )
         self.assertEqual(res["parcial"], "acciones")
-        self.assertIn("2030-09-04", res["texto"])
+        self.assertIn("2026-09-04", res["texto"])
         self.assertNotIn("nunca", res["texto"])
         self.assertEqual([m["estado"] for m in res["suficiencia"]], ["sin_resultados", "confirmada"])
         self.assertEqual(self.modelo.call_args.args[2], [])
@@ -85,7 +85,7 @@ class Suficiencia(unittest.TestCase):
             buscar("dotación"),
             fin("8 personas [E1]"),
             llamadas(peticion("c", "cierre")),
-            fin("8 personas [E1]. Entrega 2030-09-04 [E2]."),
+            fin("8 personas [E1]. Entrega 2026-09-04 [E2]."),
         )
         self.assertEqual(len(res["suficiencia"]), 2)
         self.assertNotIn("parcial", res)
@@ -102,10 +102,10 @@ class Suficiencia(unittest.TestCase):
             plan(self.fecha),
             llamadas(peticion("a", "cierre")),
             fin("Atraso 4 días [E1]"),
-            fin("Entrega 2030-09-04 [E1]"),
+            fin("Entrega 2026-09-04 [E1]"),
             rondas=2,
         )
-        self.assertIn("2030-09-04", res["texto"])
+        self.assertIn("2026-09-04", res["texto"])
 
     def test_contradiccion_historica_y_parcial(self):
         for datos, clave in [
@@ -230,7 +230,7 @@ class Suficiencia(unittest.TestCase):
 
         paso = dict(solicitud=dict(herramienta="ranking_partidas", referencia="E1",
                                    argumentos={"indicador": "desvio_clp"}),
-                    datos={"RANK": dict(corte="2030-04-15", unidad="CLP",
+                    datos={"RANK": dict(corte="2026-04-15", unidad="CLP",
                                         partidas=[dict(partida="P023", desvio_clp=3000),
                                                   dict(partida="P030", desvio_clp=0)])})
         balance = [dict(id="O1", estado="recuperada", referencias=["E1"], detalle="Fuente localizada")]
@@ -247,9 +247,9 @@ class Suficiencia(unittest.TestCase):
             {"id": "O2", "estado": "confirmada", "referencias": ["E1"], "detalle": "Con respaldo"},
             {"id": "O3", "estado": "sin_resultados", "referencias": ["E2"], "detalle": "Sin coincidencias"},
         ]
-        hechos = {"1": [{"indicador": "entrega", "valor": "2030-09-02"}]}
-        for texto in ["Entrega 2030-09-02 [E1]. Sin fundamento [E2].", "Revisar alternativas [E1][E2]."]:
+        hechos = {"1": [{"indicador": "entrega", "valor": "2026-09-02"}]}
+        for texto in ["Entrega 2026-09-02 [E1]. Sin fundamento [E2].", "Revisar alternativas [E1][E2]."]:
             salida = suficiencia.informe(balance, hechos, texto)
-            self.assertEqual(salida.count("2030-09-02"), 1)
+            self.assertEqual(salida.count("2026-09-02"), 1)
             self.assertNotIn("Sin fundamento", salida)
             self.assertIn("Sin coincidencias", salida)

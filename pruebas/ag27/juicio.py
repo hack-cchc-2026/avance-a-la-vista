@@ -37,7 +37,7 @@ def _motor(turno, lecturas):
             and d.get("alza_materiales_pct") == alza
             and d.get("alcance") == "obra"
             and d.get("origen_alza") == origen
-            and (d.get("utilidad") == 13578961 if turno == ALZA else d.get("entrega") == "2030-09-02")
+            and (d.get("utilidad") == 13578961 if turno == ALZA else d.get("entrega") == "2026-09-02")
             for d in lecturas.get("S05", [])
         )
     if "faltante" in turno.objetivos and not any(
@@ -47,7 +47,7 @@ def _motor(turno, lecturas):
     ):
         return False
     if "entrega" in turno.objetivos:
-        return any(d.get("entrega") == "2030-09-04" for d in lecturas.get("C01", []))
+        return any(d.get("entrega") == "2026-09-04" for d in lecturas.get("C01", []))
     return "personas" not in turno.objetivos or bool(lecturas.get("GRAIL"))
 
 
@@ -64,7 +64,7 @@ def _hecho(turno, h, indicador):
     if indicador == "utilidad":
         return h["valor"] == "13578961" and h.get("unidad") == "clp"
     if indicador == "entrega":
-        return h["valor"] == ("2030-09-02" if turno.personas else "2030-09-04")
+        return h["valor"] == ("2026-09-02" if turno.personas else "2026-09-04")
     return h["valor"] == "8" and h.get("unidad") == "personas"
 
 

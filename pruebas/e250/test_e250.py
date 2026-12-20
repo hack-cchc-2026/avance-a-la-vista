@@ -192,28 +192,28 @@ class Integracion(unittest.TestCase):
         (preguntas / "respuestas.json").write_text(SECRETO)
         (obra / "base" / "documentos").mkdir(parents=True)
         (obra / "eventos").mkdir()
-        (obra / "base" / "avance.csv").write_text("fecha\n" + "\n".join(f"2030-01-1{i}" for i in range(4)))
+        (obra / "base" / "avance.csv").write_text("fecha\n" + "\n".join(f"2026-01-1{i}" for i in range(4)))
         for i in range(1, 5):
             (obra / "base" / f"corte-{i}.json").write_text(json.dumps(proyecto()))
         for i in range(1, 28):
             path = (
                 obra / "base" / "documentos" / f"D{i:02}.txt" if i <= 26 else obra / "eventos" / "E01.txt"
             )
-            path.write_text(f"DEMO-03\n{path.stem} | 2030-01-10 | Acta\nRegistro sintético\n")
+            path.write_text(f"DEMO-03\n{path.stem} | 2026-01-10 | Acta\nRegistro sintético\n")
         _, datos, huella = escenario.leer(raiz, [codigo])
         self.assertEqual(len(datos["DEMO-03", 1][1]), 27)
         (obra / "eventos" / "E02.txt").write_text(SECRETO)
         self.assertEqual(escenario.leer(raiz, [codigo])[-1], huella)
         with self.assertRaises(ValueError):
             escenario.leer(raiz, [codigo, codigo])
-        (obra / "eventos" / "E01.txt").write_text("DEMO-03\nE01 | 2030-01-10 | Cambio\nRegistro sintético")
+        (obra / "eventos" / "E01.txt").write_text("DEMO-03\nE01 | 2026-01-10 | Cambio\nRegistro sintético")
         self.assertNotEqual(escenario.leer(raiz, [codigo])[-1], huella)
 
     def test_cli_chat_y_preservacion_del_perfil(self):
         raiz = Path(self.enterContext(tempfile.TemporaryDirectory()))
         destino = raiz / "salida"
         caso = escenario.Caso("DEMO-03-P04", 0, "¿Qué hay en el cierre?")
-        datos = {("DEMO-03", 0): ([("2030-01-10", proyecto())], [])}
+        datos = {("DEMO-03", 0): ([("2026-01-10", proyecto())], [])}
         mensajes = [alcance(), conforme(), llamadas(peticion("a", "cierre")), fin("Cierre revisado [E1].")]
         self.enterContext(patch.dict(os.environ, OBRA_DB=str(raiz / "habitual.sqlite3")))
         self.enterContext(patch.object(medir.despliegue, "COMMIT", "a" * 40))

@@ -151,7 +151,7 @@ def modificar(s,b, *, usuario=None):
         if accion=='aprobar':
             requiere(s['reloj']=='inicio' and len(s['checks'])==4,'Comprueba los cuatro respaldos y la vigencia.',409)
             requiere(c['optima']==c['id'] and c['dias']>0,'Selecciona la alternativa de menor costo disponible con P165 abierta.',409)
-            decision.update(responsable='ADM-01',meta=c['meta'],revision='2030-04-18T15:00')
+            decision.update(responsable='ADM-01',meta=c['meta'],revision='2026-04-18T15:00')
         s['decision']=decision
         return ('Aprobación' if accion=='aprobar' else 'Rechazo')+' · '+c['id'],s,decision
     raise Falla(422,'Acción desconocida.')

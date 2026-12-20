@@ -35,7 +35,7 @@ class Causas(unittest.TestCase):
             self.assertIn("2.700.000",str(r["hechos"]))
             self.assertIn("1.500.000",str(r["hechos"]))
             self.assertEqual([x["revision"] for x in r["pasos"]],[4,5])
-            self.assertEqual([x["fecha"] for x in r["pasos"]],["2030-01-27","2030-02-03"])
+            self.assertEqual([x["fecha"] for x in r["pasos"]],["2026-01-27","2026-02-03"])
             self.assertEqual([len(x["citas"]) for x in r["pasos"]],[2,2])
             gestion.preparar()
             self.assertEqual(self.api("investigar",dict(b,accion="ver")),r)
@@ -93,8 +93,8 @@ class Causas(unittest.TestCase):
 
     def test_ficha_sin_acta_y_revision_antigua(self):
         obra=test_gestion.proyecto()
-        oid=self.api("obra",dict(accion="guardar",obra=obra,corte="2030-01-10"))["id"]
-        self.api("obra",dict(id=oid,accion="guardar",revision=1,obra=dict(obra,termino="2030-01-20"),corte="2030-01-11"))
+        oid=self.api("obra",dict(accion="guardar",obra=obra,corte="2026-01-10"))["id"]
+        self.api("obra",dict(id=oid,accion="guardar",revision=1,obra=dict(obra,termino="2026-01-20"),corte="2026-01-11"))
         b=dict(id=oid,revision=2,analisis=2,tipo="contrato",accion="local")
         r=self.api("investigar",b)
         self.assertIn("Falta acta",str(r["incertidumbres"]))

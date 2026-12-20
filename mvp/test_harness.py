@@ -108,10 +108,10 @@ class Ciclo(unittest.TestCase):
             self.ejecutar([],segundos=0)
 
     def test_no_combinar_dias_y_meses_de_fechas_distintas(self):
-        fuentes = {"1": {"datos": {"objetivo": "2030-08-31", "entrega": "2030-09-02"}}}
+        fuentes = {"1": {"datos": {"objetivo": "2026-08-31", "entrega": "2026-09-02"}}}
         with self.assertRaises(ValueError):
-            harness.verificar("Entrega 2030-08-02 [E1]", fuentes)
-        self.assertEqual(harness.verificar("Entrega 2030-09-02 [E1]", fuentes), ["1"])
+            harness.verificar("Entrega 2026-08-02 [E1]", fuentes)
+        self.assertEqual(harness.verificar("Entrega 2026-09-02 [E1]", fuentes), ["1"])
 
     def test_corregir_cita_omitida(self):
         fuentes = {"1": {"datos": {"personas": 8}}, "2": {"datos": {"personas": 12}}}
@@ -256,7 +256,7 @@ class ChatIntegrado(unittest.TestCase):
     def test_acta_con_cantidad_imprevista(self):
         import secrets
         monto = 10000 + secrets.randbelow(90000)
-        doc = dict(tipo="texto", corte="2030-01-01",
+        doc = dict(tipo="texto", corte="2026-01-01",
                    fragmentos={"F1":dict(origen="línea 1",texto=f"Faltan {monto} pernos.")})
         token = servicio.reservar(1, None, doc, usuario=1)
         self.addCleanup(servicio.PREV.pop, token, None)
@@ -286,11 +286,11 @@ class ChatIntegrado(unittest.TestCase):
 
         self.addCleanup(servicio.PREV.clear)
         servicio.guardar("/api/accion", dict(version=1, accion="archivar",
-                         token=cargar(test_archivo.A, 1), corte="2030-04-15"), usuario=1)
+                         token=cargar(test_archivo.A, 1), corte="2026-04-15"), usuario=1)
         with closing(sqlite3.connect(servicio.DB)) as con, con:
             for v in (1,2):
                 con.execute("UPDATE memoria SET categoria=?,observacion=? WHERE version=?",
-                            (f"DEMO-01/ensayo-1/2030-04-15/v{v}",str(v),v))
+                            (f"DEMO-01/ensayo-1/2026-04-15/v{v}",str(v),v))
         self.datos.update(version=2,documento=cargar(test_archivo.B,2),compartir_texto=True)
         with patch.object(gateway, "turno", side_effect=[
             alcance(), conforme(), llamadas(peticion("a","leer_adjunto"),peticion("b","cierre")),

@@ -170,7 +170,7 @@ async function probar() {
     await sel('dialog .bo-campo').waitFor()
     await tecla('Escape')
     await pulsar('Origen de las cifras')
-    assert.match(await sel('dialog[open]').innerText(), /Corte al 15 abr 2030/i)
+    assert.match(await sel('dialog[open]').innerText(), /Corte al 15 abr 2026/i)
     assert.match(await sel('dialog[open]').innerText(), /CLP sin IVA/)
     await tecla('Escape')
     console.log('✓ Curva sin movimiento, búsqueda por teclado y fuentes de la proyección sin maqueta')

@@ -40,7 +40,7 @@ async function prueba() {
     }
     const { yo } = await (await ctx.request.get(base + '/api/gestion')).json()
     const marca = 'odinia-visita-' + yo.id + '-0-hoy'
-    const hora = Date.UTC(2030, 3, 15, 12)
+    const hora = Date.UTC(2026, 3, 15, 12)
     await p.clock.setFixedTime(hora)
     await p.goto(base + '/demo#chat')
     await nav.locator('[aria-current][aria-label="Chat IA"]').waitFor()

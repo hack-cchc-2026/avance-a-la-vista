@@ -32,7 +32,7 @@ def fuentes():
             evento=i,
             ref="F3",
             restringida=False,
-            corte=f"2030-06-{16 + max(0, i - 10)}",
+            corte=f"2026-06-{16 + max(0, i - 10)}",
             folio=f"D{i:02}" if i <= 10 else f"E{i - 10:02}",
         )
 
@@ -52,7 +52,7 @@ class Despachos(unittest.TestCase):
             )
             self.assertEqual(
                 (d["compromiso"], d["limite_sin_atraso"], d["salida_probable"]),
-                ("2030-06-30", "2030-07-02", "2030-07-14"),
+                ("2026-06-30", "2026-07-02", "2026-07-14"),
             )
             self.assertEqual(d["fuentes"]["ventana"]["folio"], "D02")
             self.assertEqual(

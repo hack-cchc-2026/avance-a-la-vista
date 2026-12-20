@@ -14,7 +14,7 @@ from test_harness import conforme, fin, llamadas, peticion
 from test_mvp import file
 from test_suficiencia import plan
 
-CORTE = "2030-06-16"
+CORTE = "2026-06-16"
 
 
 class Avance(unittest.TestCase):
@@ -224,11 +224,11 @@ class Avance(unittest.TestCase):
     def test_reemplazo_acumulado_y_unidades_sin_inferir(self):
         self.obra()
         self.acta("Medición acumulada firmada. Se reciben conformes los puntos 1 al 61.", "IT-9")
-        self.acta("Resultados satisfactorios de los puntos 62 a 65.", "IT-10", "2030-06-17")
+        self.acta("Resultados satisfactorios de los puntos 62 a 65.", "IT-10", "2026-06-17")
         def aceptado():
             return next(h for h in self.leer()["mediciones"] if h["indicador"] == "aceptado")
         self.assertEqual(aceptado()["valor"], 61)
-        self.acta("Quedan aceptados los puntos 1 al 65 acumulados.", "IT-11", "2030-06-18", "Acta firmada")
+        self.acta("Quedan aceptados los puntos 1 al 65 acumulados.", "IT-11", "2026-06-18", "Acta firmada")
         self.assertEqual(aceptado()["valor"], 65)
         self.assertEqual(aceptado()["fuente"]["folio"], "IT-11")
         self.acta("Se instalaron 3 puntos.", "TE-92")
@@ -239,7 +239,7 @@ class Avance(unittest.TestCase):
         self.obra()
         v = self.acta("Uso interno\nMON. Avance pagado 50 puntos.")
         self.assertFalse(v["registros"][0]["datos"]["hechos"])
-        doc = file("acta.txt", b"A04 | 2030-06-17 | Terreno\nPartida: MON\nMON. Avance instalado 84 punto.")
+        doc = file("acta.txt", b"A04 | 2026-06-17 | Terreno\nPartida: MON\nMON. Avance instalado 84 punto.")
         v = self.escribir("acta", archivo=doc, corte=CORTE)
         self.assertFalse(v["registros"][0]["datos"]["hechos"])
         self.assertEqual([h["indicador"] for h in self.leer()["mediciones"]], ["validado"])

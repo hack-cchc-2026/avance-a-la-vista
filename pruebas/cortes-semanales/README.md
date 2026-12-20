@@ -1,6 +1,6 @@
 # Cuatro semanas en el Centro Comunitario de Rancagua
 
-Archivos sintéticos de carga manual. No se importan al iniciar OdinIA, al activar DEMO-01 ni al crear un ensayo. Los tres ensayos parten del mismo contrato de $53.000.000, con un costo previsto de $46.000.000 y entrega el 7 de febrero de 2030. Cada uno crea una obra independiente.
+Archivos sintéticos de carga manual. No se importan al iniciar OdinIA, al activar DEMO-01 ni al crear un ensayo. Los tres ensayos parten del mismo contrato de $53.000.000, con un costo previsto de $46.000.000 y entrega el 7 de febrero de 2026. Cada uno crea una obra independiente.
 
 ## Presentación en vivo
 

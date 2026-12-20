@@ -12,7 +12,7 @@ import extraccion_obra
 import lectura_acta
 from test_mvp import file
 
-CORTE = "2030-06-16"
+CORTE = "2026-06-16"
 INST = dict(codigo="INST", unidad="punto", cantidad=100)
 
 
@@ -51,8 +51,8 @@ class Lectura(unittest.TestCase):
              {"contrato_clp": 480000000, "cantidad_contratada": 100}),
             ("CAM", "unidad", 9, "Se reconoce formalmente un mayor precio de 38.000.000 CLP.",
              {"mayor_precio_clp": 38000000}),
-            ("TAB", "tablero", 10, "Entrega comprometida el 30 de junio de 2030.",
-             {"entrega_comprometida": "2030-06-30"}),
+            ("TAB", "tablero", 10, "Entrega comprometida el 30 de junio de 2026.",
+             {"entrega_comprometida": "2026-06-30"}),
             ("REV", "m²", 7500, "Se instalaron 6.000 m² de revestimientos interiores.", {"instalado": 6000}),
             ("PISO-2", "m²", 420, "Se registraron 312 m2 instalados.", {"instalado": 312}),
             ("REDES", "pieza", 16, "Constan 9 piezas aceptadas.", {"aceptado": 9}),
@@ -123,7 +123,7 @@ class Lectura(unittest.TestCase):
             fragmentos("Se instalaron 33 puntos.", codigo=None),
             fragmentos("Se instalaron 33 puntos.", codigo="OTRA"),
             fragmentos("Se instalaron 33 puntos de OTRA."),
-            fragmentos("Se instalaron 33 puntos. Fecha 2030-06-18."),
+            fragmentos("Se instalaron 33 puntos. Fecha 2026-06-18."),
             fragmentos("Se instalaron 33 kg."),
             fragmentos("Se instalaron 133 puntos."),
             fragmentos("¿Se instalaron 33 puntos?"),

@@ -11,7 +11,7 @@ import obras
 
 
 def proyecto():
-    return dict(nombre="Escuela",inicio="2030-01-10",termino="2030-01-15",contrato=400,generales=15,
+    return dict(nombre="Escuela",inicio="2026-01-10",termino="2026-01-15",contrato=400,generales=15,
         partidas=[dict(codigo=k,actividad=k,unidad="un",cantidad=10,precio=10,avance=3,real=30,
                        pendiente=70,dias=3,pre=pre) for k,pre in (("A",[]),("B",[]),("C",["A","B"]))])
 
@@ -152,7 +152,7 @@ class Gestion(unittest.TestCase):
 class Programa(unittest.TestCase):
     def test_paralelo(self):
         p=obras.validar(proyecto())
-        self.assertEqual((p["entrega"],p["atraso"],p["utilidad"],p["presupuesto"]),("2030-01-15",0,85,315))
+        self.assertEqual((p["entrega"],p["atraso"],p["utilidad"],p["presupuesto"]),("2026-01-15",0,85,315))
 
     def test_rechazos(self):
         for cambio in (dict(pre=["C"]),dict(pre=["X"]),dict(avance=11),dict(dias=0),

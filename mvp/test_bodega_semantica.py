@@ -37,7 +37,7 @@ class Bodega(unittest.TestCase):
         (hecho,) = self.verificar("Falta placa para completar P165 al corte [E1].")["1"]
         self.assertEqual(hecho["recurso"], "R165-02")
         self.assertEqual(hecho["partida"], "P165")
-        self.assertEqual(hecho["corte"], "2030-04-15")
+        self.assertEqual(hecho["corte"], "2026-04-15")
         self.assertEqual(hecho["unidad"], "m2")
         self.assertEqual(hecho["indicador"], "faltante")
         self.assertEqual(hecho["valor"], "4.686")
@@ -87,7 +87,7 @@ class Bodega(unittest.TestCase):
 
     def test_campos_y_unidades(self):
         hechos = self.verificar(
-            "Placa de P165 al corte 2030-04-15, disponibles 89,044 m² y faltan 4,686 m² [E1]."
+            "Placa de P165 al corte 2026-04-15, disponibles 89,044 m² y faltan 4,686 m² [E1]."
         )
         self.assertEqual({h["indicador"] for h in hechos["1"]}, {"corte", "disponible", "faltante"})
         self.rechazar(
@@ -219,7 +219,7 @@ class Bodega(unittest.TestCase):
         for texto in [
             "Suministro sin inconvenientes [E1].",
             "Placa sin inconvenientes, disponibles 89,044 m² [E1].",
-            "La operación es viable al corte 2030-04-15 [E1].",
+            "La operación es viable al corte 2026-04-15 [E1].",
         ]:
             with self.subTest(texto=texto):
                 resultado = self.investigar(texto)[-1]

@@ -103,15 +103,15 @@ class Procedencia(unittest.TestCase):
 
     def test_origen_de_promesas_exportacion_y_validacion(self):
         for marca in (False, True):
-            oid = self.guardar(sintetico=marca, corte="2030-01-10")
-            v = self.agentes(oid, 1, "promesa", meta="2030-01-12",
+            oid = self.guardar(sintetico=marca, corte="2026-01-10")
+            v = self.agentes(oid, 1, "promesa", meta="2026-01-12",
                              responsable="Equipo", evidencia="Acta inicial")
             pid = v["abierta"]["id"]
             obra = test_gestion.proyecto()
             obra["partidas"][0].update(avance=10, pendiente=0)
-            self.guardar(obra, id=oid, revision=1, corte="2030-01-12")
+            self.guardar(obra, id=oid, revision=1, corte="2026-01-12")
             v = self.agentes(oid, 2, "resultado", promesa=pid, estado="cumplida",
-                             fecha="2030-01-12", evidencia="Acta final")
+                             fecha="2026-01-12", evidencia="Acta final")
             lote = v["muestras"]
             self.assertIs(lote["sintetico"], marca)
             muestra, = lote["muestras"]
@@ -144,7 +144,7 @@ class Procedencia(unittest.TestCase):
             self.guardar(dict(cambio, nombre="DEMO-02"), id=control, revision=rev)
         texto = "A. Terreno confirma 8 personas.\nRegistro sintético de prueba DEMO-02."
         archivo = dict(nombre="DEMO-02.txt", base64=base64.b64encode(texto.encode()).decode())
-        self.agentes(control, 4, "acta", archivo=archivo, corte="2030-01-10")
+        self.agentes(control, 4, "acta", archivo=archivo, corte="2026-01-10")
         huella = procedencia_obra.huella_serie([obra]*4)
         with patch.object(procedencia_obra, "_SERIES_V1", {huella}):
             self.simular_instalacion_anterior()

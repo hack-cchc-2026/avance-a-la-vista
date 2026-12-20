@@ -86,7 +86,7 @@ class Cambios(unittest.TestCase):
                       "acredita una fecha de pago, por lo que no es posible confirmar cuándo pagarán [E1].")
             for a, b in (("CC-3", "CC-4"), ("D04", "D05"), ("No consta", "Consta"),
                          ("no acredita una fecha de pago", "acredita una fecha de pago"),
-                         ("no acredita una fecha de pago", "se pagará el 2030-06-16"),
+                         ("no acredita una fecha de pago", "se pagará el 2026-06-16"),
                          ("[E1]", "pero el mandante aprobó la orden [E1]"),
                          ("[E1]", "y el trabajo no se ejecutó [E1]"),
                          ("[E1]", "y se pagaron 3 CLP [E1]"), ("[E1]", "y sí se pagará mañana [E1]")):
@@ -103,7 +103,7 @@ class Cambios(unittest.TestCase):
         posterior = dict(orden, texto=orden["texto"].replace("CC-2", "CC-3"))
         for filas in ([*self.filas[:10], posterior], self.filas[:3] + self.filas[4:],
                       [*self.filas[:3], dict(self.filas[3], texto=self.filas[3]["texto"] +
-                                             " Fecha de pago pactada para el 2030-06-20."), *self.filas[4:]]):
+                                             " Fecha de pago pactada para el 2026-06-20."), *self.filas[4:]]):
             with self.assertRaises(ValueError):
                 verificar("CC", cc.calcular(filas), texto)
         self.filas[3]["asunto"] = "Terreno · bitácora CC-73"
@@ -219,7 +219,7 @@ class Despachos(unittest.TestCase):
         self.d = ds.calcular(self.filas)
 
     def test_el_atraso_parcial_se_acredita_con_ingenieria(self):
-        texto = "TAB al 2030-06-18. Atraso final del plan parcial de 2 días si se cumple la segunda entrega [E1]."
+        texto = "TAB al 2026-06-18. Atraso final del plan parcial de 2 días si se cumple la segunda entrega [E1]."
         datos = ds.calcular(self.filas[:12])
         hecho, = verificar("DS", datos, texto)
         self.assertEqual((hecho["indicador"], hecho["valor"], hecho["unidad"]),

@@ -44,7 +44,7 @@ Acta · coordinación|Solicitar respaldo de instalaciones antes del próximo com
 +Coordinación · revisión|Se ratifica el costo total de CC-2 en 62.000.000 CLP. No hay ampliación de OC-02. Sigue pendiente el respaldo de instalaciones.|¿Qué saldo de CC-2 permanece descubierto?|22000000 CLP
 =cambios|codigo,costo_clp,reconocido_clp,fuente|OC-01,38000000,38000000,D02;CC-2,62000000,0,D03;CC-3,47000000,0,D04;CC-4,28000000,0,D05
 @5|Centro Logístico El Roble|Pudahuel|260|7200|68|TAB|Tableros de puesta en marcha|un|10|0|18000000
-Compras · OC-T|Se requieren diez tableros del proveedor Voltaje Sur por 180.000.000 CLP. Entrega comprometida el 30 de junio de 2030. No hay acta de recepción.|¿Cuántos tableros están comprometidos?|10
+Compras · OC-T|Se requieren diez tableros del proveedor Voltaje Sur por 180.000.000 CLP. Entrega comprometida el 30 de junio de 2026. No hay acta de recepción.|¿Cuántos tableros están comprometidos?|10
 Planificación · ventana|Quedan dos días de holgura tras la fecha de OC-T. Un despacho único el 14 de julio desplazaría doce días la entrega final. La proyección es condicional.|¿Qué holgura queda?|2 días
 Administración · extensión|Costo evitable de extensión estimado en 2.000.000 CLP por día de atraso de entrega final. No se aplica al período de holgura.|¿Qué cuesta cada día adicional?|2000000 CLP
 Proveedor · correo|Ratificamos la fecha contractual de OC-T. Aún no remitimos certificados de fabricación ni reserva de transporte.|¿Qué respaldo de fabricación llegó?|Ninguno
