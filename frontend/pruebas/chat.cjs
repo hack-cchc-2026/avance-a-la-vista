@@ -211,6 +211,13 @@ async function ensayo() {
     const boton = (name) => p.getByRole('button', { name, exact: typeof name === 'string' })
     const click = (name) => boton(name).click()
     const ver = (texto) => p.getByText(texto, { exact: true }).first().waitFor()
+    const ultimo = p.locator('.ch-turno').last()
+    const abrirDetalles = (turno = ultimo) => turno.getByRole('button', { name: 'Ver detalles', exact: true }).click()
+    const sinCitas = texto => texto.replace(/ \[E\d+\]/g, '')
+    const cerrarAvisoHistorial = async () => {
+      const aviso = p.getByRole('alert').filter({ hasText: 'Hay conversaciones que este navegador no pudo recuperar.' })
+      if (await aviso.isVisible()) await aviso.getByRole('button', { name: 'Cerrar' }).click()
+    }
     const campo = p.getByRole('textbox', { name: 'Mensaje para OdinIA' })
     const bandeja = p.getByRole('region', { name: 'Adjunto de la consulta' })
     const permiso = bandeja.getByRole('checkbox')
@@ -370,9 +377,10 @@ async function ensayo() {
       .first()
       .waitFor()
     assert(await boton('Enviar').isDisabled())
-    assert.equal(await p.getByText(respuestaRuta).count(), 0)
+    assert.equal(await p.getByText(sinCitas(respuestaRuta)).count(), 0)
     await p.evaluate(() => window.terminarEnsayo())
-    await ver(respuestaRuta)
+    await ver(sinCitas(respuestaRuta))
+    await abrirDetalles()
     await ver('Cronología de la ejecución')
     await p.getByText('Ver ejecución y fuentes', { exact: true }).click()
     await ver('[E1] Ronda 1 (consultar direccion)')
@@ -389,7 +397,7 @@ async function ensayo() {
     await ver('Resumen ejecutivo')
     await click('Chat')
     await click('Ampliar chat')
-    await ver(respuestaRuta)
+    await ver(sinCitas(respuestaRuta))
     await quitar()
     assert.deepEqual(await estado(), inicio)
     console.log(
@@ -414,7 +422,8 @@ async function ensayo() {
     assert(await boton('Enviar').isDisabled())
     await permiso.check()
     await enviar('acta', segunda, doc)
-    await ver(respuestaActa)
+    await ver(sinCitas(respuestaActa))
+    await abrirDetalles()
     await ver('Hay interpretaciones sin verificar')
     await ver('Objetivos con respaldo (0 de 1)')
     assert(await p.locator('.ch-objetivos[open]').getByText(/Fuente citada · interpretación sin verificar/).isVisible())
@@ -457,7 +466,7 @@ async function ensayo() {
       { prefijo, ajeno }
     )
     await p.reload()
-    await ver(respuestaRuta)
+    await ver(sinCitas(respuestaRuta))
     assert.equal(await p.getByText(ajeno).count(), 0)
     await p.evaluate((ajeno) => {
       for (const k of Object.keys(localStorage)) {
@@ -465,7 +474,7 @@ async function ensayo() {
           localStorage.removeItem(k)
       }
     }, ajeno)
-    await ver(respuestaActa)
+    await ver(sinCitas(respuestaActa))
     assert.equal(await bandeja.count(), 0)
     console.log(
       '✓ Consentimiento por consulta, citas, exportación privada y persistencia tras recargar'
@@ -547,7 +556,7 @@ async function ensayo() {
       '✓ Selección semántica, consentimiento, cambio de token y fecha sin escrituras ni proveedor externo'
     )
     await click('Nueva conversación')
-    assert.equal(await p.getByText(respuestaActa).count(), 0)
+    assert.equal(await p.getByText(sinCitas(respuestaActa)).count(), 0)
     await enviar('corte', 'Simular corte de conexión')
     await ver('La conexión terminó sin una respuesta verificada.')
     await enviar('divergente', 'Simular otra versión')
@@ -565,11 +574,11 @@ async function ensayo() {
     await click('Eliminar conversación')
     await click('Eliminar del navegador')
     await p.reload()
-    await ver(respuestaActa)
+    await ver(sinCitas(respuestaActa))
     assert(!(await almacen()).includes('Simular corte de conexión'))
     const otra = await contexto.newPage()
     await otra.goto(origen + '/demo#chat')
-    await otra.getByText(respuestaActa, { exact: true }).waitFor()
+    await otra.getByText(sinCitas(respuestaActa), { exact: true }).waitFor()
     await p.evaluate(() => {
       const normal = Storage.prototype.setItem
       Storage.prototype.setItem = function (k, v) {
@@ -583,7 +592,7 @@ async function ensayo() {
     await otra.getByRole('button', { name: 'Eliminar conversación', exact: true }).click()
     await otra.getByRole('button', { name: 'Eliminar del navegador', exact: true }).click()
     await ver(/Otra pestaña cambió o eliminó/)
-    assert.equal(await p.getByText(respuestaActa).count(), 0)
+    assert.equal(await p.getByText(sinCitas(respuestaActa)).count(), 0)
     await p.reload()
     await campo.waitFor()
     await otra.close()
@@ -625,7 +634,7 @@ async function ensayo() {
       '✓ Corte, versión divergente, conflicto 409 y eliminación sin escrituras ni llamadas externas'
     )
     await enviar('cierre', 'Pregunta exclusiva del cierre original')
-    await ver(respuestaCierre)
+    await ver(sinCitas(respuestaCierre))
     const cambio = await p.request.post(origen + '/api/accion', {
       data: {version: inicio.version, accion: 'dotacion', personas: 12}
     })
@@ -633,7 +642,7 @@ async function ensayo() {
     const nuevo = await estado()
     assert.notEqual(nuevo.version, inicio.version)
     await p.reload()
-    await ver(respuestaCierre)
+    await ver(sinCitas(respuestaCierre))
     const flujo = eventos(nuevo, 'nativo')
     flujo.splice(1, 0, { tipo: 'cobertura', escenarios: [8, 10, 12], ms: 2 })
     flujo.splice(-1, 0, { tipo: 'bloqueo', ms: 300, datos: {
@@ -669,6 +678,7 @@ async function ensayo() {
     await campo.fill('Compara 8, 10 y 12 personas')
     siguiente = { caso: 'nativo', flujo }
     await click('Enviar')
+    await abrirDetalles()
     await ver('1 corrección')
     await traza.locator('summary').first().click()
     await traza.locator('summary').filter({ hasText: 'Los filtros no devolvieron coincidencias.' }).waitFor()
@@ -695,6 +705,7 @@ async function ensayo() {
     await click('Volver a la respuesta')
     await p.setViewportSize({ width: 360, height: 800 })
     await p.reload()
+    await abrirDetalles()
     await ver('Objetivos con respaldo (1 de 1)')
     await evidenciaIndice.click()
     await ver('Muestra sintética')
@@ -720,9 +731,13 @@ async function ensayo() {
       await campo.fill('Verificar el cuarto corte')
       siguiente = { caso: 'nativo', flujo: [flujo[0], resultado] }
       await click('Enviar')
+      await ultimo.getByText('¿Qué corte deseas verificar?', { exact: true }).waitFor()
+      await abrirDetalles()
       await ver('Investigación parcial, ' + causa)
     }
     await p.reload()
+    await abrirDetalles(p.locator('.ch-turno').nth(-3))
+    await abrirDetalles()
     await ver('Investigación parcial, falta precisar la consulta')
     await ver('Investigación parcial, no se pudieron verificar todas las citas')
     assert.deepEqual(errores, [])
@@ -732,7 +747,7 @@ async function ensayo() {
     await click('Nueva conversación')
     const parcial = structuredClone(flujo)
     Object.assign(parcial.at(-1), {
-      texto: 'Índice verificado [E1]. Falta revisar la orden [E3] [E4].',
+      texto: 'Índice verificado [E1]. Falta revisar la orden [E3] [E4].\nO2 · Sincronización pendiente [E3]',
       parcial: 'rondas', cobertura: [], referencias: ['E1', 'E3', 'E4'],
       suficiencia: [
         ...flujo.at(-1).suficiencia,
@@ -743,7 +758,24 @@ async function ensayo() {
     siguiente = { caso: 'nativo', flujo: parcial }
     await click('Enviar')
     const verificarParcial = async () => {
+      const verMas = ultimo.getByRole('button', { name: 'Ver detalles', exact: true })
+      await verMas.waitFor()
+      assert.equal(await verMas.getAttribute('aria-expanded'), 'false')
+      assert.match(await ultimo.innerText(), /Índice verificado\. Falta revisar la orden\./)
+      assert.doesNotMatch(await ultimo.innerText(), /\[E\d+\]|Objetivos con respaldo|Cronología|Sincronización pendiente|O2 ·/)
+      const cantidad = consultas.length
+      const ancho = p.viewportSize().width
+      await cerrarAvisoHistorial()
+      const captura = estado => p.locator('.ch-dialogo').screenshot({ path: process.env.GUIA + '/169-' + ancho + '-' + estado + '.png' })
+      await captura('lectura')
+      await verMas.press('Enter')
       await ver('Objetivos con respaldo (1 de 2)')
+      await captura('detalle')
+      await ultimo.getByRole('button', { name: 'Ocultar detalles' }).press('Escape')
+      assert.equal(await verMas.getAttribute('aria-expanded'), 'false')
+      assert(await verMas.evaluate(el => el === document.activeElement))
+      await abrirDetalles()
+      assert.equal(consultas.length, cantidad)
       await ver('[O2] Revisar la orden')
       await ver('Investigación parcial por límite de rondas')
       const turno = p.locator('.ch-turno').last()
@@ -790,7 +822,9 @@ async function ensayo() {
     await campo.fill('¿Qué plazo está respaldado?')
     siguiente = { caso: 'nativo', flujo: incompleto }
     await click('Enviar')
+    await abrirDetalles()
     await ver('Investigación parcial por límite de tiempo')
+    await ver('No pude verificar la respuesta con los antecedentes disponibles.')
     await ver('Objetivos con respaldo (0 de 1)')
     const sinDocumento = structuredClone(incompleto)
     sinDocumento.at(-1).discrepancias = ['Diferencia sin documento.']
@@ -861,6 +895,7 @@ async function ensayo() {
       assert(!JSON.stringify(consultas.at(-1)).includes(fragmento.texto))
     }
     const verificarActa = async () => {
+      await abrirDetalles()
       await p.locator('.ch-turno blockquote').filter({ hasText: fragmento.texto }).waitFor()
       assert.equal(await p.locator('.ch-turno blockquote').count(), 1)
       await p.locator('.ch-discrepancias').getByText(diferencia, { exact: true }).waitFor()
@@ -887,6 +922,7 @@ async function ensayo() {
       suficiencia: [{ id: 'O1', objetivo: 'Revisar el acta', detalle: 'Fuente localizada', estado: 'recuperada', referencias: ['E1'] }],
     }
     await consultarActa('Comprueba la orden adjunta.', soloActa)
+    await abrirDetalles(p.locator('.ch-turno').filter({ hasText: 'Comprueba la orden adjunta.' }))
     await ver('Investigación parcial por límite de acciones')
     await p.locator('.ch-turno').last().locator('blockquote').filter({ hasText: fragmento.texto }).waitFor()
     await p.locator('.ch-turno').last().getByRole('button', { name: 'Consultar evidencia E1' }).click()
@@ -896,7 +932,7 @@ async function ensayo() {
       citas: [], pasos: [{ ...resultado.pasos[0], hechos: [] }, resultado.pasos[1]],
     }
     await consultarActa('Compara los respaldos de terreno.', cualitativa)
-    await ver(cualitativa.texto)
+    await ver(sinCitas(cualitativa.texto))
     assert.equal(await p.locator('.ch-turno').last().locator('blockquote').count(), 0)
     const alterada = { ...referencia, texto: 'Texto ajeno a los fragmentos citados.' }
     const paginaAlterada = {
@@ -938,6 +974,7 @@ async function ensayo() {
       ...resultado, aclaracion: true, texto: '¿Qué dato del acta quieres revisar?',
       citas: [], fuentes: [], referencias: [], pasos: [],
     })
+    await abrirDetalles()
     await ver('Aclaración solicitada')
     // En versiones anteriores el origen solo figuraba en la cita y la aclaración conservaba diferencias.
     await p.evaluate((prefijo) => {
@@ -950,9 +987,11 @@ async function ensayo() {
       localStorage.setItem(clave, JSON.stringify(hilo))
     }, prefijo)
     await p.reload()
+    await abrirDetalles()
     await ver('Aclaración solicitada')
+    await abrirDetalles(p.locator('.ch-turno').filter({ hasText: 'Comprueba la orden adjunta.' }))
     await ver('Investigación parcial por límite de acciones')
-    await ver(cualitativa.texto)
+    await ver(sinCitas(cualitativa.texto))
     assert.equal(await p.getByText('Diferencia antigua sin fuente').count(), 0)
     const [anterior] = await Promise.all([p.waitForEvent('download'), click('Descargar JSON')])
     const historialAnterior = await fs.readFile(await anterior.path(), 'utf8')
@@ -985,10 +1024,10 @@ async function ensayo() {
       assert(!JSON.stringify(cuerpo).includes(respaldoPlanilla))
       assert(!JSON.stringify(cuerpo).includes(costoPlanilla))
       if (cambio) await p.locator('.ch-turno').filter({ hasText: pregunta }).getByRole('alert').waitFor()
-      else await ver(respuestaCosto)
+      else await ver(sinCitas(respuestaCosto))
     }
     await p.reload()
-    await ver(respuestaCosto)
+    await ver(sinCitas(respuestaCosto))
     const [planilla] = await Promise.all([p.waitForEvent('download'), click('Descargar JSON')])
     const exportacion = await fs.readFile(await planilla.path(), 'utf8')
     const registros = JSON.parse(exportacion).turnos
@@ -1000,6 +1039,41 @@ async function ensayo() {
     sinDatosPrivados(await almacen())
     assert.deepEqual(errores, [])
     console.log('✓ Planilla P019 cotejada con identificador, fila e importes de la vista previa')
+
+    await click('Nueva conversación')
+    await click('Hoy')
+    await ver('Resumen ejecutivo')
+    await click('Chat')
+    await boton('Ampliar chat').waitFor()
+    const dotacion = eventos(nuevo, 'nativo')
+    const personas = nuevo.estado.personas
+    const frase = 'El cierre vigente registra ' + personas + ' personas. Aún no pude verificar sus nombres.'
+    Object.assign(dotacion.at(-1), {
+      texto: frase + ' [E1]\nO2 · Sincronización pendiente',
+      parcial: 'fuentes',
+      suficiencia: [
+        { id: 'O1', objetivo: 'Verificar la dotación del cierre', estado: 'confirmada', detalle: 'Con respaldo', referencias: ['E1'] },
+        { id: 'O2', objetivo: 'Revisar la nómina', estado: 'sincronizacion', detalle: 'Sincronización pendiente', referencias: [] },
+      ],
+    })
+    await campo.fill('¿Cuántas personas hay en el cierre y quiénes son?')
+    siguiente = { caso: 'nativo', flujo: dotacion }
+    await click('Enviar')
+    await ver(frase)
+    const panel = p.locator('.ch-acoplado .ch-dialogo')
+    assert.equal((await panel.locator('.ch-texto').innerText()).trim(), frase)
+    await cerrarAvisoHistorial()
+    await panel.screenshot({ path: process.env.GUIA + '/169-panel-lectura.png' })
+    await abrirDetalles()
+    await ver('Objetivos con respaldo (1 de 2)')
+    await panel.locator('.detalle-turno > button').evaluate(el => el.scrollIntoView({ block: 'start' }))
+    await panel.screenshot({ path: process.env.GUIA + '/169-panel-detalle.png' })
+    await ultimo.getByRole('button', { name: 'Ocultar detalles' }).press('Escape')
+    await boton('Ampliar chat').waitFor()
+    await ver(frase)
+    assert.deepEqual(errores, [])
+    console.log('✓ El panel lateral conserva la salvedad y cierra solo el detalle con Escape')
+
   } finally {
     await navegador.close()
   }

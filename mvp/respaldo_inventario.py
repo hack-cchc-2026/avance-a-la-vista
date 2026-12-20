@@ -6,6 +6,7 @@ import inventario
 from lectura_acta import ENTERO
 
 _FOLIO = re.compile(r"\b[a-z]{1,4}\d{2,}\b")
+_REVISION = re.compile(r"\brevision(?: consultada)?\s*:?\s*(\d+)\b(?=\s*(?:[,.](?!\d)|$|[)\]]))")
 _CONCEPTOS = {
     "precio_unitario_clp": r"precio|valor unitario|por (?:tonelada|unidad|kilo|metro)",
     "saldo_inicial": r"saldo inicial|existencia inicial",
@@ -106,6 +107,45 @@ def _concepto(frase, dinero, datos):
     return campo
 
 
+def _recepcion_destino(frase, movimientos, con_guia):
+    """El consolidado de ingresos de la obra no acredita la entrega de una guía."""
+    recepcion = re.search(r"\b(?:recepcion|recibid[ao]s?|se recibio|se recibieron|recibio)\b", frase)
+    if not recepcion:
+        return frase
+    destinos = {g["destino"] for g in movimientos}
+    # Mirar solo el complemento de recepción. «En la reserva», «en el corte»
+    # y otras preposiciones de la frase pueden referirse a otro concepto.
+    antes, despues = frase[:recepcion.start()], frase[recepcion.end():]
+    lugar = re.match(r"(?: \d+ [\w²]+)? en (?:la )?(?:obra )?([\w-]+(?: [\w-]+)*)", despues)
+    if not lugar:
+        lugar = re.search(r"\ben (?:la )?(?:obra )?([\w-]+(?: [\w-]+)*)[, ]+$", antes)
+    if not lugar and recepcion[0] == "recibio":
+        lugar = re.fullmatch(r"(?:- )?(?:la obra )?([\w-]+(?: [\w-]+)*)", antes.strip())
+    destino = False
+    if lugar:
+        nombre = lugar[1]
+        if not re.match(r"(?:origen|obra de origen|de origen|total|patio|bodega)\b", nombre):
+            # Una obra nombrada solo puede respaldarse con sus propias guías.
+            limite = (r"(?=$| (?:acreditada|confirmada|correspondiente|mediante|sigue|fue|es|esta|no|por|con|se|"
+                      r"sin|de|del|segun|pendiente|\d+)\b)")
+            opciones = {"destino", "receptora"}
+            if len(destinos) == 1:
+                obra, = destinos
+                opciones.update((obra, "destino " + obra))
+            if not any(re.match(re.escape(lugar) + limite, nombre) for lugar in opciones):
+                raise ValueError("Indica la recepción en destino sin añadir otra obra o mezclar conceptos.")
+            destino = True
+    if not (destino or con_guia):
+        return frase
+    if not movimientos or any(g["estado"] != "recibida" for g in movimientos):
+        if (_NEGACION.search(frase[:recepcion.start()])
+                or re.match(r" (?:en [\w -]+? )?(?:no |pendiente|sin |por confirmar)", frase[recepcion.end():])):
+            return frase
+        if re.search(r"\b(?:recibio|se recibieron|recibid[ao]s?|acreditada|confirmada|consta)\b", frase):
+            raise ValueError("Falta el acuse del destino para acreditar la recepción.")
+    return frase[:recepcion.start()] + "traslado" + frase[recepcion.end():]
+
+
 def indicadores(texto, datos, patron_numero, patron_fecha):
     if datos.get("estado") != "conciliado":
         if patron_numero.search(texto):
@@ -126,12 +166,17 @@ def indicadores(texto, datos, patron_numero, patron_fecha):
         indicadas = set(patron_fecha.findall(frase))
         if indicadas - (fechas or {datos["corte"]}):
             raise ValueError("La fecha no corresponde al corte o al folio citado.")
-        frase = patron_fecha.sub("", frase)
+        # La revisión de la obra es un localizador, no una cantidad de material.
+        for revision in _REVISION.findall(frase):
+            if str(datos.get("fuente", {}).get("revision")) != revision:
+                raise ValueError("La revisión no corresponde a la obra consultada.")
+        frase = _REVISION.sub("", patron_fecha.sub("", frase))
         movimientos = [datos["guias"][g] for g in guias] if guias else list(datos["guias"].values())
         if not movimientos or any(g["estado"] != "recibida" for g in movimientos):
             for m in _ACUSE.finditer(frase):
                 if not _NEGACION.search(frase[:m.start()]) and not re.match(r" 0\b", frase[m.end():]):
                     raise ValueError("La reserva y la salida por sí solas no acreditan recepción del destino.")
+        frase = _recepcion_destino(frase, movimientos, guias)
         numeros = list(patron_numero.finditer(frase))
         if not numeros:
             continue

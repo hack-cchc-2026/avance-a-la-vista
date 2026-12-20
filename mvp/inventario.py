@@ -36,8 +36,6 @@ def origenes(datos, campo):
 def corresponde(meta, datos):
     campo = meta.get("indicador")
     folios = {f["folio"].upper() for f in origenes(datos, campo)}
-    if meta.get("folio") and meta["folio"].upper() not in folios:
-        return False
     codigos = set()
     roles = INDICADORES.get(campo)
     if not roles or "salida" in roles:
@@ -46,11 +44,16 @@ def corresponde(meta, datos):
         codigos.add(datos["nc"])
     if "orden" in datos and (not roles or "precio" in roles):
         codigos.add(datos["orden"])
+    # La guía puede venir rotulada como folio por el planificador. Mantener el filtro
+    # de movimiento, incluso al contrastar un total de varias guías.
+    folio = meta.get("folio", "").upper()
+    if folio and folio not in folios and not (GUIA.fullmatch(folio) and folio in codigos):
+        return False
     pedidos = {x.upper() for patron in (GUIA, NC, ORDEN) for x in patron.findall(meta["objetivo"])}
     identificador = meta.get("identificador", "").upper()
     if campo in ("despachado", "traslado_conciliado"):
         # Una meta sobre una sola guía no puede validarse con el total de varias.
-        guias = (pedidos | {identificador}) & datos["guias"].keys()
+        guias = (pedidos | {identificador, folio}) & datos["guias"].keys()
         if guias and cantidad_guias(datos, campo, guias) != datos[campo]:
             return False
     return pedidos <= codigos and (not identificador or identificador in folios | codigos)
@@ -197,7 +200,8 @@ def conciliar(partida, grail):
         fecha = fuentes[salida]["corte"]
         if fecha < base or (acuse in datos and (datos[acuse] != datos[salida] or fuentes[acuse]["corte"] < fecha)):
             return dict(resultado, estado="contradiccion", conflictos=[codigo])
-        guias[codigo] = dict(cantidad=datos[salida][0], estado="recibida" if acuse in datos else "sin_acuse")
+        guias[codigo] = dict(cantidad=datos[salida][0], destino=datos[salida][1],
+                            estado="recibida" if acuse in datos else "sin_acuse")
         if acuse not in datos:
             alertas.append(codigo + " acredita la salida. Falta el acuse del destino para descontarla.")
     despachado = sum(g["cantidad"] for g in guias.values())

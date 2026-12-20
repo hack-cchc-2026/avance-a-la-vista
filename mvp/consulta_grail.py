@@ -73,7 +73,7 @@ def _cartera(con, sid, obra, revision, cortes=None, vigilancia=None, actas_histo
     return [f for f in filas if f["evento"] not in retiradas]
 
 
-def actas_calculo(sid, obra, revision, partida):
+def actas_calculo(sid, obra, revision, partida, *, corte=None):
     """Entrada interna del conciliador. No exponer los fragmentos al modelo."""
     import gestion
     _validar(obra, revision, partida, None, 1)
@@ -83,8 +83,10 @@ def actas_calculo(sid, obra, revision, partida):
         if filas is None:
             return None
         # Retirar originales antes de filtrar la partida, incluso si cambia en la corrección.
-        return [f for f in filas if f["version"] == revision and f["partida"] == partida
-                and f["tipo"] in ("acta", "anulacion")]
+        # Una medición puede registrarse después de su fecha de corte.
+        return [f for f in filas if f["partida"] == partida and f["tipo"] in ("acta", "anulacion")
+                and (f["version"] == revision if corte is None
+                     else json.loads(f["resumen"]).get("corte") == corte)]
 
     return _consultar(gestion.ruta_gestion(), registros, f"obra-{obra}", f"OBRA_{obra}_{partida.upper()}",
                       None, None, obra, version_consultada=revision, para_calculo=True)

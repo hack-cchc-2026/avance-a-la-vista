@@ -174,7 +174,13 @@ def conciliar(partida, grail):
     )
 
 
-def indicador_citado(texto, datos, numero):
+def corte(datos, campo):
+    if campo == "utilidad_inicial_clp":
+        return datos["fuentes"]["base"]["corte"]
+    return datos["corte"]
+
+
+def ruta_citada(texto, datos, numero, fecha):
     """Solo admitir una cifra por cita, con su concepto y su moneda."""
     if datos.get("estado") != "conciliado":
         raise ValueError("Sin conciliación vigente.")
@@ -184,18 +190,33 @@ def indicador_citado(texto, datos, numero):
         if orden not in datos["ordenes"]:
             raise ValueError("Orden ajena a la conciliación.")
     texto = ORDEN.sub("", texto)
+    fechas = set(fecha.findall(texto))
+    cambios = set(CAMBIO.findall(texto))
+    texto = CAMBIO.sub("", fecha.sub("", texto))
     cifras = numero.findall(texto)
     if not cifras:
         return None
     campos = [k for k, v in INDICADORES.items() if v in texto or k in texto]
-    if not campos and "descubierto" in texto:
+    if "utilidad de origen" in texto:
+        campos.append("utilidad_inicial_clp")
+    if not campos and ("descubierto" in texto or (cambios and re.search(r"\b(?:saldo|regularizar)\b", texto))):
         campos = ["descubierto_clp"]
+    if len(campos) != 1 or fechas - {corte(datos, campos[0])}:
+        raise ValueError("Identifica un concepto y su fecha de corte.")
+    ruta, valor = "/" + campos[0], datos[campos[0]]
+    if cambios:
+        if len(cambios) != 1 or campos != ["descubierto_clp"]:
+            raise ValueError("Separa el saldo del cambio de los totales de la obra.")
+        cambio = cambios.pop()
+        ruta = "/regularizar_clp/" + cambio
+        valor = datos["regularizar_clp"].get(cambio)
+    elif "utilidad_inicial_clp" in campos and re.search(r"\b(?:de la partida|de partida)\b", texto):
+        raise ValueError("La utilidad inicial corresponde a la obra completa.")
     if (
-        len(campos) != 1
-        or len(cifras) != 1
+        len(cifras) != 1
         or not re.search(r"\bclp\b", texto)
         or not re.fullmatch(r"[-−]?\$?" + ENTERO, cifras[0])
-        or cifras[0].replace("$", "").replace(".", "").replace("−", "-") != str(datos[campos[0]])
+        or cifras[0].replace("$", "").replace(".", "").replace("−", "-") != str(valor)
     ):
         raise ValueError("Usa un único concepto de la conciliación y su importe exacto en CLP por cita.")
-    return campos[0]
+    return ruta

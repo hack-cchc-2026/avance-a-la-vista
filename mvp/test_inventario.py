@@ -147,6 +147,65 @@ class Balance(unittest.TestCase):
 
 
 class Citas(unittest.TestCase):
+    def test_recepcion_de_la_guia_no_es_el_ingreso_acumulado_de_origen(self):
+        for con_acuse in (False, True):
+            datos = calcular([*BASE, SALIDA] + ([ACUSE] if con_acuse else []))
+            fuente = {"1": dict(codigo="INV", datos=datos)}
+            for falsa in ("En Cordillera se recibieron 180 t", "En destino se recibieron 180 t",
+                          "Se recibieron 180 t por GD-88", "Se recibieron 8 t en Costa", "Costa recibió 8 t"):
+                with self.subTest(falsa=falsa, acuse=con_acuse), self.assertRaises(ValueError):
+                    harness.verificar(falsa + " [E1].", fuente)
+            harness.verificar("Se recibieron 180 t en la obra de origen [E1].", fuente)
+            for frase in ("En Cordillera se recibieron 8 t", "Cordillera recibió 8 t",
+                          "Se recibieron 8 t en destino", "Recibidas por GD-88 8 t"):
+                with self.subTest(frase=frase, acuse=con_acuse):
+                    if con_acuse:
+                        hechos = {}
+                        harness.verificar(frase + " [E1].", fuente, hechos)
+                        self.assertEqual(hechos["1"][0]["indicador"], "traslado_conciliado")
+                    else:
+                        with self.assertRaises(ValueError):
+                            harness.verificar(frase + " [E1].", fuente)
+            if not con_acuse:
+                with self.assertRaises(ValueError):
+                    harness.verificar("La recepción en Cordillera está acreditada [E1].", fuente)
+                harness.verificar("No se acreditó la recepción en Cordillera [E1].", fuente)
+                harness.verificar("La recepción en Cordillera sigue pendiente [E1].", fuente)
+                harness.verificar("Pide el acuse de recepción en destino correspondiente a esa guía [E1].", fuente)
+                harness.verificar("Falta acreditar la recepción en Cordillera mediante el acuse [E1].", fuente)
+            else:
+                harness.verificar("Recepción en destino Cordillera acreditada mediante acuse E02 [E1]. "
+                                  "Se sustenta en la recepción en destino, no en la reserva del camión [E1].", fuente)
+
+    def test_revision_de_la_obra_no_es_tonelaje(self):
+        datos = dict(calcular([*BASE, SALIDA]), fuente=dict(obra=1, revision=4))
+        fuente = {"1": dict(codigo="INV", datos=datos)}
+        texto = "Traslado conciliado 0 t [E1]. Corte 2030-06-17, revisión 4 [E1]."
+        hechos = {}
+        harness.verificar(texto, fuente, hechos)
+        self.assertEqual([h["indicador"] for h in hechos["1"]], ["traslado_conciliado"])
+        for otra in ("5", "4 t", "4.000", "4 CLP"):
+            with self.subTest(otra=otra), self.assertRaises(ValueError):
+                harness.verificar(texto.replace("revisión 4", "revisión " + otra), fuente)
+        del datos["fuente"]
+        with self.assertRaises(ValueError):
+            harness.verificar(texto, fuente)
+
+    def test_guia_como_folio_exige_movimiento_correcto_sin_sumar_otra_guia(self):
+        datos = calcular([*BASE, SALIDA, ACUSE])
+        meta = dict(objetivo="Conciliar el traslado", indicador="traslado_conciliado", folio="GD-88")
+        self.assertTrue(inventario.corresponde(meta, datos))
+        self.assertTrue(inventario.corresponde(dict(meta, indicador="pendiente"), datos))
+        for cambio in (dict(indicador="recibido"), dict(folio="GD-89"), dict(folio="D02")):
+            self.assertFalse(inventario.corresponde(dict(meta, **cambio), datos))
+        otra = fila("X13", "Transporte · GD-90", "Guía firmada de salida de 3 t hacia obra Costa.", 17)
+        acuse = fila("X14", "Costa · acuse GD-90", "Se reciben las 3 t consignadas en GD-90.", 19)
+        doble = calcular([*BASE, SALIDA, ACUSE, otra, acuse])
+        with self.assertRaises(ValueError):
+            harness.verificar("En Cordillera se recibieron 11 t [E1].", {"1": dict(codigo="INV", datos=doble)})
+        self.assertFalse(inventario.corresponde(meta, doble))
+        self.assertFalse(inventario.corresponde(dict(meta, indicador="despachado"), doble))
+
     def test_separar_conceptos_incluso_si_coinciden_ambas_cantidades(self):
         datos = calcular([*BASE, SALIDA, ACUSE, RECUENTO])
         fuente = {"1": dict(codigo="INV", datos=datos)}
@@ -267,3 +326,15 @@ class Chat(unittest.TestCase):
         self.assertNotIn("pendiente", consultar())
         caso.proyectar()
         self.assertEqual(consultar()["pendiente"], 11)
+        # La anulación obliga a calcular de nuevo. El historial no puede reinyectar
+        # el saldo anterior ni el texto de la recepción que lo justificaba.
+        nueva = "Saldo pendiente 11 t [E1]. El saldo equivale a 10450000 CLP [E1]."
+        with patch("gateway.turno", side_effect=[*turnos[:-1], fin(nueva)]) as modelo:
+            actual = caso.escribir("chat", pregunta="¿Y ahora?", proveedor="deepseek",
+                                   consentimiento=True, compartir_texto=False)["chat"][-1]
+        self.assertFalse(actual["parcial"])
+        self.assertNotEqual(actual["cursor"], chat["cursor"])
+        self.assertEqual(actual["conclusion"], nueva)
+        self.assertNotIn("E02", {f["folio"] for f in actual["citas_actas"]})
+        for restringido in (chat["conclusion"], ACUSE["texto"], "2850000"):
+            self.assertNotIn(restringido, str(modelo.call_args_list))

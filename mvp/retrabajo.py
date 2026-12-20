@@ -62,22 +62,31 @@ def conciliar(partida, grail):
         for campo, valor in _leer(f, partida):
             datos[campo].append((valor, _fuente(f)))
 
+    # La tarifa y las mediciones son independientes. Solo el costo exige ambas.
+    def vigente(campo):
+        corte = max(f["corte"] for _, f in datos[campo])
+        actuales = [(v, f) for v, f in datos[campo] if f["corte"] == corte]
+        if len({v for v, _ in actuales}) == 1:
+            return actuales[0]
+
+    if datos["tarifa"] and (tarifa := vigente("tarifa")) and tarifa[0]:
+        salida.update(tarifa_clp=tarifa[0], fuentes={"tarifa": tarifa[1]}, corte=tarifa[1]["corte"])
+
     def conflicto(motivo):
         return dict(salida, estado="contradiccion", conflictos=[motivo])
 
-    base, fuentes = {}, {}
-    faltantes = [k for k in ("instalado", "aceptado", "observado", "tarifa") if not datos[k]]
-    if faltantes:
+    base, fuentes = {}, dict(salida.get("fuentes", {}))
+    mediciones = ("instalado", "aceptado", "observado")
+    faltantes = [k for k in (*mediciones, "tarifa") if not datos[k]]
+    if any(k in faltantes for k in mediciones):
         return dict(salida, estado="incompleto", faltantes=faltantes)
-    for campo in ("instalado", "aceptado", "observado", "tarifa"):
-        corte = max(f["corte"] for _, f in datos[campo])
-        actuales = [(v, f) for v, f in datos[campo] if f["corte"] == corte]
-        if len({v for v, _ in actuales}) != 1:
+    for campo in mediciones:
+        if not (actual := vigente(campo)):
             return conflicto(campo)
-        base[campo], fuentes[campo] = actuales[0]
+        base[campo], fuentes[campo] = actual
     sectores = {s: dict(observado=n, pendiente=n) for n, s in base["observado"]}
     observado = sum(d["observado"] for d in sectores.values())
-    if (len(sectores) != len(base["observado"]) or not base["tarifa"]
+    if (len(sectores) != len(base["observado"])
             or base["instalado"] - base["aceptado"] != observado):
         return conflicto("mediciones_y_sectores")
     for (sector, lote), f in datos["lote"]:
@@ -103,13 +112,32 @@ def conciliar(partida, grail):
         sectores[sector]["pendiente"] -= n
 
     saldo = sum(d["pendiente"] for d in sectores.values())
-    return dict(salida, estado="conciliado", fuentes=fuentes, corte=max(f["corte"] for f in fuentes.values()),
+    salida.update(fuentes=fuentes, corte=max(f["corte"] for f in fuentes.values()),
+                  retrabajo_pendiente=saldo)
+    if faltantes:
+        return dict(salida, estado="incompleto", faltantes=faltantes)
+    if "tarifa_clp" not in salida:
+        return conflicto("tarifa")
+    return dict(salida, estado="conciliado",
                 instalado=base["instalado"], aceptado=base["instalado"] - saldo,
                 observado=observado, aceptado_inicial=base["aceptado"], recibido_adicional=observado - saldo,
-                sectores=sectores, tarifa_clp=base["tarifa"], retrabajo_pendiente=saldo,
-                costo_retrabajo_clp=saldo * base["tarifa"], costo_incurrido_clp=None,
+                sectores=sectores,
+                costo_retrabajo_clp=saldo * salida["tarifa_clp"], costo_incurrido_clp=None,
                 alcance="La tarifa estima el saldo pendiente. El costo incurrido requiere conciliación separada.",
                 causa="No acreditada. La trazabilidad por lote y procedimiento no determina la causa.")
+
+
+def acreditado(datos, campo):
+    """Un conflicto solo permite citar la rama independiente del cálculo."""
+    if campo not in INDICADORES or campo not in datos or INDICADORES[campo] not in datos.get("fuentes", {}):
+        return False
+    if datos.get("estado") == "conciliado":
+        return True
+    problemas = set(datos.get("faltantes", ())) | set(datos.get("conflictos", ()))
+    if datos.get("estado") not in ("contradiccion", "incompleto") or not problemas:
+        return False
+    return ((campo == "tarifa_clp" and "tarifa" not in problemas)
+            or (campo == "retrabajo_pendiente" and problemas == {"tarifa"}))
 
 
 def indicadores(texto, datos, numero, fecha):
@@ -130,7 +158,7 @@ def indicadores(texto, datos, numero, fecha):
         valores = numero.findall(frase)
         if not valores:
             continue
-        if (datos["estado"] != "conciliado" or len(valores) != 1
+        if (len(valores) != 1
                 or not re.fullmatch(rf"\$?{N}", valores[0])
                 or re.search(r"\b(?:mil|millones?|usd|eur|pagado|incurrido|gastado|desembolsado)\b|%", frase)):
             raise ValueError("Separa cada cifra y no atribuyas un gasto efectivo al retrabajo previsto.")
@@ -138,6 +166,8 @@ def indicadores(texto, datos, numero, fecha):
             raise ValueError("La tarifa solo acredita el presupuesto del retrabajo pendiente.")
         if "clp" in frase or "$" in frase:
             if re.search(r"\b(?:tarifa|precio unitario|por m2|clp/m2)\b", frase):
+                if not re.search(r"(?:/\s*|\bpor (?:cada )?)(?:m2|metro cuadrado)\b", frase):
+                    raise ValueError("Cita la tarifa de reparación en CLP por m².")
                 campo = "tarifa_clp"
             elif re.search(r"\b(?:retrabajo|reparar|reparacion|pendiente|previsto)\b", frase):
                 campo = "costo_retrabajo_clp"
@@ -152,6 +182,6 @@ def indicadores(texto, datos, numero, fecha):
             campo = campos[0]
         else:
             raise ValueError("Expresa el retrabajo en m² o CLP.")
-        if int(valores[0].replace(".", "").replace("$", "")) != datos[campo]:
+        if not acreditado(datos, campo) or int(valores[0].replace(".", "").replace("$", "")) != datos[campo]:
             raise ValueError("La cantidad citada no coincide con " + campo)
         yield campo
