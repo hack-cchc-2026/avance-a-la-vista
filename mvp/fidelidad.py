@@ -2,8 +2,10 @@
 
 import json
 import re
+from dataclasses import asdict
 
 import cobertura
+import contrato_escenario
 import gateway
 
 GUIA = """Audita la correspondencia del plan con la última petición del usuario.
@@ -16,7 +18,13 @@ tener su propia meta verificable. Los pasos auxiliares indispensables son válid
 Revisa que las fuentes sirvan para cada meta. En comparaciones conserva todos los
 extremos solicitados. En seguimientos mantén las referencias y condiciones vigentes,
 respetando las sustituciones explícitas. Verifica también los supuestos de simulación,
-el porcentaje y su alcance. No des por cubierto un requisito ausente del plan.
+el porcentaje y su alcance. Al simular dotación, comprueba que los cambios de materiales
+estén en supuestos, respaldados por los fragmentos literales del mensaje. Un dato en el
+título de la meta no sustituye al parámetro. Los demás porcentajes pertenecen a otros_porcentajes.
+El servidor muestra en condiciones_efectivas los parámetros resueltos para la ejecución.
+Si el usuario solo cambia la dotación, el alza y alcance heredados ya están cubiertos.
+En ese caso es correcto omitir supuestos. Pide aclaración ante ambigüedad real.
+No des por cubierto un requisito ausente del plan.
 En cubiertos indica solo los ids de metas fieles.
 - completo exige todos los ids, sin omisiones, distorsiones ni invenciones.
 - corregir exige errores. En fragmentos copia solo extractos exactos del campo pregunta
@@ -144,15 +152,28 @@ def auditar(plan, historial, catalogo, proveedor, registro, control):
     return interpretar(respuesta, ids, entrada["pregunta"], entrada["historial"])
 
 
-def revisar(alcance, historial, catalogo, proveedor, registro, control, evento):
+def revisar(alcance, historial, catalogo, proveedor, registro, control, evento, anterior=None):
     """Cada corrección requiere otro dictamen en un contexto separado."""
     for intento in range(2):
         objetivos, metas, pregunta_aclaratoria = cobertura.interpretar(alcance, catalogo)
         if pregunta_aclaratoria:
-            return alcance, [], [], pregunta_aclaratoria
+            return {}, [], [], pregunta_aclaratoria
         plan = json.loads(alcance["tool_calls"][0]["function"]["arguments"]) | {"metas": metas}
+        contratos, discrepancias = {}, []
+        if contrato_escenario.habilitado(catalogo) and (
+            objetivos or any("simular_dotacion" in m["herramientas"] for m in metas)
+        ):
+            try:
+                contratos = contrato_escenario.resolver(plan, historial[-1]["content"], anterior or {})
+            except contrato_escenario.Ambiguedad as exc:
+                discrepancias.append({"supuestos": str(exc)})
+        revision = dict(plan)
+        if contratos:
+            revision["condiciones_efectivas"] = [
+                dict(personas=n if n is not None else "todas", **asdict(c)) for n, c in contratos.items()
+            ]
         yield evento("consulta", ronda=0, fase="auditoria_plan")
-        errores, aclaracion = auditar(plan, historial, catalogo, proveedor, registro, control)
+        errores, aclaracion = auditar(revision, historial, catalogo, proveedor, registro, control)
         yield evento(
             "proveedor",
             ronda=0,
@@ -160,9 +181,10 @@ def revisar(alcance, historial, catalogo, proveedor, registro, control, evento):
             tokens=registro[-1].get("tokens") if registro else None,
         )
         if aclaracion:
-            return alcance, [], [], aclaracion
+            return {}, [], [], aclaracion
+        errores.extend(discrepancias)
         if not errores:
-            return alcance, objetivos, metas, ""
+            return contratos, objetivos, metas, ""
         if intento:
             raise ValueError(
                 "El plan revisado todavía deja requisitos sin resolver. No se inició la investigación."

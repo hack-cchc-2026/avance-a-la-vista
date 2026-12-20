@@ -2,6 +2,8 @@
 import json
 import re
 
+import contrato_escenario
+
 
 ALCANCE = """Llama exactamente una vez a delimitar_escenarios para planificar el último mensaje.
 No lo respondas. Declara una meta pública y verificable por subpregunta, partida y fuente
@@ -33,6 +35,8 @@ LIMITES = {"partida": 32, "identificador": 64, "indicador": 64}
 def guia(catalogo):
     fuentes = "\n".join(f"{k} · {h.descripcion}" for k, h in catalogo.items())
     personas = DOTACION if "simular_dotacion" in catalogo else "Devuelve personas vacía."
+    if contrato_escenario.habilitado(catalogo):
+        personas += "\n" + contrato_escenario.GUIA
     return ALCANCE + fuentes + "\n" + personas
 
 
@@ -48,6 +52,8 @@ def esquema(catalogo):
                                                     items=dict(type="integer", minimum=0, maximum=100000)),
                                       metas=dict(type="array", maxItems=12, items=meta),
                                       aclaracion=dict(type="string", maxLength=300)))
+    if contrato_escenario.habilitado(catalogo):
+        parametros["properties"].update(contrato_escenario.ESQUEMA)
     return dict(type="function", function=dict(name="delimitar_escenarios",
                 description="Registra solo objetivos públicos y fuentes propuestas.", parameters=parametros))
 
@@ -62,13 +68,17 @@ def interpretar(respuesta, catalogo):
     if len(llamadas) != 1 or llamadas[0]["function"]["name"] != "delimitar_escenarios":
         raise ValueError("Falta delimitar los escenarios de la consulta.")
     args = json.loads(llamadas[0]["function"]["arguments"])
-    if not isinstance(args, dict) or not {"personas", "metas"} <= args.keys() <= {"personas", "metas", "aclaracion"}:
+    campos = {"personas", "metas", "aclaracion"}
+    if contrato_escenario.habilitado(catalogo):
+        campos.update(contrato_escenario.ESQUEMA)
+    if not isinstance(args, dict) or not {"personas", "metas"} <= args.keys() <= campos:
         raise ValueError("Falta un plan de investigación válido.")
     opciones, propuestas, aclaracion = args["personas"], args["metas"], args.get("aclaracion", "")
     if (not isinstance(opciones, list) or len(opciones) > 12 or
             (opciones and "simular_dotacion" not in catalogo) or
             any(type(n) is not int or not 0 <= n <= 100000 for n in opciones)):
         raise ValueError("El modelo no identificó un alcance válido para la investigación.")
+    contrato_escenario.validar(args)
     if aclaracion != "":
         if (opciones or propuestas != [] or not publico(aclaracion, 300)
                 or not re.fullmatch(r"¿[^¿?]+\?", aclaracion) or re.search(r"\[E\d+\]", aclaracion)):
