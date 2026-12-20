@@ -519,6 +519,12 @@ def _investigar(pregunta, historial, catalogo, vigente, *, proveedor="deepseek",
                 "por cada opción admitida según sus supuestos. Identifica en dígitos cada cantidad "
                 "de personas y cita cada simulación al comparar. Si alguna no está admitida, "
                 "responde solo con una pregunta entre ¿ y ? sin citas ni afirmaciones.")
+            if len(objetivos) > 1:
+                mensajes[0]["content"] += (
+                    " Agrupa los indicadores solicitados por alternativa. Escribe una línea por dotación "
+                    "con el número de personas, cada medida con su nombre y unidad y la cita de esa "
+                    "simulación al final. Evita tablas, títulos, recuentos y metadatos del motor. "
+                    "Si el usuario contestó una aclaración, incluye también lo solicitado originalmente.")
     previstas = {t for meta in metas for t in meta["herramientas"]} if metas else catalogo
     for nombre in list(guias):
         if nombre in previstas:

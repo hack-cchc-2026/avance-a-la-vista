@@ -7,6 +7,7 @@ import sqlite3
 import gemelos
 import costos_partida
 import clasificacion_partidas
+import cobertura
 from agente_obra_nativo import indice
 import herramienta_grail
 import controller
@@ -322,7 +323,14 @@ def ejecutar(db, panel_fn, b, usuario, autorizar):
                 yield e
                 return
             if not resguardo.reutilizable(e):
+                # Una pregunta sin hallazgos da contexto al siguiente turno. Nunca
+                # hereda fuentes ni supuestos del plan que pidió la aclaración.
                 e["guardado"] = False
+                if (e.get("aclaracion") and not any(e.get(k) for k in (
+                        "parcial", "compartir_texto", "pasos", "referencias", "fuentes", "suficiencia", "cobertura"))
+                        and cobertura.aclaracion_valida(e["texto"])):
+                    e["guardado"] = memoria_chat.guardar(
+                        db, **ambito, pregunta=pregunta, respuesta=e["texto"], supuestos=[], referencias=[])
                 yield e
                 return
             supuestos, referencias = [], []

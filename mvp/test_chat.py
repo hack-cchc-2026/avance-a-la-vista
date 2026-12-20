@@ -6,6 +6,8 @@ from uuid import uuid4
 
 import chat_nativo
 import gateway
+import memoria_chat
+import resguardo
 import servicio
 import test_mvp
 from test_harness import alcance, conforme, fin, llamadas, peticion
@@ -35,6 +37,44 @@ class Chat(unittest.TestCase):
         self.app.setUp()
         self.addCleanup(self.app.doCleanups)
 
+    def test_respuesta_breve_retoma_la_comparacion_sin_usar_la_aclaracion_como_fuente(self):
+        self.app.accion("dotacion", personas=12)
+        hilo = str(uuid4())
+        ambito = dict(usuario=1, obra=0, ensayo=1, version=self.app.v, hilo=hilo)
+        pregunta = "Compara 6, 8 y 12 personas en P165: utilidad, entrega y costo de cada opcion"
+        aclaracion = "¿Quieres comparar el costo del refuerzo de personal, el costo total proyectado de la obra o ambos para cada opción?"
+        plan = llamadas(peticion("p", "delimitar_escenarios", personas=[], metas=[], aclaracion=aclaracion))
+        with patch.object(gateway, "turno", return_value=plan):
+            primero = enviar(self.app, pregunta, hilo=hilo)
+        self.assertTrue(primero["guardado"])
+        self.assertFalse(resguardo.reutilizable(primero))
+        for campo in ("fuentes", "referencias", "pasos", "metas", "cobertura", "suficiencia"):
+            self.assertFalse(primero.get(campo))
+        contexto = [dict(role="user", content=pregunta), dict(role="assistant", content=aclaracion)]
+        self.assertEqual(memoria_chat.leer(servicio.DB, **ambito), contexto)
+        self.assertFalse(memoria_chat.leer(servicio.DB, **(ambito | dict(usuario=2))))
+        self.assertFalse(memoria_chat.leer(servicio.DB, **(ambito | dict(version=1))))
+
+        metas = [dict(objetivo=campo, herramientas=["simular_dotacion"], partida="P165", indicador=campo)
+                 for campo in ("utilidad", "entrega", "refuerzo", "costo")]
+        reanudar = llamadas(peticion("p", "delimitar_escenarios", personas=[6, 8, 12], metas=metas))
+        acciones = llamadas(*(peticion(str(n), "simular_dotacion", personas=n) for n in (6, 8, 12)))
+        texto = (
+            "6 personas, utilidad CLP 43046426, entrega 2030-09-08, refuerzo CLP 0, costo total CLP 1674057146 [E1].\n"
+            "8 personas, utilidad CLP 43926426, entrega 2030-09-04, refuerzo CLP 920000, costo total CLP 1673177146 [E2].\n"
+            "12 personas, utilidad CLP 44726426, entrega 2030-08-31, refuerzo CLP 1920000, costo total CLP 1672377146 [E3]."
+        )
+        with patch.object(gateway, "turno", side_effect=[reanudar, conforme(4), acciones, fin(texto)]) as modelo:
+            segundo = enviar(self.app, "Ambos", hilo=hilo)
+        self.assertEqual(modelo.call_args_list[0].args[1][1:], contexto + [dict(role="user", content="Ambos")])
+        self.assertFalse(segundo.get("parcial"))
+        self.assertFalse(segundo["aclaracion"])
+        self.assertEqual(segundo["cobertura"], [6, 8, 12])
+        self.assertEqual(segundo["referencias"], ["E1", "E2", "E3"])
+        self.assertEqual(segundo["fuentes"], ["S05"])
+        self.assertEqual([m["estado"] for m in segundo["suficiencia"]], ["confirmada"] * 4)
+        self.assertEqual(segundo["texto"], texto)
+
     def test_comparacion(self):
         antes = self.app.req("estado")
         for n,neto in [(6,-880000),(12,800000),(8,0)]:
@@ -44,6 +84,23 @@ class Chat(unittest.TestCase):
                 self.assertEqual(r["pasos"][0]["datos"]["S05"]["neto"],neto)
                 self.assertNotIn("dato inyectado",str(modelo.call_args_list))
         self.assertEqual(antes,self.app.req("estado"))
+
+    def test_aclaracion_parcial_con_datos_o_adjunto_no_se_guarda(self):
+        hilo = str(uuid4())
+        token = self.app.req("chat/documentos", archivo=test_mvp.file("acta.txt", b"P165. Terreno."))["token"]
+        self.addCleanup(servicio.PREV.pop, token, None)
+        aclarar = fin("¿Qué partida quieres consultar?")
+        for turnos, opciones in [
+            ([alcance(fuente="desconocida")], {}),
+            ([alcance(), conforme(), llamadas(peticion("c", "cierre")), aclarar], {}),
+            ([alcance(), conforme(), fin("¿Qué partida? ¿Y en qué fecha?")], {}),
+            ([alcance(), conforme(), aclarar], dict(documento=token, compartir_texto=True)),
+        ]:
+            with self.subTest(turnos=turnos), patch.object(gateway, "turno", side_effect=turnos):
+                r = enviar(self.app, "Revisa la obra", hilo=hilo, **opciones)
+                self.assertTrue(r["aclaracion"])
+                self.assertFalse(r.get("guardado"))
+                self.assertFalse(memoria_chat.leer(servicio.DB, usuario=1, obra=0, ensayo=1, version=1, hilo=hilo))
 
     def test_cambio_de_ruta(self):
         self.app.aplicar("04_ruta.xlsx")
