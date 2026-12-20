@@ -1,3 +1,4 @@
+import { cierreVigente } from './motor'
 import React, { useEffect, useRef, useState } from 'react'
 import {
   rolPorClave,
@@ -88,6 +89,7 @@ function señalDeFase(fase: string, diferencia: number | null): Señal {
 function Informe({ p, diferencia }: { p: Panel; diferencia: number | null }) {
   const caso = p.investigacion
   const { fase, partida } = caso
+  const base = cierreVigente(p)
   const señal = señalDeFase(fase, diferencia)
   const alternativa =
     fase === 'Investigar capacidad'
@@ -115,6 +117,8 @@ function Informe({ p, diferencia }: { p: Panel; diferencia: number | null }) {
       <h2 aria-live="polite" aria-atomic="true">
         {alternativa ? 'Entrega proyectada (H05)' : fase}
       </h2>
+      {base && <p>Cierre vigente · {base.personas} personas · {pesos(base.utilidad)} · {fecha(base.entrega, true)}<br />
+        <b>Escenario por respaldar</b> · {pesos(caso.utilidad)} · {fecha(caso.entrega, true)}</p>}
       {alternativa ? (
         <>
           <dl className="inv-plazos">
@@ -250,8 +254,8 @@ function Solicitud({
       {capacidad && propuesta && (
         <div className="inv-nota" id="inv-consecuencia">
           <I name="Info" size={17} />
-          Guardar «Sí» confirma el personal y simula el cambio de {p.activo.personas} a{' '}
-          {propuesta} personas.
+          Guardar «Sí» registra un escenario por respaldar de {p.activo.personas} a{' '}
+          {propuesta} personas. Indica el folio, acta o archivo. Sin identificación quedará como «Declarada sin documento».
         </div>
       )}
       <label>

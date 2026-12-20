@@ -1,4 +1,7 @@
 """Investigación de H05. Una evaluación por evento, sin llamadas externas."""
+from datetime import datetime, timezone
+import re
+
 import gemelos
 import motor
 import promesas
@@ -126,7 +129,7 @@ def evaluar(s, c, compromisos, version):
                     f"Verifica {c['meta']} m² el 18 de abril.")
 
 
-def responder(s, b, caso):
+def responder(s, b, caso, *, usuario=None):
     """Solo se aceptan tareas vigentes y el rol al que fueron asignadas."""
     t = next((x for x in caso["tareas"] if x["clave"] == b.get("clave") and x["rol"] == b.get("gemelo")), None)
     if not t or caso["partida"] != b.get("partida"):
@@ -158,7 +161,20 @@ def responder(s, b, caso):
         else:
             raise ValueError("Usa la respuesta del gemelo para este respaldo.")
     reporte = dict(rol=t["rol"], clave=clave, respuesta=respuesta, partida=caso["partida"], version=b["version"]+1)
+    estado = gemelos.ESTADOS[respuesta]
+    if t["clave"] == "capacidad":
+        # Una referencia declarada no acredita por sí misma un documento.
+        ref = detalle["referencia"]
+        tipo = "Declarada sin documento"
+        if re.search(r"\.(?:pdf|docx?|xlsx?|csv|png|jpe?g)$", ref, re.I):
+            tipo = "Archivo declarado"
+        elif re.search(r"\b(?:acta|folio)\b[ #°.:_-]*[a-z-]*\d", ref, re.I):
+            tipo = "Acta o folio declarado"
+        reporte["declaracion"] = dict(autor=usuario, tipo=tipo,
+            hora=datetime.now(timezone.utc).isoformat(timespec="seconds"))
+        if respuesta == "si":
+            estado = "Escenario por respaldar"
     if clave == "personal":
         s["reportes"]["terreno"] = reporte
     detalle["gemelo"] = reporte
-    return t["nombre"]+" · "+t["clave"]+" · "+gemelos.ESTADOS[respuesta], s, detalle
+    return t["nombre"]+" · "+t["clave"]+" · "+estado, s, detalle

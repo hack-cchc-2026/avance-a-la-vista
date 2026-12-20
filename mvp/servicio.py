@@ -276,7 +276,7 @@ def guardar(url,b, *, usuario=None):
             nueva = anotar(con,"Acta archivada",s,dict(documento=doc))
             archivo_doc.guardar(con,nueva,s["ronda"],doc["corte"],fragmentos,x[3]["nombre_local"])
         elif url=='/api/accion' and b.get('accion')=='investigar':
-            nombre,s,det=investigacion.responder(s,b,panel(con)['investigacion'])
+            nombre,s,det=investigacion.responder(s,b,panel(con)['investigacion'],usuario=usuario)
             anotar(con,nombre,s,det)
         elif url=='/api/accion' and b.get('accion') in ('prometer','verificar_promesa'):
             promesas.guardar(con,s,b,anotar)

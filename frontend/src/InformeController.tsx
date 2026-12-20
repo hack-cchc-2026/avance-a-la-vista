@@ -1,7 +1,8 @@
+import { cierreVigente, autoria } from './motor'
 import { Hallazgos } from './Grail'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { ConMontos } from './Cifras'
-import { textoLocal } from './formato'
+import { textoLocal, pesos, fecha } from './formato'
 import { solicitarApi, type Panel, type Rol } from './motor'
 import { I, Modal, type IconName } from './ui'
 import './informe-controller.css'
@@ -318,6 +319,8 @@ export function InformeController({
 }) {
   const { partida } = p.investigacion
   const ensayo = p.estado.ronda
+  const declaracion = p.estado.reportes?.terreno?.declaracion
+  const base = cierreVigente(p)
   return (
     <Modal
       kind="ic-dialog"
@@ -328,6 +331,11 @@ export function InformeController({
       <p className="ic-alcance">
         Simulación de solo lectura
       </p>
+      {base && <p>
+        Cierre vigente · {base.personas} personas · {pesos(base.utilidad)} · {fecha(base.entrega, true)}<br />
+        <b>Escenario por respaldar</b> · {p.activo.personas} personas · {pesos(p.activo.utilidad)} · {fecha(p.activo.entrega, true)}
+      </p>}
+      {declaracion && <p>Jefatura de terreno · {autoria(declaracion)}</p>}
       {partida ? (
         <Ciclo
           key={[ensayo, p.version, partida].join('-')}

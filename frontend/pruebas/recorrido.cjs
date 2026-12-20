@@ -424,6 +424,8 @@ async function ensayo() {
       .locator('.inv-solicitud form:visible')
       .getByText(/4,686 m²/)
       .waitFor()
+    await p.locator('.inv-informe').getByText('Escenario por respaldar').waitFor()
+    assert.match(await p.locator('.inv-informe').innerText(), /Cierre vigente · 8 personas/)
     await foto('18-Doce')
     await click('Ver gemelo')
     const select = p.locator('.gm-seleccion select')
