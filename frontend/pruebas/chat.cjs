@@ -257,11 +257,11 @@ async function ensayo() {
       }
     }
     const desdeChat = pie.getByRole('button', { name: 'Estado del sistema' })
-    await desdeChat.waitFor()
+    assert(await desdeChat.isHidden())
     assert(await servidor.locator('svg').isVisible())
     assert(await servidor.locator('span').isHidden())
-    await abrirSoporte(desdeChat, version.commit)
-    await cerrarSoporte(desdeChat)
+    await abrirSoporte(servidor, version.commit)
+    await cerrarSoporte(servidor)
     await click('Ampliar chat')
     await campo.waitFor()
     await p.waitForURL(origen + '/demo#chat')
@@ -278,8 +278,8 @@ async function ensayo() {
         value: { writeText: async (texto) => { window.shaCopiado = texto } },
       })
     })
-    await soporte.getByRole('button', { name: 'Copiar SHA' }).click()
-    await soporte.getByText('SHA copiado').waitFor()
+    await soporte.getByRole('button', { name: 'Copiar identificador' }).click()
+    await soporte.getByText('Identificador copiado').waitFor()
     assert.equal(await p.evaluate(() => window.shaCopiado), version.commit)
     await p.evaluate(() => {
       delete navigator.clipboard
@@ -295,28 +295,26 @@ async function ensayo() {
     version = null
     await p.evaluate(() => window.dispatchEvent(new Event('focus')))
     await servidor.getByText('Estado sin confirmar').waitFor()
-    await abrirSoporte(pie.getByRole('button', { name: 'Estado sin confirmar' }), ultimaVersion)
+    await abrirSoporte(servidor, ultimaVersion)
     await soporte.getByText('Última versión conocida').waitFor()
     await soporte.getByText(/No se pudo consultar el servidor/).waitFor()
     assert.equal(await soporte.locator('dl').count(), 0)
     version = { commit: '', flash: false, grail: false }
     await p.evaluate(() => window.dispatchEvent(new Event('online')))
-    await soporte.getByText('Sin SHA').waitFor()
+    await soporte.getByText('Identificador no disponible').waitFor()
     await servicios('Inactivo', 'Inactivo')
     assert.equal(await soporte.locator('code').count(), 0)
-    assert.equal(await soporte.getByRole('button', { name: 'Copiar SHA' }).count(), 0)
+    assert.equal(await soporte.getByRole('button', { name: 'Copiar identificador' }).count(), 0)
     await soporte.getByRole('button', { name: 'Cerrar' }).click()
     await soporte.waitFor({ state: 'hidden' })
     await campo.fill('¿Qué utilidad proyecta la obra?')
     assert(await boton('Enviar').isDisabled())
-    await p.getByText(/El chat requiere un proveedor de IA configurado/).waitFor()
+    await p.getByText(/Un administrador debe configurar la IA para habilitar el chat/).waitFor()
     assert.equal(consultas.length, 0)
     version = { commit: 'cd'.repeat(20), flash: true, grail: true }
     await p.evaluate(() => window.dispatchEvent(new Event('focus')))
-    await abrirSoporte(desdeChat, version.commit)
-    await servicios('Activo', 'Configurado')
-    await cerrarSoporte(desdeChat)
     await abrirSoporte(servidor, version.commit)
+    await servicios('Activo', 'Configurado')
     await cerrarSoporte(servidor)
     assert.doesNotMatch(await p.locator('body').innerText(), /cdcdcdcd/)
     console.log('✓ Versión, servicios, pérdida de conexión y recuperación al volver a la pestaña')
@@ -664,6 +662,31 @@ async function ensayo() {
     console.log('✓ Citas interactivas y cobertura del agente tras recargar en móvil')
 
     await p.setViewportSize({ width: 1366, height: 768 })
+    for (const [tasa, alcance, aplicada, mensaje] of [
+      [15, 'obra', false, /El alza de materiales quedó sin aplicar/],
+      [15, 'P165', true, /Los escenarios usan supuestos distintos/],
+      [0, 'obra', true, /Los escenarios usan supuestos distintos/],
+      [0, 'P165', true, /Los escenarios usan supuestos distintos/],
+    ]) {
+      await click('Nueva conversación')
+      const simulaciones = structuredClone(flujo)
+      const resultado = simulaciones.at(-1)
+      const base = simular('E3', 8, tasa)
+      const refuerzo = simular('E4', 12, 15)
+      Object.assign(refuerzo.datos.S05, { alcance, alza_aplicada: aplicada })
+      Object.assign(resultado, {
+        texto: 'Dotación vigente [E3] y alternativa [E4].',
+        pasos: [base, refuerzo], fuentes: ['S05'], referencias: ['E3', 'E4'], cobertura: [8, 12],
+      })
+      await campo.fill('Compara el costo de materiales')
+      siguiente = { caso: 'nativo', flujo: simulaciones }
+      await click('Enviar')
+      const turno = p.locator('.ch-turno').last()
+      await turno.getByText(mensaje).waitFor()
+      assert.equal(await turno.getByText('Cifras y referencias comprobadas').count(), 0)
+      assert.equal(await turno.getByRole('table', { name: 'Proyección por dotación' }).count(), 0)
+    }
+    console.log('✓ Aviso sin tabla para alza pendiente, alcances distintos o tasas diferentes')
     await click('Nueva conversación')
     const fragmento = { origen: 'línea 1', texto: 'P165 · Dotación simulada de 10 personas.' }
     const diferencia = 'P165 · Dotación · v1 F1 = 8 frente a adjunto F1 = 10'

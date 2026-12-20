@@ -7,9 +7,7 @@
 }
 .hoy55 {
   container-type: inline-size;
-  background: var(--surface);
-  border-top: 1px solid var(--edge);
-  padding: 16px clamp(20px, 3vw, 44px) 8px;
+  padding-block: 4px;
   min-width: 0;
 }
 .hoy55 .preguntar55 {
@@ -424,19 +422,6 @@
 .ch-area .ch-inicio .ch-ejemplo {
   color: var(--mid);
 }
-.espacio51 .proyeccion51:has(.hoy55) .valor51 {
-  padding-block: 26px;
-}
-.espacio51 .proyeccion51:has(.hoy55) .cifras51 {
-  margin-top: 20px;
-}
-.espacio51 .proyeccion51:has(.hoy55) .meta51 {
-  margin-top: 20px;
-  padding-top: 13px;
-}
-#root .proyeccion51:has(.hoy55) .maqueta51 {
-  min-height: 220px;
-}
 @media (max-height: 900px) and (min-width: 768px) {
   .rail51 .grupo51 {
     margin-top: 14px;
@@ -449,7 +434,7 @@
     margin-top: 3px;
   }
   .espacio51 main.marco:has(.hoy55) {
-    margin-top: 21px;
+    margin-top: 20px;
   }
   .inicio51:has(.hoy55) {
     gap: 16px;
@@ -503,16 +488,7 @@
     font-size: var(--texto-nota);
     gap: 8px;
   }
-  #root .proyeccion51:has(.hoy55) .maqueta51 {
-    min-height: 68px;
-    height: 68px;
-  }
-  .espacio51 .proyeccion51:has(.hoy55) .valor51 {
-    padding-block: 18px 10px;
-  }
-  .hoy55 {
-    padding: 12px 12px 6px;
-  }
+  .hoy55 { padding-block: 0; }
   .hoy55 .preguntar55 {
     gap: 6px;
     padding: 4px 4px 4px 9px;

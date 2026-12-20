@@ -129,19 +129,11 @@
 .pm-historia {
   overflow-wrap: anywhere;
 }
-.pm-titulo {
+.pm-titulo:not(:only-child) {
   border-bottom: 1px solid var(--edge);
 }
 .pm-titulo p {
   color: var(--mid);
-}
-.pm-vacio {
-  padding: var(--pm-pad);
-}
-.pm-vacio p {
-  margin-top: 6px;
-  color: var(--mid);
-  max-width: 48ch;
 }
 .pm-ficha + .pm-ficha,
 .pm-exportar {

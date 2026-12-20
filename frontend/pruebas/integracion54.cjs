@@ -97,7 +97,7 @@ async function probar() {
       .getByRole('textbox', { name: 'Mensaje para OdinIA' })
       .fill('¿Cuál es la utilidad proyectada?')
     assert(await p.getByRole('button', { name: 'Enviar', exact: true }).isDisabled())
-    await p.getByText('El chat requiere un proveedor de IA configurado.').waitFor()
+    await p.getByText('Un administrador debe configurar la IA para habilitar el chat.').waitFor()
     assert.equal(await p.locator('.b54-respuesta').count(), 0)
     console.log('✓ A6 · Sin proveedor no se genera un turno de chat')
     await p.goto(base)

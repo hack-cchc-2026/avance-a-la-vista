@@ -61,12 +61,14 @@ function Clave({
 }) {
   const [visible, ver] = useState(false)
   const nombre = actual ? 'actual' : 'clave'
+  const mostrarRequisitos = !actual && !acceso
   return (
     <div className="ct-campo">
       <label htmlFor={'ct-' + nombre}>{titulo}</label>
       <div className="ct-secreto">
         <input
           id={'ct-' + nombre}
+          aria-describedby={mostrarRequisitos ? 'ct-requisitos-clave' : undefined}
           name={nombre}
           required={!opcional}
           type={visible ? 'text' : 'password'}
@@ -79,14 +81,16 @@ function Clave({
         <button
           type="button"
           onClick={() => ver(!visible)}
-          aria-pressed={visible}
-          aria-label={'Mostrar ' + titulo.toLowerCase()}
+          aria-controls={'ct-' + nombre}
+          aria-label={
+            (visible ? 'Ocultar ' : 'Mostrar ') + (opcional ? 'contraseña nueva' : titulo.toLowerCase())
+          }
         >
           {visible ? 'Ocultar' : 'Mostrar'}
         </button>
       </div>
-      {!actual && !acceso && (
-        <small>
+      {mostrarRequisitos && (
+        <small id="ct-requisitos-clave">
           {opcional ? 'Déjala en blanco para conservar la actual. ' : ''}Usa entre 12 y 128
           caracteres.
         </small>
@@ -169,11 +173,7 @@ function Acceso({
           method="post"
         >
           <h1>{inicial ? 'Crear administrador' : 'Iniciar sesión'}</h1>
-          <p>
-            {inicial
-              ? 'La primera cuenta administra las obras y los permisos de este equipo.'
-              : 'Ingresa con tu usuario para acceder a tus obras.'}
-          </p>
+          {inicial && <p>La primera cuenta administra las obras y los permisos de este equipo.</p>}
           <fieldset disabled={ocupado} className="ct-pila">
             <Identidad registro={inicial} />
             <Aviso error={error} />
@@ -221,8 +221,10 @@ function Demo({
       <Plano />
       <div>
         <h2>{nombre || 'Centro de servicios'}</h2>
-        <p className="ct-linea">DEMO-01 <span>Datos simulados</span></p>
-        <p>Compara 6, 8 y 12 personas en P165 dentro de una obra de 200 partidas.</p>
+        <p className="ct-linea">
+          DEMO-01 · 200 partidas <span>Datos simulados</span>
+        </p>
+        <p>Compara cuadrillas de 6, 8 y 12 personas en P165.</p>
       </div>
       <button className="vbtn dark" disabled={ocupado} onClick={abrir}>
         {habilitada ? 'Abrir demo' : ocupado ? 'Preparando demo…' : 'Cargar datos demo'}
@@ -258,16 +260,23 @@ function MisObras({
   const lista = (obras: Obra[]) => (
     <div className="ct-lista ev-obras">
       {obras.map((o) => (
-        <article key={o.id} className="ct-fila">
+        <article key={o.id} className="ct-fila" aria-labelledby={'obra-' + o.id}>
           <div className="ct-dato">
             <small>
               {o.semanal ? 'Ensayo semanal' : 'Obra'} {o.id} · Revisión {o.revision}
             </small>
-            <h3>{o.nombre}</h3>
+            <h3 id={'obra-' + o.id}>{o.nombre}</h3>
             <p>
               {o.ubicacion ? o.ubicacion + ' · ' : ''}
               {o.partidas.length === 1 ? '1 partida' : o.partidas.length + ' partidas'}
             </p>
+            {!o.partidas.length && !o.archivada && (
+              <small>
+                {datos.yo.rol === 'lector' || o.semanal
+                  ? 'Faltan partidas y fechas para consultar al Controller.'
+                  : 'Agrega partidas y fechas en «Abrir obra» para consultar al Controller.'}
+              </small>
+            )}
           </div>
           <div className="ct-dato">
             <small>Presupuesto</small>
@@ -281,35 +290,49 @@ function MisObras({
             )}
           </div>
           <div className="ct-acciones">
+            <button
+              className="vbtn"
+              aria-describedby={'obra-' + o.id}
+              onClick={() => ir({ pagina: 'obra', obra: o })}
+            >
+              Abrir obra <I name="ArrowRight" size={16} />
+            </button>
             {!o.archivada && (
               <button
                 className="vbtn ev-abrir"
+                aria-describedby={'obra-' + o.id}
                 onClick={() => ir({ pagina: 'evolucion', id: o.id })}
               >
                 <I name="ChartNoAxesCombined" size={17} /> Ver evolución
               </button>
             )}
-            {admin && (!o.semanal || o.archivada) && (
-              <button className="linkbtn" onClick={() => archivar(o)}>
-                {o.archivada ? 'Restaurar' : 'Archivar'}
-              </button>
-            )}
-            {!o.partidas.length && !o.archivada && (
-              <small>Agrega partidas y fechas para obtener preguntas de obra. <a className="linkbtn" href="/operacion">Consultar cartera</a></small>
-            )}
             {o.partidas.length > 0 && (
-              <button className="vbtn dark" onClick={() => ir({ pagina: 'agentes', obra: o })}>
+              <button
+                className="linkbtn"
+                aria-describedby={'obra-' + o.id}
+                onClick={() => ir({ pagina: 'agentes', obra: o })}
+              >
                 Controller
               </button>
             )}
             {admin && o.semanal && !o.archivada && (
-              <a className="vbtn" href={'/operacion?ensayo=' + o.id}>
+              <a
+                className="linkbtn"
+                aria-describedby={'obra-' + o.id}
+                href={'/operacion?ensayo=' + o.id}
+              >
                 Ver semanas
               </a>
             )}
-            <button className="vbtn" onClick={() => ir({ pagina: 'obra', obra: o })}>
-              Abrir obra <I name="ArrowRight" size={16} />
-            </button>
+            {admin && (!o.semanal || o.archivada) && (
+              <button
+                className="linkbtn"
+                aria-describedby={'obra-' + o.id}
+                onClick={() => archivar(o)}
+              >
+                {o.archivada ? 'Restaurar' : 'Archivar'}
+              </button>
+            )}
           </div>
         </article>
       ))}
@@ -348,7 +371,7 @@ function MisObras({
         ) : (
           <p className="ct-vacia">
             {admin
-              ? 'En «Nueva obra», registra el contrato y las partidas para calcular el presupuesto y la fecha de entrega.'
+              ? 'Elige «Nueva obra» para registrar el contrato y las partidas.'
               : 'El administrador puede asignarte obras desde Usuarios.'}
           </p>
         )}
@@ -379,7 +402,7 @@ function Usuarios({ datos, ir }: { datos: CarteraActiva; ir: (v: Vista) => void 
         {datos.usuarios.map((u) => (
           <article key={u.id} className="ct-fila">
             <div className="ct-dato">
-              <h3>{u.nombre}</h3>
+              <h3 id={'cuenta-' + u.id}>{u.nombre}</h3>
               <p>{u.usuario}</p>
             </div>
             <div className="ct-dato">
@@ -395,7 +418,11 @@ function Usuarios({ datos, ir }: { datos: CarteraActiva; ir: (v: Vista) => void 
             <b className={u.activa ? 'ct-plazo' : 'ct-atraso'}>
               {u.activa ? 'Activa' : 'Desactivada'}
             </b>
-            <button className="vbtn" onClick={() => ir({ pagina: 'usuario', cuenta: u })}>
+            <button
+              className="vbtn"
+              aria-describedby={'cuenta-' + u.id}
+              onClick={() => ir({ pagina: 'usuario', cuenta: u })}
+            >
               <I name="SquarePen" />
               Editar accesos
             </button>

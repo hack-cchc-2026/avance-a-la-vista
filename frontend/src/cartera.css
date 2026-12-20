@@ -77,8 +77,11 @@
   letter-spacing: -0.035em;
 }
 .ct-ingreso h1 + p {
-  margin: 12px 0 30px;
+  margin-top: 12px;
   font-size: 1.05rem;
+}
+.ct-ingreso .ct-pila {
+  margin-top: 28px;
 }
 #root .ct-ingreso .vbtn {
   min-height: 50px;
@@ -151,7 +154,7 @@
   gap: 16px;
 }
 .ct-titulo {
-  margin-bottom: 26px;
+  margin-bottom: 24px;
 }
 .ct-titulo p {
   margin-bottom: 8px;
@@ -179,14 +182,14 @@
   letter-spacing: -0.025em;
 }
 .ct-demo .ct-linea {
-  color: var(--navy);
-  font: 500 var(--texto-control) var(--mono);
-  margin-block: 6px;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  color: var(--muted);
+  font-size: var(--texto-control);
+  margin-block: 8px;
 }
 .ct-demo .ct-linea span {
-  border-left: 1px solid var(--field-edge);
-  padding-left: 10px;
-  font: 500 var(--texto-control) Outfit, sans-serif;
+  font-weight: 500;
   color: var(--accent-text);
 }
 .ct-demo button {
@@ -257,6 +260,15 @@
 }
 .ct-dato span {
   font-size: var(--texto-control);
+}
+.ct-dato b {
+  font-variant-numeric: tabular-nums;
+}
+.ev-obras .ct-dato {
+  align-self: start;
+}
+.ct .ev-obras .ct-fila .ct-acciones {
+  justify-content: flex-start;
 }
 .ct-acciones {
   justify-content: flex-end;
@@ -449,11 +461,6 @@
   grid-template-columns: 1fr 1fr 1fr minmax(195px, 1fr);
 }
 
-@media (hover: hover) and (prefers-reduced-motion: no-preference) {
-  .ct .vbtn:not(:disabled):hover {
-    transform: translateY(-1px);
-  }
-}
 @media (max-width: 960px) {
   .ct-ancho {
     width: calc(100% - 48px);
@@ -496,10 +503,11 @@
     gap: 28px;
   }
   .ct-ingreso h1 + p {
-    margin: 8px 0 20px;
+    margin-top: 8px;
     font-size: var(--texto-cuerpo);
   }
   .ct-ingreso .ct-pila {
+    margin-top: 20px;
     gap: 16px;
   }
   .ct-demo {
@@ -550,11 +558,11 @@
     padding-inline: 12px;
   }
   .ct-contenido {
-    padding: 26px 0 36px;
+    padding: 24px 0 36px;
   }
   .ct-titulo {
     gap: 12px;
-    margin-bottom: 18px;
+    margin-bottom: 16px;
   }
   .ct-titulo h1 {
     font-size: 1.8rem;
@@ -567,7 +575,7 @@
     gap: 16px;
   }
   .ct-fila {
-    gap: 14px 12px;
+    gap: 16px 12px;
   }
   .ct-partida summary {
     display: grid;
@@ -604,6 +612,13 @@
   }
 }
 @media (max-width: 480px) {
+  .ev-obras .ct-fila .ct-acciones {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .ev-obras .ct-fila .ct-acciones .vbtn {
+    padding-inline: 8px;
+  }
   .ct-campos,
   .ct-resumen dl {
     grid-template-columns: minmax(0, 1fr);
@@ -623,6 +638,9 @@
   }
 }
 @media (max-width: 360px) {
+  .ev-obras .ct-fila .ct-acciones .ico {
+    display: none;
+  }
   .ct-barra nav button {
     font-size: var(--texto-control);
   }

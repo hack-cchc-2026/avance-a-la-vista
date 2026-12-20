@@ -93,12 +93,12 @@ export function Explorador({ inventario, version, ensayo }: {
         <span><b>{eventos - pendientes} de {eventos}</b> Eventos verificados</span>
         <span><b>{entidades.length}</b> Partidas en las fuentes</span>
       </div>
-      <p role="status">{estado === 'error' ? 'No se pudo verificar el estado de GRAIL. Actualiza para volver a consultar.'
-        : estado !== 'listo' ? 'Comprobando el servicio de sincronización…'
-        : recuperando ? 'Reiniciando la sincronización.'
-        : !grail ? 'Sincronización inactiva. Los cambios nuevos esperan a que se active GRAIL.'
-        : pendientes || fuentes.some(f => !f.verificado) ? 'Hay cambios pendientes de verificación. Actualiza para revisar el avance.'
-        : 'Sincronización al día.'}</p>
+      <p role="status">{estado === 'error' ? 'No se pudo verificar el estado de GRAIL. Usa «Actualizar» para reintentar.'
+        : estado !== 'listo' ? 'Consultando el estado de GRAIL…'
+        : recuperando ? 'Reiniciando la sincronización con GRAIL…'
+        : !grail ? 'Sincronización inactiva. Los cambios quedan pendientes hasta que se active GRAIL.'
+        : pendientes || fuentes.some(f => !f.verificado) ? 'GRAIL tiene cambios por verificar. Usa «Actualizar» para ver el avance.'
+        : 'GRAIL al día.'}</p>
       <form onSubmit={e => { e.preventDefault(); void consultar() }}>
         <label>Partida
           <select value={entidad} disabled={leyendo} onChange={e => {
@@ -116,7 +116,7 @@ export function Explorador({ inventario, version, ensayo }: {
         <summary>Fuentes de origen · {visibles.length}</summary>
         {visibles.map(f => <div className="gr-fuente" key={f.fuente}>
           <div><b>{f.nombre}</b><small>{f.fuente} · v{f.version}</small></div>
-          <span>{f.registros} registros · {f.verificado ? 'Verificada' : 'Pendiente'}</span>
+          <span>{f.registros} {f.registros === 1 ? 'registro' : 'registros'} · {f.verificado ? 'Verificada' : 'Pendiente'}</span>
         </div>)}
       </details>
     </section>

@@ -128,7 +128,7 @@ export function ConfiguracionIA({ guardado }: { guardado: () => void }) {
               <dt>Modelo activo</dt><dd>{actual.modelo || 'Sin definir'}</dd>
               <dt>API</dt><dd>{actual.base || 'Sin definir'}</dd>
               <dt>Bearer</dt><dd>{actual.configurada ? 'Configurado · ' + actual.origen : 'Sin credencial'}</dd>
-              <dt>Origen del perfil</dt><dd>{actual.personalizada ? 'SQLite local' : 'Configuración del servidor'}</dd>
+              <dt>Origen del perfil</dt><dd>{actual.personalizada ? 'Perfil personalizado del servidor' : 'Configuración del servidor'}</dd>
             </dl>
             <p>El modelo se usa en el chat, el Controller y el análisis documental. Los cambios se aplican a todos los usuarios.</p>
             {actual.personalizada && <button type="button" className="vbtn" disabled={!!tarea} onClick={() => ejecutar('restaurar')}>Restaurar perfil inicial</button>}

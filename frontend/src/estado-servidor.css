@@ -31,8 +31,15 @@
   margin-inline: auto;
   padding-bottom: env(safe-area-inset-bottom);
 }
-.ch-dialogo:has(> .estado52) .ch-pie {
-  padding-bottom: 0;
+@media (width < 768px) {
+  .ch-dialogo:has(> .estado52) .ch-pie {
+    padding-bottom: 0;
+  }
+}
+@media (min-width: 768px) {
+  .espacio51 .ch-dialogo > .estado52 {
+    display: none;
+  }
 }
 .ct-contenido > .estado52,
 .otras-vistas + .estado52 {

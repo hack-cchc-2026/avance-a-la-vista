@@ -38,7 +38,6 @@
 .cp-option:active {
   transform: scale(0.985);
 }
-.cp-code,
 .cp-money,
 .cp-meta b {
   font-family: var(--mono);
@@ -62,10 +61,6 @@
 .cp-meta b,
 .cp-readout b {
   font-weight: 600;
-}
-.cp-code {
-  font-size: 14px;
-  color: var(--navy);
 }
 .cp-state {
   color: var(--mid);
@@ -168,9 +163,6 @@
 }
 @container (546px <= width <= 614px) {
   .cp-meta,
-  .cp-title .cp-code {
-    font-size: 13px;
-  }
   .cp-meta b {
     font-size: 12.5px;
   }

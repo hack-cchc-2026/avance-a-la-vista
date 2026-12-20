@@ -43,6 +43,10 @@ const grupos: [string, Vista[]][] = [
   ['Operación', ['Controller', 'Gemelos', 'Decisión']],
   ['Seguimiento', ['Promesas', 'Archivo', 'Bitácora']],
 ]
+function nombreVista(v: Vista) {
+  return v === 'Resumen' ? 'Hoy' : v === 'Chat' ? 'Chat IA' : v
+}
+
 function Navegacion({
   vista,
   ir,
@@ -71,24 +75,26 @@ function Navegacion({
           <div key={grupo} className="grupo51" role="group" aria-label={grupo}>
             <span className="nombre51">{grupo}</span>
             {items.map((v) => {
-              const nombre = v === 'Resumen' ? 'Hoy' : v === 'Chat' ? 'Chat IA' : v
+              const nombre = nombreVista(v)
               return (
                 <button
                   key={v}
                   title={nombre}
                   aria-label={nombre}
+                  aria-describedby={v === 'Importar' && conCarga ? 'importacion-pendiente' : undefined}
                   aria-current={vista === v ? 'page' : undefined}
                   onClick={() => ir(v)}
                 >
                   <I name={v === 'Chat' ? 'MessageSquareText' : vistas[v]} size={18} />
                   <span>{nombre}</span>
-                  {v === 'Importar' && conCarga && <i aria-label="Carga en borrador" />}
+                  {v === 'Importar' && conCarga && <i aria-hidden="true" />}
                 </button>
               )
             })}
           </div>
         ))}
       </nav>
+      {conCarga && <span className="sr-only" id="importacion-pendiente">Carga en borrador</span>}
       <div className="pie51">
         {nuevo && (
           <button
@@ -155,7 +161,7 @@ function App(acceso: Acceso) {
   return (
     <main className="marco conexion">
       <img src={logo} width="48" alt="" />
-      <h1>OdinIA · DEMO-01</h1>
+      <h1>OdinIA</h1>
       {fallo ? (
         <>
           <p role="alert">{fallo}</p>
@@ -189,6 +195,11 @@ function PanelObra({
   const [p, panel] = useState(inicial)
   useEffect(() => preguntar(undefined), [p.estado.ronda])
   const [vista, ver] = useState<Vista>(() => (location.hash === '#chat' ? 'Chat' : 'Resumen'))
+  useEffect(() => {
+    const titulo = document.title
+    document.title = nombreVista(vista) + ' · OdinIA'
+    return () => { document.title = titulo }
+  }, [vista])
   const [compacta, plegar] = useState(false)
   const [acoplado, fijar] = useState(false)
   const lateral = acoplado && vista !== 'Chat'
@@ -476,7 +487,7 @@ function PanelObra({
         a.accion === 'prometer' ||
         a.accion === 'verificar_promesa'
       ) {
-        aviso(sig.historial[0].operacion + ' · v' + sig.version)
+        aviso(sig.historial[0].operacion)
       } else {
         ir('Decisión', 'propuesta-actual')
         aviso(
@@ -484,7 +495,7 @@ function PanelObra({
             ? 'Decisión recuperada · ' +
                 (sig.recibo.tarea_id || sig.recibo.propuesta_id) +
                 ' · Sin duplicar el registro'
-            : sig.historial[0]?.operacion + ' · v' + sig.version
+            : sig.historial[0]?.operacion
         )
       }
     })
@@ -517,7 +528,7 @@ function PanelObra({
         if (previa.filas.some((f) => f.id === seleccion))
           filtrar({ ...filtrosInicio, estado: 'Todas', busca: seleccion })
         ir('Resumen')
-        aviso('Carga confirmada · Versión ' + sig.version + ' guardada en OdinIA.')
+        aviso('Cambios guardados en el cierre.')
       })
   }
   function exportar(tipo: 'xlsx' | 'csv') {
@@ -564,7 +575,7 @@ function PanelObra({
             </button>
             <button
               className="obra51"
-              aria-label="Configurar obra"
+              aria-label={`Configurar obra, ${ficha.nombre || p.calculo.obra}`}
               title={ficha.nombre}
               onClick={() => configurar(true)}
             >
@@ -575,7 +586,6 @@ function PanelObra({
             <div className="contexto" data-version={p.version}>
               <span className="actual">
                 <i /> <span>Datos simulados</span>
-                <b>v{p.version}</b>
               </span>
             </div>
             <div className="acciones51">
@@ -629,7 +639,7 @@ function PanelObra({
               <CuentaMenu cuenta={cuenta} salir={salir} configurar={() => configurar(true)} />
             </div>
           </header>
-          <ContextoMovil p={p}>
+          <ContextoMovil p={p} obra={ficha.nombre || p.calculo.obra} mostrarCorte={vista === 'Resumen'}>
             <Plazo dias={p.activo.atraso} />
           </ContextoMovil>
           <main
@@ -704,10 +714,10 @@ function PanelObra({
                 />
               )}
               {pagina === 'Análisis' && (
-                <Analisis p={p} lector={lector} consultar={() => ir('Chat')} />
+                <Analisis p={p} />
               )}
               {p.decision !== 'pendiente' && (pagina === 'Importar' || pagina === 'Partidas') && (
-                <p className="aviso-motor">
+                <p className="aviso-motor" role="status">
                   <I name="LockKeyhole" size={16} />
                   Decisión cerrada. Inicia un nuevo ensayo para modificar partidas.
                 </p>
@@ -819,10 +829,6 @@ function PanelObra({
               {pagina === 'Bitácora' && <Bitacora p={p} ir={() => ir('Resumen')} />}
             </div>
           </main>
-          <footer className="marco juntos">
-            <span>Ensayo {p.estado.ronda}</span>
-            <span>Datos simulados</span>
-          </footer>
         </div>
       </div>
       {vista !== 'Chat' && (
@@ -842,7 +848,7 @@ function PanelObra({
       {cambio && (
         <Modal
           title={'¿Cambiar a ' + cambio.personas + ' personas?'}
-          sub={'Dotación de P165 · v' + cambio.version}
+          sub="Dotación de P165"
           close={() => !lock.current && proponer(null)}
         >
           <div className="stack">
@@ -917,7 +923,7 @@ function PanelObra({
       {reinicio && (
         <Modal
           title="¿Iniciar un nuevo ensayo?"
-          sub={'Volver a la base · v' + reinicio}
+          sub="Restaurar la obra simulada"
           close={() => !lock.current && reset(null)}
         >
           <div className="stack">

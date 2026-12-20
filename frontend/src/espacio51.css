@@ -207,10 +207,6 @@
   background: var(--amber);
   border-radius: 50%;
 }
-.espacio51 .actual b {
-  font: 500 12px var(--mono);
-  margin-left: 1px;
-}
 .superior51 .acciones51 {
   display: flex;
   gap: 12px;
@@ -245,20 +241,15 @@
   background: var(--wash-hover);
   color: var(--navy);
 }
-.espacio51 main.marco,
-.espacio51 footer.marco {
+.espacio51 main.marco {
   width: min(100% - 2 * var(--margen), 1300px);
   margin-inline: auto;
 }
 .espacio51 main.marco:not(.marco-chat) {
-  margin-top: 32px;
+  padding-bottom: 32px;
+  margin-top: 28px;
   --gap: 24px;
   --pad: 24px;
-}
-.espacio51 footer.marco {
-  margin: 32px auto 0;
-  padding: 18px 0 22px;
-  border-top: 1px solid var(--edge);
 }
 .espacio51 main.marco h1 {
   font:
@@ -321,11 +312,16 @@
   background: white;
 }
 .valor51 {
-  padding: 36px 0 36px clamp(28px, 3vw, 46px);
+  padding: 24px 0 24px clamp(24px, 3vw, 40px);
   position: relative;
 }
 .sin-maqueta .valor51 {
   padding-right: 36px;
+}
+.base51 {
+  color: var(--mid);
+  font-size: var(--texto-secundario);
+  font-weight: 500;
 }
 .etiqueta51 {
   display: flex;
@@ -342,7 +338,7 @@
   gap: 10px;
 }
 .cifras51 {
-  margin-top: 29px;
+  margin-top: 16px;
 }
 .cifras51 > div > span {
   display: block;
@@ -385,7 +381,7 @@
   color: var(--ok);
 }
 .meta51 {
-  margin-top: 26px;
+  margin-top: 16px;
   border-top: 1px solid var(--edge);
   padding-top: 17px;
   font-size: var(--texto-control);
@@ -394,7 +390,7 @@
 #root .maqueta51 {
   position: relative;
   display: grid;
-  min-height: 258px;
+  min-height: 212px;
   height: 100%;
   isolation: isolate;
   place-items: center;
@@ -431,8 +427,8 @@
 .siguiente51 {
   display: grid;
   grid-template-columns: 1fr auto;
-  gap: 10px 36px;
-  padding: 30px clamp(28px, 3vw, 46px);
+  gap: 8px 32px;
+  padding: 24px clamp(24px, 3vw, 40px);
   background: var(--fondo-plano);
   color: white;
   box-shadow:
@@ -444,6 +440,7 @@
   color: #ffbb93;
 }
 .siguiente51 h2 {
+  text-wrap: balance;
   font-size: clamp(22px, 2.1cqi, 30px);
   font-weight: 500;
   letter-spacing: -0.024em;
@@ -521,9 +518,8 @@
   font-size: var(--texto-control);
   margin-top: 3px;
 }
-.detalles51 summary span + span {
+.detalles51 summary > .ico {
   margin-left: auto;
-  font-weight: 600;
 }
 .detalles51[open] summary {
   border-bottom: 1px solid var(--edge);
@@ -677,13 +673,20 @@
   }
   .superior51 .obra51 .ico,
   .superior51 .obra51 span,
-  .superior51 .conversar51 span,
-  .superior51 .actual b {
+  .superior51 .conversar51 span {
     display: none;
   }
   .espacio51 .actual {
     font-size: 12px;
     gap: 4px;
+  }
+  .espacio51 .contexto-movil strong {
+    min-width: 0;
+    flex: 1;
+    text-align: left;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
   .espacio51 .contexto-movil {
     min-height: 44px;
@@ -707,7 +710,10 @@
     gap: 6px;
   }
   .valor51 {
-    padding: 21px;
+    padding: 16px;
+  }
+  .base51 {
+    font-size: var(--texto-control);
   }
   .proyeccion51 {
     grid-template-columns: 1fr;
@@ -728,7 +734,7 @@
     padding-top: 0;
   }
   .cifras51 {
-    margin-top: 18px;
+    margin-top: 12px;
   }
   .cifras51 strong .cifra {
     font-size: clamp(18px, 5.7vw, 28px);
@@ -759,8 +765,8 @@
     display: none;
   }
   .siguiente51 {
-    padding: 22px;
-    gap: 12px;
+    padding: 20px;
+    gap: 8px;
   }
   .siguiente51 p {
     font-size: var(--texto-secundario);
@@ -773,19 +779,12 @@
     padding: 16px;
     gap: 10px;
   }
-  .detalles51 summary span + span {
-    display: none;
-  }
   .detalles51 summary span {
     flex: 1;
   }
   .config51 {
     padding: 18px;
     grid-template-columns: 1fr;
-  }
-  .espacio51 footer.marco {
-    flex-wrap: wrap;
-    gap: 4px;
   }
 }
 @media (max-width: 370px) {
@@ -922,6 +921,7 @@
 }
 .calculo51 summary {
   display: flex;
+  min-height: 44px;
   align-items: center;
   gap: 7px;
   cursor: pointer;
@@ -959,7 +959,7 @@
   font-size: var(--texto-nota);
 }
 .siguiente51:has(.calculo51) {
-  padding-bottom: 16px;
+  padding-bottom: 12px;
 }
 .siguiente51:has(.calculo51) .paso51 {
   grid-row: 1/5;

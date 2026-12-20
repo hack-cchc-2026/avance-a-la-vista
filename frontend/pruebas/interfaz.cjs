@@ -63,7 +63,7 @@ async function probar() {
     await asentar()
   }
   async function respuesta(codigo, referencia) {
-    const form = sel('.inv-solicitud[open] form')
+    const form = sel('.inv-solicitud form:visible')
     await asentar()
     const opcion = form.locator('input[value='+codigo+']')
     await opcion.press('Space')
@@ -170,7 +170,7 @@ async function probar() {
     await pulsar('Hoy')
     await pulsar('Consultar a Terreno')
     assert(!await sel('.accion-movil').isVisible())
-    const form = sel('.inv-solicitud[open] form')
+    const form = sel('.inv-solicitud form:visible')
     const si = form.locator('input[value=si]')
     await si.focus()
     await tecla('Space')
@@ -305,7 +305,7 @@ async function probar() {
     for (let i = 0; i < 4; i++) await respuesta('si','Prueba simulada ' + i)
     await pulsar('Revisar para decidir')
     await pulsar('Jefatura')
-    await pulsar('Aprobar A2')
+    await pulsar('Aprobar 12 personas')
     await sel('dialog textarea').fill('Ensayo simulado con respaldos confirmados')
     const aprobada = await guardar(()=>pulsar('Confirmar aprobación'))
     await pulsar('Controller')

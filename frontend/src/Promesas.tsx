@@ -118,8 +118,8 @@ function Registro({
       </p>
       <fieldset className="pm-campos" disabled={ocupada}>
         <label>
-          Responsable
-          <input name="responsable" placeholder="Código del responsable" {...referencia} />
+          Código del responsable
+          <input name="responsable" {...referencia} />
         </label>
         <label>
           Rol
@@ -153,8 +153,9 @@ function Registro({
         </label>
         {fechasInvalidas && (
           <p className="pm-ancho pm-alerta" role="alert">
-            El inicio debe ser posterior al {fecha(p.calculo.corte, true)} y anterior a la fecha
-            comprometida.
+            {inicio <= p.calculo.corte
+              ? 'Elige un inicio posterior al ' + fecha(p.calculo.corte, true) + '.'
+              : 'La fecha comprometida debe ser posterior al inicio.'}
           </p>
         )}
         <label>
@@ -195,8 +196,8 @@ function Registro({
         <Condicion nombre="pedido_confirmado" texto="¿Pedido confirmado?" />
         <Condicion nombre="bloqueo" texto="¿Hay restricciones?" />
         <label className="pm-ancho">
-          Referencia de evidencia
-          <input name="evidencia" placeholder="Código del respaldo" {...referencia} />
+          Código del respaldo
+          <input name="evidencia" {...referencia} />
         </label>
       </fieldset>
       {version !== p.version && (
@@ -211,7 +212,7 @@ function Registro({
         </div>
       )}
       <div className="pm-fin">
-        <p>Las condiciones quedarán fijas al registrar la promesa.</p>
+        <p>Una vez registrada, la promesa no se puede editar.</p>
         <button className="vbtn primary" disabled={ocupada || version !== p.version || fechasInvalidas}>
           Registrar y evaluar
           <I name="ArrowRight" size={16} />
@@ -281,7 +282,7 @@ function Verificacion({ promesa, accion, ocupado }: Omit<Props, 'p'> & { promesa
             <input name="verificador" {...referencia} />
           </label>
           <p className="pm-ancho">
-            Se registrará la referencia declarada. El resultado quedará cerrado.
+            Se guardará la referencia del acta. El resultado no se podrá cambiar.
           </p>
           <button className="pm-ancho vbtn dark">Confirmar resultado definitivo</button>
         </fieldset>
@@ -311,7 +312,7 @@ function Ficha({ promesa: t, accion, ocupado }: Omit<Props, 'p'> & { promesa: Pr
           <dd>{fecha(t.meta, true)}</dd>
         </div>
         <div>
-          <dt>Fin previsto al emitir</dt>
+          <dt>Fin previsto al registrar</dt>
           <dd>{fecha(t.fin_motor, true)}</dd>
         </div>
       </dl>
@@ -322,7 +323,7 @@ function Ficha({ promesa: t, accion, ocupado }: Omit<Props, 'p'> & { promesa: Pr
             <strong className="numero">{t.indice.toFixed(1).replace('.', ',')} / 100</strong>
           </div>
           <p>
-            Estimación sintética de plazo. En los rangos bajos puede sobreestimar el
+            Estimación con datos simulados. Los valores bajos pueden sobreestimar el
             cumplimiento. No autoriza acciones.
           </p>
         </div>
@@ -393,22 +394,21 @@ export function Promesas({ p, accion, ocupado }: Props) {
       <div className="cabecera">
         <div>
           <h1>Promesas de obra</h1>
-          <p>Contrasta la fecha comprometida con la aceptación del trabajo en terreno.</p>
         </div>
       </div>
       <div className={'pm-page' + (partida ? '' : ' pm-sin-alta')}>
         <section className="sheet pm-formulario">
           <div className="pm-fila">
-            <h2>Registrar compromiso</h2>
+            <h2>Registrar promesa</h2>
             {!!p.promesas.length && partida && (
               <button className="linkbtn pm-ir" onClick={() => enfocar('pm-seguimiento')}>
                 Ver seguimiento <I name="ArrowDown" size={16} />
               </button>
             )}
           </div>
-          <p>El compromiso cubre todo el saldo pendiente de una partida.</p>
           {opciones.length ? (
             <>
+              <p>Incluye todo el trabajo pendiente de la partida.</p>
               <label>
                 Partida
                 <select
@@ -432,7 +432,7 @@ export function Promesas({ p, accion, ocupado }: Props) {
               )}
             </>
           ) : (
-            <p>No quedan partidas abiertas sin una promesa pendiente.</p>
+            <p>Todas las partidas están terminadas o tienen una promesa pendiente.</p>
           )}
           {!partida && abiertas.length > 0 && (
             <div className="pm-pendientes">
@@ -452,22 +452,13 @@ export function Promesas({ p, accion, ocupado }: Props) {
         <section className="sheet pm-historia">
           <div className="pm-titulo">
             <h2 tabIndex={-1} id="pm-seguimiento">
-              Seguimiento del ensayo
+              Cumplimiento de plazos
             </h2>
-            {!!p.promesas.length && (
-              <p>Cada ficha conserva la proyección del día en que se registró la promesa.</p>
+            {!p.promesas.length && (
+              <p>Sin promesas registradas. El acta de aceptación permite verificar cada plazo.</p>
             )}
           </div>
-          {p.promesas.length ? (
-            p.promesas.map((t) => <Ficha key={t.id} promesa={t} accion={accion} ocupado={ocupado} />)
-          ) : (
-            <div className="pm-vacio">
-              <h3>Sin compromisos registrados</h3>
-              <p>
-                Al registrar una promesa se guarda la meta original. Usa la fecha de aceptación y el acta para verificar el cumplimiento.
-              </p>
-            </div>
-          )}
+          {p.promesas.map((t) => <Ficha key={t.id} promesa={t} accion={accion} ocupado={ocupado} />)}
           {exportable && (
             <div className="pm-exportar">
               <a className="linkbtn" href="/api/promesas/ejemplos" download="promesas-verificadas.json">

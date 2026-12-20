@@ -33,17 +33,20 @@ type Props = {
   verDireccion: (id: string) => void
 }
 
-export function ContextoMovil({ p, children }: { p: Panel; children: React.ReactNode }) {
+export function ContextoMovil({
+  p, obra, mostrarCorte, children,
+}: {
+  p: Panel
+  obra: string
+  mostrarCorte: boolean
+  children: React.ReactNode
+}) {
   const [detalle, abrir] = useState(false)
   return (
     <>
       <button className="contexto-movil marco" aria-haspopup="dialog" onClick={() => abrir(true)}>
-        <strong>{p.calculo.obra}</strong>
-        <span>
-          <span className="rotulo-corte">Corte </span>
-          {fecha(p.calculo.corte, true)}
-        </span>
-        {children}
+        <strong title={obra}>{obra}</strong>
+        {mostrarCorte ? <span>Corte {fecha(p.calculo.corte, true)}</span> : children}
         <I name="ChevronDown" size={16} />
         <span className="sr-only">Ver detalles del cierre</span>
       </button>
@@ -51,7 +54,7 @@ export function ContextoMovil({ p, children }: { p: Panel; children: React.React
         <Modal
           kind="hoja"
           title="Cierre de obra"
-          sub={p.calculo.obra + ' · Datos simulados'}
+          sub={obra + ' · Datos simulados'}
           close={() => abrir(false)}
         >
           <dl className="detalle-cierre">
@@ -66,9 +69,9 @@ export function ContextoMovil({ p, children }: { p: Panel; children: React.React
               <dd>CLP sin IVA</dd>
             </div>
             <div>
-              <dt>Alternativa</dt>
+              <dt>Dotación</dt>
               <dd>
-                {p.activo.id} · {p.activo.personas} personas
+                {p.activo.personas} personas en P165
               </dd>
             </div>
             <div>

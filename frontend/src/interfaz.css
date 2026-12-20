@@ -247,7 +247,7 @@ main.marco { margin-top: 16px }
     color: var(--mid);
     font-size: 14px;
   }
-  .contexto-movil strong { color: var(--navy); font: 600 13px var(--mono) }
+  .contexto-movil strong { color: var(--navy); font-size: var(--texto-control); font-weight: 500 }
   .contexto-movil .estado-plazo { gap: 5px; padding: 4px 6px; font-size: 13px }
   .contexto-movil:focus-visible { outline-offset: -3px }
   .pie-movil {

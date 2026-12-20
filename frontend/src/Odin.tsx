@@ -30,7 +30,7 @@ export function Memoria({ p }: { p: Panel }) {
         const r = await solicitarApi<MemoriaLocal>('/api/memoria')
         if (!vigente) return
         if (r.version !== p.version || r.ensayo !== p.estado.ronda)
-          throw new Error('La versión cambió. Actualiza la página para revisar el nuevo cierre.')
+          throw new Error('El cierre cambió. Recarga la página para ver la versión actual.')
         if (!r.pendientes) {
           const ultima = r.antecedentes[0]
           if (
@@ -75,36 +75,34 @@ export function Memoria({ p }: { p: Panel }) {
             ? 'Sin verificar'
             : actual
               ? actual.pendientes
-                ? 'Pendiente · ' + actual.pendientes
+                ? actual.pendientes + ' por verificar'
                 : 'Verificada'
               : 'Consultando…'}
         </span>
       </div>
       {actual && !actual.pendientes && !error ? (
         <details>
-          <summary>Ver antecedentes del ensayo ({actual.antecedentes.length})</summary>
+          <summary>Ver antecedentes ({actual.antecedentes.length})</summary>
           {actual.antecedentes.map((a) => (
             <article key={a.version}>
               <b>
                 v{a.version} · {a.evento}
               </b>
               <p>
-                {a.escenario} · <span className="numero">{pesos(a.utilidad)}</span> ·{' '}
+                {a.escenario} · Utilidad <span className="numero">{pesos(a.utilidad)}</span> · Entrega{' '}
                 {fecha(a.entrega, true)}
               </p>
               <p>
-                Críticas · {a.criticas.join(', ') || 'Ninguna'}
-                {a.partidas.length ? ' · Rectificadas · ' + a.partidas.join(', ') : ''}
+                Partidas críticas · {a.criticas.join(', ') || 'Ninguna'}
+                {a.partidas.length ? ' · Rectificadas ' + a.partidas.join(', ') : ''}
               </p>
             </article>
           ))}
         </details>
       ) : (
         <div className="juntos">
-          <p>
-            {error || (actual
-              ? 'Los cambios se guardaron en este equipo. Falta verificar los antecedentes del ensayo.'
-              : 'Consultando los antecedentes del ensayo…')}
+          <p role={error ? 'alert' : undefined}>
+            {error || (actual && 'Cambios guardados en este equipo.')}
           </p>
           <button className="linkbtn" onClick={() => reintentar((x) => x + 1)}>
             Actualizar

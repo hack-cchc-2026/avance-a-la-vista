@@ -377,7 +377,7 @@ function Consulta({ obra, cuenta, analisis, tipo, onCerrar, onConflicto }: Props
             <Resultado informe={informe} obra={obra} grail={estado === 'listo' && grail} />
             <section className="ic-servicios">
               <h3>
-                <I name="ShieldCheck" /> Respaldos en GRAIL
+                <I name="ShieldCheck" /> Verificación de fuentes
               </h3>
               <p>
                 {citas.length
@@ -448,21 +448,12 @@ function Consulta({ obra, cuenta, analisis, tipo, onCerrar, onConflicto }: Props
             </button>
           </div>
         )}
-        {informe && (
-          <footer className="ic-pie">
-            {estado === 'listo' ? (
-              <>
-                <span>{grail ? 'GRAIL activo' : 'GRAIL desactivado'}</span>
-                <span>
-                  {lector ? 'Solo lectura' : flash ? 'Servicio externo configurado' : 'Servicio externo desactivado'}
-                </span>
-              </>
-            ) : estado === 'cargando' ? (
-              'Comprobando servicios…'
-            ) : (
-              'No se pudo comprobar el estado de los servicios.'
-            )}
-          </footer>
+        {informe && (estado !== 'listo' || lector || !flash) && (
+          <p className="ic-pie" role="status">
+            {estado === 'cargando' ? 'Comprobando servicios…'
+              : estado !== 'listo' ? 'No se pudo comprobar el estado de los servicios.'
+              : lector ? 'Solo lectura' : 'La consulta con IA está desactivada.'}
+          </p>
         )}
       </div>
     </div>

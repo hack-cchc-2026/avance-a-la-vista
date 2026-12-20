@@ -205,7 +205,7 @@ async function probar() {
     assert.equal(base.calculo.utilidad, 43926426)
     assert.equal(base.calculo.entrega, '2030-09-04')
     assert.equal(base.calculo.partidas.length, 200)
-    await clic('Configurar obra')
+    await p.getByRole('button',{ name: /^Configurar obra, / }).click()
     await p.getByLabel('Nombre de la obra').fill('Centro de servicios · Norte')
     await p.route('**/api/gestion', (r) => r.abort(), { times: 1 })
     await p.evaluate(() => window.dispatchEvent(new Event('focus')))

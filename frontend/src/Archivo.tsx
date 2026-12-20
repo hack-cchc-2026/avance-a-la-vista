@@ -99,7 +99,7 @@ function ArchivoActual({ p, irChat, actualizar, lector }: Props) {
       <header className="ad-linea">
         <div>
           <div className="eyebrow">
-            Archivo del ensayo {ensayo} · v{p.version}
+            Ensayo {ensayo}
           </div>
           <h1>Memoria documental</h1>
         </div>
@@ -126,7 +126,7 @@ function ArchivoActual({ p, irChat, actualizar, lector }: Props) {
           {error}
         </p>
       )}
-      {!documentos && leyendo && <p role="status">Consultando el archivo del ensayo…</p>}
+      {!documentos && leyendo && <p role="status">Consultando el archivo…</p>}
       {documentos && (
         <>
           {docs.length > 0 && (
@@ -155,8 +155,8 @@ function ArchivoActual({ p, irChat, actualizar, lector }: Props) {
                 </h2>
                 {faltaVerificar && (
                   <p id="ad-verificacion" className="ad-verificacion">
-                    Cada diferencia se puede investigar cuando se verifican ambas fuentes.
-                    Pulsa «Actualizar» para consultar el estado.
+                    Para investigar una diferencia, ambas fuentes deben estar verificadas.
+                    Usa «Actualizar» para revisar el estado.
                   </p>
                 )}
                 {docs.map((doc) => (
@@ -171,14 +171,13 @@ function ArchivoActual({ p, irChat, actualizar, lector }: Props) {
               </section>
             )}
             <section className="ad-lista" aria-label="Documentos archivados">
-              <h2>
-                <I name="FolderOpen" size={20} /> Actas y planillas
-              </h2>
+              <h2>Actas y planillas</h2>
               {!docs.length && (
                 <div className="ad-vacio">
-                  <h3>Aún no hay actas ni planillas archivadas</h3>
                   <p>
-                    Aquí aparecen las actas que archives en Chat IA y las planillas que apliques al cierre.
+                    {lector
+                      ? 'Aún no hay documentos archivados en este ensayo.'
+                      : 'Sin documentos. Archiva un acta desde el chat o aplica una planilla al cierre.'}
                   </p>
                 </div>
               )}
@@ -194,7 +193,7 @@ function ArchivoActual({ p, irChat, actualizar, lector }: Props) {
                         {fecha(d.corte, true)} · {cantidad(d.hechos.length, 'hecho')}
                       </small>
                       <small className="ad-estado" data-verificado={d.verificado}>
-                        Memoria · {d.verificado ? 'Verificada' : 'Pendiente'}
+                        GRAIL · {d.verificado ? 'Verificación completa' : 'Verificación pendiente'}
                       </small>
                     </span>
                     <I name="ChevronDown" size={18} />
@@ -205,15 +204,15 @@ function ArchivoActual({ p, irChat, actualizar, lector }: Props) {
               ))}
               <details className="ad-guia">
                 <summary>
-                  Cómo redactar un acta comparable <I name="ChevronDown" size={17} />
+                  Cómo redactar el acta <I name="ChevronDown" size={17} />
                 </summary>
                 <p>
                   Indica el código de partida y la medida en cada línea. Por ejemplo, «P165 ·
                   Terreno confirma 8 personas».
                 </p>
                 <p>
-                  Para texto libre, revisa el acta en el chat y autoriza la lectura con asistencia externa solo
-                  si deseas usarla.
+                  Para texto libre, revisa el acta en el chat. La lectura con asistencia externa
+                  requiere tu autorización.
                 </p>
               </details>
             </section>

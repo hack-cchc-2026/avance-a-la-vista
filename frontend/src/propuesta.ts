@@ -33,9 +33,13 @@ export function revision(p: Panel) {
           : ''
   return { cantidad, siguiente, completa, habilitada, pendiente, proyectada, sugerida, motivoBloqueo }
 }
+export function nombreDotacion(p: Panel, id: string) {
+  const escenario = p.escenarios.find((e) => e.id === id)
+  return escenario ? escenario.personas + ' personas' : id
+}
 export function resultado(e: Escenario) {
   return [
-    e.id + ' · ' + e.personas + ' personas',
+    e.personas + ' personas',
     e.utilidad === null ? 'Utilidad pendiente' : pesos(e.utilidad),
     e.entrega ? fecha(e.entrega, true) : 'Fecha pendiente',
   ].join(' · ')
@@ -95,7 +99,7 @@ export function mensajeController(p: Panel) {
   if (!r.sugerida) {
     const sugerida = p.escenarios.find((e) => e.id === p.optima)!
     return {
-      titulo: 'Revisar la alternativa ' + p.optima,
+      titulo: 'Evaluar una cuadrilla de ' + sugerida.personas + ' personas',
       detalle:
         sugerida.entrega === p.activo.entrega
           ? 'Con ' +
@@ -103,7 +107,7 @@ export function mensajeController(p: Panel) {
             ' personas se mantiene el plazo. Revisa ' +
             (p.criticas.join(' y ') || 'la ruta crítica') +
             '.'
-          : 'El motor sugiere ' + sugerida.personas + ' personas para reducir el costo.',
+          : 'Compara el costo y la fecha de entrega antes de cambiar la dotación.',
       accion: 'Comparar escenarios',
     }
   }

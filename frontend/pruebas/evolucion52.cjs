@@ -214,7 +214,7 @@ async function prueba() {
         await p.unroute(version, simularVersion)
         await actualizar()
       }
-      await dialogo.getByText('Servicio externo desactivado', { exact: true }).waitFor()
+      await dialogo.getByText('La consulta con IA está desactivada.', { exact: true }).waitFor()
       console.log(
         '✓ Servicio externo simulado en A3 · permiso por consulta y conservación del informe ante falla'
       )
@@ -263,7 +263,7 @@ async function prueba() {
       if (caso.tipo === 'margen') assert.match(informe.hechos.join(' '), /2\.700\.000.*1\.500\.000/)
       await dialogo.getByText('Hechos comprobados', { exact: true }).waitFor()
       await dialogo.getByText('Hipótesis por verificar', { exact: true }).waitFor()
-      await dialogo.getByText('Servicio externo desactivado', { exact: true }).waitFor()
+      await dialogo.getByText('La consulta con IA está desactivada.', { exact: true }).waitFor()
       assert.equal(await boton('Investigar con asistencia externa').count(), 0)
       await captura('informe-' + caso.id, 1440)
       if (caso.id === 'ruta') {

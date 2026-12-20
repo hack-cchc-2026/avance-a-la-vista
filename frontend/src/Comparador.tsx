@@ -25,7 +25,7 @@ export function Comparador({ panel, vista, ver }: Consulta) {
         <h2 id="titulo-comparador">Utilidad proyectada al cierre</h2>
         <span className="dc-note">Meta · {fecha(panel.calculo.objetivo, true)}</span>
       </div>
-      <p className="dc-note cp-note">Consulta una ruta sin cambiar la dotación ni los respaldos.</p>
+      <p className="dc-note cp-note">Consultar la ruta de una alternativa conserva la dotación y los respaldos actuales.</p>
       <div className="cp-options" role="group" aria-label="Comparar escenarios de P165">
         {escenarios.map((e) => {
           const actual = e.id === activo.id
@@ -42,7 +42,6 @@ export function Comparador({ panel, vista, ver }: Consulta) {
             >
               <span className="cp-title">
                 <b>{e.personas} personas</b>
-                <span className="cp-code">{e.id}</span>
               </span>
               <span
                 className={'cp-state ' + (actual ? 'cp-active' : !e.disponible ? 'cp-wait' : '')}
@@ -59,7 +58,7 @@ export function Comparador({ panel, vista, ver }: Consulta) {
                   ? 'Referencia'
                   : ganancia == null
                     ? 'Sin comparativa'
-                    : pesosConSigno(ganancia) + ' frente a ' + activo.id}
+                    : pesosConSigno(ganancia) + ' frente a ' + activo.personas}
               </span>
               <span className="cp-meta">
                 <span>
@@ -87,7 +86,7 @@ export function Comparador({ panel, vista, ver }: Consulta) {
       <div className="cp-readout" role="status">
         <span>
           <b>
-            {vista.id} · {vista.personas} personas
+            {vista.personas} personas
           </b>{' '}
           · Costo final <bdi className="numero">{pesos(vista.costo)}</bdi>
           {vista.margen != null && (

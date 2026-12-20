@@ -150,7 +150,7 @@ async function probar() {
       [1440, 900],
     ])
       await foto('hoy-' + w, w, h)
-    await btn('Comparar sin IA').click()
+    await btn('Comparar escenarios').click()
     await p.locator('#comparador:focus').waitFor()
     assert.equal((await estado()).version, version)
     await btn('Hoy').click()

@@ -119,16 +119,16 @@
 .ad-guia[open] {
   padding-bottom: 12px;
 }
-.ad-guia p,
-.ad-vacio p {
+.ad-guia p {
   color: var(--mid);
   margin-bottom: 6px;
 }
 .ad-vacio {
-  padding-block: 24px;
+  padding-block: 16px;
 }
 .ad-vacio p {
-  margin-top: 4px;
+  color: var(--mid);
+  margin: 0;
 }
 .ad-discrepancias {
   display: grid;

@@ -2,6 +2,18 @@
   --inv-pad: clamp(16px, 1.8vw, 24px);
   overflow-wrap: anywhere;
 }
+.investigacion .cabecera .acciones-controller {
+  display: flex;
+  align-items: center;
+  gap: 8px 20px;
+}
+.acciones-controller .linkbtn {
+  min-height: 44px;
+  white-space: normal;
+}
+.acciones-controller .linkbtn:disabled {
+  color: var(--muted);
+}
 .inv-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -54,7 +66,7 @@
 }
 .inv-contexto {
   flex-wrap: wrap;
-  gap: 6px 16px;
+  gap: 8px 16px;
 }
 .inv-senal {
   color: var(--inv-senal);
@@ -99,6 +111,32 @@
   line-height: 1.25;
   font-variant-numeric: tabular-nums;
   margin-top: 4px;
+}
+.inv-informe .inv-plazos {
+  display: grid;
+  gap: 12px;
+  margin-block: 16px;
+}
+.inv-plazos > div {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+.inv-informe .inv-plazos dt {
+  font-size: 1rem;
+}
+.inv-informe .inv-plazos dd {
+  margin: 0;
+  text-align: right;
+  font-size: clamp(1.125rem, 1.6vw, 1.5rem);
+  letter-spacing: normal;
+}
+.inv-plazos + p {
+  text-wrap: pretty;
+}
+.inv-plazos + p bdi {
+  font-variant-numeric: tabular-nums;
 }
 
 /* Una sola superficie para la respuesta vigente o la revisión de jefatura. */
@@ -195,13 +233,10 @@
   line-height: 1.4;
   font-weight: 485;
 }
-.inv-solicitud form > label,
-.inv-solicitud legend {
+.inv-solicitud form > label {
   color: var(--mid);
   font-size: 0.92rem;
   font-weight: 530;
-}
-.inv-solicitud form > label {
   display: grid;
   gap: 6px;
   min-width: 0;
@@ -217,11 +252,14 @@
   color: var(--ink);
   font-weight: 425;
 }
-.inv-solicitud form > label input::placeholder {
-  color: var(--muted);
-}
 .inv-solicitud fieldset {
   min-width: 0;
+}
+.inv-solicitud .opciones-respuesta {
+  margin-top: 0;
+}
+.inv-solicitud .inv-ayuda {
+  margin-top: -8px;
 }
 .inv-nota {
   align-items: flex-start;
@@ -313,11 +351,15 @@
   }
 }
 @media (max-width: 767px) {
-  .investigacion .cabecera {
-    gap: 10px;
+  .investigacion .cabecera .acciones-controller {
+    width: 100%;
+    gap: 8px;
   }
-  .investigacion .cabecera > div:first-child {
-    display: block;
+  .cabecera .acciones-controller > button {
+    flex: 1 1 0;
+  }
+  .acciones-controller .inv-extra {
+    display: none;
   }
   .inv-informe dl {
     margin-top: 12px;
@@ -329,6 +371,9 @@
   }
   .inv-informe dd {
     font-size: clamp(1.06rem, 4.8vw, 1.35rem);
+  }
+  .inv-informe .inv-plazos dt {
+    font-size: 0.9rem;
   }
 }
 @media (max-width: 490px) {

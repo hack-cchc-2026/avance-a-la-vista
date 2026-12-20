@@ -445,16 +445,12 @@ function ChatActual({
           : servicios.estado === 'error'
             ? 'No se pudo comprobar la conexión con el servidor.'
             : !perfil
-              ? 'Configura la IA para enviar preguntas.'
+              ? 'Un administrador debe configurar la IA para habilitar el chat.'
               : (servicios.modelo || 'IA configurada') + ' · ' + costoConsulta}
       </span>
       {perfil ? (
         <button type="button" onClick={() => abrir('datos')} aria-haspopup="dialog">
           <I name="Info" size={15} /> Qué se envía
-        </button>
-      ) : perfil === false && resumen ? (
-        <button type="button" onClick={() => ir('Decisión', 'comparador')}>
-          <I name="GitFork" size={16} /> Comparar sin IA
         </button>
       ) : null}
     </div>
@@ -587,7 +583,7 @@ function ChatActual({
             Utilidad prevista<b>{pesos(p.activo.utilidad)}</b>
           </div>
           <div>
-            Entrega H05<strong>{fecha(p.activo.entrega, true)}</strong>
+            Entrega proyectada<strong>{fecha(p.activo.entrega, true)}</strong>
           </div>
         </div>
         <button
@@ -609,7 +605,7 @@ function ChatActual({
             Nueva conversación
           </button>
         )}
-        <div className="ch-rotulo">Historial · Ensayo {ensayo}</div>
+        <div className="ch-rotulo">Historial</div>
         <div className="ch-lista">
           {hilos.map((h) => (
             <button
@@ -708,7 +704,7 @@ function ChatActual({
             <h1>Chat <span className="titulo55">con OdinIA</span><span className="corto55">IA</span></h1>
           )}
           <span className="ch-modelo">
-            {lector ? 'Solo lectura' : p.calculo.obra + ' · ' + fecha(p.calculo.corte, true)}
+            {lector ? 'Solo lectura' : 'Corte al ' + fecha(p.calculo.corte, true)}
           </span>
           <div className="ch-herramientas">
             {hilo && (
@@ -777,7 +773,7 @@ function ChatActual({
           <div className="ch-error local51" id="ch-sin-ia" role="status">
             {servicios.estado === 'error'
               ? 'No se pudo consultar el estado del servidor.'
-              : 'El chat requiere un proveedor de IA configurado.'}
+              : 'Un administrador debe configurar la IA para habilitar el chat.'}
             <button onClick={informe}>Revisar localmente</button>
           </div>
         )}

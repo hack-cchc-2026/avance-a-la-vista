@@ -4,7 +4,7 @@ import { fecha, numero, pesos, retraso } from './formato'
 import { ConMontos } from './Cifras'
 import { Comparador, respectoAlPlazo, type Consulta } from './Comparador'
 import { Gantt } from './Gantt'
-import { requisitos, revision, sinRefuerzo } from './propuesta'
+import { nombreDotacion, requisitos, revision, sinRefuerzo } from './propuesta'
 import {
   rolPorClave,
   solicitarApi,
@@ -44,7 +44,7 @@ function Impacto({ panel }: { panel: Panel }) {
   const origen = escenarios.find((e) => e.id === antes.id)
   const titulo =
     antes.id === despues.id
-      ? 'Última carga · ' + despues.id
+      ? 'Última carga con ' + nombreDotacion(panel, despues.id)
       : origen
         ? 'De ' + origen.personas + ' a ' + activo.personas + ' personas'
         : antes.id + ' → ' + despues.id
@@ -118,7 +118,7 @@ function PruebaRendimiento({
   return (
     <Modal
       title="¿Se mantiene la entrega?"
-      sub={'Prueba de rendimiento · v' + version}
+      sub="Prueba de rendimiento"
       close={cerrar}
     >
       <div className="dc-flow">
@@ -139,7 +139,7 @@ function PruebaRendimiento({
             <table className="dc-tension">
               <thead>
                 <tr>
-                  <th>Opción</th>
+                  <th>Personas</th>
                   <th>{numero(panel.estado.horas)} h/m²</th>
                   <th>{numero(lectura.horas)} h/m²</th>
                 </tr>
@@ -149,10 +149,7 @@ function PruebaRendimiento({
                   const prueba = lectura.escenarios.find((alternativa) => alternativa.id === e.id)
                   return (
                     <tr key={e.id} className={panel.activo.id === e.id ? 'dc-selected' : ''}>
-                      <th scope="row">
-                        {e.id}
-                        <small>{e.personas} pers.</small>
-                      </th>
+                      <th scope="row">{e.personas}</th>
                       <td>
                         {recepcion(e.entrega)}
                         <br />
@@ -176,11 +173,11 @@ function PruebaRendimiento({
             </table>
             <p className="dc-note">
               Prueba de solo lectura. Se mantienen la dotación, el cierre y los respaldos de{' '}
-              {panel.activo.id}.
+              {panel.activo.personas} personas.
             </p>
           </>
         ) : (
-          <p role="status">Consultando escenarios del motor…</p>
+          <p role="status">Consultando escenarios…</p>
         )}
         <button className="vbtn dark" onClick={cerrar}>
           Volver a escenarios
@@ -214,7 +211,7 @@ function Escenarios({ panel, vista, ver }: Consulta) {
             type="button"
             onClick={() => enfocar('ruta-consultada', 'center')}
           >
-            <I name="ArrowDown" size={16} /> Ir a la ruta de {vista.id}
+            <I name="ArrowDown" size={16} /> Ver ruta con {vista.personas} personas
           </button>
         )}
         <button
@@ -223,7 +220,7 @@ function Escenarios({ panel, vista, ver }: Consulta) {
           onClick={() => enfocar('propuesta-actual', 'start')}
         >
           <I name="ArrowDown" size={16} />
-          {panel.decision === 'pendiente' ? 'Ver propuesta' : 'Ver decisión'} {panel.activo.id}
+          {panel.decision === 'pendiente' ? 'Ver propuesta' : 'Ver decisión'}
         </button>
         <button className="vbtn" onClick={() => probar(panel.version)}>
           <I name="FlaskConical" size={17} />
@@ -247,7 +244,9 @@ function Ruta({ panel, vista, ver, verPartida }: Consulta & Pick<Props, 'verPart
       <div className="dc-promise">
         <div className="dc-flex">
           <h3>
-            Promesa de entrega · {activo.id} activa · {fecha(calculo.objetivo)}
+            {vista.id === activo.id
+              ? 'Entrega comprometida'
+              : 'Compromiso vigente con ' + activo.personas + ' personas'} para el {fecha(calculo.objetivo, true)}
           </h3>
           <span className={'etiqueta ' + (promesa === 'Respaldada' ? 'verde' : 'naranja')}>
             {promesa}
@@ -397,10 +396,11 @@ function Respaldos({
     if (sinEfecto) return investigacion.recomendacion
     if (vencida) return 'La oferta venció. Jefatura puede rechazarla o iniciar un nuevo ensayo.'
     if (!activo.dias) return 'P165 está terminada. No procede aprobar un refuerzo.'
+    if (!optima) return 'Falta verificar la dotación de menor costo.'
     if (optima !== activo.id)
       return (
-        'La alternativa de menor costo disponible es ' +
-        optima +
+        'La alternativa de menor costo disponible es de ' +
+        nombreDotacion(panel, optima) +
         '. Revisa la dotación antes de aprobar.'
       )
     if (!completa)
@@ -450,21 +450,22 @@ function Respaldos({
     >
       <div className="dc-top">
         <span>
-          {cerrada ? 'Decisión registrada' : sinEfecto ? investigacion.fase : 'Propuesta activa'} ·{' '}
-          <bdi className="numero">{propuesta || activo.id}</bdi>
+          {cerrada ? 'Decisión registrada' : sinEfecto ? investigacion.fase : 'Propuesta activa'}
         </span>
         {sinEfecto ? (
           <>
             <h2>
               {investigacion.partida ? 'Revisar ' + investigacion.partida : 'Revisar programa'}
             </h2>
-            <p>Sugerida · {optima} por costo</p>
+            {optima && <p>Menor costo con {nombreDotacion(panel, optima)}</p>}
             <p>Entrega proyectada · {recepcion(activo.entrega)}</p>
           </>
         ) : (
           <>
             <h2>{activo.personas} personas en P165</h2>
-            <p>{optima ? 'Sugerida · ' + optima : 'Sugerencia pendiente'}</p>
+            {!cerrada && optima !== activo.id && (
+              <p>{optima ? 'Menor costo con ' + nombreDotacion(panel, optima) : 'Sugerencia pendiente'}</p>
+            )}
           </>
         )}
       </div>
@@ -551,8 +552,8 @@ function Respaldos({
             {consultando ? (
               <div className="dc-flow">
                 <p className="dc-note">
-                  Estás consultando {vista.id}. Los respaldos y la decisión corresponden a{' '}
-                  {activo.id}.
+                  Estás consultando la ruta con {vista.personas} personas. Los respaldos y la decisión
+                  corresponden a la dotación de {activo.personas}.
                 </p>
                 {!lector && habilitada && (
                   <button
@@ -575,7 +576,7 @@ function Respaldos({
                     document.getElementById('propuesta-actual')?.focus()
                   }}
                 >
-                  Volver a {activo.id} activa
+                  Volver a la dotación activa
                 </button>
               </div>
             ) : (
@@ -597,7 +598,7 @@ function Respaldos({
                         disabled={!permiso || !!impedimento}
                         onClick={() => pedir('aprobar')}
                       >
-                        Aprobar {activo.id}
+                        Aprobar {activo.personas} personas
                         <I name="ArrowRight" size={16} />
                       </button>
                     )}
@@ -729,7 +730,7 @@ export function Decision(props: Props) {
           </p>
         </div>
         {lector ? (
-          <span className="etiqueta">Solo lectura · {panel.activo.id} activa</span>
+          <span className="etiqueta">Solo lectura · {personas} personas</span>
         ) : (
           <div className="dc-team">
             <div>

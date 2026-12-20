@@ -73,7 +73,7 @@ export function Gantt({
       </div>
       <div className="dc-flex gt-status" role="status">
         <b>
-          {vista.id} · {fecha(vista.entrega, true)} · {retraso(vista.atraso)}
+          {vista.personas} personas · {fecha(vista.entrega, true)} · {retraso(vista.atraso)}
         </b>
         <span>Meta {fecha(calculo.objetivo, true)}</span>
       </div>
@@ -90,7 +90,7 @@ export function Gantt({
             </div>
             <span>Inicio y término</span>
           </div>
-          <ol className="dc-path" aria-label={'Ruta y frentes en paralelo de ' + vista.id}>
+          <ol className="dc-path" aria-label={'Ruta y frentes en paralelo con ' + vista.personas + ' personas'}>
             {filas.map((t, indice) => {
               const adicional = 'critica' in t
               const estado = adicional ? (t.critica ? 'paralela' : 'holgura') : undefined

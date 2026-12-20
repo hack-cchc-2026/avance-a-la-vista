@@ -1,6 +1,6 @@
 import { useRef, useEffect, useState, type CSSProperties, type FormEvent, type KeyboardEvent } from 'react'
 import { solicitarApi, type Accion, type Panel, type Respaldo, type Rol } from './motor'
-import { sinRefuerzo } from './propuesta'
+import { nombreDotacion, sinRefuerzo } from './propuesta'
 import { textoLocal } from './formato'
 import { I, type IconName } from './ui'
 import { OpcionesRespuesta } from './OpcionesRespuesta'
@@ -133,13 +133,20 @@ function Matriz({ inventario, decimales }: { inventario: Inventario; decimales: 
   )
 }
 
-function Evidencia({ ficha, verSolicitud }: { ficha: Ficha; verSolicitud?: () => void }) {
+function Evidencia({ ficha, panel, verSolicitud }: {
+  ficha: Ficha
+  panel: Panel
+  verSolicitud?: () => void
+}) {
   const { inventario, notas, decimales } = clasificar(ficha)
+  const indicandoDotacion = (texto: string) => ficha.rol === 'direccion'
+    ? texto.replace(/\bA\d+\b/g, id => nombreDotacion(panel, id))
+    : texto
   return (
     <section className="sheet gm-evidencia">
       <div className="gm-tarea">
         <h2>{ficha.nombre}</h2>
-        <p>{textoLocal(ficha.tarea)}</p>
+        <p>{textoLocal(indicandoDotacion(ficha.tarea))}</p>
       </div>
       <div className="gm-datos">
         {inventario.size > 0 && <Matriz inventario={inventario} decimales={decimales} />}
@@ -148,7 +155,7 @@ function Evidencia({ ficha, verSolicitud }: { ficha: Ficha; verSolicitud?: () =>
             {notas.map(([nombre, dato], i) => (
               <div key={i}>
                 <dt>{nombre}</dt>
-                <dd>{textoLocal(dato)}</dd>
+                <dd>{textoLocal(indicandoDotacion(dato))}</dd>
               </div>
             ))}
           </dl>
@@ -165,9 +172,9 @@ function Evidencia({ ficha, verSolicitud }: { ficha: Ficha; verSolicitud?: () =>
         {ficha.historial.length > 0 && (
           <details>
             <summary>
-              <I name="History" size={16} /> Historial de GRAIL <I name="ChevronDown" size={16} />
+              <I name="History" size={16} /> Ver historial de GRAIL <I name="ChevronDown" size={16} />
             </summary>
-            <p>Estos antecedentes pueden corresponder a una propuesta anterior.</p>
+            <p>Puede incluir respuestas de una propuesta anterior.</p>
             {ficha.historial.map((h) => (
               <p key={h.version}>
                 <strong>
@@ -248,18 +255,18 @@ function Responder({
             required
             minLength={2}
             maxLength={120}
-            placeholder="Folio, vale o antecedente pendiente"
+            placeholder="Folio o número de vale"
             value={referencia}
             onChange={(e) => editar({ respuesta, referencia: e.target.value })}
             aria-describedby="gm-ayuda"
           />
         </label>
-        <p id="gm-ayuda">Usa datos simulados de 2 a 120 caracteres.</p>
+        <p id="gm-ayuda">Solo datos simulados · De 2 a 120 caracteres</p>
       </fieldset>
       {otros.length > 0 && (
         <p className="aviso-borrador" id="gm-borradores" role="status">
           <I name="CircleAlert" size={17} />
-          Al guardar cambiará la versión y se descartará lo escrito sin guardar en {otros.join(', ')}.
+          Al guardar, cambiará la versión y se perderán los borradores de {otros.join(', ')}.
         </p>
       )}
       <div className="gm-pie">
@@ -394,7 +401,7 @@ function Fichas({
   const solicitud =
     partida === ruta &&
     p.investigacion.tareas.some((t) => t.rol === rol && t.clave !== 'capacidad')
-  const lectura = !control || sinRefuerzo(p)
+  const lectura = !control || sinRefuerzo(p) || lector
   async function refrescar() {
     if (error) await recargar()
     actualizar((x) => x + 1)
@@ -408,7 +415,7 @@ function Fichas({
             : !error &&
               vista && (
                 <>
-                  Memoria del cierre v{vista.version} · <b>{vista.memoria}</b>
+                  Verificación de fuentes en GRAIL · <b>{vista.memoria}</b>
                 </>
               )}
         </p>
@@ -417,7 +424,7 @@ function Fichas({
           aria-disabled={ocupado || cargando}
           onClick={() => !ocupado && !cargando && void refrescar()}
         >
-          <I name="RotateCcw" size={15} /> {error ? 'Reintentar' : 'Actualizar memoria'}
+          <I name="RotateCcw" size={15} /> {error ? 'Reintentar' : 'Actualizar'}
         </button>
       </div>
       {error ? (
@@ -444,6 +451,7 @@ function Fichas({
             >
               <Evidencia
                 key={rol}
+                panel={p}
                 verSolicitud={solicitud ? () => controller(rol) : undefined}
                 ficha={
                   sinRefuerzo(p) && partida === 'P165'
@@ -454,20 +462,12 @@ function Fichas({
               {consultar && (
                 <section className="sheet gm-paso">
                   <h2>
-                    {capacidad
-                      ? 'Primero, confirmar la capacidad'
-                      : 'Revisar ' + (ruta ?? 'la ruta crítica')}
+                    {capacidad ? capacidad.pregunta : ruta ? 'Ruta crítica · ' + ruta : 'Ruta crítica'}
                   </h2>
-                  <p>
-                    {capacidad
-                      ? capacidad.pregunta
-                      : 'El refuerzo de P165 no adelanta la entrega. Revisa las condiciones de la ruta vigente.'}
-                  </p>
                   {capacidad && (
                     <p>
-                      La consulta corresponde a {p.activo.personas} personas. La confirmación de Terreno
-                      en el Controller simula {p.investigacion.propuesta}. Una respuesta negativa
-                      conserva la dotación actual.
+                      Si Terreno confirma, se simulan {p.investigacion.propuesta} personas.
+                      Si responde «No», se mantienen las {p.activo.personas} actuales.
                     </p>
                   )}
                   <button
@@ -475,7 +475,7 @@ function Fichas({
                     className="vbtn primary"
                     onClick={() => controller(capacidad?.rol)}
                   >
-                    {capacidad ? 'Responder en Controller' : 'Revisar en Controller'}
+                    {capacidad && !lector ? 'Responder en Controller' : 'Revisar en Controller'}
                     <I name="ArrowRight" size={17} />
                   </button>
                 </section>
@@ -530,7 +530,7 @@ export function Gemelos({
           <h1 ref={titulo} tabIndex={-1}>
             Gemelos de obra
           </h1>
-          <p>Consulta la evidencia de cada rol simulado y verifica los respaldos del refuerzo.</p>
+          <p>Evidencia por rol simulado</p>
         </div>
         <button className="vbtn" onClick={() => controller()}>
           Ver investigación <I name="ArrowRight" size={17} />

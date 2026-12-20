@@ -99,9 +99,9 @@ function CopiarVersion({ commit }: { commit: string }) {
   async function copiar() {
     try {
       await navigator.clipboard.writeText(commit)
-      informar('SHA copiado')
+      informar('Identificador copiado')
     } catch {
-      informar('No se pudo copiar. Selecciona el SHA y cópialo manualmente.')
+      informar('No se pudo copiar. Selecciona el identificador y cópialo manualmente.')
     }
   }
   return (
@@ -109,7 +109,7 @@ function CopiarVersion({ commit }: { commit: string }) {
       <code>{commit}</code>
       <div className="srv-copia">
         <button type="button" className="vbtn" onClick={copiar}>
-          Copiar SHA
+          Copiar identificador
         </button>
         <span role="status">{aviso}</span>
       </div>
@@ -160,8 +160,8 @@ function DetalleServidor({ servicios, cerrar }: { servicios: Servicios; cerrar: 
                 </div>
               </dl>
               <p>
-                Con GRAIL activo, los respaldos se verifican al investigar. El servidor informa
-                su configuración sin contactar al servicio externo.
+                {grail && !recuperando && 'GRAIL verifica los respaldos al investigar. '}
+                Consultar el estado no envía información a la IA.
               </p>
             </>
           ) : estado === 'error' ? (
@@ -174,7 +174,7 @@ function DetalleServidor({ servicios, cerrar }: { servicios: Servicios; cerrar: 
           {(commit || estado === 'listo') && (
             <h3>{estado === 'error' ? 'Última versión conocida' : 'Versión del servidor'}</h3>
           )}
-          {estado === 'listo' && !commit && <p>Sin SHA</p>}
+          {estado === 'listo' && !commit && <p>Identificador no disponible</p>}
         </div>
         {commit && <CopiarVersion key={commit} commit={commit} />}
       </div>

@@ -118,18 +118,24 @@ function esSimulacion(s: Datos): s is Datos & Simulacion {
 }
 
 // Solo las simulaciones citadas en la respuesta final. Ningún paso descartado del agente.
-function EscenariosCitados({ r }: { r: ResultadoChat }) {
+function escenariosCitados(r: ResultadoChat) {
   const filas = r.pasos
     .filter(p => p.solicitud.herramienta === 'simular_dotacion' &&
       p.solicitud.referencia && r.texto.includes('[' + p.solicitud.referencia + ']'))
     .map(p => p.datos.S05)
+  if (filas.some(f => f?.alza_aplicada === false)) {
+    return { aviso: 'El alza de materiales quedó sin aplicar. Revisa los costos rectificados antes de usar estos importes.' }
+  }
   if (filas.length < 2 || !filas.every(esSimulacion)) return null
   const { base_personas: base, alcance, alza_materiales_pct: tasa } = filas[0]
+  if (filas.some(f => f.alza_materiales_pct !== tasa || (tasa > 0 && f.alcance !== alcance))) {
+    return { aviso: 'Los escenarios usan supuestos distintos para los materiales. Pide el mismo porcentaje y alcance para comparar.' }
+  }
   if (new Set(filas.map(f => f.personas)).size !== filas.length ||
-      filas.some(f => f.base_personas !== base || f.alcance !== alcance || f.alza_materiales_pct !== tasa))
+      filas.some(f => f.base_personas !== base || f.alcance !== alcance))
     return null
   const alza = tasa ? 'Materiales ' + (alcance === 'obra' ? 'de la obra' : 'de P165') + ' +' + String(tasa).replace('.', ',') + ' %' : ''
-  return <TablaDotaciones base={base} filas={filas} alza={alza} />
+  return { tabla: { base, filas, alza } }
 }
 
 function Comparar({ tabla, texto }: { tabla?: Comparativa; texto: string }) {
@@ -259,6 +265,7 @@ function textoDeObra(texto: string) {
 function Sintesis({ r, eventos }: { r: ResultadoChat; eventos: Evento[] }) {
   const [activa, elegir] = React.useState<string>()
   const paso = activa && r.texto.includes('[' + activa + ']') && r.pasos.find(p => p.solicitud.referencia === activa)
+  const comparacion = escenariosCitados(r)
   const correcciones = eventos.filter(e => e.tipo === 'correccion').length
   const panel = React.useId()
   const detalle = React.useRef<HTMLElement>(null)
@@ -285,6 +292,7 @@ function Sintesis({ r, eventos }: { r: ResultadoChat; eventos: Evento[] }) {
   }
   return (
     <>
+      {comparacion?.aviso && <p className="ch-error" role="alert">{comparacion.aviso}</p>}
       <p className="ch-texto">
         {r.texto.split(/(\*\*[^*\n]+\*\*)/g).map((parte, i) => i % 2
           ? <strong key={i}>{contenido(parte.slice(2, -2))}</strong>
@@ -321,10 +329,11 @@ function Sintesis({ r, eventos }: { r: ResultadoChat; eventos: Evento[] }) {
           ))}
         </section>
       )}
-      <EscenariosCitados r={r} />
+      {comparacion?.tabla && <TablaDotaciones {...comparacion.tabla} />}
       <div className="ch-balance">
-        <span>{r.aclaracion ? 'Aclaración solicitada' : 'Cifras y referencias comprobadas'}</span>
-        <span>{r.pasos.length} {r.pasos.length === 1 ? 'acción' : 'acciones'}</span>
+        {!comparacion?.aviso && (
+          <span>{r.aclaracion ? 'Aclaración solicitada' : 'Cifras y referencias comprobadas'}</span>
+        )}
         {!!r.cobertura?.length && <span>Dotaciones evaluadas · {r.cobertura.join(', ')} personas</span>}
         {correcciones > 0 && <span>{correcciones} {correcciones === 1 ? 'corrección' : 'correcciones'}</span>}
       </div>
@@ -434,8 +443,7 @@ export function Intercambio({
         <div className="ch-yo">{t.pregunta}</div>
         <div className="ch-firma">
           <img src={simbolo} alt="" />
-          OdinIA <span>Motor local · Sin IA</span>
-          <small>v{t.version}</small>
+          OdinIA <span>Cálculo local sin IA</span>
         </div>
         {t.version !== version && (
           <p className="ao-nota">Cierre anterior · vuelve a consultar para actualizar.</p>
@@ -473,18 +481,8 @@ export function Intercambio({
       </div>
       <div className="ch-firma">
         <img src={simbolo} alt="" />
-        OdinIA <span>{r?.respaldo_local ? 'Cálculo local' : r?.llamadas.at(-1)?.modelo || 'Consulta asistida'}</span>
-        <small>
-          v{t.version}
-          {t.version !== version ? ' · Cierre anterior' : ''}
-          {r
-            ? ' · ' +
-              consultas +
-              (consultas === 1 ? ' llamada' : ' llamadas') +
-              ' · ' +
-              segundos(r.ms)
-            : ''}
-        </small>
+        OdinIA <span>{r?.respaldo_local ? 'Cálculo local' : 'Consulta con IA'}</span>
+        {t.version !== version && <small>Cierre anterior</small>}
       </div>
       {vivo && (
         <div className="ch-progreso" role="status">
@@ -597,6 +595,9 @@ export function Intercambio({
             Ver ejecución y fuentes
             <I name="ChevronDown" size={16} />
           </summary>
+          <p>
+            Cierre {t.version} · {consultas} {consultas === 1 ? 'llamada' : 'llamadas'} · {segundos(r.ms)}
+          </p>
           {o && (
             <Evidencia datos={{ Estimación: pesos(o.deepseek ?? o.neto), Motor: pesos(o.motor) }} />
           )}
