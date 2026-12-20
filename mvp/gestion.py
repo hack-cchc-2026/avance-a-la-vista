@@ -244,12 +244,26 @@ def panel(con,u):
         usuarios=[publico(a) for a in con.execute("SELECT * FROM cuentas ORDER BY usuario")] if admin(u) else [])
 
 
+def exigir_admin(sid):
+    with closing(conectar()) as con:
+        u = actual(con,sid)
+        permitir(u, "Inicia sesión.", 401)
+        permitir(admin(u))
+
+
 def operar(metodo,ruta,cuerpo,sid):
+    if ruta=="/api/gestion/consistencia" and metodo=="GET":
+        exigir_admin(sid)
+        import consistencia
+        try:
+            informes = consistencia.leer()
+        except (OSError, sqlite3.Error, ValueError):
+            raise Acceso("No se pudieron leer los informes de consistencia.",503) from None
+        # El acceso puede haber cambiado mientras se consultaba el archivo privado.
+        exigir_admin(sid)
+        return informes,None
     if ruta=="/api/gestion/ia" and metodo=="POST":
-        with closing(conectar()) as con:
-            u = actual(con,sid)
-            permitir(u, "Inicia sesión.", 401)
-            permitir(admin(u))
+        exigir_admin(sid)
         permitir(len(cuerpo) <= 16384, "Configuración demasiado grande.", 413)
         return perfil_ia.operar(json.loads(cuerpo)),None
     if ruta=="/api/gestion/investigar" and metodo=="POST":

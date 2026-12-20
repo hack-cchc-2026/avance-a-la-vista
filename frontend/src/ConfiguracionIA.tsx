@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { gestionar } from './carteraDatos'
+import { Consistencia } from './Consistencia'
 import './configuracion-ia.css'
 
 type Perfil = {
@@ -134,6 +135,7 @@ export function ConfiguracionIA({ guardado }: { guardado: () => void }) {
             {actual.personalizada && <button type="button" className="vbtn" disabled={!!tarea} onClick={() => ejecutar('restaurar')}>Restaurar perfil inicial</button>}
           </aside>
         </div>}
+      <Consistencia />
     </section>
   )
 }
