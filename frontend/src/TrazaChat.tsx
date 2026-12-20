@@ -39,6 +39,7 @@ type FilaDotacion = Pick<Comparativa['filas'][number], 'personas' | 'entrega' | 
   tiene_cotizacion?: boolean
   utilidad: number | null
   neto: number | null
+  refuerzo?: number
 }
 
 function TablaDotaciones({ base, filas, alza }: {
@@ -61,6 +62,9 @@ function TablaDotaciones({ base, filas, alza }: {
             <tr key={f.personas}>
               <th scope="row">
                 {f.personas} personas
+                {f.utilidad !== null && f.refuerzo != null && Number.isSafeInteger(f.refuerzo) && f.refuerzo >= 0 && (
+                  <span>Refuerzo total {pesos(f.refuerzo)}</span>
+                )}
                 {f.personas === base && <span>Actual</span>}
                 {f.tiene_cotizacion === true
                   ? <span className="pendiente55">Solo cotización</span>
@@ -207,7 +211,7 @@ function Comparar({ tabla, texto }: { tabla?: Comparativa; texto: string }) {
                   <span>Neto frente a {base}</span>
                   <b>{pesosConSigno(f.neto)}</b>
                   <small>
-                    Extensión evitada {pesos(f.extension_evitada)}, refuerzo adicional{' '}
+                    Extensión evitada {pesos(f.extension_evitada)}, refuerzo adicional frente a {base} personas{' '}
                     {pesos(f.refuerzo_adicional)}
                   </small>
                 </>
@@ -631,7 +635,10 @@ export function Intercambio({
                 Cálculo coincidente con el motor
               </small>
               <div className="ch-desglose">
-                Extensión evitada {pesos(o.extension)}, refuerzo adicional {pesos(o.refuerzo)}
+                Extensión evitada {pesos(o.extension)}
+                {sim && Number.isSafeInteger(sim.equipo_base) && (
+                  <>, refuerzo adicional frente a {String(sim.equipo_base)} personas {pesos(o.refuerzo)}</>
+                )}
               </div>
             </div>
           )}
