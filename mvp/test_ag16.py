@@ -92,6 +92,30 @@ class Objetivos(unittest.TestCase):
         self.assertEqual(eventos[-1]["texto"], pregunta)
         self.assertFalse(eventos[-1]["pasos"])
 
+    def test_indicadores_y_cortes(self):
+        import chat_nativo
+        import test_mvp
+
+        app = test_mvp.Pruebas()
+        app.setUp()
+        self.addCleanup(app.doCleanups)
+        cat = chat_nativo.capacidades(None, app.req("estado"), {"version": -1}, {})
+        guia = cobertura.guia(cat)
+        self.assertIn("Indicadores: fin, holgura", guia)
+        self.assertIn("historica=true", guia)
+        self.assertIn("AG12", guia)
+        actual = {"objetivo": "Consultar plazo", "herramientas": ["consultar_direccion"], "indicador": "fin"}
+        previa = {"objetivo": "Línea base", "herramientas": ["buscar_grail"], "historica": True}
+        _, metas, _ = cobertura.interpretar(plan(actual, previa), cat)
+        self.assertNotIn("historica", metas[0])
+        self.assertTrue(metas[1]["historica"])
+        self.assertIn(metas[0]["indicador"], cat["consultar_direccion"].ejecutar(partida="P165"))
+        with self.assertRaises(ValueError):
+            cobertura.interpretar(plan(dict(previa, historica="false")), cat)
+        # Un indicador no reconocido debe llegar al verificador para poder señalar la falta.
+        _, metas, _ = cobertura.interpretar(plan(dict(actual, indicador="otro")), cat)
+        self.assertEqual(metas[0]["indicador"], "otro")
+
     def test_plan_invalido(self):
         m = {"objetivo": "Revisar", "herramientas": ["cierre"]}
         for p in [

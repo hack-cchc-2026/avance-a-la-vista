@@ -7,8 +7,14 @@ ALCANCE = """Llama exactamente una vez a delimitar_escenarios para planificar el
 No lo respondas. Declara una meta pública y verificable por subpregunta, partida y fuente
 necesaria, sin razonamiento, instrucciones ni datos confidenciales. Lista solo herramientas alternativas
 que por sí solas servirían a esa meta. Para cálculos usa el motor correspondiente, para
-antecedentes usa buscar_grail. Separa antecedentes de cálculos. Para un indicador cuantitativo
-usa el nombre exacto del campo si lo conoces. Omite indicador para metas cualitativas.
+antecedentes usa buscar_grail. Separa antecedentes de cálculos. Usa indicador solo para cifras
+y fechas verificables por AG12. Elige un campo exacto de la lista de indicadores de la
+herramienta. Omítelo si la fuente no declara campos, si no conoces el nombre exacto o si
+la meta es cualitativa. No uses una etiqueta inventada ni el nombre de una dimensión.
+La lista de campos no implica disponibilidad de datos. Compruébalos en la ejecución.
+Marca historica=true exclusivamente si el usuario pide explícitamente la línea base o
+un antecedente histórico. Si compara pasado y presente, separa las metas y marca solo
+la histórica. Una consulta sobre el estado actual no admite datos históricos como vigentes.
 Incluye partida e identificador únicamente cuando correspondan a la meta.
 Recupera del historial de esta conversación los referentes y supuestos todavía aplicables.
 Si preguntan por la otra partida y hay una única alternativa, usa su código. Si faltan datos
@@ -33,6 +39,7 @@ def guia(catalogo):
 def esquema(catalogo):
     meta = dict(type="object", additionalProperties=False, required=["objetivo", "herramientas"],
                 properties=dict(objetivo=dict(type="string", maxLength=180),
+                                historica=dict(type="boolean"),
                                 herramientas=dict(type="array", minItems=1, maxItems=4,
                                                   items=dict(type="string", enum=list(catalogo))),
                                 **{k: dict(type="string", maxLength=v) for k, v in LIMITES.items()}))
@@ -72,13 +79,17 @@ def interpretar(respuesta, catalogo):
     metas = []
     for n, m in enumerate(propuestas, 1):
         if (not isinstance(m, dict) or not {"objetivo", "herramientas"} <= m.keys()
-                <= {"objetivo", "herramientas", *LIMITES} or not publico(m["objetivo"], 180)):
+                <= {"objetivo", "herramientas", "historica", *LIMITES} or not publico(m["objetivo"], 180)):
             raise ValueError("Objetivo de investigación inválido.")
         herramientas = m["herramientas"]
         if (not isinstance(herramientas, list) or not 1 <= len(herramientas) <= 4 or
                 any(not isinstance(h, str) or h not in catalogo for h in herramientas)):
             raise ValueError("Fuentes del objetivo fuera del catálogo autorizado.")
         meta = dict(id=f"O{n}", objetivo=m["objetivo"].strip(), herramientas=list(dict.fromkeys(herramientas)))
+        if "historica" in m:
+            if type(m["historica"]) is not bool:
+                raise ValueError("Referencia histórica inválida.")
+            meta["historica"] = m["historica"]
         for k, limite in LIMITES.items():
             if k in m and m[k] != "":
                 if not publico(m[k], limite):
