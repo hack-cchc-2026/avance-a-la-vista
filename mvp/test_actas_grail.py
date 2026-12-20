@@ -148,7 +148,7 @@ class Citas(unittest.TestCase):
             self.assertNotIn("fragmento", filas[0])
             self.assertNotIn("se reciben conformes", str(filas).lower())
         memoria = self.api("agentes",dict(self.ctx,accion="ver"))["gemelos"]["memoria"]
-        self.assertIn("aceptado 75", memoria)
+        self.assertIn("aceptado 75 punto", memoria)
         self.assertNotIn("instalado 85", memoria)
 
     def test_rol_notas_y_firma(self):

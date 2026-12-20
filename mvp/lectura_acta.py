@@ -23,7 +23,8 @@ _DESCARTAR = re.compile(
 )
 _SIN_FIRMA = re.compile(
     r"\b(?:sin firma|no(?: \w+){0,4} (?:firmad[ao]s?|firmo)|faltan?(?: \w+){0,4} firma\w*|"
-    r"firma pendiente|pendiente de firma|no (?:hay|consta) firma|esperan? firma|a la espera de firma|"
+    r"firma\s*[:#]?\s*(?:pendiente|ausente)|pendiente de firma|no (?:hay|consta) firma|"
+    r"esperan? firma|a la espera de firma|"
     r"sin (?:orden|acta|medicion|protocolo) firmad[ao]|sin firmar)\b"
 )
 _PROPUESTA = re.compile(r"\b(?:propuest[ao]s?|se propone\w*|proponemos|borrador|tentativ[oa]|oferta)\b")
@@ -35,7 +36,10 @@ _MESES = "enero febrero marzo abril mayo junio julio agosto septiembre octubre n
 _FECHA = re.compile(r"(?:fecha de )?entrega (?:comprometida|pactada|contractual)(?: el|:)? (\d\d?) de ([a-z]+) de (\d{4})")
 _SECTOR = re.compile(r"^sector\s*[:#]\s*(.{1,80})$", re.I)
 _LOCAL = re.compile(r" (?:en|del) (?:el )?sector ([\w -]{1,64})$")
-_DUDOSA = re.compile(r"\b(?:probable|estimad[ao]|podria|se estima|se preve|en revision|sin confirmar|pendiente de confirmacion)\b")
+_DUDOSA = re.compile(
+    r"\b(?:probable|estimad[ao]|podria|se estima|se preve|se proyecta|en revision|sin confirmar|"
+    r"por confirmar|por validar|pendiente de (?:confirmacion|aprobacion|validacion|validar))\b"
+)
 _RESUMEN = ("campo", "valor", "ref", "unidad", "partida", "folio", "corte", "estado", "firma", "vigencia")
 _CONTROL = {
     "costo_registrado_clp": "Costo directo registrado",

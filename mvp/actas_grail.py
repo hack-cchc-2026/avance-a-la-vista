@@ -32,9 +32,12 @@ def rotulo(texto):
 
 
 def aviso(texto):
+    """Una leyenda independiente puede condicionar tanto el cuerpo como el pie de firma."""
     return bool(re.fullmatch(
-        r"(?:(?:acta|documento|medici[oó]n|versi[oó]n|orden) )?"
-        r"(?:sin firma|sin firmar|no firmad[ao]|borrador|propuesta|pendiente de firma|"
+        r"(?:(?:acta|documento|medici[oó]n|versi[oó]n|orden)(?: [\w-]*\d+)? )?"
+        r"(?:sin firma(?: de [\w ]{1,50})?|sin firmar|no firmad[ao]|"
+        r"(?:borrador|propuesta)(?: de [\w ]{1,50})?|firma\s*[:#]?\s*(?:pendiente|ausente)|"
+        r"pendiente de (?:firma|validaci[oó]n|aprobaci[oó]n|confirmaci[oó]n)|"
         r"anulad[ao]|hist[oó]ric[ao]|(?:sustituid[ao]|reemplazad[ao])(?: por [\w-]+)?)\.?",
         texto, re.I))
 

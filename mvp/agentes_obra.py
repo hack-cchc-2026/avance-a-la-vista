@@ -316,7 +316,9 @@ def investigar(o,p,registros):
         if r["tipo"]=="programa":
             detalle = f"entrega {d['entrega']}, costo {pesos(d['costo'])}"
         elif r["tipo"]=="acta":
-            detalle = d["corte"]+" · "+", ".join(f"{h['ref']} {h['campo']} {h['valor']}" for h in d["hechos"][:4])
+            detalle = d["corte"]+" · "+", ".join(
+                f"{h['ref']} {h['campo']} {h['valor']}" + (f" {h['unidad']}" if h.get("unidad") else "")
+                for h in d["hechos"][:4])
         elif r["tipo"]=="anulacion":
             detalle = f"acta #{d['sustituye']} anulada · {d['corte']}"
         elif r["tipo"] in ("solicitud","resolucion"):

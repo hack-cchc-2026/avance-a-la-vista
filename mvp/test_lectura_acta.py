@@ -85,6 +85,9 @@ class Lectura(unittest.TestCase):
             ("Se aceptaron 51 puntos. Sustituida por R4.", "historico", "sustituida"),
             ("Se aceptaron 51 puntos.\nActa anulada.", "historico", "anulada"),
             ("Se aceptaron 51 puntos. Propuesta en revisión.", "propuesta", "vigente"),
+            ("Se aceptaron 51 puntos. Pendiente de validación.", "incierto", "vigente"),
+            ("Se aceptaron 51 puntos.\nFirma: pendiente", "incierto", "vigente"),
+            ("Propuesta de recepción\nSe aceptaron 51 puntos.", "propuesta", "vigente"),
         ):
             with self.subTest(texto=texto):
                 f = fragmentos(texto)
