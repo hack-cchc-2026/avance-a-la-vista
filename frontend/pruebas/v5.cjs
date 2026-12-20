@@ -200,6 +200,14 @@ async function probar() {
       real: '900000',
       pendiente: '1000000',
     })
+    const partida = p.locator('.ct-partida')
+    for (const [nombre, valor] of [
+      ['Costo unitario presupuestado (CLP)', '200000'],
+      ['Costo real acumulado (CLP)', '900000'],
+      ['Costo estimado por completar (CLP)', '1000000'],
+    ]) {
+      assert.equal(await partida.getByRole('spinbutton', { name: nombre, exact: true }).inputValue(), valor)
+    }
     await fechaCorte.fill('2030-03-31')
     await clic('Guardar obra')
     await texto('El corte debe ser igual o posterior al inicio de la obra.')
