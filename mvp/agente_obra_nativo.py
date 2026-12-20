@@ -10,6 +10,7 @@ import avance_corte
 import parte_personal
 import consulta_grail
 import costos_partida
+import clasificacion_partidas
 import estado_pago
 import cambios_contrato
 import despachos
@@ -48,7 +49,7 @@ def resumen(o):
                 costo_clp=o["costo"], criticas=[p["codigo"] for p in o["partidas"] if not p["holgura"]])
 
 
-def capacidades(sid, oid, revision, *, texto_partida=None):
+def capacidades(sid, oid, revision, *, texto_partida=None, pregunta=None):
     def leer(con):
         usuario = gestion.actual(con, sid)
         gestion.permitir(usuario, "Inicia sesión.", 401)
@@ -161,6 +162,10 @@ def capacidades(sid, oid, revision, *, texto_partida=None):
                     codigos=[p["codigo"] for p in obra["partidas"][desde:desde+50]])
 
     catalogo = {
+        "ranking_partidas": clasificacion_partidas.ranking(
+            [dict(partida=p["codigo"], holgura=p["holgura"],
+                  **costos_partida.campos(p["precio"]*p["cantidad"], p["real"], p["pendiente"]))
+             for p in obra["partidas"]], corte or f"revisión {revision}", fuente),
         "consultar_corte_economico": Herramienta(
             corte_economico.DESCRIPCION,
             dict(fecha=dict(type="string", maxLength=10), numero=dict(type="integer", minimum=1, maximum=100000)),
@@ -244,6 +249,9 @@ def capacidades(sid, oid, revision, *, texto_partida=None):
             "contrato vigente si identifica el código, folio y monto en el mismo documento. "
             "Indicador en_taller en puntos si Terreno identifica el tramo sin montaje confirmado. "
             "Indicador lote_sin_muestras si Laboratorio documenta que no recibió muestras de un lote.")
+    if pregunta:
+        ausentes = clasificacion_partidas.validar_codigos(pregunta, (p["codigo"] for p in obra["partidas"]))
+        return catalogo, vigente, ausentes
     return catalogo, vigente
 
 
@@ -253,11 +261,12 @@ def transmitir(b, sid):
     exigir(isinstance(pregunta, str) and 0 < len(pregunta.strip()) <= 800, "Revisa la pregunta.")
     oid, revision = numero(b.get("id"), 1), numero(b.get("revision"), 1)
     partida = cadena(b.get("partida"), 1, 20) if b.get("compartir_texto") is True else None
-    catalogo, vigente = capacidades(sid, oid, revision, texto_partida=partida)
+    catalogo, vigente, ausentes = capacidades(sid, oid, revision, texto_partida=partida, pregunta=pregunta)
 
     def flujo():
         try:
-            for e in investigar(pregunta, [], catalogo, vigente):
+            for e in clasificacion_partidas.investigar_con_catalogo(
+                    investigar, pregunta, [], catalogo, vigente, ausentes):
                 yield (json.dumps(dict(e, obra=oid, revision=revision))+"\n").encode()
             return
         except gestion.Acceso as exc:

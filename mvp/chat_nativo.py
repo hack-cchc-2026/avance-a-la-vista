@@ -6,6 +6,7 @@ import sqlite3
 
 import gemelos
 import costos_partida
+import clasificacion_partidas
 from agente_obra_nativo import indice
 import herramienta_grail
 import controller
@@ -21,7 +22,7 @@ import motor
 
 ROLES = {"R04":"terreno", "P02":"direccion", "B03":"bodega", "T06":"administracion"}
 DESCRIPCIONES = {
-    "R04": "Terreno, avance, saldo y productividad",
+    "R04": "Terreno, avance, saldo y productividad. Para disponibilidad de cuadrilla y frentes consulta P165. Solo la confirmación respaldada de Terreno acredita disponibilidad",
     "P02": "Dirección, ruta crítica y fecha de la partida. Indicadores: fin, holgura.",
     "B03": "Bodega por recurso y partida al corte original. Para cada material cita su nombre, "
            "cantidad, unidad y corte. Compara el disponible con lo requerido, sin sumar cuarentena. "
@@ -64,6 +65,16 @@ def ficha_gemelo(codigo, panel, memoria, partida):
             continue
         if nombre not in ("OC", "Cuadrilla"):
             datos[f"d{i}"] = f"{nombre} · {valor}"
+    if codigo == "R04" and partida == "P165":
+        reporte = panel["estado"].get("reportes", {}).get("terreno", {})
+        respaldada = (ficha["estado"] == "Confirmado" and reporte.get("respuesta") == "si"
+                      and any(h["version"] == reporte["version"] and h["estado"] == "Confirmado"
+                              for h in ficha["historial"]))
+        datos.update(partida=partida, personas=c["personas"], corte=c["corte"],
+                     disponibilidad_respaldada=respaldada,
+                     dotaciones_cotizadas=[x["personas"] for x in c["escenarios"]],
+                     alcance="Hay cotización, pero no prueba de disponibilidad" if not respaldada
+                     else "Confirmación de Terreno exclusiva para la dotación indicada")
     if codigo == "P02":
         datos.update(criticas=", ".join(c["criticas"]), fin=fila["proyectado"], holgura=fila["holgura"])
     if codigo == "T06":
@@ -71,6 +82,15 @@ def ficha_gemelo(codigo, panel, memoria, partida):
         datos.update(partida=partida, moneda="CLP", corte=c["corte"])
         datos.update(fase=caso["fase"], pendientes=", ".join(t["rol"] for t in caso["tareas"]) or "Ninguno")
     return datos
+
+
+TARIFA = ("costo_dia_atraso_clp (CLP por día adicional de atraso, costo incremental de extensión "
+          "sin multas, incluso con atraso cero)")
+
+
+def tarifa():
+    return dict(costo_dia_atraso_clp=motor.DIA_COST,
+                concepto_tarifa="Costo incremental de extensión por día de atraso, sin multas")
 
 
 def plazo_sin_oferta(panel, n):
@@ -88,12 +108,13 @@ def escenario(panel, personas, alza_materiales=0, alcance="obra"):
     c = panel["calculo"]
     oferta = next((x for x in c["escenarios"] if x["personas"] == personas), None)
     if oferta:
-        datos = {k: oferta[k] for k in ("entrega","atraso","extension","utilidad","refuerzo","costo","disponible")}
+        datos = {k: oferta[k] for k in ("entrega","atraso","extension","utilidad","refuerzo","costo")}
         datos.update(neto=oferta["utilidad"]-c["utilidad"], refuerzo_adicional=oferta["refuerzo"]-c["refuerzo"])
     else:
         datos = plazo_sin_oferta(panel, personas)
-        datos.update(neto=None, utilidad=None, falta="Cotización de movilización y prima del refuerzo")
-    datos.update(personas=personas, base_personas=c["personas"], objetivo=c["objetivo"],
+        # El verificador de escenarios sin precio requiere esta señal negativa.
+        datos.update(cotizacion_disponible=False, neto=None, utilidad=None, falta="Cotización de movilización y prima del refuerzo")
+    datos.update(**tarifa(), personas=personas, base_personas=c["personas"], objetivo=c["objetivo"],
                  ahorro_extension=c["extension"]-datos["extension"], partida="P165",
                  alza_materiales_pct=alza_materiales, alcance=alcance, moneda="CLP",
                  vigencia=panel["estado"]["reloj"], supuestos="Sin variación de suministro ni productividad")
@@ -101,7 +122,8 @@ def escenario(panel, personas, alza_materiales=0, alcance="obra"):
     datos.update(sintetico=True, ruta=ruta, criticas=[p["id"] for p in c["partidas"]
                                      if p["avance"] < p["total"] and holguras[p["id"]] == 0],
                  fuente=dict(motor="CPM", version=panel["version"], corte=c["corte"]),
-                 unidad_plazo="días corridos", cotizacion_disponible=bool(oferta))
+                 unidad_plazo="días corridos", tiene_cotizacion=bool(oferta),
+                 alcance_oferta="La cotización no acredita disponibilidad de personal ni frentes")
     if c["personas"]:
         datos["variacion_dotacion_pct"] = round(100 * (personas - c["personas"]) / c["personas"], 2)
     if alza_materiales:
@@ -145,9 +167,15 @@ def capacidades(db, panel, recuerdos, anterior, vigente=lambda: None):
 
     c, estado = panel["calculo"], panel["estado"]
     def cierre():
+        comparacion = panel["investigacion"].get("comparacion")
+        condicion = {}
+        if comparacion and len(estado["checks"]) < len(panel["condiciones"]):
+            base = next(x for x in c["escenarios"] if x["id"] == comparacion["base"])
+            condicion = dict(estado_dotacion="Escenario por respaldar. La utilidad es hipotética, no está aprobada.",
+                             utilidad_base_clp=base["utilidad"], personas_base=base["personas"])
         return {k:c[k] for k in ("obra","corte","objetivo","entrega","atraso","criticas","costo","utilidad",
                                   "extension","personas","promesa","margen")} | {
-            "sintetico":True, "moneda":"CLP", "version":panel["version"],
+            **condicion, **tarifa(), "sintetico":True, "moneda":"CLP", "version":panel["version"],
             "condiciones_pendientes":[v for k,v in panel["condiciones"].items() if k not in estado["checks"]]}
     def evaluar_promesa():
         datos = cierre()
@@ -165,6 +193,10 @@ def capacidades(db, panel, recuerdos, anterior, vigente=lambda: None):
                                              emision=p.get("version_emision"), version=panel["version"]))
 
     catalogo = {
+        "ranking_partidas": clasificacion_partidas.ranking(
+            [dict(partida=p["id"], zona=p["zona"], desvio_clp=p["desvio"], etc_clp=p["etc"],
+                  holgura=p["holgura"]) for p in c["partidas"]], c["corte"],
+            dict(obra=c["obra"], version=panel["version"], sintetico=True), zonas=True),
         "evaluar_promesa": Herramienta(
             "Fuente integral del cierre para credibilidad de la fecha prometida, riesgos, ruta crítica, "
             "confirmaciones por responsable y condiciones para aprobar. No requiere actas. "
@@ -173,7 +205,8 @@ def capacidades(db, panel, recuerdos, anterior, vigente=lambda: None):
         "consultar_indice": Herramienta("Índice experimental de plazo de la promesa abierta en la demo. Indicador: indice.",
             dict(partida=dict(type="string",maxLength=32)), ("partida",), pronostico, "I07"),
         "cierre": Herramienta("Cierre vigente de obra, contrato, costos, plazo y restricciones pendientes. "
-                              "Indicadores: corte, objetivo, entrega, atraso, costo, utilidad, extension, personas, margen.",
+                              "Si hay estado_dotacion, identifica la utilidad como escenario por respaldar y separa la base. "
+                              "Indicadores: corte, objetivo, entrega, atraso, costo, utilidad, extension, personas, margen, " + TARIFA + ".",
                              {}, (), cierre, "C01"),
         "buscar_grail": herramienta_grail.demo(db, panel, vigente),
         "simular_dotacion": Herramienta("Simula una cuadrilla en P165, la partida con ofertas en esta demo. "
@@ -181,8 +214,10 @@ def capacidades(db, panel, recuerdos, anterior, vigente=lambda: None):
             "salvo que se especifique P165. Una simulación no confirma disponibilidad ni suministro. "
             "El plan define el alza y el alcance. Para retirar el alza, declara cero en el plan. "
             "Indicadores: personas, entrega, atraso, "
-            "extension, ahorro_extension, refuerzo_adicional, utilidad, costo, neto, alza_materiales_pct, "
-            "sobrecosto, variacion_dotacion_pct. Contexto anterior " + json.dumps(anterior),
+            "extension, " + TARIFA + ", ahorro_extension, refuerzo (costo total del refuerzo para cada opción), "
+            "utilidad, costo, neto, alza_materiales_pct, "
+            "sobrecosto, variacion_dotacion_pct. Al comparar costos de refuerzo usa siempre refuerzo. "
+            "Solo para diferencias explícitas usa refuerzo_adicional y nombra base_personas en la misma frase. Contexto anterior " + json.dumps(anterior),
             dict(personas=dict(type="integer", minimum=6, maximum=12, enum=[6,8,10,12]),
                  alza_materiales=dict(type="number",minimum=0,maximum=1000),
                  alcance=dict(type="string",enum=["obra","P165"])),
@@ -266,7 +301,9 @@ def ejecutar(db, panel_fn, b, usuario, autorizar):
             "Revisa el adjunto autorizado en páginas de diez fragmentos, desde 1. "
             "La planilla es una simulación sin aplicar. Contrasta las discrepancias con la obra.",
             dict(desde=dict(type="integer", minimum=1, maximum=len(fragmentos))), (), leer_adjunto, "DOC")
-    for e in investigar(pregunta, historial, catalogo, vigente, anterior=anterior):
+    ausentes = clasificacion_partidas.validar_codigos(pregunta, (p["id"] for p in panel["calculo"]["partidas"]))
+    for e in clasificacion_partidas.investigar_con_catalogo(
+            investigar, pregunta, historial, catalogo, vigente, ausentes, anterior=anterior):
         if e["tipo"] == "herramienta" and e.get("codigo") == "DOC":
             # El modelo recibe la página autorizada. La traza pública solo conserva su procedencia.
             e = dict(e, datos={k:v for k,v in e["datos"].items() if k!="fragmentos"})
