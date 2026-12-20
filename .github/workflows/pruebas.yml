@@ -53,6 +53,9 @@ jobs:
         env:
           PYTHONHASHSEED: "0"
         run: python -m unittest discover -s pruebas/ag27 -v
+      - name: Probar reanudación de E250 sin proveedor externo
+        if: matrix.carpeta == 'mvp'
+        run: python -m unittest discover -s pruebas/e250 -v
       - name: Ejecutar pruebas y contar omisiones
         run: python pruebas/ci.py ${{ matrix.carpeta }}
       - name: Verificar aislamiento de memoria en GRAIL
