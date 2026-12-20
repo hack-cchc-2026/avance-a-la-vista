@@ -1,0 +1,35 @@
+.detalle-turno > button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  margin-left: -9px;
+  color: var(--muted);
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  cursor: pointer;
+}
+.detalle-turno > button:hover,
+.detalle-turno > button[aria-expanded="true"] {
+  color: var(--ink);
+  background: var(--wash);
+}
+.detalle-turno > button:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
+.detalle-turno > div:not([hidden]) {
+  margin-top: 6px;
+  padding: 12px 0;
+  border-top: 1px solid var(--edge);
+  overflow-wrap: anywhere;
+}
+@media (pointer: coarse) {
+  .detalle-turno > button {
+    width: 44px;
+    height: 44px;
+    margin-left: -13px;
+  }
+}

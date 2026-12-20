@@ -1,4 +1,5 @@
 import React from 'react'
+import { DetalleTurno, lectura } from './DetalleTurno'
 import { Hallazgos } from './Grail'
 import { I } from './ui'
 import { ConMontos } from './Cifras'
@@ -263,6 +264,32 @@ function textoDeObra(texto: string) {
   return textoLocal(local)
 }
 
+function TextoRespuesta({ texto, contenido }: { texto: string; contenido: (parte: string) => React.ReactNode }) {
+  return (
+    <p className="ch-texto">
+      {texto.split(/(\*\*[^*\n]+\*\*)/g).map((parte, i) => i % 2
+        ? <strong key={i}>{contenido(parte.slice(2, -2))}</strong>
+        : <React.Fragment key={i}>{contenido(parte)}</React.Fragment>
+      )}
+    </p>
+  )
+}
+
+function textoConMontos(r: ResultadoChat, texto: string) {
+  return r.fuentes.includes('DOC') ? texto : <ConMontos texto={textoDeObra(texto)} />
+}
+
+function Respuesta({ r }: { r: ResultadoChat }) {
+  const aviso = escenariosCitados(r)?.aviso
+  return (
+    <>
+      {aviso && <p className="ch-error" role="alert">{aviso}</p>}
+      <TextoRespuesta texto={lectura(r.texto, !!r.parcial)} contenido={parte => textoConMontos(r, parte)} />
+      {!!r.discrepancias?.length && <p>Hay diferencias entre el documento y la obra. Revisa los detalles antes de decidir.</p>}
+    </>
+  )
+}
+
 function Sintesis({ r, eventos }: { r: ResultadoChat; eventos: Evento[] }) {
   const [activa, elegir] = React.useState<string>()
   const citada = (ref: string) => r.texto.includes('[' + ref + ']')
@@ -286,7 +313,7 @@ function Sintesis({ r, eventos }: { r: ResultadoChat; eventos: Evento[] }) {
     return texto.split(/(\[E\d+\])/g).map((parte, i) => {
       const ref = parte.slice(1, -1)
       if (i % 2 === 0 || !r.pasos.some(p => p.solicitud.referencia === ref))
-        return r.fuentes.includes('DOC') ? parte : <ConMontos key={i} texto={textoDeObra(parte)} />
+        return <React.Fragment key={i}>{textoConMontos(r, parte)}</React.Fragment>
       return <button key={i} type="button" className="ch-referencia"
         aria-label={'Consultar evidencia ' + ref} aria-expanded={activa === ref}
         aria-controls={activa === ref ? panel : undefined}
@@ -297,13 +324,10 @@ function Sintesis({ r, eventos }: { r: ResultadoChat; eventos: Evento[] }) {
   }
   return (
     <>
-      {comparacion?.aviso && <p className="ch-error" role="alert">{comparacion.aviso}</p>}
-      <p className="ch-texto">
-        {r.texto.split(/(\*\*[^*\n]+\*\*)/g).map((parte, i) => i % 2
-          ? <strong key={i}>{contenido(parte.slice(2, -2))}</strong>
-          : <React.Fragment key={i}>{contenido(parte)}</React.Fragment>
-        )}
-      </p>
+      {/\[E\d+\]/.test(r.texto) ? <>
+        <strong>Respuesta con referencias</strong>
+        <TextoRespuesta texto={r.texto} contenido={contenido} />
+      </> : null}
       {paso && activa && (
         <section className="ch-detalle" ref={detalle} id={panel} tabIndex={-1}
           aria-label={'Evidencia ' + activa}
@@ -537,8 +561,10 @@ export function Intercambio({
           )}
         </div>
       )}
-      {r && (
-        <>
+      {!r && t.eventos.length > 0 && <Cronologia viva={vivo} eventos={t.eventos} />}
+      {r && <>
+        {r.nativo ? <Respuesta r={r} /> : <Comparar tabla={r.comparativa} texto={r.texto} />}
+        <DetalleTurno>
           {imp && (
             <div className="ch-neto" data-negativo={imp.utilidad < 0}>
               <div>
@@ -582,7 +608,7 @@ export function Intercambio({
               </div>
             </div>
           )}
-          {r.nativo ? <Sintesis r={r} eventos={t.eventos} /> : <Comparar tabla={r.comparativa} texto={r.texto} />}
+          {r.nativo && <Sintesis r={r} eventos={t.eventos} />}
           {!!r.discrepancias?.length && (
             <section className="ch-discrepancias" aria-label="Discrepancias documentales">
               <h3>
@@ -617,45 +643,43 @@ export function Intercambio({
               'El motor comprueba cifras. La interpretación requiere revisión humana.'}
             {r.guardado === false && ' Este turno no se guardó en la memoria del servidor.'}
           </small>
-        </>
-      )}
-      {t.eventos.length > 0 && <Cronologia viva={vivo} eventos={t.eventos} respuesta={r} />}
-      {r && (
-        <details className="ch-traza">
-          <summary>
-            <I name="FileText" size={16} />
-            Ver ejecución y fuentes
-            <I name="ChevronDown" size={16} />
-          </summary>
-          <p>
-            Cierre {t.version} ({consultas} {consultas === 1 ? 'llamada' : 'llamadas'} en {segundos(r.ms)})
-          </p>
-          {o && (
-            <Evidencia datos={{ Estimación: pesos(o.deepseek ?? o.neto), Motor: pesos(o.motor) }} />
-          )}
-          {r.pasos.map((p, i) => (
-            <div key={i}>
-              <b>
-                {typeof p.solicitud.referencia === 'string' && '[' + p.solicitud.referencia + '] '}
-                Ronda {p.ronda} ({p.solicitud.herramienta?.replaceAll('_', ' ') || p.solicitud.partida})
-              </b>
-              {Object.entries(p.datos).map(([k, d]) => (
-                <details key={k}>
-                  <summary>
-                    {firma(k)}
-                    <I name="ChevronDown" size={15} />
-                  </summary>
-                  {k === 'GRAIL' && Array.isArray(d.evidencias) ? <Hallazgos datos={d} /> : <Evidencia datos={d} />}
-                </details>
-              ))}
-            </div>
-          ))}
-          {r.nativo && r.llamadas.length > 0 && <details>
-            <summary>Registro de llamadas</summary>
-            {r.llamadas.map((l,i) => <p key={i}>{l.modelo} ({l.tokens == null ? 'Tokens sin informar' : numero(l.tokens) + ' tokens'})</p>)}
-          </details>}
-        </details>
-      )}
+          {t.eventos.length > 0 && <Cronologia viva={false} eventos={t.eventos} respuesta={r} />}
+          <details className="ch-traza">
+            <summary>
+              <I name="FileText" size={16} />
+              Ver ejecución y fuentes
+              <I name="ChevronDown" size={16} />
+            </summary>
+            <p>
+              Cierre {t.version} ({consultas} {consultas === 1 ? 'llamada' : 'llamadas'} en {segundos(r.ms)})
+            </p>
+            {o && (
+              <Evidencia datos={{ Estimación: pesos(o.deepseek ?? o.neto), Motor: pesos(o.motor) }} />
+            )}
+            {r.pasos.map((p, i) => (
+              <div key={i}>
+                <b>
+                  {typeof p.solicitud.referencia === 'string' && '[' + p.solicitud.referencia + '] '}
+                  Ronda {p.ronda} ({p.solicitud.herramienta?.replaceAll('_', ' ') || p.solicitud.partida})
+                </b>
+                {Object.entries(p.datos).map(([k, d]) => (
+                  <details key={k}>
+                    <summary>
+                      {firma(k)}
+                      <I name="ChevronDown" size={15} />
+                    </summary>
+                    {k === 'GRAIL' && Array.isArray(d.evidencias) ? <Hallazgos datos={d} /> : <Evidencia datos={d} />}
+                  </details>
+                ))}
+              </div>
+            ))}
+            {r.nativo && r.llamadas.length > 0 && <details>
+              <summary>Registro de llamadas</summary>
+              {r.llamadas.map((l,i) => <p key={i}>{l.modelo} ({l.tokens == null ? 'Tokens sin informar' : numero(l.tokens) + ' tokens'})</p>)}
+            </details>}
+          </details>
+        </DetalleTurno>
+      </>}
     </article>
   )
 }

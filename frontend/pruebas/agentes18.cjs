@@ -317,6 +317,8 @@ async function probar() {
     await p.locator('[name=pregunta]').fill('Consulta el acta')
     await esperar('Consultar P001')
     assert(!(await permiso.isChecked()))
+    await p.getByText('Revisa el sector este.', { exact: true }).waitFor()
+    await p.getByRole('button', { name: 'Ver detalles', exact: true }).click()
     await p.locator('summary').filter({ hasText: '[E1] Ver D04, F3' }).click()
     await p.getByText('Medición pendiente del sector este.').waitFor()
     await p.setViewportSize({ width: 375, height: 812 })
