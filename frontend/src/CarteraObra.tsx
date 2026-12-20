@@ -274,7 +274,7 @@ function Partida({
           <input name="unidad" required maxLength={12} defaultValue={original?.unidad ?? 'un'} />
         </label>
         <Entero nombre="cantidad" titulo="Cantidad" min={1} valor={original?.cantidad ?? 1} />
-        <Entero moneda nombre="precio" titulo="Precio unitario (CLP)" valor={original?.precio} />
+        <Entero moneda nombre="precio" titulo="Costo unitario presupuestado (CLP)" valor={original?.precio} />
         <Entero nombre="avance" titulo="Avance validado en unidades" valor={original?.avance} />
         <Entero
           nombre="dias"
@@ -292,8 +292,8 @@ function Partida({
             valor={original.desfase}
           />
         )}
-        <Entero moneda nombre="real" titulo="Costo real (CLP)" valor={original?.real} />
-        <Entero moneda nombre="pendiente" titulo="Costo pendiente (CLP)" valor={original?.pendiente} />
+        <Entero moneda nombre="real" titulo="Costo real acumulado (CLP)" valor={original?.real} />
+        <Entero moneda nombre="pendiente" titulo="Costo estimado por completar (CLP)" valor={original?.pendiente} />
         <label className="ct-campo ct-doble">
           Predecesoras separadas por coma
           <input name="pre" placeholder="P01, P02" defaultValue={original?.pre.join(', ')} />
