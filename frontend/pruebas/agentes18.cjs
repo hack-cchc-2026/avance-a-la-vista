@@ -288,7 +288,7 @@ async function probar() {
       if (datos.accion === 'chat') {
         permisos.push(datos.compartir_texto)
         actas.chat = [{
-          id: 18 + permisos.length, pregunta: datos.pregunta, conclusion: 'Revisa el sector este [E1]. **200000 CLP** de 5000000 CLP el 2027-02-17.',
+          id: 18 + permisos.length, pregunta: datos.pregunta, conclusion: 'Revisa el sector este [E1]. **200000 CLP** de 5000000 CLP el 2027-02-17. Diferencia **200000** CLP y presupuesto CLP **5000000**.',
           nativo: true, revision: v.revision, cursor: actas.cursor, proveedor: 'sintetico',
           llamadas: [], referencias: datos.compartir_texto ? ['E1'] : ['E1', 'E2'],
           suficiencia: datos.compartir_texto ? [
@@ -358,7 +358,7 @@ async function probar() {
     assert(!(await permiso.isChecked()))
     const mensaje = p.locator('.ch-texto:visible').filter({ hasText: 'Revisa el sector este.' }).first()
     await mensaje.waitFor()
-    assert.equal(await mensaje.locator('strong').innerText(), '$200.000')
+    assert.deepEqual(await mensaje.locator('strong').allInnerTexts(), ['$200.000', '$200.000', '$5.000.000'])
     assert.match(await mensaje.innerText(), /\$200\.000 de \$5\.000\.000 el 17 feb 2027/)
     assert.doesNotMatch(await mensaje.innerText(), /\*\*|CLP/)
     const turno = p.locator('article').filter({ hasText: 'Revisa el sector este.' })
