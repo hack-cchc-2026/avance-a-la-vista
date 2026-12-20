@@ -33,6 +33,10 @@ e importes. Para consultas de dotación observada o sin cantidad a simular devue
 LIMITES = {"partida": 32, "identificador": 64, "indicador": 64}
 
 
+class SinObjetivos(ValueError):
+    """Borrador vacío que el planificador puede rehacer sin ampliar el catálogo."""
+
+
 def guia(catalogo):
     fuentes = "\n".join(f"{k} · {h.descripcion}" for k, h in catalogo.items())
     personas = DOTACION if "simular_dotacion" in catalogo else "Devuelve personas vacía."
@@ -86,6 +90,8 @@ def interpretar(respuesta, catalogo):
                 or not re.fullmatch(r"¿[^¿?]+\?", aclaracion) or re.search(r"\[E\d+\]", aclaracion)):
             raise ValueError("El pedido de aclaración no es válido.")
         return [], [], aclaracion
+    if propuestas == []:
+        raise SinObjetivos("La consulta requiere al menos un objetivo verificable.")
     if not isinstance(propuestas, list) or not 1 <= len(propuestas) <= 12:
         raise ValueError("Faltan objetivos verificables o se superó el máximo del turno.")
     metas = []

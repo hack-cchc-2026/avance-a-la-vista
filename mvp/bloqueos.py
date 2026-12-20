@@ -151,10 +151,10 @@ class Recuperacion:
                 datos, codigo = None, "herramienta_rechazada"
             else:
                 codigo = clasificar(nombre, datos) if isinstance(datos, dict) else None
-            restante = control()
-            if not codigo:
                 if nombre == self.rechazada:
                     self.rechazada = ""
+            restante = control()
+            if not codigo:
                 return datos, None
             if codigo == "sin_cotizacion" and not any(
                 nombre in m["herramientas"] and necesita_cotizacion(m) for m in metas

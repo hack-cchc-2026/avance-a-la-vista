@@ -179,13 +179,32 @@ def auditar(plan, historial, catalogo, proveedor, registro, control):
         raise CoberturaIncompleta() from None
 
 
+def _replanificar(mensajes, catalogo, proveedor, registro, control, evento):
+    yield evento("correccion", ronda=0, fase="replanificacion")
+    yield evento("consulta", ronda=0, fase="replanificacion")
+    alcance = _consultar(proveedor, mensajes, cobertura.esquema(catalogo), registro, control)
+    yield evento("proveedor", ronda=0, fase="replanificacion",
+                 tokens=registro[-1].get("tokens") if registro else None)
+    return alcance
+
+
 def revisar(alcance, historial, catalogo, proveedor, registro, control, evento, anterior=None,
             *, margen=False):
     """Cada corrección requiere otro dictamen en un contexto separado."""
     previo = None
     for intento in range(3):
         extra = 2 if intento == 2 else 0
-        objetivos, metas, pregunta_aclaratoria = cobertura.interpretar(alcance, catalogo)
+        try:
+            objetivos, metas, pregunta_aclaratoria = cobertura.interpretar(alcance, catalogo)
+        except cobertura.SinObjetivos:
+            if intento:
+                raise CoberturaIncompleta() from None
+            # Empezar de nuevo a partir del encargo, sin reenviar el borrador vacío.
+            previo = 0
+            guia = cobertura.guia(catalogo) + "\nIndica metas verificables o una pregunta aclaratoria."
+            mensajes = [{"role": "system", "content": guia}, *historial]
+            alcance = yield from _replanificar(mensajes, catalogo, proveedor, registro, control, evento)
+            continue
         if pregunta_aclaratoria:
             return {}, [], [], pregunta_aclaratoria, extra
         plan = json.loads(alcance["tool_calls"][0]["function"]["arguments"]) | {"metas": metas}
@@ -221,7 +240,6 @@ def revisar(alcance, historial, catalogo, proveedor, registro, control, evento, 
         if intento and (intento == 2 or not margen or pendientes >= previo):
             raise CoberturaIncompleta(errores)
         previo = pendientes
-        yield evento("correccion", ronda=0, fase="replanificacion")
         # La solicitud original queda al final. Separar los datos del plan de las instrucciones.
         guia = (
             cobertura.guia(catalogo)
@@ -234,11 +252,4 @@ en aclaracion. No inventes filtros ni sustituyas la operación por otra simulaci
         )
         datos = json.dumps({"borrador": plan, "discrepancias": errores}, ensure_ascii=False)
         mensajes = [{"role": "system", "content": guia}, {"role": "user", "content": datos}, *historial]
-        yield evento("consulta", ronda=0, fase="replanificacion")
-        alcance = _consultar(proveedor, mensajes, cobertura.esquema(catalogo), registro, control)
-        yield evento(
-            "proveedor",
-            ronda=0,
-            fase="replanificacion",
-            tokens=registro[-1].get("tokens") if registro else None,
-        )
+        alcance = yield from _replanificar(mensajes, catalogo, proveedor, registro, control, evento)

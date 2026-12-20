@@ -283,7 +283,7 @@ def orientar(balance, disponibles):
     )
 
 
-def informe(balance, hechos, texto=""):
+def informe(balance, hechos, texto="", *, revalidados=False):
     """Registro de comprobaciones para el caso en que no se puede publicar una conclusión."""
     # Preservar las frases del agente con fuentes respaldadas aunque
     # comparta una línea con otra comparación. No cortar a mitad de frase.
@@ -314,7 +314,7 @@ def informe(balance, hechos, texto=""):
             for ref in refs:
                 # Una referencia puede sostener un indicador y carecer de otro.
                 # Sin prosa solo llegan hechos revalidados de metas confirmadas.
-                if (texto and ref not in validas) or ref in publicadas:
+                if (not revalidados and ref not in validas) or ref in publicadas:
                     continue
                 publicadas.add(ref)
                 for h in hechos.get(ref[1:], [])[:8]:

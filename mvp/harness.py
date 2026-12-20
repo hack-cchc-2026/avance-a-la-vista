@@ -124,7 +124,7 @@ def verificar(texto, evidencias, vinculados=None):
     return refs
 
 
-def _hallazgos(textos, evidencias, metas, pasos):
+def _hallazgos(textos, evidencias, metas, pasos, control):
     """Recuperar hechos trazables, nunca la prosa de una respuesta rechazada."""
     # Una línea por objetivo según GUIA. No cortar una frase por la mitad ni
     # permitir que una cita valide el resto de una respuesta fallida.
@@ -135,6 +135,7 @@ def _hallazgos(textos, evidencias, metas, pasos):
         for linea in texto.splitlines()[:12]:
             if not CITA.search(linea) or linea in lineas:
                 continue
+            control()
             hechos = {}
             try:
                 verificar(linea, evidencias, hechos)
@@ -188,7 +189,7 @@ def _investigar(pregunta, historial, catalogo, vigente, *, proveedor="deepseek",
         vigente()
         restante = limite - time.monotonic()
         if restante <= 0:
-            if metas and pasos:
+            if metas and (pasos or recuperacion.rechazada):
                 raise _FinDePresupuesto(parcial("tiempo"))
             raise ValueError("Tiempo de investigación agotado. No se emitió una conclusión.")
         return restante
@@ -287,10 +288,10 @@ def _investigar(pregunta, historial, catalogo, vigente, *, proveedor="deepseek",
         vigente()
         if motivo in ("rondas", "acciones", "fuentes") and recuperacion.rechazada:
             motivo = "herramienta_rechazada"
-        if (not balance and motivo in ("herramienta_rechazada", "cita_invalida")
-                and pasos and not objetivos and "leer_adjunto" not in catalogo):
-            balance, hechos = _hallazgos((descartado, borrador), evidencias, metas, pasos)
-            vigente()
+        revalidar = not balance and (bool(pregunta_pendiente) or motivo in ("herramienta_rechazada", "cita_invalida"))
+        if revalidar and pasos and not objetivos and "leer_adjunto" not in catalogo:
+            balance, hechos = _hallazgos((descartado, borrador), evidencias, metas, pasos, control)
+            control()
         balance = balance or suficiencia.evaluar(metas, pasos, personas=objetivos)
         hechos = hechos or {}
         if motivo == "herramienta_rechazada" and not pregunta_pendiente:
@@ -305,7 +306,7 @@ def _investigar(pregunta, historial, catalogo, vigente, *, proveedor="deepseek",
         for ref, filas in hechos.items():
             if "E"+ref in refs:
                 pasos[int(ref)-1]["hechos"] = filas
-        informe = suficiencia.informe(balance, hechos, texto)
+        informe = suficiencia.informe(balance, hechos, texto, revalidados=bool(revalidar and hechos))
         if pregunta_pendiente:
             informe = informe + "\n" + pregunta_pendiente if pasos else pregunta_pendiente
         return evento("resultado", nativo=True, metas=metas, cobertura=[], suficiencia=balance,
@@ -351,8 +352,8 @@ def _investigar(pregunta, historial, catalogo, vigente, *, proveedor="deepseek",
             try:
                 vinculados = {}
                 refs = verificar(texto, evidencias, vinculados)
-                if not refs and recuperacion.rechazada:
-                    yield parcial("herramienta_rechazada", pregunta_pendiente=texto)
+                if not refs and (recuperacion.rechazada or borrador):
+                    yield parcial("fuentes", pregunta_pendiente=texto)
                     return
                 if refs and "leer_adjunto" in catalogo:
                     fuentes = {evidencias[i]["codigo"] for i in refs}
