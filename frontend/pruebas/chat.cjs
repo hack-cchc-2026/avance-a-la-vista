@@ -219,13 +219,26 @@ async function ensayo() {
       if (await aviso.isVisible()) await aviso.getByRole('button', { name: 'Cerrar' }).click()
     }
     const campo = p.getByRole('textbox', { name: 'Mensaje para OdinIA' })
-    async function editarFallida(pregunta) {
+    const ayudaReenvio = 'Revisa la pregunta y pulsa Enviar.'
+    async function editarFallida(pregunta, cierre, vista) {
       const antes = consultas.length
+      const original = consultas.at(-1)
       await campo.fill('Borrador de prueba')
       await ultimo.getByRole('button', { name: 'Editar y reenviar' }).press('Enter')
       assert.equal(await campo.inputValue(), pregunta)
       assert(await campo.evaluate(el => document.activeElement === el))
       assert.equal(consultas.length, antes)
+      await p.getByRole('status').filter({ hasText: ayudaReenvio }).waitFor()
+      assert.equal(await campo.getAttribute('aria-describedby'), 'ch-limite')
+      assert(await boton('Enviar').isEnabled())
+      await p.locator('.ch-dialogo').screenshot({ path: process.env.GUIA + '/183-' + vista + '.png' })
+      siguiente = { caso: 'cierre', flujo: eventos(cierre, 'cierre') }
+      await Promise.all([p.waitForResponse(origen + '/api/chat/eventos'), campo.press('Enter')])
+      await ultimo.getByText(sinCitas(respuestaCierre), { exact: true }).waitFor()
+      assert.equal(consultas.length, antes + 1)
+      assert.deepEqual(consultas.at(-1), original)
+      assert.equal(await p.getByText(ayudaReenvio).count(), 0)
+      assert.deepEqual(errores, [])
     }
     const bandeja = p.getByRole('region', { name: 'Adjunto de la consulta' })
     const permiso = bandeja.getByRole('checkbox')
@@ -569,7 +582,7 @@ async function ensayo() {
     await enviar('corte', 'Simular corte de conexión')
     await ver('La conexión terminó sin una respuesta verificada.')
     assert.equal(await campo.inputValue(), 'Simular corte de conexión')
-    await editarFallida('Simular corte de conexión')
+    await editarFallida('Simular corte de conexión', inicio, 'completo')
     version = { ...version, commit: 'de'.repeat(20) }
     await enviar('corte', 'Consulta durante el despliegue')
     await ver('OdinIA se actualizó. Vuelve a enviar la pregunta.')
@@ -577,6 +590,16 @@ async function ensayo() {
     await enviar('divergente', 'Simular otra versión')
     await ver(/El cierre cambió\. Vuelve a consultar\.|La respuesta pertenece a otro cierre\./)
     assert.equal(await p.getByText(descartada).count(), 0)
+    // Recuperar otra pregunta invalida la autorización del acta en preparación.
+    const antesDeEditar = consultas.length
+    await adjuntar(acta, 'chat/documentos')
+    await permiso.check()
+    await ultimo.getByRole('button', { name: 'Editar y reenviar' }).press('Enter')
+    assert(!(await permiso.isChecked()))
+    assert(await boton('Enviar').isDisabled())
+    await campo.press('Enter')
+    assert.equal(consultas.length, antesDeEditar)
+    await quitar()
     const nueva = await adjuntar(ruta, 'previsualizar')
     await enviar('conflicto', 'Simular vencimiento del documento', nueva)
     await bandeja
@@ -584,10 +607,16 @@ async function ensayo() {
       .filter({ hasText: /vencida|venció/ })
       .waitFor()
     await campo.fill('¿Sigue vigente?')
+    await ultimo.getByRole('button', { name: 'Editar y reenviar' }).press('Enter')
+    assert.equal(await campo.inputValue(), 'Simular vencimiento del documento')
     assert(await boton('Enviar').isDisabled())
+    await campo.press('Enter')
+    assert.equal(consultas.length, antesDeEditar + 1)
     sinDatosPrivados(await almacen())
     await click('Eliminar conversación')
     await click('Eliminar del navegador')
+    // Tras el reenvío correcto se borra también la memoria del servidor antes de recargar.
+    await ver(sinCitas(respuestaActa))
     await p.reload()
     await ver(sinCitas(respuestaActa))
     assert(!(await almacen()).includes('Simular corte de conexión'))
@@ -613,7 +642,7 @@ async function ensayo() {
     await otra.close()
     await enviar('corte', 'Tras eliminar el historial')
     await ver('La conexión terminó sin una respuesta verificada.')
-    assert.equal(consultas.length, 8)
+    assert.equal(consultas.length, 9)
     await p.evaluate((respuesta) => {
       const key = Object.keys(localStorage).find((k) => k.startsWith('p165.chat.v5.'))
       const h = JSON.parse(localStorage.getItem(key))
@@ -1291,7 +1320,8 @@ async function ensayo() {
     assert.deepEqual(errores, [])
     await enviar('corte', 'Corte desde el panel lateral', undefined, nuevo)
     await ver('La conexión terminó sin una respuesta verificada.')
-    await editarFallida('Corte desde el panel lateral')
+    await editarFallida('Corte desde el panel lateral', nuevo, 'lateral')
+    console.log('✓ Editar y reenviar exige un envío explícito y único en pantalla completa y panel lateral')
     console.log('✓ El panel lateral conserva la salvedad y cierra solo el detalle con Escape')
 
   } finally {

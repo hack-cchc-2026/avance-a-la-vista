@@ -91,6 +91,7 @@ function ChatActual({
   const [id, activar] = useState<string | null>(() => inicial.hilos[0]?.id ?? null)
   const [aviso, avisar] = useState(inicial.advertencia)
   const [borrador, escribir] = useState('')
+  const [reenvio, indicarReenvio] = useState(false)
   const [turno, cambiar] = useState<Turno | null>(null)
   const [adjunto, adjuntar] = useState<Adjunto | null>(null)
   const [leyendo, procesar] = useState(false)
@@ -106,6 +107,7 @@ function ChatActual({
   const sugerida = useRef(false)
   useEffect(() => {
     if (sugerida.current) editar('')
+    indicarReenvio(false)
     autorizar(false)
     mostrarRespuesta(false)
   }, [p.version])
@@ -169,6 +171,7 @@ function ChatActual({
   }, [visible])
   function editar(s: string) {
     sugerida.current = false
+    indicarReenvio(false)
     escribir(s)
     autorizar(false)
   }
@@ -176,6 +179,10 @@ function ChatActual({
     editar(s)
     sugerida.current = p.sugerencias.includes(s)
     campo.current?.focus()
+  }
+  function prepararReenvio(s: string) {
+    elegir(s)
+    indicarReenvio(true)
   }
   function quitar() {
     adjuntar(null)
@@ -456,6 +463,7 @@ function ChatActual({
   const avisoIA = (
     <div className="aviso-ia">
       <span id="ch-limite" role="status">
+        {reenvio && enviarHabilitado && <strong>Revisa la pregunta y pulsa Enviar. </strong>}
         {perfil === null
           ? 'Consultando disponibilidad de IA…'
           : servicios.estado === 'error'
@@ -569,7 +577,7 @@ function ChatActual({
                     t={ultimo}
                     version={p.version}
                     vivo={!!turno}
-                    repetir={ocupado ? undefined : elegir}
+                    repetir={ocupado ? undefined : prepararReenvio}
                     abrirArchivo={abrirArchivo}
                   />
                 )}
@@ -871,7 +879,7 @@ function ChatActual({
                     key={i}
                     t={t}
                     version={p.version}
-                    repetir={lector || ocupado ? undefined : elegir}
+                    repetir={lector || ocupado ? undefined : prepararReenvio}
                     abrirArchivo={abrirArchivo}
                   />
                 ))}
