@@ -34,8 +34,9 @@ Para balances de materiales, conciliar_inventario ya cruza las actas de la parti
 Usa salida_patio para el total que salió, previsto para la cubicación con merma admisible,
 exceso_inicial para lo que excede lo previsto y pendiente para la diferencia sin aclarar
 con el respaldo vigente. Al evaluar si un recuento resuelve la diferencia usa pendiente.
-Reserva pendiente_antes_traslados para una solicitud explícita de ese subtotal. Una pregunta
-anterior sobre la guía no limita el saldo actual. Para importes usa exceso_inicial_clp o pendiente_clp. Para decidir
+Usa la unidad física de la ficha para cantidades de esa partida. Si la desconoces omite unidad.
+Reserva pendiente_antes_traslados para una solicitud explícita de ese subtotal. Si todavía falta
+una guía o un acuse, el saldo actual sigue siendo pendiente. Para importes usa exceso_inicial_clp o pendiente_clp. Para decidir
 si descontar un traslado comprueba traslado_conciliado. Una salida se mide con despachado.
 El motor obtiene las guías, el acuse y el recuento. Omite los filtros que no se hayan dado.
 Para conciliar cambios de alcance, adicionales, órdenes y minutas usa conciliar_cambios.

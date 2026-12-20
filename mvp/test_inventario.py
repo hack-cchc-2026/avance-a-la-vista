@@ -254,6 +254,8 @@ class Chat(unittest.TestCase):
                                  consentimiento=True, compartir_texto=False)["chat"][-1]
         self.assertFalse(chat["parcial"])
         self.assertEqual(chat["suficiencia"][0]["estado"], "confirmada")
+        self.assertIn("Unidad física de INST en la ficha: t.", modelo.call_args_list[0].args[1][-1]["content"])
+        self.assertEqual(chat["pregunta"], "¿Qué diferencia queda?")
         self.assertNotIn("Guía firmada de salida de", str(modelo.call_args_list))
         self.assertNotIn("La recepción corresponde", str(chat))
         self.assertEqual({f["folio"]: f["acta"] for f in chat["citas_actas"]}, ids)
