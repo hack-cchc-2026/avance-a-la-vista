@@ -1,4 +1,4 @@
-import { avisoVerificacion, DetalleTurno, lectura, ObjetivosTurno } from './DetalleTurno'
+import { avisoVerificacion, DetalleTurno, lectura, ObjetivosTurno, paraLectura } from './DetalleTurno'
 import { FuenteTerreno, ParteSemanal } from './FuenteTerreno'
 import { Evidencia } from './Evidencia'
 import { Mediciones, Metas } from './MedicionesObra'
@@ -330,6 +330,11 @@ function ActasCitadas({ v, turno }: { v: Vista; turno: TurnoObra }) {
   )
 }
 
+function resumenTurno(turno: Vista['chat'][number]) {
+  const r = paraLectura(turno.conclusion, turno)
+  return textoLocal(lectura(r.texto, !!r.parcial, r.suficiencia?.some(m => m.estado === 'confirmada')))
+}
+
 function Dialogo({ v, corregir }: { v: Vista; corregir?: (turno: number) => void }) {
   return (
     <>
@@ -338,7 +343,7 @@ function Dialogo({ v, corregir }: { v: Vista; corregir?: (turno: number) => void
           {(v.cursor !== t.cursor || v.revision !== t.revision) && <small>Antecedentes anteriores</small>}
           <h3>{t.pregunta}</h3>
           <p style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>
-            {textoLocal(lectura(t.conclusion, t))}
+            {resumenTurno(t)}
           </p>
           {v.correcciones.some((c) => c.propia && c.turno === t.id &&
             c.estado !== 'rechazada' && c.estado !== 'revocada') && (

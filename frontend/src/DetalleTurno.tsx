@@ -14,19 +14,30 @@ export function avisoVerificacion(turno?: Verificacion) {
   if (turno?.suficiencia?.some(m => m.estado === 'solo_cita')) return 'Hay interpretaciones sin verificar'
 }
 
+// Un código como O1 también puede ser una partida. Solo retirar el estado exacto del plan.
+export function paraLectura(texto: string, turno: Verificacion) {
+  const estados = new Set(turno.suficiencia?.map(m => m.id + ' · ' + m.detalle))
+  return {
+    texto: texto.split(/\r?\n/).filter(linea =>
+      !estados.has(linea.replace(/[ \t]*\[E\d+\]/g, '').trim())).join('\n'),
+    parcial: avisoVerificacion(turno) ? undefined : turno.parcial ?? undefined,
+    suficiencia: turno.suficiencia,
+  }
+}
+
 // El informe del servidor intercala estados de objetivos con frases verificadas.
 // La vista de detalle y la exportación siempre reciben la respuesta original.
-export function lectura(texto: string, turno: Verificacion) {
-  // O1 puede ser tanto un objetivo como el código de una partida con mediciones.
-  const estados = new Set(turno.suficiencia?.map(m => m.id + ' · ' + m.detalle))
-  const respuesta = texto
+export function lectura(texto: string, parcial: boolean, conRespaldo = false) {
+  const lineas = texto.split(/\r?\n/).filter(linea =>
+    !/^\s*Investigación parcial\. Revisa los resultados por objetivo\.\s*$/.test(linea))
+  const respuesta = lineas.join('\n')
     .replace(/[ \t]*\[E\d+\]/g, '')
-    .split(/\r?\n/)
-    .map(linea => linea.trim())
-    .filter(linea => !estados.has(linea) && linea !== 'Investigación parcial. Revisa los resultados por objetivo.')
-    .join('\n').trim()
+    .replace(/^[ \t]+/gm, '')
+    .trim()
+  if (!respuesta && (conRespaldo || /^\s*O\d+\s*·\s*Con respaldo\b/im.test(texto)))
+    return 'Hay información verificada. Abre los detalles para consultar los objetivos con respaldo.'
   if (!respuesta) return 'No pude verificar la respuesta con los antecedentes disponibles.'
-  if (turno.parcial && !avisoVerificacion(turno) && !respuesta.includes('¿') && !/\b(?:falta|pendiente|sin verificar|no pude|no se pudo)\b/i.test(respuesta))
+  if (parcial && !respuesta.includes('¿') && !/\b(?:falta|pendiente|sin verificar|no pude|no se pudo)\b/i.test(respuesta))
     return respuesta + '\nQueda parte de la consulta sin verificar.'
   return respuesta
 }

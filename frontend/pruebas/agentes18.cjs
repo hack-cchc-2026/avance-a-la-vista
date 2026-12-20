@@ -455,6 +455,17 @@ async function probar() {
     await anterior.getByText(/Párrafo no disponible/).waitFor()
     assert.equal(await anterior.locator('blockquote').count(), 0)
     assert.deepEqual(permisos, [true, false])
+    actas.chat = [{ ...actas.chat[0], pregunta: 'Revisar objetivos del corte',
+      conclusion: 'Investigación parcial. Revisa los resultados por objetivo.\nO1 · Con respaldo [E1]',
+      parcial: 'tiempo', citas_actas: [],
+    }]
+    await p.reload()
+    await abrir('Proyecto Norte')
+    const parcial = p.locator('article').filter({ hasText: 'Revisar objetivos del corte' })
+    await parcial.getByText(/Hay información verificada/).waitFor()
+    assert.doesNotMatch(await parcial.innerText(), /No pude verificar|O1 · Con respaldo/)
+    await parcial.getByRole('button', { name: 'Ver detalles' }).click()
+    await parcial.getByText('Objetivos con respaldo (1 de 1)').waitFor()
     console.log('✓ Dos folios por referencia, permiso por turno y cita ausente sin sustitución')
     // El servidor puede pedir una aclaración aunque haya cubierto el plan inicial.
     const pasoParte = (referencia, PP) => ({

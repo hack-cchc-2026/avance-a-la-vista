@@ -1,6 +1,6 @@
 import { Evidencia } from './Evidencia'
 import React from 'react'
-import { DetalleTurno, lectura, ObjetivosTurno } from './DetalleTurno'
+import { DetalleTurno, lectura, ObjetivosTurno, paraLectura } from './DetalleTurno'
 import { Hallazgos } from './Grail'
 import { I } from './ui'
 import { ConMontos } from './Cifras'
@@ -247,12 +247,13 @@ function textoConMontos(r: ResultadoChat, texto: string) {
   return r.fuentes.includes('DOC') ? texto : <ConMontos texto={textoDeObra(texto)} />
 }
 
-function Respuesta({ r }: { r: ResultadoChat }) {
-  const aviso = escenariosCitados(r)?.aviso
+function Respuesta({ r: turno }: { r: ResultadoChat }) {
+  const aviso = escenariosCitados(turno)?.aviso
+  const r = { ...turno, ...paraLectura(turno.texto, turno) }
   return (
     <>
       {aviso && <p className="ch-error" role="alert">{aviso}</p>}
-      <TextoRespuesta texto={lectura(r.texto, r)} contenido={parte => textoConMontos(r, parte)} />
+      <TextoRespuesta texto={lectura(r.texto, !!r.parcial, r.suficiencia?.some(m => m.estado === 'confirmada'))} contenido={parte => textoConMontos(r, parte)} />
       {!!r.discrepancias?.length && <p>Hay diferencias entre el documento y la obra. Revisa los detalles antes de decidir.</p>}
     </>
   )

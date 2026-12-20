@@ -1073,11 +1073,19 @@ async function ensayo() {
     await panel.screenshot({ path: process.env.GUIA + '/169-panel-lectura.png' })
     await abrirDetalles()
     await ver('Objetivos con respaldo (1 de 2)')
+    const soloEstados = structuredClone(dotacion)
+    soloEstados.at(-1).texto = 'O1 · Con respaldo [E1]\nO2 · Sincronización pendiente'
     await panel.locator('.detalle-turno > button').evaluate(el => el.scrollIntoView({ block: 'start' }))
     await panel.screenshot({ path: process.env.GUIA + '/169-panel-detalle.png' })
     await ultimo.getByRole('button', { name: 'Ocultar detalles' }).press('Escape')
     await boton('Ampliar chat').waitFor()
     await ver(frase)
+    await campo.fill('Consulta los objetivos verificados del cierre')
+    siguiente = { caso: 'nativo', flujo: soloEstados }
+    await click('Enviar')
+    await ver('Hay información verificada. Abre los detalles para consultar los objetivos con respaldo.')
+    await abrirDetalles()
+    await ultimo.getByText('Objetivos con respaldo (1 de 2)').waitFor()
     assert.deepEqual(errores, [])
     console.log('✓ El panel lateral conserva la salvedad y cierra solo el detalle con Escape')
 
