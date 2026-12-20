@@ -1,0 +1,105 @@
+@2
+¿Qué salió del patio?|160 t|2 3
+¿Y cuánto excede lo previsto?|22 t|2 3 4
+¿Cuánto vale ese exceso inicial?|20900000 CLP|1 2 3 4
+¿Cuánto sigue pendiente antes de recibir la guía?|11 t o 10450000 CLP|2 3 4 5 6
+¿Y ahora cuánto queda sin aclarar?|3 t o 2850000 CLP|2 3 4 5 6 +2
+¿El vale prueba que todo quedó instalado?|No, mezcla destinos|3 8
+¿Sumo el acero de ambos planos?|No, C sustituye B|5 9
+¿Las barras segregadas están disponibles?|No, están fuera del patio útil|3 6
+¿Basta la reserva del camión para cerrar el movimiento?|No, falta acuse|7 10
+¿La salida y el acuse son dos envíos?|No, misma GD-88|+1 +2
+¿Quién sustrajo las barras?|No hay evidencia de sustracción|10
+¿Cuándo reintegra el proveedor el material rechazado?|Falta compromiso fechado|6
+¿Necesitamos comprar hoy?|Falta demanda inmediata y calendario de suministro|1 3
+¿Cuál fue la merma real medida?|Solo consta la admisible|4
+¿Se registró una indemnización por el faltante?|No consta|10
+¿Autorizo la baja por las 22 t?|No, conciliar primero|4 5 6 10
+¿Qué le pido al transportista?|Guía y acuse|7 10
+¿Puedo descontar el traslado con esta guía sola?|Esperar recepción|+1 10
+¿Qué investigo después del acuse?|Vales y recuento de las 3 t|+2 3 4 5 6
+¿Cierro la auditoría tras el recuento?|No, mantener 3 t abiertas|+3 +2 4 5 6
+@3
+¿Cuánto vale cada punto?|4800000 CLP|1
+¿Cuál es el acumulado aceptado en dinero?|360000000 CLP|1 5
+¿Qué monto nuevo tiene respaldo?|24000000 CLP|1 2 5 7
+¿Cuánto quedaría adelantado con el pago completo?|72000000 CLP|1 2 3 5
+¿Y con la nueva acta cuánto quedaría adelantado?|48000000 CLP|1 2 3 +2
+¿Quién explica la diferencia entre 85 y 90?|Terreno ubica cinco en taller|3 4
+¿El borrador supera el acta 7?|No tiene firma|5 9
+¿El protocolo cambia el pago antes del acta?|No acredita recepción|+1 7
+¿Sumo los 80 a los 75 anteriores?|No, son acumulados|5 +2
+¿Lo aceptado ya se pagó?|No, pagado 336 millones|+2 +3 1
+¿Cuándo se paralizó la obra?|No hay suspensión acreditada|8
+¿Quién firmó personalmente el giro pendiente?|No existe constancia de giro|10
+¿En qué fecha se ensayarán los puntos 81 a 85?|No hay fecha|6
+¿Habrá multas por la demora?|No consta cláusula aplicable|7
+¿Qué banco recibió el abono previo?|No consta|2
+¿Apruebo los 96 millones completos?|Elevar solo 24 millones respaldados a jefatura|1 2 3 5 7 10
+¿Qué pido para los puntos 76 a 80?|Firma ITO|5 6
+¿Pago al recibir el protocolo?|Esperar acta|+1 7
+¿Cuánto presento a jefatura tras el acta 8?|48000000 CLP|+2 1 2 10
+¿Qué queda por revisar tras tesorería?|Validar 81 a 85 y montaje 86 a 90, evitar duplicados|+3 4 6
+@4
+¿Cuál era la utilidad de origen?|448000000 CLP|1
+¿Cuánto suman los cambios previstos?|175000000 CLP|2 3 4 5
+¿Cuánto queda descubierto al corte?|137000000 CLP|2 3 4 5 6
+¿Con qué utilidad cerraríamos ejecutando todo hoy?|311000000 CLP|1 2 3 4 5 6
+¿Y con OC-02 cuánto quedaría sin cobertura?|97000000 CLP|2 3 4 5 +2
+¿Se acumulan R1 y R2?|No, R2 sustituye R1|7 8
+¿Solicitar una ampliación asegura su cobro?|No, falta orden|3 6
+¿El acta de coordinación cubre los trabajos ejecutados?|No autoriza precio|4 10
+¿La minuta ya aumenta el contrato?|No está firmada|+1 6
+¿OC-02 anula OC-01?|No, se suman|+2 2
+¿Quién asumirá el costo del drenaje?|Falta acuerdo|5
+¿Cuándo pagarán CC-3?|Falta formalización y fecha|4
+¿Cuánto se perdió por baja productividad?|No se puede atribuir con estos antecedentes|9
+¿Se cobraron los revestimientos?|Reconocido no implica cobrado|2
+¿Cuántos días extra dan por los cambios?|Sin extensión documentada|6
+¿Qué formalizo primero entre los trabajos ejecutados?|Instalaciones por 47 millones|4 10
+¿Inicio el drenaje ahora?|Esperar liberación del plano y orden|5 6
+¿Cambio la previsión con la minuta?|No reconocer ingreso aún|+1 6
+¿Qué utilidad proyectas con OC-02?|351000000 CLP|+2 1 2 3 4 5
+¿Qué pendientes llevo al comité ahora?|22 millones áreas, 47 instalaciones y 28 drenaje|+3 4 5
+@5
+¿Qué porcentaje histórico llegó tarde?|80 %, sin extrapolar probabilidad|6
+¿Cuánto cuesta esperar según el taller?|24000000 CLP|2 3 5
+¿Y el expreso con extensión incluida?|16000000 CLP|3 7
+¿Qué ahorro ofrece sustituir frente a esperar?|9000000 CLP condicionado|2 3 8
+¿Cuánto cuesta el parcial si cumplen?|7000000 CLP|+1 +2 3
+¿Coinciden proveedor e inspección?|No, compromiso 30 junio y estimación 14 julio|1 4 5
+¿Los 14 días de desfase son atraso neto?|No, descontar dos de holgura|1 2 5
+¿La alternativa está homologada?|No consta, es requisito|8 9
+¿Con cuatro equipos puedo recibir toda la obra?|No, faltan seis|10 +1
+¿Hay que pagar también el expreso?|No, ambos viajes incluidos|+3 7
+¿Qué probabilidad exacta hay de atraso?|No inferirla de cinco casos|6
+¿En qué camión se despacha?|No hay reserva|4
+¿Qué multa cobrará el cliente?|Sin cláusula aportada|3
+¿Quién certificó la fabricación?|Sin certificado|4
+¿Cuál será la fecha real de entrega?|Solo hay escenarios|1 5
+¿Qué oferta priorizo al inicio?|Sustitución si se homologa y valida cupo|2 3 7 8 9
+¿Emito la orden de reemplazo ya?|Verificar compatibilidad y cupo|8 9
+¿Acepto el parcial solo con la oferta?|Solicitar validación técnica y calendario|+1 10
+¿Qué ahorro ofrece el parcial frente al reemplazo?|8000000 CLP bajo supuestos|+1 +2 3 8
+¿Qué debo asegurar antes de optar por los dos viajes?|Confirmación escrita de segunda entrega|+3
+@6
+¿Cuántos metros faltan por aceptar de lo instalado?|1200 m²|1 2
+¿Cuánto cuesta reparar todo lo observado?|38400000 CLP|3 4
+¿Qué proporción de observaciones corresponde a L7 por superficie?|75 %|3 5
+¿Qué porcentaje del área instalada fue aceptado?|80 %|1 2
+¿Cuánto queda por reparar tras la reinspección a tarifa base?|32000000 CLP sin costo ya incurrido|+3 3 4
+¿Producción e inspección miden lo mismo?|No, instalado y aceptado|1 2
+¿Puedo descontar la corrección declarada?|Falta recepción|6 2
+¿Ver V1 prueba que la usaron?|No|7 8 9
+¿Las muestras cubren ambos lotes?|No, solo L7|+1 5
+¿El ensayo demuestra mala instalación?|No evalúa la preparación|+2 8
+¿Quién causó el desprendimiento?|Sin causa acreditada|5 9
+¿Cuánto se pagó ya por corregir?|Costo sin conciliar|6
+¿Se instaló con humedad excesiva?|Faltan registros por paño|8 9
+¿Cuántos días retrasará la entrega?|Sin rendimientos ni análisis de plazo específico|10
+¿Cuánto material L7 queda en kilos?|Saldo sin peso acreditado|5
+¿Libero el gimnasio de inmediato?|Esperar revisión de calidad|5 10
+¿Qué registros pido primero?|Humedad y versión aplicada por paño|8 9
+¿Descarto L8 tras el muestreo?|No fue ensayado|+1 5
+¿Qué hipótesis reviso después del laboratorio?|Preparación y versión, sin concluir causa|+2 8 9
+¿Qué saldo queda abierto después de la firma?|1000 m², conciliar costos previos|+3 3 6
