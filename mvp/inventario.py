@@ -2,7 +2,7 @@
 from collections import defaultdict
 import re
 
-from alcance_obra import NC
+from alcance_obra import NC, saldo_previo
 from archivo import normalizar
 import lectura_acta
 
@@ -36,6 +36,9 @@ def origenes(datos, campo):
 
 
 def corresponde(meta, datos):
+    if saldo_previo(meta) and any(g["estado"] == "recibida" for g in datos["guias"].values()):
+        # La conciliación vigente ya descontó un traslado. No reconstruye un corte anterior.
+        return False
     campo = meta.get("indicador")
     folios = {f["folio"].upper() for f in origenes(datos, campo)}
     codigos = set()

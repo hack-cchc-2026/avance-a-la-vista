@@ -175,10 +175,13 @@ const fallo = 'No se pudo verificar la respuesta. Revisa el cierre y vuelve a in
 export function sinDiagnostico(texto: string) {
   return /\bollama\b/i.test(texto) ? fallo : mensajePublico(texto)
 }
+export const actualizacionChat = 'OdinIA se actualizó. Vuelve a enviar la pregunta.'
+export const corteChat = 'La conexión terminó sin una respuesta verificada.'
 const avisos = [
+  actualizacionChat,
   'La consulta superó el tiempo de espera.',
   'El cierre cambió. Vuelve a consultar.',
-  'La conexión terminó sin una respuesta verificada.',
+  corteChat,
   'La respuesta pertenece a otro cierre.',
   'El cierre cambió o la vista previa venció. Vuelve a consultar.',
   'La respuesta no supera la comprobación de cifras y fuentes.',
@@ -485,6 +488,7 @@ export async function conversar(
     redirect: 'error',
   })
   if (res.status === 409) throw new CambioCierre('El cierre cambió. Vuelve a consultar.')
+  if ([502, 503, 504].includes(res.status)) throw new Error(corteChat)
   if (!res.ok || !res.body)
     throw new Error('No se pudo iniciar el chat. Comprueba el servidor local.')
   const lector = res.body.pipeThrough(new TextDecoderStream()).getReader()
@@ -536,7 +540,7 @@ export async function conversar(
           paso(evidencia(e))
         }
       }
-      if (done) throw new Error('La conexión terminó sin una respuesta verificada.')
+      if (done) throw new Error(corteChat)
     }
   } finally {
     await lector.cancel().catch(() => {})

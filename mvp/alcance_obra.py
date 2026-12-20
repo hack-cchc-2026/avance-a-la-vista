@@ -51,6 +51,9 @@ Usa la unidad física de la ficha para cantidades de esa partida. Si la desconoc
 Reserva pendiente_antes_traslados para una solicitud explícita de ese subtotal. Si todavía falta
 una guía o un acuse, el saldo actual sigue siendo pendiente. Para importes usa exceso_inicial_clp o pendiente_clp. Para decidir
 si descontar un traslado comprueba traslado_conciliado. Una salida se mide con despachado.
+Al preguntar cuánto sigue pendiente antes de recibir una guía o un acuse, comprueba el
+saldo vigente con conciliar_inventario, partida e indicador pendiente (pendiente_clp para
+un importe). Conserva en condicion la frase temporal literal. No simules un movimiento.
 Para una solicitud de traslado o reserva de camión usa reserva de conciliar_inventario.
 Para verificar si la obra de destino recibió un traslado (también al retomar una reserva
 o guía de despacho), usa conciliar_inventario y traslado_conciliado. El indicador recibido
@@ -122,6 +125,8 @@ y el traslado con acuse. Para evaluar una baja basta contrastar la cantidad, el 
 y el criterio administrativo incluidos en ese balance, sin atribuir autoridad.
 Comprueba la recepción de traslados con traslado_conciliado,
 incluso en contrapreguntas sobre reservas o guías. Un saldo de material por aclarar es distinto de un costo pendiente.
+La fase previa a recibir una guía o un acuse puede acotar el saldo pendiente vigente.
+La conciliación comprueba esa fase. No exijas un programa para esa lectura.
 El motor solo usa los respaldos vigentes, sin requerir que el usuario conozca sus folios.
 conciliar_cambios ya proyecta todos los cambios documentados con órdenes vigentes.
 También contrasta la formalización del cambio con la bitácora. Comprobar el límite
@@ -175,8 +180,18 @@ def subcontrato(meta):
     )
 
 
+def saldo_previo(meta):
+    """Fase documental de un saldo vigente. El conciliador debe confirmar que aún no hay acuse."""
+    return bool(meta.get("herramientas") == ["conciliar_inventario"]
+            and meta.get("partida") and not meta.get("historica") and not meta.get("programa")
+            and not SUPUESTO.search(normalizar(meta["objetivo"]))
+            and meta.get("indicador") in ("pendiente", "pendiente_clp")
+            and re.fullmatch(r"antes de recibir (?:(?:la|una) guia|(?:el|un) acuse(?: de recibo)?)",
+                             normalizar(meta.get("condicion", ""))))
+
+
 def hipotesis(meta):
-    if meta.get("programa") or meta.get("condicion"):
+    if meta.get("programa") or (meta.get("condicion") and not saldo_previo(meta)):
         return True
     objetivo = normalizar(meta["objetivo"])
     if meta.get("herramientas") == ["conciliar_cambios"]:
@@ -250,7 +265,10 @@ def revisar(meta, pregunta):
     if subcontrato(meta) and (meta["herramientas"] != ["buscar_grail"] or
                               meta.get("indicador") != "subcontrato_clp" or not meta.get("partida")):
         return "El importe del subcontrato exige subcontrato_clp y su propia acta en buscar_grail."
-    if meta.get("condicion", "").casefold() not in pregunta.casefold():
+    if saldo_previo(meta):
+        if not literal_completo(meta["condicion"], pregunta):
+            return "Indica la fase de recepción tal como aparece en la consulta."
+    elif meta.get("condicion", "").casefold() not in pregunta.casefold():
         return "La condición debe citar el mensaje actual."
     if not hipotesis(meta) and "simular_programa" not in meta["herramientas"]:
         return ""

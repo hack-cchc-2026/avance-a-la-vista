@@ -695,7 +695,7 @@ def asociar(texto, evidencias, cifras):
             cortes = set()
             for f in FECHA.finditer(normal):
                 clase = re.search(
-                    r"\b(entrega|objetivo|corte)\s*(?:el|al|del|para)?\s*[:·]?\s*$", normal[: f.start()]
+                    r"\b(entrega|objetivo|corte)(?: proyectada| prevista)?(?: es)?\s*(?:el|al|del|para)?\s*[:·]?\s*$", normal[: f.start()]
                 )
                 vincular(
                     [

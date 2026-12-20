@@ -560,6 +560,11 @@ async function ensayo() {
     assert.equal(await p.getByText(sinCitas(respuestaActa)).count(), 0)
     await enviar('corte', 'Simular corte de conexión')
     await ver('La conexión terminó sin una respuesta verificada.')
+    assert.equal(await campo.inputValue(), 'Simular corte de conexión')
+    version = { ...version, commit: 'de'.repeat(20) }
+    await enviar('corte', 'Consulta durante el despliegue')
+    await ver('OdinIA se actualizó. Vuelve a enviar la pregunta.')
+    assert.equal(await campo.inputValue(), 'Consulta durante el despliegue')
     await enviar('divergente', 'Simular otra versión')
     await ver(/El cierre cambió\. Vuelve a consultar\.|La respuesta pertenece a otro cierre\./)
     assert.equal(await p.getByText(descartada).count(), 0)
@@ -599,7 +604,7 @@ async function ensayo() {
     await otra.close()
     await enviar('corte', 'Tras eliminar el historial')
     await ver('La conexión terminó sin una respuesta verificada.')
-    assert.equal(consultas.length, 7)
+    assert.equal(consultas.length, 8)
     await p.evaluate((respuesta) => {
       const key = Object.keys(localStorage).find((k) => k.startsWith('p165.chat.v5.'))
       const h = JSON.parse(localStorage.getItem(key))

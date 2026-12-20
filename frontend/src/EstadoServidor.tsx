@@ -85,6 +85,24 @@ function suscribir(notificar: () => void) {
   }
 }
 
+export async function cambioDeVersion(anterior: string) {
+  if (!anterior) return false
+  // Un sondeo iniciado antes del corte podría devolver todavía el commit anterior.
+  if (datos.commit && datos.commit !== anterior) return true
+  const control = new AbortController()
+  const limite = window.setTimeout(() => control.abort(), 3000)
+  try {
+    const r = await fetchPanel('/api/version', { cache: 'no-store', redirect: 'error', signal: control.signal })
+    if (!r.ok) return false
+    const { commit } = await r.json()
+    return typeof commit === 'string' && /^(?:[0-9a-f]{40}|[0-9a-f]{64})$/i.test(commit) && commit !== anterior
+  } catch {
+    return false
+  } finally {
+    clearTimeout(limite)
+  }
+}
+
 const leer = () => datos
 const sinSuscripcion = () => () => {}
 
