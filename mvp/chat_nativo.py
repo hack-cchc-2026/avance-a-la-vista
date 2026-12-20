@@ -6,7 +6,7 @@ import sqlite3
 
 import gemelos
 from agente_obra_nativo import indice
-import fuentes_demo
+import herramienta_grail
 import controller
 import documentos
 import archivo
@@ -122,7 +122,7 @@ def contexto_simulacion(supuestos):
     return dict(ambiguo=True) if tasas else {}
 
 
-def capacidades(db, panel, recuerdos, anterior):
+def capacidades(db, panel, recuerdos, anterior, vigente=lambda: None):
     def simular(**args):
         if anterior.get("ambiguo") and not {"alza_materiales", "alcance"} <= args.keys():
             return dict(falta="Hay varios escenarios anteriores. Aclara porcentaje y alcance con el usuario.")
@@ -134,8 +134,6 @@ def capacidades(db, panel, recuerdos, anterior):
                                   "extension","personas","promesa","margen")} | {
             "moneda":"CLP", "version":panel["version"],
             "condiciones_pendientes":[v for k,v in panel["condiciones"].items() if k not in estado["checks"]]}
-    def grail(**filtros):
-        return fuentes_demo.consultar(db, ensayo=estado["ronda"], version=panel["version"], **filtros)
     def pronostico(partida):
         p = next((x for x in panel["promesas"] if x["partida"] == partida and not x["resultado"]), {})
         return indice(p, "plazo", True, dict(obra=c["obra"], partida=partida,
@@ -146,15 +144,7 @@ def capacidades(db, panel, recuerdos, anterior):
             dict(partida=dict(type="string",maxLength=32)), ("partida",), pronostico, "I07"),
         "cierre": Herramienta("Cierre vigente de obra, contrato, costos, plazo y restricciones pendientes.",
                              {}, (), cierre, "C01"),
-        "buscar_grail": Herramienta("Antecedentes verificados y línea base original del ensayo. La línea base puede haber cambiado por rectificaciones. Filtra por entidad exacta, "
-            "categoría o ID de observación. Usa consulta para texto libre sobre hechos de la obra. "
-            "local busca coincidencias, cascade amplía por relaciones, document prioriza documentos "
-            "y global agrupa antecedentes. Sin filtros devuelve antecedentes recientes.",
-            dict(consulta=dict(type="string",maxLength=400),
-                 modo=dict(type="string",enum=["local","cascade","document","global"]),
-                 entidad=dict(type="string",maxLength=120), categoria=dict(type="string",maxLength=240),
-                 observacion=dict(type="string",maxLength=120), limite=dict(type="integer",minimum=1,maximum=8)),
-            (), grail, "GRAIL"),
+        "buscar_grail": herramienta_grail.demo(db, panel, vigente),
         "simular_dotacion": Herramienta("Simula una cuadrilla en P165, la partida con ofertas en esta demo. "
             "Repite para cada alternativa. El alza porcentual se aplica a materiales pendientes de la obra "
             "salvo que se especifique P165. Una simulación no confirma disponibilidad ni suministro. "
@@ -224,7 +214,7 @@ def ejecutar(db, panel_fn, b, usuario, autorizar):
     historial = memoria_chat.leer(db, **ambito, ultimos_supuestos=ultimos)
     anterior = contexto_simulacion(ultimos)
     yield dict(tipo="cierre", ms=0, version=version, ensayo=ensayo)
-    catalogo = capacidades(db,panel,recuerdos,anterior)
+    catalogo = capacidades(db,panel,recuerdos,anterior,vigente)
     if doc:
         fragmentos = list(doc["fragmentos"])
         yield dict(tipo="documento", ms=0, clase=doc["tipo"], fragmentos=len(fragmentos))

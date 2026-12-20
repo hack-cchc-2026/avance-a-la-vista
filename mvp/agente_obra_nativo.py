@@ -3,7 +3,7 @@ from contextlib import closing
 import json
 
 import agentes_obra
-import consulta_grail
+import herramienta_grail
 import gestion
 from harness import Herramienta, investigar
 import muestras_obra
@@ -94,9 +94,7 @@ def capacidades(sid, oid, revision):
     catalogo = {
         "cierre": Herramienta("Entrega, costos y códigos de partidas de la obra. Páginas de 50 desde cero.",
                               dict(desde=dict(type="integer", minimum=0, maximum=999)), (), cierre, "C01"),
-        "buscar_grail": Herramienta("Consulta antecedentes verificados de la obra por entidad.",
-            dict(entidad=dict(type="string", maxLength=120)), (),
-            lambda **kw: consulta_grail.buscar_obra(sid=sid, obra=oid, revision=revision, **kw), "GRAIL")
+        "buscar_grail": herramienta_grail.obra(sid, oid, revision, vigente)
     }
     if obra["partidas"]:
         codigo = dict(partida=dict(type="string", maxLength=20))

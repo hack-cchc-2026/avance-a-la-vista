@@ -535,7 +535,7 @@ function panelAutonomo(){
  return `<section class="card caso"><div class="between"><h2>Investigación autónoma</h2>
  <div class="actions"><button id="localAuto">Revisar localmente</button>
  <button class="primary" id="flashAuto" disabled>Investigar con asistencia externa</button></div></div>
- <p class="muted">El servicio externo recibe alertas, indicadores y estados de los cuatro gemelos sintéticos. Hasta cinco consultas externas por ciclo. Solo lectura.</p>
+ <p class="muted">El servicio externo recibe alertas, indicadores, estados de los cuatro gemelos sintéticos y antecedentes de GRAIL. Hasta cinco consultas externas por ciclo. Solo lectura.</p>
  <label><input type="checkbox" id="seguirAuto"> Repetir con asistencia externa al ver nuevas versiones de este ensayo en Controller</label>
  <div id="informeAuto" aria-live="polite" class="sp"></div></section>`;
 }
