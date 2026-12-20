@@ -440,8 +440,9 @@ def consultar(b,v,revisar,sid):
     exigir(proveedor != "reglas" and proveedor in {x["id"] for x in v["proveedores"]},
            "Servicio no disponible.")
     compartir = b.get("compartir_texto") is True
-    catalogo, vigente = agente_obra_nativo.capacidades(
-        sid, v["id"], v["revision"], texto_partida=v["partida"] if compartir else None)
+    import clasificacion_partidas
+    catalogo, vigente, ausentes = agente_obra_nativo.capacidades(
+        sid, v["id"], v["revision"], texto_partida=v["partida"] if compartir else None, pregunta=pregunta)
 
     def controlar():
         revisar()
@@ -464,7 +465,8 @@ def consultar(b,v,revisar,sid):
     unidad_fisica = v["unidad_fisica"]
     if re.fullmatch(r"[a-zA-Zµ°²³%]+[23]?(?:/[a-zA-Z]+)?", unidad_fisica) and not resguardo.reservado(unidad_fisica):
         solicitud = f"Unidad física de {v['partida']} en la ficha: {unidad_fisica}. " + solicitud
-    resultado = next(e for e in harness.investigar(solicitud,historial,catalogo,controlar,
+    resultado = next(e for e in clasificacion_partidas.investigar_con_catalogo(
+                     harness.investigar, solicitud, historial, catalogo, controlar, ausentes,
                      proveedor=proveedor) if e["tipo"] == "resultado")
     pasos, citas = [], []
     for paso in resultado["pasos"]:
