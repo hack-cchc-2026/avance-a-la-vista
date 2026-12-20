@@ -1,3 +1,4 @@
+import { DetalleTurno, lectura } from './DetalleTurno'
 import { Mediciones, Metas } from './MedicionesObra'
 import { Hallazgos } from './Grail'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
@@ -261,57 +262,62 @@ function Dialogo({ v, corregir }: { v: Vista; corregir?: (turno: number) => void
     <>
       {[...v.chat].reverse().map((t) => (
         <article key={t.id}>
-          <small>
-            {t.proveedor === 'reglas' ? 'Reglas locales' : 'Consulta asistida'}, revisión {t.revision},
-            Memoria #{t.cursor}
-            {(v.cursor !== t.cursor || v.revision !== t.revision) && '. Antecedentes anteriores'}
-          </small>
-          {t.parcial && <b>Investigación parcial, {motivosParciales[t.parcial]}</b>}
+          {(v.cursor !== t.cursor || v.revision !== t.revision) && <small>Antecedentes anteriores</small>}
           <h3>{t.pregunta}</h3>
-          <p style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{textoLocal(t.conclusion)}</p>
-          {t.pasos.map((x, j) => {
-            if (!x.referencia || !t.referencias?.includes(x.referencia)) return null
-            if (x.rol === 'conciliar_estado_pago')
-              return <ConciliacionPago key={j} dato={x.dato} referencia={x.referencia} />
-            if (x.rol === 'conciliar_inventario')
-              return <ConciliacionInventario key={j} dato={x.dato} referencia={x.referencia} />
-            return null
-          })}
+          <p style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>
+            {textoLocal(lectura(t.conclusion, !!t.parcial))}
+          </p>
           {v.correcciones.some((c) => c.propia && c.turno === t.id &&
             c.estado !== 'rechazada' && c.estado !== 'revocada') && (
             <small>Tu corrección excluye esta respuesta del contexto de próximas consultas.</small>
           )}
           {t.siguiente && <p><b>Siguiente paso</b> {t.siguiente}</p>}
-          <details>
-            <summary>
-              Fuentes y ejecución
-              <I name="ChevronDown" size={16} />
-            </summary>
-            {t.pasos.map((x, j) => (
-              <div key={j} style={{ overflowWrap: 'anywhere' }}>
-                <b>{x.referencia && '[' + x.referencia + '] '}{v.roles[x.rol] ?? x.rol}</b>
-                <Fuente rol={x.rol} dato={x.dato} />
-              </div>
-            ))}
-            {t.llamadas.map((x, k) => (
-              <p key={k}>
-                {x.modelo || "Consulta asistida"}, {x.tokens} tokens
-              </p>
-            ))}
-          </details>
-          {t.citas_actas?.map((c) => {
-            const acta = v.registros.find((r): r is Acta => r.tipo === 'acta' && r.id === c.acta)
-            if (!acta) return null
-            return (
-              <details key={c.cita + '-' + c.acta + '-' + c.ref}>
-                <summary>
-                  [{c.cita}] Ver {c.folio || 'acta #' + c.acta}, {c.ref} del {fecha(acta.datos.corte, true)}
-                </summary>
-                {v.reemplazos[c.acta] && <small>Acta fuera de vigencia.</small>}
-                <Cita acta={acta} referencia={c.ref} />
-              </details>
-            )
-          })}
+          <DetalleTurno>
+            <small>
+              {t.proveedor === 'reglas' ? 'Reglas locales' : 'Consulta asistida'}, revisión {t.revision},
+              Memoria #{t.cursor}
+            </small>
+            {t.parcial && <b>Investigación parcial, {motivosParciales[t.parcial]}</b>}
+            {t.nativo && /\[E\d+\]/.test(t.conclusion) && <p style={{ whiteSpace: 'pre-wrap' }}>{textoLocal(t.conclusion)}</p>}
+            {t.pasos.map((x, j) => {
+              if (!x.referencia || !t.referencias?.includes(x.referencia)) return null
+              if (x.rol === 'conciliar_estado_pago')
+                return <ConciliacionPago key={j} dato={x.dato} referencia={x.referencia} />
+              if (x.rol === 'conciliar_inventario')
+                return <ConciliacionInventario key={j} dato={x.dato} referencia={x.referencia} />
+              return null
+            })}
+            <details>
+              <summary>
+                Fuentes y ejecución
+                <I name="ChevronDown" size={16} />
+              </summary>
+              {t.pasos.map((x, j) => (
+                <div key={j} style={{ overflowWrap: 'anywhere' }}>
+                  <b>{x.referencia && '[' + x.referencia + '] '}{v.roles[x.rol] ?? x.rol}</b>
+                  <Fuente rol={x.rol} dato={x.dato} />
+                </div>
+              ))}
+              {t.llamadas.map((x, k) => (
+                <p key={k}>
+                  {x.modelo || "Consulta asistida"}, {x.tokens} tokens
+                </p>
+              ))}
+            </details>
+            {t.citas_actas?.map((c) => {
+              const acta = v.registros.find((r): r is Acta => r.tipo === 'acta' && r.id === c.acta)
+              if (!acta) return null
+              return (
+                <details key={c.cita + '-' + c.acta + '-' + c.ref}>
+                  <summary>
+                    [{c.cita}] Ver {c.folio || 'acta #' + c.acta}, {c.ref} del {fecha(acta.datos.corte, true)}
+                  </summary>
+                  {v.reemplazos[c.acta] && <small>Acta fuera de vigencia.</small>}
+                  <Cita acta={acta} referencia={c.ref} />
+                </details>
+              )
+            })}
+          </DetalleTurno>
           {corregir && t.nativo && t.revision === v.revision && (
             <button className="linkbtn ao-corregir" onClick={() => corregir(t.id)}>
               <I name="PencilLine" size={16} /> Corregir respuesta
