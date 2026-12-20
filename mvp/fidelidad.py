@@ -129,6 +129,9 @@ def _consultar(proveedor, mensajes, herramienta, registro, control):
         respuesta = gateway.turno(
             proveedor, mensajes, [herramienta], registro=registro, timeout=min(25, control())
         )
+    except gateway.InterrupcionProveedor:
+        control()
+        raise
     except gateway.NoDisponible:
         control()
         raise ValueError(INVALIDO) from None
