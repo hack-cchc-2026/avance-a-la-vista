@@ -7,14 +7,15 @@ import agentes_obra
 import avance_obra
 import consulta_grail
 import estado_pago
+import cambios_contrato
 import herramienta_grail
 import gestion
 import corte_economico
 from harness import Herramienta, investigar
 import muestras_obra
 import memoria_temporal
-import observabilidad
 import paginacion_grail as paginas
+import observabilidad
 from obras import cadena, exigir, numero, validar
 
 ROLES = {"direccion":"P02", "terreno":"R04", "bodega":"B03", "administracion":"T06"}
@@ -82,6 +83,13 @@ def capacidades(sid, oid, revision, *, texto_partida=None):
         return dict(fuente=fuente, partida=p["codigo"], unidad=p["unidad"], moneda="CLP", **medidas,
                     rol=rol, datos=fichas[rol], alertas=[a["detalle"] for a in alertas if a["rol"] == rol][:8])
 
+    def cambios(partida):
+        _, p, _ = contexto(partida)
+        actas = consulta_grail.actas_calculo(sid, oid, revision, partida)
+        resultado = cambios_contrato.conciliar(p, actas)
+        vigente()
+        return dict(resultado, fuente=fuente)
+
     def conciliar(partida):
         _, p, _ = contexto(partida)
         actas = consulta_grail.actas_calculo(sid, oid, revision, partida)
@@ -141,6 +149,8 @@ def capacidades(sid, oid, revision, *, texto_partida=None):
     }
     if obra["partidas"]:
         codigo = dict(partida=dict(type="string", maxLength=20))
+        catalogo["conciliar_cambios"] = Herramienta(
+            cambios_contrato.DESCRIPCION, codigo, ("partida",), cambios, "CC")
         catalogo["conciliar_estado_pago"] = Herramienta(
             "Consulta GRAIL y concilia el cobro vigente de una partida. Calcula cuánto presentar a jefatura "
             "(respaldado_clp) y el adelanto si se desembolsa todo (expuesto_clp) con aceptación acumulada ITO "
