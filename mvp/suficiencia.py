@@ -460,6 +460,32 @@ def orientar(balance, disponibles):
     )
 
 
+def simulaciones(pasos, personas):
+    """Reconstruir solo valores de las simulaciones ejecutadas y auditadas."""
+    lineas = {}
+    for paso in pasos:
+        solicitud = paso["solicitud"]
+        n = solicitud["argumentos"].get("personas")
+        if solicitud["herramienta"] != "simular_dotacion" or n not in personas:
+            continue
+        datos = paso["datos"].get("S05", {})
+        if datos.get("personas") != n or datos.get("alza_aplicada") is False or not datos.get("entrega"):
+            continue
+        medidas = [f"entrega proyectada para el {datos['entrega']}"]
+        for clave, nombre in (("utilidad", "utilidad"), ("refuerzo", "refuerzo total"),
+                              ("extension", "extensión"), ("costo_dia_atraso_clp", "por día de atraso")):
+            if type(datos.get(clave)) is int:
+                monto = f"${datos[clave]:,}".replace(",", ".")
+                medidas.append(f"{nombre} {monto}")
+        if not datos.get("cotizacion_disponible"):
+            medidas.append("sin cotización para calcular la utilidad")
+        if datos.get("alza_materiales_pct"):
+            medidas.append(f"alza de materiales del {datos['alza_materiales_pct']} % en {datos['alcance']}")
+        ref = solicitud["referencia"]
+        lineas[n] = (ref, f"- {n} personas, " + ", ".join(medidas) + f" [{ref}].")
+    return [lineas[n] for n in personas if n in lineas]
+
+
 def _medida(h):
     campo = h["indicador"].replace("_", " ")
     valor = h.get("valor")

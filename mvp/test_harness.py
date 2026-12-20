@@ -204,7 +204,11 @@ class ChatIntegrado(unittest.TestCase):
         with patch.object(gateway, "turno", side_effect=[
             alcance(8,12), conforme(), llamadas(peticion("a","simular_dotacion",personas=8)),
             *[fin("8 personas [E1]")]*6]):
-            self.assertEqual(self.enviar("Compara ocho con doce")["tipo"], "error")
+            r = self.enviar("Compara ocho con doce")
+            self.assertEqual(r["parcial"], "cita_invalida")
+            self.assertIn("8 personas", r["texto"])
+            self.assertNotIn("12 personas", r["texto"])
+            self.assertIn("Faltan alternativas", r["texto"])
             self.assertFalse(memoria_chat.leer(self.app.db, **self.ambito))
 
     def test_aclaracion_no_marca_alternativas_evaluadas(self):
