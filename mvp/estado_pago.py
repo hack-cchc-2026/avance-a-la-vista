@@ -28,6 +28,7 @@ INDICADORES = {
 }
 
 _ORIGENES = {
+    "precio_unitario_clp": ("contrato",),
     "cantidad_aceptada": ("aceptacion_ito_firmada",),
     "aceptado_clp": ("contrato", "aceptacion_ito_firmada"),
     "pagado_clp": ("abono",),

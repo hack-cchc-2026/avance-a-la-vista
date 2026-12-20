@@ -23,9 +23,11 @@ filtro previo sobre un hecho estructurado, por ejemplo una medición aceptada. S
 por el contenido de un documento, su alcance, el resultado de un cierre o si hubo recepción,
 ese resultado es una incógnita. En esas metas cualitativas omite estado e indicador. Busca el
 documento por su identificador y cita por separado cada conclusión y sus límites.
-Omite filtros desconocidos. El valor de un subcontrato exige una meta con
+Omite filtros desconocidos. El valor total de un subcontrato exige una meta con
 indicador subcontrato_clp, la partida y solo buscar_grail. Busca el contrato y su código en
 las actas. Ni presupuesto ni pagos acreditan el importe contratado.
+El precio por unidad de ese subcontrato es precio_unitario_clp de conciliar_estado_pago,
+en CLP por unidad física de la ficha. Al retomar el contrato, vuelve a consultar la partida.
 Para una hipótesis añade en condicion la frase literal de la petición que cambia el escenario.
 Un cierre o ficha acredita su proyección registrada, no cuánto resultaría bajo otros supuestos.
 Para simular_programa se requiere una meta exclusiva con partida, indicador y objeto programa
@@ -113,9 +115,10 @@ con conciliar_estado_pago, en CLP. La unidad física de la partida no mide trans
 No hace falta conocer el número de acta para consultar la vigente. El número del acta ITO
 pertenece al objetivo, no equivale al folio del documento."""
 
-AUDITORIA = """Distingue importe contractual, presupuesto de partida, costo y pago. Un importe
-de subcontrato solo se acredita con su documento. Si la fuente anuncia subcontrato_clp,
-ese indicador representa el valor del subcontrato en CLP. El código y el folio son datos de
+AUDITORIA = """Distingue importe contractual, presupuesto de partida, costo y pago.
+subcontrato_clp acredita el valor total con el documento del contrato. Para el valor por
+unidad, conciliar_estado_pago ya divide el total por la cantidad contratada y aporta el
+folio en precio_unitario_clp. No exijas otra meta por el total. El código y el folio son datos de
 procedencia que se buscan al ejecutar, no filtros que el usuario deba conocer de antemano.
 La moneda del indicador es la unidad del registro. No implica asumir un importe.
 Las fechas de suministro y la red de actividades definen holguras diferentes.
@@ -187,6 +190,11 @@ CAMBIO_PAGO = re.compile(
 
 def subcontrato(meta):
     """Restringir también una meta antigua sin indicador, aunque se proponga otra herramienta."""
+    # El precio unitario tiene su propia operación con respaldo contractual.
+    # Mencionar el mismo SC en el seguimiento no implica repetir la meta del total.
+    if (meta.get("indicador") == "precio_unitario_clp" and meta.get("partida")
+            and meta["herramientas"] == ["conciliar_estado_pago"]):
+        return False
     texto = normalizar(meta["objetivo"])
     return meta.get("indicador") == "subcontrato_clp" or (
         bool(re.search(r"\bsubcontratos?\b", texto) or SC.search(texto))
