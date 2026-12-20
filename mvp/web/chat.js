@@ -32,10 +32,10 @@ function burbuja(turno){
  const r=turno.respuesta,o=r?.operacion;
  const pregunta=`<div class="mensajeYo">${turno.documento?`<small>${esc(turno.documento)}</small>`:''}<span>${esc(turno.pregunta)}</span></div>`;
  if(r?.origen==='reglas')return pregunta+`<article class="mensajeIA">
- <div class="between"><b>OdinIA · Reglas locales</b><small>v${r.version} · Sin llamadas externas</small></div>
+ <div class="between"><b>Odin Agent · Reglas locales</b><small>v${r.version} · Sin llamadas externas</small></div>
  ${r.bloques.map(b=>`<p>${esc(b.texto)}</p><small>Fuente · ${esc(b.fuente)}</small>`).join('')}</article>`;
  if(!r)return pregunta+`<div class="notice warn">${falloChat} <button class="repetir small">Reintentar</button></div>${actividad(turno.eventos)}`;
- return pregunta+`<article class="mensajeIA"><div class="between"><b>OdinIA · ${r.respaldo_local?'Cálculo local':'Consulta asistida'}</b>
+ return pregunta+`<article class="mensajeIA"><div class="between"><b>Odin Agent · ${r.respaldo_local?'Cálculo local':'Consulta asistida'}</b>
  <small>v${r.version} · ${r.llamadas.length} llamadas · ${num(r.ms/1000,1)} s</small></div>
  ${turno.documento?`<div class="sp">${tag(turno.impacto?'Vista previa · sin aplicar al analizar':'Documento · solo lectura',true)}</div>`:''}
  <p>${esc(textoAsistido(r.texto))}</p>
@@ -71,7 +71,7 @@ function chat(){
  </div>
  <div class="versionServidor">${versionServidor()}</div>
  </aside><section class="conversacion">
- <div class="between cabChat"><div><h2>OdinIA · Chat de obra</h2><small>DEMO-01 · v${data.version}</small></div>
+ <div class="between cabChat"><div><h2>Odin Agent</h2><small>DEMO-01 · v${data.version}</small></div>
  <div class="actions">${flashConfigurado?`<label><input type="checkbox" id="motorChat" ${localChat?'':'checked'} ${espera?'disabled':''}> Autorizar el envío de esta consulta y el contexto del hilo</label>`:''}
  ${turnos.length?`<button id="exportarChat" class="small">Descargar JSON</button><button class="small" id="borrarChat">Eliminar</button>`:''}</div></div>
  <div id="mensajes" role="log" aria-live="polite">
@@ -81,13 +81,13 @@ function chat(){
  ${botones}</div>`:''}
  ${turnos.map(burbuja).join('')}
  ${turnos.length&&!trabajando?`<details><summary>Preguntas del corte · v${data.version}</summary>${botones}</details>`:''}
- ${trabajando?`<div class="mensajeYo">${esc(espera.pregunta)}</div><div id="actividadViva">${actividad(espera.eventos,true)||'Conectando con el controller…'}</div>`:''}
+ ${trabajando?`<div class="mensajeYo">${esc(espera.pregunta)}</div><div id="actividadViva">${actividad(espera.eventos,true)||'Conectando con Odin Agent…'}</div>`:''}
  </div>
  <div id="adjuntoChat"></div>
  <form id="escribir">
  <input type="file" hidden id="archivoChat" multiple accept=".csv,.xlsx,.txt,.pdf,.docx">
  <button type="button" id="adjuntar" title="CSV, XLSX, PDF, DOCX o TXT" aria-label="Adjuntar documentos">＋ <span>Adjuntar</span></button>
- <textarea aria-label="Mensaje para OdinIA" placeholder="Pregunta o arrastra un documento…" rows="2" maxlength="800" required></textarea>
+ <textarea aria-label="Mensaje para Odin Agent" placeholder="Pregunta o arrastra un documento…" rows="2" maxlength="800" required></textarea>
  <button class="primary" type="submit" ${espera?'disabled':''}>Enviar ↑</button></form>
  <small class="pieChat">${localChat?'Se necesita un proveedor y autorización para consultar.':'Solo datos sintéticos. El servicio externo recibe tu pregunta, el historial autorizado del mismo hilo y cierre y datos de herramientas.'}</small>
  </section></div>`;
@@ -387,7 +387,7 @@ function vistaHechos(d,fragmentos){
  return (hechos||'<small>Sin datos comparables. Revisa que cada línea incluya la partida y la medida.</small>')+alertas+(d.investigaciones||[]).map(revisionAutomatica).join('');
 }
 function archivo(){
- return title('Memoria documental',btn('chat','Adjuntar en el chat','primary'))+
+ return title('Memoria documental',btn('chat','Adjuntar en Odin Agent','primary'))+
  `<div id="documentos" class="stack" aria-live="polite">Consultando archivo…</div>`;
 }
 async function leerArchivo(panel,intentos=0){
@@ -414,7 +414,7 @@ async function leerArchivo(panel,intentos=0){
    ${fuente(docs.find(a=>a.version===x.anterior),x.ref_anterior,medida({...x,valor:x.antes}))}
    ${fuente(d,x.ref,medida({...x,valor:x.despues}))}</div>
    ${revisionAutomatica(informe)}
-   <button class="small sp" data-contraste="${esc(x.partida)}">Investigar en el chat →</button></section>`).join('')}
+   <button class="small sp" data-contraste="${esc(x.partida)}">Investigar con Odin Agent →</button></section>`).join('')}
    ${docs.map(d=>`<section class="card"><div class="between"><h2>v${d.version} · ${esc(d.nombre)}</h2>${tag(esc(d.corte))}</div>
    ${d.hechos.map(h=>row(esc((h.metodo?'Extracción · ':'')+h.ref+' · '+h.partida+' · '+magnitudes[h.campo]),medida(h))).join('')||'<p>Sin datos comparables.</p>'}
    <details><summary>Ver referencias originales</summary>${Object.entries(d.fragmentos).map(([k,f])=>`<p><b>${esc(k)} · ${esc(f.origen)}</b> · ${esc(f.texto)}</p>`).join('')}</details></section>`).join('')}`;

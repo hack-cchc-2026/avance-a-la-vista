@@ -221,7 +221,7 @@ async function ensayo() {
       const aviso = p.getByRole('alert').filter({ hasText: 'Hay conversaciones que este navegador no pudo recuperar.' })
       if (await aviso.isVisible()) await aviso.getByRole('button', { name: 'Cerrar' }).click()
     }
-    const campo = p.getByRole('textbox', { name: 'Mensaje para OdinIA' })
+    const campo = p.getByRole('textbox', { name: 'Mensaje para Odin Agent' })
     const ayudaReenvio = 'Revisa la pregunta y pulsa Enviar.'
     async function editarFallida(pregunta, cierre, vista) {
       const antes = consultas.length
@@ -313,10 +313,10 @@ async function ensayo() {
     assert.equal(await p.locator('.rail51 .srv-id').count(), 0)
     await abrirSoporte(version.commit)
     await cerrarSoporte()
-    await click('Chat')
-    await boton('Ampliar chat').waitFor()
+    await click('Abrir Odin Agent')
+    await boton('Ampliar Odin Agent').waitFor()
     assert.equal(await p.locator('.ch-dialogo .estado52').count(), 0)
-    await click('Ampliar chat')
+    await click('Ampliar Odin Agent')
     await campo.waitFor()
     await p.waitForURL(origen + '/demo#chat')
     await abrirCuenta()
@@ -366,7 +366,7 @@ async function ensayo() {
     await cuenta.click()
     await campo.fill('¿Qué utilidad proyecta la obra?')
     assert(await boton('Enviar').isDisabled())
-    await p.getByText(/Un administrador debe configurar la IA para habilitar el chat/).waitFor()
+    await p.getByText(/Un administrador debe configurar la IA para habilitar Odin Agent/).waitFor()
     assert.equal(consultas.length, 0)
     version = { commit: 'cd'.repeat(20), flash: true, grail: true }
     await p.evaluate(() => window.dispatchEvent(new Event('focus')))
@@ -419,8 +419,8 @@ async function ensayo() {
     assert.deepEqual(await estado(), inicio)
     await click('Hoy')
     await ver('Resumen ejecutivo')
-    await click('Chat')
-    await click('Ampliar chat')
+    await click('Abrir Odin Agent')
+    await click('Ampliar Odin Agent')
     await ver(rutaVisible)
     await quitar()
     assert.deepEqual(await estado(), inicio)
@@ -573,7 +573,7 @@ async function ensayo() {
     tokens.push(fechada.token)
     await extraer.waitFor()
     assert(await extraer.isDisabled())
-    await click('Volver al chat')
+    await click('Volver a Odin Agent')
     assert(!(await permiso.isChecked()))
     sinDatosPrivados(await almacen())
     await quitar()
@@ -1288,8 +1288,8 @@ async function ensayo() {
     await click('Nueva conversación')
     await click('Hoy')
     await ver('Resumen ejecutivo')
-    await click('Chat')
-    await boton('Ampliar chat').waitFor()
+    await click('Abrir Odin Agent')
+    await boton('Ampliar Odin Agent').waitFor()
     const dotacion = eventos(nuevo, 'nativo')
     const personas = nuevo.estado.personas
     const frase = 'El cierre vigente registra ' + personas + ' personas. Aún no pude verificar sus nombres.'
@@ -1316,7 +1316,7 @@ async function ensayo() {
     await panel.locator('.detalle-turno > button').evaluate(el => el.scrollIntoView({ block: 'start' }))
     await panel.screenshot({ path: process.env.GUIA + '/169-panel-detalle.png' })
     await ultimo.getByRole('button', { name: 'Ocultar detalles' }).press('Escape')
-    await boton('Ampliar chat').waitFor()
+    await boton('Ampliar Odin Agent').waitFor()
     await ver(frase)
     await campo.fill('Consulta los objetivos verificados del cierre')
     siguiente = { caso: 'nativo', flujo: soloEstados }
@@ -1337,7 +1337,7 @@ async function ensayo() {
     await campo.fill(originalPregunta)
     await click('Enviar')
     for (const vista of ['lateral', 'completa']) {
-      if (vista === 'completa') await click('Ampliar chat')
+      if (vista === 'completa') await click('Ampliar Odin Agent')
       const respuesta = ultimo.locator('.ch-texto')
       await respuesta.locator('strong').first().waitFor()
       assert.equal(await ultimo.locator('.ch-yo').innerText(), '¿Qué pasa con Pavimento de terciado estructural del Bloque D y la entrega final de la obra?')

@@ -117,7 +117,7 @@ async function probar() {
       if (nombre === '01-Ingreso') await comprobarControles(w, 5)
       if (nombre === '01-Sesion') await comprobarControles(w, 4)
       if (nombre === '05-GRAIL') {
-        const margen = await btn('Adjuntar en el chat').evaluate((boton) =>
+        const margen = await btn('Adjuntar en Odin Agent').evaluate((boton) =>
           boton.querySelector('svg').getBoundingClientRect().left - boton.getBoundingClientRect().left
         )
         assert(margen >= 8, 'El icono de adjuntar queda pegado al borde a ' + w + ' px')
@@ -369,7 +369,7 @@ async function probar() {
       '✓ A2 proyecta 31 de agosto y $44.726.426 en un ensayo nuevo. Dos frentes críticos en paralelo visibles.'
     )
     await clic('Archivo')
-    await btn('Adjuntar en el chat').waitFor()
+    await btn('Adjuntar en Odin Agent').waitFor()
     const explorador = p.getByRole('region', { name: 'Explorar GRAIL' })
     if (process.env.GRAIL !== 'SI') {
       const inactiva = explorador.getByRole('status').filter({ hasText: /Memoria documental desactivada/ })
@@ -471,7 +471,7 @@ async function probar() {
     assert.equal(await explorador.getByRole('navigation', { name: 'Páginas de evidencias' }).count(), 0)
     await p.unroute(rutaGrail)
     for (let i = 1; i <= 2; i++) {
-      await clic('Adjuntar en el chat')
+      await clic('Adjuntar en Odin Agent')
       await query('#archivo-chat').setInputFiles('../mvp/demo-documental/acta-' + i + '.txt')
       await clic('Revisar acta')
       assert.equal(await p.getByLabel('Fecha de referencia').inputValue(), '2026-04-15')
@@ -514,7 +514,7 @@ async function probar() {
     } else {
       await contrastes.nth(1).waitFor()
       assert.equal(await query('[data-contraste=P165]:disabled').count(), 2)
-      await clic('Adjuntar en el chat')
+      await clic('Adjuntar en Odin Agent')
       console.log('✓ Dos actas con dos diferencias en SQLite, verificación GRAIL pendiente')
     }
     await query('#archivo-chat').setInputFiles('../mvp/demo/ejemplos/04_ruta.xlsx')
@@ -570,7 +570,7 @@ async function probar() {
     assert(!(await btn('Jefatura').isVisible()))
     await clic('Archivo')
     await query('.ad-doc').first().waitFor()
-    assert.equal(await btn('Adjuntar en el chat').count(), 0)
+    assert.equal(await btn('Adjuntar en Odin Agent').count(), 0)
     assert.equal(
       (
         await p.request.post(url + '/api/accion', {

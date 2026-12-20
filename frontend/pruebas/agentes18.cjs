@@ -8,6 +8,7 @@ assert.equal(url, 'http://127.0.0.1:18898')
 assert.equal(process.env.ENSAYO_TEMPORAL, 'SI')
 const gestion = url + '/api/gestion'
 const agentes = gestion + '/agentes'
+const eventos = gestion + '/chat/eventos'
 
 async function probar() {
   const browser = await chromium.launch({ executablePath: process.env.CHROME })
@@ -24,7 +25,7 @@ async function probar() {
     await p.route('**/*', (r) => {
       const req = r.request()
       if (!req.url().startsWith(url + '/') && !req.url().startsWith('blob:')) return r.abort()
-      if (req.url() === agentes) {
+      if (req.url() === agentes || req.url() === eventos) {
         const body = req.postDataJSON()
         if (body.accion === 'chat') {
           errores.push('Proveedor no autorizado')
@@ -82,9 +83,11 @@ async function probar() {
       })
     }
     const boton = (name) => p.getByRole('button', { name, exact: true })
-    const clic = async (name) => boton(name).click()
+    const clic = async (name) => ['Gemelos', 'Actas', 'Promesas'].includes(name)
+      ? p.locator('.ao-tabs').getByRole('button', { name, exact: true }).click()
+      : boton(name).click()
     const esperar = async (name, status = 200) => {
-      const [r] = await Promise.all([p.waitForResponse((r) => r.url() === agentes), clic(name)])
+      const [r] = await Promise.all([p.waitForResponse(name === 'Consultar Estructura' ? eventos : agentes), clic(name)])
       assert.equal(r.status(), status, name + ' · ' + r.status())
       await p.locator('.ao[aria-busy="false"]').waitFor()
       return r.json()
@@ -93,7 +96,7 @@ async function probar() {
       await p
         .locator('.ct-fila')
         .filter({ hasText: nombre })
-        .getByRole('button', { name: 'Consultar a OdinIA', exact: true })
+        .getByRole('button', { name: 'Consultar a Odin Agent', exact: true })
         .click()
       await p.locator('.ao[aria-busy="false"]').waitFor()
       await p.getByRole('heading', { name: nombre, exact: true }).waitFor()
@@ -153,12 +156,20 @@ async function probar() {
     p.once('dialog', (d) => d.accept())
     await clic('Gemelos')
     assert.equal(await p.locator('.ao article').count(), 4)
+    await p.setViewportSize({ width: 1280, height: 850 })
+    const secciones = p.getByRole('navigation', { name: 'Secciones', exact: true })
+    const accesoPromesas = secciones.getByRole('button', { name: 'Promesas', exact: true })
+    await secciones.waitFor()
+    assert.equal(await accesoPromesas.count(), 0)
     await clic('Promesas')
     await p.locator('[name=responsable]').fill('Turno simulado')
     await p.locator('[name=meta]').fill('2026-04-13')
     await p.locator('[name=evidencia]').fill('Referencia simulada')
     const promesa = await esperar('Registrar promesa')
     assert(promesa.abierta.id)
+    await accesoPromesas.waitFor()
+    assert.equal(await accesoPromesas.getAttribute('aria-current'), 'page')
+    await p.setViewportSize({ width: 375, height: 812 })
     await p.locator('[name=estado]').selectOption('incumplida')
     await p.locator('[name=fecha]').fill('2026-04-15')
     await p.locator('[name=evidencia]').fill('Control simulado')
@@ -283,58 +294,68 @@ async function probar() {
     assert.equal(acta.consultables, 1)
     assert.equal(acta.datos.hechos.length, 0)
     const permisos = []
-    await p.route(agentes, async r => {
+    await p.route(agentes, r => {
+      assert.equal(r.request().postDataJSON().accion, 'ver')
+      return r.fulfill({ json: { ...actas, proveedores: [{id:'sintetico', modelo:'ensayo'}] } })
+    })
+    await p.route(eventos, async r => {
       const datos = r.request().postDataJSON()
       assert.equal(datos.id, v.id)
-      if (datos.accion === 'chat') {
-        permisos.push(datos.compartir_texto)
-        actas.chat = [{
-          id: 18 + permisos.length, pregunta: datos.pregunta, conclusion: 'Revisa el sector este [E1]. **200000 CLP** de 5000000 CLP el 2027-02-17. Diferencia **200000** CLP y presupuesto CLP **5000000**.',
-          nativo: true, revision: v.revision, cursor: actas.cursor, proveedor: 'sintetico',
-          llamadas: [], referencias: datos.compartir_texto ? ['E1'] : ['E1', 'E2'],
-          suficiencia: datos.compartir_texto ? [
-            { id: 'O1', objetivo: 'Avance instalado', estado: 'confirmada', detalle: 'Con respaldo', referencias: ['E1'] },
-            { id: 'O2', objetivo: 'Medición por sector', estado: 'solo_cita', detalle: 'Fuente citada', referencias: ['E1'] },
-          ] : [],
-          pasos: datos.compartir_texto ? [
-            { rol: 'consultar_terreno', referencia: 'E1', dato: JSON.stringify({ R04: terreno }) },
-            { rol: 'consultar_administracion', referencia: 'E2', dato: JSON.stringify({ T06: {
-              moneda: 'CLP', partida: 'P01', corte: '2026-04-15', presupuesto_clp: 5000000,
-              ac_clp: 2200000, etc_clp: 3000000, eac_clp: 5200000, desvio_clp: 200000, utilidad_clp: 0,
-            } }) },
-          ] : [{
-            rol: 'conciliar_estado_pago', referencia: 'E1',
-            dato: JSON.stringify({ EP: {
-              estado: 'conciliado', solicitud: 'EP-3', subcontrato: 'SC-15', corte: '2026-04-16',
-              unidad: 'm²', contrato_clp: 400000, cantidad_contratada: 100, precio_unitario_clp: 4000,
-              cantidad_aceptada: 40, aceptado_clp: 160000, pagado_clp: 100000, saldo_clp: 60000,
-              cobro_clp: 90000, respaldado_clp: 60000, expuesto_clp: 30000,
-              sin_transferencia: true,
-              fuentes: { contrato: {folio:'C1'}, aceptacion_ito_firmada: {folio:'M2'}, abono: {folio:'T1'},
-                criterio: {folio:'C2'}, solicitud: {folio:'S1'}, sin_transferencia: {folio:'T1'} },
-            }}),
-          }, {
-            rol: 'conciliar_inventario', referencia: 'E2',
-            dato: JSON.stringify({ INV: {
-              estado: 'conciliado', partida: 'P001', corte: '2026-04-16', unidad: 'm²', nc: 'NC-10',
-              saldo_inicial: 0, recibido: 120, patio: 20, incorporado: 80, merma_admisible: 2, previsto: 82,
-              salida_patio: 100, exceso_inicial: 18, adicional: 8, segregado: 1, pendiente_antes_traslados: 9,
-              traslado_conciliado: 6, pendiente: 3, precio_unitario_clp: 12000, exceso_inicial_clp: 216000,
-              pendiente_clp: 36000, alertas: ['Diferencia abierta.'],
-              guias: { 'GD-55': {cantidad:6, estado:'recibida'}, 'GD-56': {cantidad:2, estado:'sin_acuse'} },
-              fuentes: { recepcion: {folio:'D1'}, patio: {folio:'D2'}, cubicacion: {folio:'D3'},
-                adicional: {folio:'D4'}, segregacion: {folio:'D5'}, criterio: {folio:'D6'}, precio: {folio:'D7'},
-                'salida_GD-55': {folio:'S1'}, 'acuse_GD-55': {folio:'A1'}, 'salida_GD-56': {folio:'S2'},
-                recuento: {folio:'R3'} },
-            }}),
-          }],
-          citas_actas: datos.compartir_texto ? [
-            {acta: acta.id, folio: 'D04', ref: 'F3', cita: 'E1'},
-            {acta: instalada.id, folio: 'MT-25', ref: 'F3', cita: 'E1'},
-          ] : [],
-        }]
-      } else assert.equal(datos.accion, 'ver')
-      return r.fulfill({ json: { ...actas, proveedores: [{id:'sintetico', modelo:'ensayo'}] } })
+      assert.equal(datos.accion, 'chat')
+      assert.equal(datos.consentimiento, true)
+      assert.equal(datos.proveedor, 'sintetico')
+      assert.equal(datos.partida, 'P001')
+      permisos.push(datos.compartir_texto)
+      actas.chat = [{
+        id: 18 + permisos.length, pregunta: datos.pregunta, conclusion: 'Revisa el sector este [E1]. **200000 CLP** de 5000000 CLP el 2027-02-17. Diferencia **200000** CLP y presupuesto CLP **5000000**.',
+        nativo: true, revision: v.revision, cursor: actas.cursor, proveedor: 'sintetico',
+        llamadas: [], referencias: datos.compartir_texto ? ['E1'] : ['E1', 'E2'],
+        suficiencia: datos.compartir_texto ? [
+          { id: 'O1', objetivo: 'Avance instalado', estado: 'confirmada', detalle: 'Con respaldo', referencias: ['E1'] },
+          { id: 'O2', objetivo: 'Medición por sector', estado: 'solo_cita', detalle: 'Fuente citada', referencias: ['E1'] },
+        ] : [],
+        pasos: datos.compartir_texto ? [
+          { rol: 'consultar_terreno', referencia: 'E1', dato: JSON.stringify({ R04: terreno }) },
+          { rol: 'consultar_administracion', referencia: 'E2', dato: JSON.stringify({ T06: {
+            moneda: 'CLP', partida: 'P01', corte: '2026-04-15', presupuesto_clp: 5000000,
+            ac_clp: 2200000, etc_clp: 3000000, eac_clp: 5200000, desvio_clp: 200000, utilidad_clp: 0,
+          } }) },
+        ] : [{
+          rol: 'conciliar_estado_pago', referencia: 'E1',
+          dato: JSON.stringify({ EP: {
+            estado: 'conciliado', solicitud: 'EP-3', subcontrato: 'SC-15', corte: '2026-04-16',
+            unidad: 'm²', contrato_clp: 400000, cantidad_contratada: 100, precio_unitario_clp: 4000,
+            cantidad_aceptada: 40, aceptado_clp: 160000, pagado_clp: 100000, saldo_clp: 60000,
+            cobro_clp: 90000, respaldado_clp: 60000, expuesto_clp: 30000,
+            sin_transferencia: true,
+            fuentes: { contrato: {folio:'C1'}, aceptacion_ito_firmada: {folio:'M2'}, abono: {folio:'T1'},
+              criterio: {folio:'C2'}, solicitud: {folio:'S1'}, sin_transferencia: {folio:'T1'} },
+          }}),
+        }, {
+          rol: 'conciliar_inventario', referencia: 'E2',
+          dato: JSON.stringify({ INV: {
+            estado: 'conciliado', partida: 'P001', corte: '2026-04-16', unidad: 'm²', nc: 'NC-10',
+            saldo_inicial: 0, recibido: 120, patio: 20, incorporado: 80, merma_admisible: 2, previsto: 82,
+            salida_patio: 100, exceso_inicial: 18, adicional: 8, segregado: 1, pendiente_antes_traslados: 9,
+            traslado_conciliado: 6, pendiente: 3, precio_unitario_clp: 12000, exceso_inicial_clp: 216000,
+            pendiente_clp: 36000, alertas: ['Diferencia abierta.'],
+            guias: { 'GD-55': {cantidad:6, estado:'recibida'}, 'GD-56': {cantidad:2, estado:'sin_acuse'} },
+            fuentes: { recepcion: {folio:'D1'}, patio: {folio:'D2'}, cubicacion: {folio:'D3'},
+              adicional: {folio:'D4'}, segregacion: {folio:'D5'}, criterio: {folio:'D6'}, precio: {folio:'D7'},
+              'salida_GD-55': {folio:'S1'}, 'acuse_GD-55': {folio:'A1'}, 'salida_GD-56': {folio:'S2'},
+              recuento: {folio:'R3'} },
+          }}),
+        }],
+        citas_actas: datos.compartir_texto ? [
+          {acta: acta.id, folio: 'D04', ref: 'F3', cita: 'E1'},
+          {acta: instalada.id, folio: 'MT-25', ref: 'F3', cita: 'E1'},
+        ] : [],
+      }]
+      const resultado = {
+        tipo:'resultado', cuenta_activa:datos.cuenta_activa, obra:v.id, revision:v.revision,
+        cursor:actas.cursor, partida:'P001', chat:actas.chat,
+      }
+      return r.fulfill({ contentType:'application/x-ndjson', body:JSON.stringify(resultado)+'\n' })
     })
     await p.reload()
     await abrir('Proyecto Norte')
@@ -349,11 +370,14 @@ async function probar() {
     const permiso = p.getByRole('checkbox', { name: /Compartir fragmentos/ })
     assert(!(await permiso.isChecked()))
     await p.locator('[name=pregunta]').fill('Consulta el acta')
-    await p.route(agentes, falloProxy, { times: 1 })
+    await p.route(eventos, falloProxy, { times: 1 })
     await clic('Consultar Estructura')
     await p.locator('.ao [role=alert]').filter({ hasText: /El servidor no pudo confirmar/ }).waitFor()
     assert.equal(await p.locator('[name=pregunta]').inputValue(), 'Consulta el acta')
     assert.doesNotMatch(await p.locator('.ao').innerText(), /Unexpected token|Bad Gateway/)
+    assert(await boton('Consultar Estructura').isDisabled())
+    await esperar('Actualizar')
+    assert.equal(await p.locator('[name=pregunta]').inputValue(), 'Consulta el acta')
     await permiso.check()
     await esperar('Consultar Estructura')
     assert(!(await permiso.isChecked()))

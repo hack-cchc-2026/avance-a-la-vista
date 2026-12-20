@@ -230,7 +230,7 @@ Sin modelo compatible se puede registrar y verificar igualmente. Los datos de un
 
 ## Controller de obra y proveedores compatibles con OpenAI
 
-En el panel abre **Chat IA** o **Consultar al Controller**. Ambas entradas usan el mismo hilo. Para preguntar se requiere un proveedor con herramientas nativas y autorización de envío. Los indicadores y simulaciones manuales siguen disponibles sin IA.
+En el panel abre **Odin Agent** o **Preguntar a Odin Agent**. Ambas entradas usan el mismo hilo. Para preguntar se requiere un proveedor con herramientas nativas y autorización de envío. Los indicadores y simulaciones manuales siguen disponibles sin IA.
 
 ### Configuración del servidor
 
@@ -310,7 +310,7 @@ El ciclo admite hasta cinco llamadas. Se envían alertas, indicadores y estados 
 
 ## Chat de obra con evidencia de ejecución
 
-Abre **Chat IA** en el navegador o ejecuta `python3 conversar.py` desde `mvp/` con el servidor en el puerto 8765. Ambos usan el flujo autenticado de eventos.
+Abre **Odin Agent** en el navegador o ejecuta `python3 conversar.py` desde `mvp/` con el servidor en el puerto 8765. Ambos usan el flujo autenticado de eventos.
 
 ### Prueba para el jurado
 
@@ -355,7 +355,7 @@ En [Archivo](http://127.0.0.1:8765/demo#archivo) se muestran los documentos del 
 1. Inicia el servidor con `--grail` y utiliza un ensayo de prueba. Archiva [acta-1.txt](demo-documental/acta-1.txt) con fecha 2026-04-15.
 2. Adjunta [acta-2.txt](demo-documental/acta-2.txt) con la misma fecha. Comprueba la advertencia antes de archivar. Confirma y abre Archivo.
 3. Revisa las dos fuentes de P165. Las dotaciones declaradas son ocho y doce personas. La reposición figura como confirmada en una fuente y sin confirmar en la otra. Recarga la página para comprobar la persistencia.
-4. Cuando la sincronización termine, pulsa **Investigar en el chat** y envía la pregunta sugerida. Flash puede consultar las referencias verificadas sin recibir los textos originales de nuevo. Jefatura debe determinar qué evidencia corresponde usar.
+4. Cuando la sincronización termine, pulsa **Investigar con Odin Agent** y envía la pregunta sugerida. Flash puede consultar las referencias verificadas sin recibir los textos originales de nuevo. Jefatura debe determinar qué evidencia corresponde usar.
 
 ### Alcance de la comparación
 

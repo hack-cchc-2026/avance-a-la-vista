@@ -35,7 +35,7 @@ def pedir(cookie,datos=None,ruta=None):
 
 def conversar(cookie):
     hilo = str(uuid4())
-    print("OdinIA · El servicio externo recibe las preguntas y datos sintéticos. Escribe /salir para terminar.")
+    print("Odin Agent · El servicio externo recibe las preguntas y datos sintéticos. Escribe /salir para terminar.")
     while True:
         try:
             pregunta = input("Tú > ").strip()
@@ -49,7 +49,7 @@ def conversar(cookie):
             r = pedir(cookie,dict(modo="chat", pregunta=pregunta, hilo=hilo, consentimiento=True, version=panel["version"]))
             for paso in r["pasos"]:
                 print("Herramientas", json.dumps(paso, ensure_ascii=False))
-            print("OdinIA >", r["texto"])
+            print("Odin Agent >", r["texto"])
             print("Cierre", r["version"])
             print("Consultas", len(r["llamadas"]))
         except (KeyboardInterrupt, EOFError):

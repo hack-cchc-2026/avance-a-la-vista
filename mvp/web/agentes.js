@@ -7,7 +7,7 @@ async function abrirAgentes(o,codigo=o.partidas[0].codigo){
 }
 function turnoAgente(t,roles){
  return `<article class="turnoAgente stack"><div class="burbuja">${esc(t.pregunta)}</div>
- <div><div class="over">Controller · v${t.revision} · memoria #${t.cursor}</div>
+ <div><div class="over">Odin Agent · v${t.revision} · memoria #${t.cursor}</div>
  <p>${esc(t.conclusion)}</p>
  <details><summary>Indicadores consultados</summary>
  ${t.pasos.map(x=>`<p><b>${x.referencia?'['+esc(x.referencia)+'] ':''}${esc(roles[x.rol]||x.rol)}</b> · ${esc(x.dato)}</p>`).join('')}
@@ -230,12 +230,12 @@ function mostrarAgentes(){
  <section class="card stack"><div class="between"><h2>Investigación automática</h2><span class="tag ${v.alertas.length?'warn':''}">${v.alertas.length} alertas</span></div>
  ${v.alertas.map(a=>`<div class="notice warn"><b>${esc(v.roles[a.rol])}</b><p>${esc(a.detalle)}</p><p>${esc(a.paso)}</p></div>`).join('')||'<p>Sin alertas con la evidencia disponible.</p>'}
  ${v.abierta?`<p>Compromiso de ${esc(v.abierta.responsable)} para ${v.abierta.datos.meta}</p>`:''}</section>
- <section class="card stack"><h2>Chat de la partida</h2><small>Historial privado · últimos 20 turnos de esta partida</small>
+ <section class="card stack"><h2>Odin Agent</h2><small>Historial privado · últimos 20 turnos de esta partida</small>
  <div id="turnos">${v.chat.map(t=>turnoAgente(t,v.roles)).join('')||'<p class="muted">Consulta el plazo, el avance, los costos o los respaldos de suministro.</p>'}</div>
  ${solo?'<small>Solo lectura</small>':`<form class="stack" data-agente="chat">
  <small>Preguntas ${v.corte?`del corte ${esc(v.corte)}`:'de la partida'} · v${v.revision}</small>
  ${v.sugerencias.map(q=>`<button type="button" class="preguntaPartida">${esc(q)}</button>`).join('')||'<small>Agrega avance, costos o fechas para obtener sugerencias.</small>'}
- <label>Pregunta al Controller<textarea name="pregunta" rows="2" minlength="2" maxlength="500" required placeholder="¿Qué pone en riesgo el término de esta partida?"></textarea></label>
+ <label>Pregunta a Odin Agent<textarea name="pregunta" rows="2" minlength="2" maxlength="500" required placeholder="¿Qué pone en riesgo el término de esta partida?"></textarea></label>
  ${v.proveedores.length?`<label><input name="consentimiento" type="checkbox" required> Autorizo enviar la pregunta, hasta cuatro turnos anteriores, indicadores, simulaciones y resúmenes de memoria de esta obra a ${esc(v.proveedores[0].modelo)} en hasta siete llamadas.</label>
  <button class="primary">Investigar</button>`:'<small>Sin proveedor de IA. Puedes revisar la memoria y los gemelos.</small>'}
  </form>`}</section></div>

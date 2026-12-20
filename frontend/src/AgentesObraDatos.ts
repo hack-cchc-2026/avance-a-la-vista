@@ -1,7 +1,7 @@
 import type { Obra } from './carteraDatos'
 import type { ResultadoChat } from './chat'
 import { ErrorGestion, leerGestion } from './carteraDatos'
-import { fetchPanel } from './sesion'
+import { cuentaId, fetchPanel } from './sesion'
 
 import type { Diferencia, Tarea, Validacion } from './Seguimiento54'
 type Base = { id: number; revision: number; autor: string; verificada: boolean }
@@ -128,7 +128,7 @@ export type Vista = {
   roles: Record<string, string>
   gemelos: Record<string, string>
   alertas: { rol: string; detalle: string; paso: string }[]
-  proveedores: { id: string; modelo: string }[]
+  proveedores: { id: string; modelo: string; externo?: boolean }[]
   preferencia: { formato: 'breve' | 'detallado'; version: number; vence: string } | null
   fuentesCorreccion: FuenteCorreccion[]
   correcciones: Correccion[]
@@ -159,15 +159,17 @@ export async function consultar(
   datos: object = {},
   signal?: AbortSignal
 ) {
+  const cuenta = cuentaId()
   const r = await fetchPanel('/api/gestion/agentes', {
     method: 'POST',
     credentials: 'same-origin',
     redirect: 'error',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ ...datos, id: obra.id, revision: obra.revision, partida, accion }),
+    body: JSON.stringify({ ...datos, cuenta_activa: cuenta, id: obra.id, revision: obra.revision, partida, accion }),
     signal,
   })
   const v = await leerGestion<Vista>(r)
+  if (cuentaId() !== cuenta) throw new ErrorGestion(403, 'Cambió la cuenta.')
   if (
     v.id !== obra.id ||
     v.partida !== partida ||

@@ -634,21 +634,26 @@ export function EditorObra({
           </div>
         )}
       </form>
-      {!!original?.historial.length && (
-        <section className="ct-tarjeta ct-grupo">
-          <h2>Últimos cambios</h2>
-          {original.historial.map((h) => (
-            <div key={h.revision} className="ct-cambio">
-              <b>Revisión {h.revision}</b>
-              <span>{cambios[h.accion]}</span>
-              <span>{h.autor}</span>
-              <span>
-                {fecha(h.fecha, true)}, {h.fecha.slice(11)} UTC
-              </span>
-            </div>
-          ))}
-        </section>
-      )}
+      {original && <HistorialFicha obra={original} />}
     </>
+  )
+}
+
+export function HistorialFicha({ obra }: { obra: Obra }) {
+  if (!obra.historial.length) return null
+  return (
+    <section className="ct-tarjeta ct-grupo">
+      <h2>Últimos cambios</h2>
+      {obra.historial.map((h) => (
+        <div key={h.revision} className="ct-cambio">
+          <b>Revisión {h.revision}</b>
+          <span>{cambios[h.accion]}</span>
+          <span>{h.autor}</span>
+          <span>
+            {fecha(h.fecha, true)}, {h.fecha.slice(11)} UTC
+          </span>
+        </div>
+      ))}
+    </section>
   )
 }

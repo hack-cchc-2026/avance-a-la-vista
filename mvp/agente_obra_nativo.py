@@ -16,6 +16,7 @@ import cambios_contrato
 import despachos
 import herramienta_grail
 import inventario
+import gateway
 import gestion
 import corte_economico
 from harness import Herramienta, investigar
@@ -257,25 +258,33 @@ def capacidades(sid, oid, revision, *, texto_partida=None, pregunta=None):
 
 def transmitir(b, sid):
     exigir(isinstance(b, dict) and b.get("consentimiento") is True, "Autoriza la consulta externa.")
+    if "accion" in b:
+        return _lineas(agentes_obra.operar(b, sid, en_vivo=True))
+    # La consulta general de solo lectura conserva su contrato sin historial de partida.
     pregunta = b.get("pregunta")
     exigir(isinstance(pregunta, str) and 0 < len(pregunta.strip()) <= 800, "Revisa la pregunta.")
     oid, revision = numero(b.get("id"), 1), numero(b.get("revision"), 1)
     partida = cadena(b.get("partida"), 1, 20) if b.get("compartir_texto") is True else None
     catalogo, vigente, ausentes = capacidades(sid, oid, revision, texto_partida=partida, pregunta=pregunta)
 
-    def flujo():
-        try:
-            for e in clasificacion_partidas.investigar_con_catalogo(
-                    investigar, pregunta, [], catalogo, vigente, ausentes):
-                yield (json.dumps(dict(e, obra=oid, revision=revision))+"\n").encode()
-            return
-        except gestion.Acceso as exc:
-            codigo = exc.codigo
-        except PermissionError:
-            codigo = 403
-        except ValueError:
-            codigo = 422
-        except Exception:
-            codigo = 500
-        yield (json.dumps(dict(tipo="error", codigo=codigo, error="Investigación interrumpida."))+"\n").encode()
-    return flujo()
+    eventos = clasificacion_partidas.investigar_con_catalogo(
+        investigar, pregunta, [], catalogo, vigente, ausentes)
+    return _lineas(dict(e, obra=oid, revision=revision) for e in eventos)
+
+
+def _lineas(eventos):
+    try:
+        for e in eventos:
+            yield (json.dumps(e,ensure_ascii=False)+"\n").encode()
+        return
+    except gestion.Acceso as exc:
+        codigo = exc.codigo
+    except gateway.PerfilCambiado:
+        codigo = 409
+    except PermissionError:
+        codigo = 403
+    except ValueError:
+        codigo = 422
+    except Exception:
+        codigo = 500
+    yield (json.dumps(dict(tipo="error", codigo=codigo, error="Investigación interrumpida."))+"\n").encode()

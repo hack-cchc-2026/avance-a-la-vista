@@ -10,6 +10,7 @@ import {
   type Rol,
 } from './motor'
 import { I, type IconName } from './ui'
+import { nombreAgente } from './secciones'
 import { Plano } from './Modelo'
 import { OpcionesRespuesta } from './OpcionesRespuesta'
 import { ConMontos } from './Cifras'
@@ -589,10 +590,10 @@ export function Investigacion(props: Props) {
             className="linkbtn"
             disabled={props.lector}
             onClick={consultar}
-            aria-label="Preguntar en Chat IA"
+            aria-label={`Preguntar a ${nombreAgente}`}
           >
             <I name="MessageSquareText" size={16} />
-            <span>Preguntar<span className="inv-extra"> en Chat IA</span></span>
+            <span>Preguntar<span className="inv-extra"> a {nombreAgente}</span></span>
           </button>
           <button
             className="vbtn"

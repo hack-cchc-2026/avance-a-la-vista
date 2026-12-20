@@ -23,7 +23,7 @@ async function probar() {
     p.on('pageerror', (e) => errores.push(e.message))
     await p.route('**/*', (r) => {
       const url = r.request().url()
-      if (!url.startsWith(base + '/') || url.includes('/api/chat/eventos')) {
+      if (!url.startsWith(base + '/') || url.includes('/chat/eventos')) {
         errores.push('Salida no permitida')
         return r.abort()
       }
@@ -93,12 +93,12 @@ async function probar() {
     await p.emulateMedia({ reducedMotion: 'reduce' })
     await acceso(contexto, base)
     await p.goto(base + '/demo')
-    await clic('Chat')
+    await clic('Abrir Odin Agent')
     await p
-      .getByRole('textbox', { name: 'Mensaje para OdinIA' })
+      .getByRole('textbox', { name: 'Mensaje para Odin Agent' })
       .fill('¿Cuál es la utilidad proyectada?')
     assert(await p.getByRole('button', { name: 'Enviar', exact: true }).isDisabled())
-    await p.getByText('Un administrador debe configurar la IA para habilitar el chat.').waitFor()
+    await p.getByText('Un administrador debe configurar la IA para habilitar Odin Agent.').waitFor()
     assert.equal(await p.locator('.b54-respuesta').count(), 0)
     console.log('✓ A6 · Sin proveedor no se genera un turno de chat')
     await p.goto(base)
@@ -179,7 +179,7 @@ async function probar() {
     await foto('aprobacion', 390)
     const { tarea } = await envio('Aprobar y crear tarea', 'decision')
     await clic('Revisar tarea')
-    await clic('Actas')
+    await p.locator('.ao-tabs').getByRole('button', { name: 'Actas', exact: true }).click()
     await p.getByText('Tarea #' + tarea + ' en Instalación eléctrica', { exact: true }).waitFor()
     const registro = await acta(
       'ELE. Avance validado 46 un.\nELE. Costo real 5888000 CLP.',
@@ -207,10 +207,10 @@ async function probar() {
       await p.goto(base)
       await p
         .locator('.ct-fila[aria-labelledby="obra-' + otra + '"]')
-        .getByRole('button', { name: 'Consultar a OdinIA', exact: true })
+        .getByRole('button', { name: 'Consultar a Odin Agent', exact: true })
         .click()
       await p.getByRole('combobox', { name: 'Partida', exact: true }).selectOption('EST')
-      await clic('Promesas')
+      await p.locator('.ao-tabs').getByRole('button', { name: 'Promesas', exact: true }).click()
     }
     await semana(otra, 'recuperacion', 1)
     await promesas()

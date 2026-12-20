@@ -16,17 +16,25 @@ def variables(p,meta,registros):
 
 
 def historial(con,oid,*,hasta_evento=None,antes_de=None):
+    muestras, _ = seguimiento(con, oid, hasta_evento=hasta_evento, antes_de=antes_de)
+    return muestras
+
+
+def seguimiento(con,oid,*,hasta_evento=None,antes_de=None):
+    """Distingue las muestras verificadas de todas las partidas con promesas."""
     origen = procedencia_obra.sintetico(con, oid)
     filas = con.execute("""SELECT id,partida,tipo,resumen FROM memoria_obra
         WHERE obra=? AND tipo IN ('promesa','resultado') AND (? IS NULL OR id<=?)
         ORDER BY id""",(oid,hasta_evento,hasta_evento))
     promesas = {}
+    partidas = set()
     muestras = []
     for evento,codigo,tipo,texto in filas:
         d = json.loads(texto)
         if tipo=="promesa":
             if d.get("sintetico") is origen:
                 promesas[evento]=(codigo,d)
+                partidas.add(codigo)
         else:
             pid = d["promesa"]
             if pid in promesas and promesas[pid][0]==codigo:
@@ -37,7 +45,7 @@ def historial(con,oid,*,hasta_evento=None,antes_de=None):
                     continue
                 y = int(d["estado"]=="cumplida" and d["fecha"]<=emision["meta"])
                 muestras.append((pid,evento,emision.get("variables"),y))
-    return muestras
+    return muestras, sorted(partidas)
 
 
 def entrenar(filas):

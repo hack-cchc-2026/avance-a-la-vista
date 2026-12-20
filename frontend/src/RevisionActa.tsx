@@ -1,6 +1,7 @@
 import React, { useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { Modal, I } from './ui'
+import { nombreAgente } from './secciones'
 import { solicitarApi, type Panel } from './motor'
 import type { Adjunto, Lectura } from './AdjuntoChat'
 import { fecha, numero } from './formato'
@@ -301,7 +302,7 @@ export function RevisionActa({
             )}
             <div className="ad-acciones">
               <button className="vbtn" disabled={ocupado} onClick={cerrar}>
-                Volver al chat
+                Volver a {nombreAgente}
               </button>
               <button
                 className="vbtn primary"

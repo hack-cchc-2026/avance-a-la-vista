@@ -10,6 +10,8 @@ import { ErrorGestion, type Obra } from './carteraDatos'
 import { archivo, consultar, type Acta, type Vista } from './AgentesObraDatos'
 import { fecha, numero, pesos, textoLocal } from './formato'
 import { motivosParciales } from './chat'
+import { nombreAgente } from './secciones'
+import { consultarEnVivo } from './chatPropio'
 import { I } from './ui'
 import './AgentesObra.css'
 import { Diferencias, ControlTareas, ValidacionPlazo } from './Seguimiento54'
@@ -19,9 +21,13 @@ import { ConciliacionInventario } from './ConciliacionInventario'
 
 const vistas = ['Consultar', 'Gemelos', 'Actas', 'Promesas', 'Memoria', 'Correcciones'] as const
 type Panel = (typeof vistas)[number]
+export type PanelObra = Panel
 type Props = {
   inicial?: string
-  desdeResumen?: boolean
+  panelInicial?: Panel
+  alCambiarPanel?: (panel: Panel) => void
+  alCambiarPartida?: (codigo: string) => void
+  origen: 'Resumen ejecutivo' | 'Evolución' | 'Mis obras'
   obra: Obra
   desactualizada: boolean
   revisar: () => Promise<void>
@@ -406,10 +412,10 @@ function Dialogo({ v, corregir }: { v: Vista; corregir?: (turno: number) => void
   )
 }
 
-function Pregunta({ v, enviando }: { v: Vista; enviando: boolean }) {
+function Pregunta({ v, texto, cambiar }: { v: Vista; texto: string; cambiar: (texto: string) => void }) {
   const nombres = useNombres()
   const campo = useRef<HTMLInputElement>(null)
-  const [texto, cambiar] = useState('')
+  const modelo = v.proveedores[0]
   return (
     <>
       <div className="ideas-obra55" role="group" aria-label="Preguntas de esta partida">
@@ -424,18 +430,20 @@ function Pregunta({ v, enviando }: { v: Vista; enviando: boolean }) {
         {!v.sugerencias.length && <small>Agrega avance, costos o fechas para obtener sugerencias.</small>}
       </div>
       <label className="ct-campo">
-        Pregunta al Controller
+        Pregunta a {nombreAgente}
         <input type="hidden" name="preguntaOriginal" value={v.sugerencias.find(q => nombres(q) === texto) ?? texto} />
-        <input name="pregunta"
+        <input
+          name="pregunta"
           ref={campo}
           required
           minLength={2}
           maxLength={500}
+          aria-describedby="ao-privacidad"
           placeholder="¿Qué pone en riesgo el plazo?"
           value={texto} onChange={e => cambiar(e.target.value)}
         />
       </label>
-      {v.proveedores.length > 0 && v.registros.some(
+      {modelo && v.registros.some(
         r => r.tipo === 'acta' && r.consultables > 0 && !v.reemplazos[r.id]
       ) && (
         <label className="ao-texto">
@@ -443,12 +451,14 @@ function Pregunta({ v, enviando }: { v: Vista; enviando: boolean }) {
           <span>Compartir fragmentos de las actas de <Nombre>{v.partida}</Nombre> con el modelo solo en esta consulta.</span>
         </label>
       )}
-      <div className="ao-linea">
-        <button className="vbtn primary" disabled={texto.trim().length < 2 || !v.proveedores.length || enviando}>
-          Consultar <Nombre>{v.partida}</Nombre>
-        </button>
-      </div>
-      {!v.proveedores.length && <p role="status">Sin proveedor de IA. Puedes revisar los gemelos y la memoria.</p>}
+      {modelo ? (
+        <small id="ao-privacidad">
+          Al consultar, autorizas el envío de tu pregunta, datos de obra y hasta cuatro turnos previos
+          a {modelo.modelo || 'la IA configurada'}.{modelo.externo !== false && ' La consulta externa puede tener un costo.'}
+        </small>
+      ) : (
+        <p id="ao-privacidad" role="status">Sin proveedor de IA. Puedes revisar los gemelos y la memoria.</p>
+      )}
     </>
   )
 }
@@ -533,7 +543,10 @@ function Promesas({ v, partida }: { v: Vista; partida: Obra['partidas'][number] 
 
 export function AgentesObra({
   inicial,
-  desdeResumen,
+  panelInicial = 'Consultar',
+  alCambiarPanel,
+  alCambiarPartida,
+  origen,
   obra,
   desactualizada,
   revisar,
@@ -548,7 +561,11 @@ export function AgentesObra({
   const [codigo, seleccionar] = useState(
     () => obra.partidas.find((p) => p.codigo === inicial)?.codigo ?? obra.partidas[0]?.codigo
   )
-  const [panel, cambiar] = useState<Panel>('Consultar')
+  const [panel, cambiar] = useState<Panel>(panelInicial)
+  const [pregunta, escribir] = useState('')
+  const [progreso, avanzar] = useState('')
+  const envio = useRef<HTMLDivElement>(null)
+  const consultando = !!progreso
   const [turno, proponer] = useState<number>()
   const [v, mostrar] = useState<Vista>()
   const [error, alertar] = useState('')
@@ -580,10 +597,33 @@ export function AgentesObra({
       enviando.current = null
     }
   }, [id, revision, codigo, secuencia, revisar])
+  useEffect(() => {
+    if (desactualizada && progreso) cancelar()
+  }, [desactualizada, progreso])
+  useEffect(() => {
+    // Al enviar con Enter en móvil, la pregunta puede quedar justo sobre la barra inferior.
+    if (consultando) envio.current?.scrollIntoView({ block: 'nearest' })
+  }, [consultando])
+
+  function cancelar() {
+    enviando.current?.abort()
+    enviando.current = null
+    esperar(false)
+    avanzar('')
+    bloquear(true)
+    notificar({ advertencia: 'Dejaste de recibir la respuesta. Actualiza para comprobar si se guardó.' })
+  }
+
   function navegar(destino: Panel, otra = codigo, recargar = false, propuesta?: number) {
-    if (sucio && !window.confirm('¿Descartar el borrador sin guardar?')) return
-    editar(false)
+    const conservar = recargar && panel === 'Consultar' && otra === codigo && !!pregunta
+    if (sucio && !conservar && !window.confirm('¿Descartar el borrador sin guardar?')) return
+    if (!conservar) {
+      editar(false)
+      escribir('')
+    }
     cambiar(destino)
+    if (destino !== panel) alCambiarPanel?.(destino)
+    if (otra !== codigo) alCambiarPartida?.(otra)
     proponer(propuesta)
     notificar('')
     alertar('')
@@ -612,14 +652,26 @@ export function AgentesObra({
           : v.abierta
             ? 'resultado'
             : 'promesa')
-    const proveedor = v.proveedores[0]?.id
-    if (accion === 'chat' && !proveedor) return
+    if (accion === 'chat' && (!v.proveedores.length || pregunta.trim().length < 2)) return
     const peticion = new AbortController()
     enviando.current = peticion
     esperar(true)
     alertar('')
     notificar('')
     try {
+      if (accion === 'chat') {
+        avanzar('Iniciando la consulta')
+        const original = String(datos.get('preguntaOriginal') ?? pregunta).trim()
+        const respuesta = await consultarEnVivo(
+          v, original, datos.has('compartir_texto'), peticion.signal, avanzar
+        )
+        if (peticion.signal.aborted) return
+        mostrar(respuesta)
+        editar(false)
+        escribir('')
+        notificar(estadoConsulta(respuesta.chat.at(-1)))
+        return
+      }
       const campos: Record<string, unknown> = Object.fromEntries(datos)
       if (accion === 'preferencia') campos.formato = datos.get('formato') || null
       if (accion === 'corregir') {
@@ -642,26 +694,23 @@ export function AgentesObra({
         campos.decision = Number(datos.get('decision'))
         campos.acta = Number(datos.get('acta'))
       }
-      const cuerpo =
-        accion === 'chat'
-          ? { pregunta: datos.get('preguntaOriginal') ?? datos.get('pregunta'), proveedor, consentimiento: true, compartir_texto: datos.has('compartir_texto') }
-          : accion === 'acta'
-            ? {
-                sustituye: Number(datos.get('sustituye')) || undefined,
-                corte: datos.get('corte'),
-                archivo: await archivo(datos.get('archivo') as File),
-              }
-            : {
-                ...campos,
-                promesa:
-                  accion === 'costo_final'
-                    ? v.costo_pendiente?.id
-                    : accion === 'suministro' || accion === 'productividad'
-                      ? Number(campos.promesa)
-                    : accion === 'resultado'
-                      ? v.abierta?.id
-                      : undefined,
-              }
+      const cuerpo = accion === 'acta'
+        ? {
+            sustituye: Number(datos.get('sustituye')) || undefined,
+            corte: datos.get('corte'),
+            archivo: await archivo(datos.get('archivo') as File),
+          }
+        : {
+            ...campos,
+            promesa:
+              accion === 'costo_final'
+                ? v.costo_pendiente?.id
+                : accion === 'suministro' || accion === 'productividad'
+                  ? Number(campos.promesa)
+                : accion === 'resultado'
+                  ? v.abierta?.id
+                  : undefined,
+          }
       const respuesta = await consultar(
         obra,
         codigo,
@@ -677,6 +726,7 @@ export function AgentesObra({
         return
       }
       if (accion === 'corregir') proponer(undefined)
+      if (accion === 'promesa' || accion === 'resultado') void revisar()
       const acta = accion === 'acta' ? respuesta.registros.find((r): r is Acta => r.tipo === 'acta') : undefined
       editar(false)
       contar((n) => n + 1)
@@ -687,29 +737,33 @@ export function AgentesObra({
             ? 'Acta archivada. El programa sigue igual.' +
               (acta.datos.hechos.length ? '' : ' Sin hechos comparables.') +
               (acta.consultables ? '' : ' Sin fragmentos aptos para compartir.')
-            : accion === 'chat'
-              ? estadoConsulta(respuesta.chat.at(-1))
-              : 'Registro guardado.'
+            : 'Registro guardado.'
       )
     } catch (e) {
       if (peticion.signal.aborted) return
       if (e instanceof ErrorGestion && e.codigo === 409) {
         bloquear(true)
         void revisar()
-      } else if (e instanceof TypeError) bloquear(true)
+      } else if (e instanceof TypeError || (e instanceof Error && e.name === 'TimeoutError') ||
+          (accion === 'chat' && (!(e instanceof ErrorGestion) || e.codigo >= 500))) {
+        // Tras un corte, el servidor puede haber guardado el turno aunque falte su confirmación.
+        bloquear(true)
+      }
       alertar(
-        e instanceof Error && !(e instanceof TypeError)
+        e instanceof Error && e.name === 'TimeoutError'
+          ? 'La consulta superó el tiempo de espera. Actualiza antes de volver a consultar.'
+          : e instanceof Error && !(e instanceof TypeError)
           ? e.message
           : 'Sin conexión. Actualiza antes de repetir la operación.'
       )
     } finally {
       if (!peticion.signal.aborted) {
         enviando.current = null
+        avanzar('')
         esperar(false)
       }
     }
   }
-  const origen = desdeResumen ? 'Resumen ejecutivo' : inicial ? 'Evolución' : 'Mis obras'
   if (!partida)
     return (
       <button className="vbtn" onClick={volver}>
@@ -717,9 +771,17 @@ export function AgentesObra({
       </button>
     )
   const principal = v?.alertas[0]
+  const inactivo = cargando || conflicto || desactualizada
+  const enConsulta = !!v && panel === 'Consultar' && !lector && !desactualizada
+  const actualizarVista = (
+    <button type="button" className="linkbtn" disabled={cargando || desactualizada}
+      onClick={() => navegar(panel, codigo, true)}>
+      Actualizar
+    </button>
+  )
   return (
     <Nombres partidas={obra.partidas}>
-    <section className="ao" aria-busy={cargando}>
+    <section className="ao" aria-busy={progreso ? undefined : cargando}>
       <div className="ao-linea">
         <button className="linkbtn" onClick={volver}>
           ← {origen}
@@ -731,7 +793,7 @@ export function AgentesObra({
       <div className="ao-linea">
         <div>
           <small>
-            Controller{obra.sintetico && ' (Datos sintéticos)'}
+            {nombreAgente}{obra.sintetico && ' (Datos sintéticos)'}
             {lector ? ' (solo lectura)' : ''}
           </small>
           <h1>{obra.nombre}</h1>
@@ -742,7 +804,7 @@ export function AgentesObra({
             ids={obra.partidas.map(p => p.codigo)}
             valor={codigo}
             bloqueado={cargando || desactualizada}
-            elegir={id => navegar('Consultar', id)}
+            elegir={id => navegar(panel, id)}
           />
         </label>
       </div>
@@ -756,18 +818,20 @@ export function AgentesObra({
             </button>
           </p>
         ) : (
-          error && (
+          !enConsulta && error && (
             <p role="alert" className="ct-error">
               {error}
             </p>
           )
         )}
-        <small role="status" className={typeof aviso === 'string' ? undefined : 'ao-parcial'}>
-          {typeof aviso === 'string' ? aviso : aviso.advertencia}
-        </small>
-        {cargando && <p role="status">{v ? 'Procesando…' : 'Consultando la partida…'}</p>}
+        {!enConsulta && (
+          <small role="status" className={typeof aviso === 'string' ? undefined : 'ao-parcial'}>
+            {typeof aviso === 'string' ? aviso : aviso.advertencia}
+          </small>
+        )}
+        {cargando && !progreso && <p role="status">{v ? 'Procesando…' : 'Consultando la partida…'}</p>}
         {v && (
-          <fieldset disabled={cargando || conflicto || desactualizada}>
+          <fieldset disabled={inactivo}>
             <div className="ao-tabs" role="group" aria-label="Secciones del Controller">
               {vistas.filter((t) => t !== 'Correcciones' || !lector).map((t) => (
                 <button
@@ -784,6 +848,7 @@ export function AgentesObra({
                 </button>
               ))}
             </div>
+            <h2 className="sr-only">{panel} · Partida {codigo}</h2>
             {panel === 'Consultar' && v.tareas.length > 0 && (
               <button className="linkbtn" onClick={() => navegar('Actas')}>
                 Ver tareas y actas de control ({v.tareas.length})
@@ -840,6 +905,10 @@ export function AgentesObra({
             )}
             {panel === 'Consultar' && (
               <>
+                <p className="ao-alcance">
+                  {lector ? 'Revisa las alertas de la obra.' : 'Pregunta por costos, avance y plazos de toda la obra.'}{' '}
+                  El historial, las actas y las promesas corresponden a {codigo}.
+                </p>
                 {principal ? (
                   <aside>
                     <small>Revisar con {v.roles[principal.rol]}</small>
@@ -888,9 +957,8 @@ export function AgentesObra({
                 <small>{v.indice.emision?.aviso ?? v.indice.aviso}</small>
               </article>
             )}
-            {!lector && ['Consultar', 'Actas', 'Promesas'].includes(panel) && (
+            {!lector && ['Actas', 'Promesas'].includes(panel) && (
               <form key={panel + guardados} onSubmit={enviar} onChange={() => editar(true)}>
-                {panel === 'Consultar' && <Pregunta v={v} enviando={cargando} />}
                 {panel === 'Actas' && (
                   <>
                     {v.registros.some(
@@ -938,12 +1006,7 @@ export function AgentesObra({
                   ))}
               </form>
             )}
-            {panel === 'Consultar' ? (
-              <Dialogo
-                v={v}
-                corregir={lector ? undefined : (id) => navegar('Correcciones', codigo, false, id)}
-              />
-            ) : panel === 'Correcciones' ? (
+            {panel === 'Correcciones' ? (
               !lector && (
                 <CorreccionesObra
                   v={v}
@@ -956,9 +1019,40 @@ export function AgentesObra({
                 />
               )
             ) : (
-              panel !== 'Gemelos' && <Historial v={v} panel={panel} />
+              panel !== 'Gemelos' && panel !== 'Consultar' && <Historial v={v} panel={panel} />
             )}
           </fieldset>
+        )}
+        {v && panel === 'Consultar' && (
+          <>
+            {!lector && (
+              <form onSubmit={enviar} data-accion="chat">
+                <fieldset disabled={inactivo} className="ao-compositor">
+                  <Pregunta v={v} texto={pregunta} cambiar={(texto) => {
+                    escribir(texto)
+                    editar(!!texto)
+                  }} />
+                </fieldset>
+                <div className="ao-envio" ref={envio}>
+                  <button className="vbtn primary" disabled={inactivo || pregunta.trim().length < 2 || !v.proveedores.length}>
+                    Consultar <Nombre>{v.partida}</Nombre>
+                  </button>
+                  {progreso && (
+                    <button type="button" className="vbtn" onClick={cancelar}>Cancelar consulta</button>
+                  )}
+                  {enConsulta && conflicto && actualizarVista}
+                  <span role="status" aria-atomic="true" className={typeof aviso === 'string' ? undefined : 'ao-parcial'}>
+                    {enConsulta && (progreso || (typeof aviso === 'string' ? aviso : aviso.advertencia))}
+                  </span>
+                  {enConsulta && error && <p role="alert" className="ct-error">{error}</p>}
+                </div>
+              </form>
+            )}
+            <Dialogo
+              v={v}
+              corregir={lector || inactivo ? undefined : (id) => navegar('Correcciones', codigo, false, id)}
+            />
+          </>
         )}
         <div className="ao-linea">
           <small>
@@ -968,13 +1062,7 @@ export function AgentesObra({
                 ', ' +
                 (v.pendientes ? 'Verificación pendiente (' + v.pendientes + ')' : 'Memoria verificada')}
           </small>
-          <button
-            className="linkbtn"
-            disabled={cargando || desactualizada}
-            onClick={() => navegar(panel, codigo, true)}
-          >
-            Actualizar
-          </button>
+          {!(enConsulta && conflicto) && actualizarVista}
         </div>
       </div>
     </section>

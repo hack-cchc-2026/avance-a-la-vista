@@ -4,7 +4,7 @@ Ensayo del #48 en Chromium con DeepSeek Flash y datos sintéticos de DEMO-01. Se
 
 ## Reproducir el caso
 
-En un ensayo nuevo con la demo cargada, abrir **Chat**, seleccionar **Consulta asistida** con Flash configurado y preguntar lo siguiente.
+En un ensayo nuevo con la demo cargada, abrir **Odin Agent**, seleccionar **Consulta asistida** con Flash configurado y preguntar lo siguiente.
 
 > Si aumento la dotación de 8 a 12 trabajadores, pero tengo restricciones de abastecimiento y un sobrecosto de materiales del 15 %, ¿qué alternativa maximiza mi utilidad sin comprometer la fecha contractual?
 

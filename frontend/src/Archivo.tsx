@@ -5,6 +5,7 @@ import { fecha } from './formato'
 import { actualizarEstadoServidor } from './EstadoServidor'
 import { Explorador, type Inventario } from './Grail'
 import { I } from './ui'
+import { nombreAgente } from './secciones'
 import {
   cantidad,
   comprobarPropuesta,
@@ -111,7 +112,7 @@ function ArchivoActual({ p, irChat, actualizar, lector }: Props) {
           </button>
           {!lector && (
             <button className="vbtn primary" onClick={() => irChat('')}>
-              <I name="Paperclip" size={17} /> Adjuntar en el chat
+              <I name="Paperclip" size={17} /> Adjuntar en {nombreAgente}
             </button>
           )}
         </div>
@@ -169,7 +170,7 @@ function ArchivoActual({ p, irChat, actualizar, lector }: Props) {
                   <p>
                     {lector
                       ? 'Aún no hay documentos archivados en este ensayo.'
-                      : 'Sin documentos. Archiva un acta desde el chat o aplica una planilla al cierre.'}
+                      : `Sin documentos. Archiva un acta desde ${nombreAgente} o aplica una planilla al cierre.`}
                   </p>
                 </div>
               )}
@@ -204,7 +205,7 @@ function ArchivoActual({ p, irChat, actualizar, lector }: Props) {
                   Terreno confirma 8 personas».
                 </p>
                 <p>
-                  Para texto libre, revisa el acta en el chat. La lectura con asistencia externa
+                  Para texto libre, revisa el acta en {nombreAgente}. La lectura con asistencia externa
                   requiere tu autorización.
                 </p>
               </details>

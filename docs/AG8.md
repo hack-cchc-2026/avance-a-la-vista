@@ -1,6 +1,6 @@
 # Chat de la demo con herramientas nativas
 
-En la aplicación de la raíz, **Hoy** y **Chat IA** comparten el agente.
+En la aplicación de la raíz, **Hoy** y **Odin Agent** comparten el agente.
 El envío requiere sesión, acceso a la demo, hilo y versión. Al enviar una pregunta, la interfaz confirma la llamada al modelo configurado por el administrador. No hay una casilla adicional para el chat. El texto de las actas requiere permiso separado.
 El permiso para compartir texto se restablece al cambiar de cierre o perder el proveedor.
 El navegador envía la pregunta actual. El servidor recupera el historial
@@ -33,7 +33,7 @@ Aplicar cambios y aprobar decisiones siguen siendo acciones humanas separadas.
 
 ## Obras, cartera e investigación
 
-El botón **Consultar al Controller** de Análisis y Controller abre Chat IA.
+Desde Análisis, abre **Odin Agent** en la navegación. Desde Controller, pulsa **Preguntar a Odin Agent**.
 La API autenticada reserva `/api/controller` para informes de investigación.
 El cliente histórico y la terminal envían un identificador de hilo a la misma
 ruta de eventos. Los turnos antiguos solo se muestran como historial.
@@ -89,7 +89,7 @@ y muestra sus campos de origen al abrir la cita.
 
 ## Prueba de continuidad con proveedor real
 
-En **Chat IA**, con la demo sintética en su versión inicial, enviar cada
+En **Odin Agent**, con la demo sintética en su versión inicial, enviar cada
 consulta y conservar el mismo hilo. Ensayo con gpt-6.3-astra vía CLIProxyAPI.
 
 1. «¿Qué escenario me deja más margen entre ocho y doce trabajadores en P165

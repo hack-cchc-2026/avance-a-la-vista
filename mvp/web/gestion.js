@@ -74,7 +74,7 @@ function cartera(){
  <div class="stack">${admin?opcionesSemanales():''}${activas.length?`<div class="three">${activas.map(tarjeta).join('')}</div>`:`<section class="card vacia"><h2>${admin?'Crea tu primera obra':'Sin obras activas'}</h2>
  <p class="muted">${admin?'Define el contrato, crea las partidas y conecta las actividades del programa.':'El administrador puede asignarte obras desde Usuarios.'}</p>${admin?boton('nueva','Crear obra desde cero'):''}</section>`}
  ${admin||datos.demo?`<section class="card between demo"><div><div class="over">Entorno de prueba · DEMO-01</div><h2>Centro de servicios</h2>
- <p>200 partidas sintéticas · Chat, Controller, gemelos y GRAIL</p><small>Los ensayos de la demo se mantienen separados de tus obras.</small></div>
+ <p>200 partidas sintéticas · Odin Agent, Controller, gemelos y GRAIL</p><small>Los ensayos de la demo se mantienen separados de tus obras.</small></div>
  ${datos.demo?'<a class="btn primary" href="/demo">Abrir demo →</a>':boton('demo','Cargar datos demo','primary')}</section>`:''}
  ${historicas.length?`<h2>Archivadas</h2><div class="three">${historicas.map(tarjeta).join('')}</div>`:''}</div>`);
 }

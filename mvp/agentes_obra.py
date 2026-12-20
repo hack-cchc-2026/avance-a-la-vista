@@ -92,6 +92,9 @@ def contexto(con,b,sid):
     import gestion
     u = gestion.actual(con,sid)
     gestion.permitir(u,"Inicia sesión.",401)
+    if "cuenta_activa" in b:
+        # La cookie puede haber cambiado en otra pestaña con acceso a la misma obra.
+        gestion.permitir(numero(b["cuenta_activa"],1) == u["id"], "Cambió la cuenta.", 403)
     oid = numero(b.get("id"),1)
     gestion.permitir(gestion.acceso(u,oid))
     fila = con.execute("SELECT * FROM proyectos WHERE id=?",(oid,)).fetchone()
@@ -431,7 +434,7 @@ def _citas_terreno(paso, vista):
                        cita=paso["solicitud"]["referencia"])
 
 
-def consultar(b,v,revisar,sid):
+def _consulta(b,v,revisar,sid,*,perfil=None):
     import agente_obra_nativo
     import harness
     pregunta = cadena(b.get("pregunta"),2,500)
@@ -465,9 +468,26 @@ def consultar(b,v,revisar,sid):
     unidad_fisica = v["unidad_fisica"]
     if re.fullmatch(r"[a-zA-Zµ°²³%]+[23]?(?:/[a-zA-Z]+)?", unidad_fisica) and not resguardo.reservado(unidad_fisica):
         solicitud = f"Unidad física de {v['partida']} en la ficha: {unidad_fisica}. " + solicitud
-    resultado = next(e for e in clasificacion_partidas.investigar_con_catalogo(
-                     harness.investigar, solicitud, historial, catalogo, controlar, ausentes,
-                     proveedor=proveedor) if e["tipo"] == "resultado")
+
+    def eventos():
+        for paso in clasificacion_partidas.investigar_con_catalogo(
+                harness.investigar, solicitud, historial, catalogo, controlar, ausentes, proveedor=perfil or proveedor):
+            if paso["tipo"] == "resultado":
+                yield dict(tipo="resultado", turno=_turno(paso, v, pregunta, proveedor, compartir, hilo))
+                return
+            # No publicar borradores, texto de actas ni datos de herramientas aún sin verificar.
+            yield {k:paso[k] for k in ("tipo","ms","codigo") if k in paso}
+        raise ValueError("La consulta terminó sin respuesta.")
+
+    return eventos()
+
+
+def consultar(b,v,revisar,sid):
+    """El evaluador de la cartera consume el mismo resultado que el diálogo en vivo."""
+    return next(e["turno"] for e in _consulta(b,v,revisar,sid) if e["tipo"] == "resultado")
+
+
+def _turno(resultado,v,pregunta,proveedor,compartir,hilo):
     pasos, citas = [], []
     for paso in resultado["pasos"]:
         s = paso["solicitud"]
@@ -516,10 +536,12 @@ def consultar(b,v,revisar,sid):
                 llamadas=resultado["llamadas"],pasos=pasos,referencias=resultado["referencias"])
 
 
-def operar(b,sid):
+def operar(b,sid,*,en_vivo=False):
     import gestion
     exigir(isinstance(b,dict) and isinstance(b.get("accion"),str),"Solicitud inválida.")
     accion = b["accion"]
+    if en_vivo:
+        exigir(accion == "chat" and "cuenta_activa" in b, "Revisa la consulta.")
 
     def revisar():
         with closing(gestion.conectar()) as lectura:
@@ -545,19 +567,46 @@ def operar(b,sid):
         con.execute("BEGIN" if accion in ("ver","chat") else "BEGIN IMMEDIATE")
         u,o,p,registros = contexto(con,b,sid)
         if accion not in ("ver","chat"):
-            guardar(con,b,u,p,registros,doc,{x["codigo"] for x in o["partidas"]}-{p["codigo"]})
+            datos = {k:valor for k,valor in b.items() if k != "cuenta_activa"}
+            guardar(con,datos,u,p,registros,doc,{x["codigo"] for x in o["partidas"]}-{p["codigo"]})
             u,o,p,registros = contexto(con,dict(b,accion="ver"),sid)
         v = vista(con,b,u,o,p,registros)
     if accion!="chat":
         return v
-    exigir(b.keys() <= {"id","revision","partida","accion","cursor","pregunta","proveedor",
+    if en_vivo:
+        b = b.copy()
+        autorizado = b.pop("perfil", None)
+        exigir(isinstance(autorizado, dict) and autorizado.keys() == {"modelo","externo"}
+               and isinstance(autorizado["modelo"], str) and type(autorizado["externo"]) is bool,
+               "Revisa el proveedor de IA.")
+        perfil = gateway.PerfilAutorizado(id=cadena(b.get("proveedor"),1,32), **autorizado)
+        gestion.permitir(any(p["id"] == perfil.id and p["modelo"] == perfil.modelo
+                             and p["externo"] == perfil.externo for p in v["proveedores"]),
+                         "Cambió el proveedor de IA. Actualiza antes de volver a consultar.", 409)
+    exigir(b.keys() <= {"id","revision","partida","accion","cursor","pregunta","proveedor","cuenta_activa",
                         "consentimiento","compartir_texto","hilo"}, "Revisa los campos de la consulta.")
     # No retener bloqueos mientras el proveedor planifica y ordena la evidencia.
-    turno = consultar(b,v,revisar,sid)
+    if not en_vivo:
+        return _guardar_dialogo(b,sid,u["id"],consultar(b,v,revisar,sid))
+    eventos = _consulta(b,v,revisar,sid,perfil=perfil)
+
+    def flujo():
+        for paso in eventos:
+            if paso["tipo"] == "resultado":
+                actual = _guardar_dialogo(b,sid,u["id"],paso["turno"])
+                paso = dict(tipo="resultado", chat=actual["chat"])
+            yield dict(paso, cuenta_activa=u["id"], partida=v["partida"], cursor=v["cursor"],
+                       obra=v["id"], revision=v["revision"])
+
+    return flujo()
+
+
+def _guardar_dialogo(b,sid,cuenta,turno):
+    import gestion
     with closing(gestion.conectar()) as con,con:
         con.execute("BEGIN IMMEDIATE")
         actual,o,p,registros = contexto(con,b,sid)
-        gestion.permitir(actual["id"]==u["id"])
+        gestion.permitir(actual["id"]==cuenta)
         con.execute("INSERT INTO dialogos(obra,cuenta,partida,turno) VALUES(?,?,?,?)",
-                    (b["id"],u["id"],p["codigo"],json.dumps(turno)))
-        return vista(con,b,u,o,p,registros)
+                    (b["id"],cuenta,p["codigo"],json.dumps(turno)))
+        return vista(con,b,actual,o,p,registros)

@@ -132,11 +132,8 @@
 .hoy55 .abrir55:only-of-type {
   margin-left: auto;
 }
-.preguntas55,
-.corto55 {
-  display: none;
-}
 .preguntas55 {
+  display: none;
   align-items: center;
   min-height: 44px;
   gap: 8px;
@@ -569,14 +566,6 @@
 @media (max-width: 479px) {
   .ch-area .ch-modelo {
     display: none;
-  }
-}
-@media (max-width: 379px) {
-  .ch-area .titulo55 {
-    display: none;
-  }
-  .ch-area .corto55 {
-    display: inline;
   }
 }
 @media (prefers-reduced-motion: reduce) {

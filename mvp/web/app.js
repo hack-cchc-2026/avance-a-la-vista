@@ -13,7 +13,7 @@ mk=(k,n)=>`<button class="mini" data-p="${k}">${n||k}</button>`,
 grupo=()=>`<div class="actions"><span class="muted">P165 · personas</span>${[6,8,12].map(n=>`<button data-n="${n}" class="${n===s.personas?'active':''}" ${s.decision?'disabled':''}>${n}</button>`).join('')}</div>`,
 gap=n=>n===0?'A tiempo':n+' día'+(n===1?'':'s')+' de atraso',
 label={avance:'Avance',etc_clp:'Costo pendiente',ac_clp:'Costo real',dias_restantes:'Duración restante'},
-pages={chat:'Chat',obra:'Obra',archivo:'Archivo',resumen:'Resumen',controller:'Controller',gemelos:'Gemelos',partidas:'Partidas',importar:'Importar',escenarios:'Decisión',promesas:'Promesas',registro:'Bitácora'};
+pages={chat:'Odin Agent',obra:'Obra',archivo:'Archivo',resumen:'Resumen',controller:'Controller',gemelos:'Gemelos',partidas:'Partidas',importar:'Importar',escenarios:'Decisión',promesas:'Promesas',registro:'Bitácora'};
 let data,c,s,tab=paginaActual(),sel='P165',find='',filter='todas',files=[],prev=null,stress=null,busy=false,rol='consulta',motivo='',timer;
 function aviso(x,warning=false){
  clearTimeout(timer);$('#ms').innerHTML=x?`<div class="notice ${warning?'warn':''}">${esc(x)}</div>`:'';
@@ -415,7 +415,7 @@ document.addEventListener('submit',ev=>{
 });
 
 function controller(){
- return title('Controller de obra',btn('chat','Conversar con OdinIA →','primary'))+panelCaso()+panelAutonomo();
+ return title('Controller de obra',btn('chat','Conversar con Odin Agent →','primary'))+panelCaso()+panelAutonomo();
 }
 
 function gemelos(){

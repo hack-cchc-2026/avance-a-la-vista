@@ -5,6 +5,7 @@ import React from 'react'
 import { avisoVerificacion, DetalleTurno, lectura, ObjetivosTurno, paraLectura } from './DetalleTurno'
 import { Hallazgos } from './Grail'
 import { I } from './ui'
+import { nombreAgente } from './secciones'
 import { ConMontos } from './Cifras'
 import {
   avisoChat,
@@ -530,7 +531,7 @@ export function Intercambio({
         <div className="ch-yo"><Nombre>{t.pregunta}</Nombre></div>
         <div className="ch-firma">
           <img src={simbolo} alt="" />
-          OdinIA <span>Cálculo local sin IA</span>
+          {nombreAgente} <span>Cálculo local sin IA</span>
         </div>
         {t.version !== version && (
           <p className="ao-nota">Cierre anterior. Vuelve a consultar para actualizar.</p>
@@ -569,7 +570,7 @@ export function Intercambio({
       </div>
       <div className="ch-firma">
         <img src={simbolo} alt="" />
-        OdinIA <span>{r?.respaldo_local ? 'Cálculo local' : 'Consulta con IA'}</span>
+        {nombreAgente} <span>{r?.respaldo_local ? 'Cálculo local' : 'Consulta con IA'}</span>
         {t.version !== version && <small>Cierre anterior</small>}
       </div>
       {vivo && (
@@ -577,7 +578,7 @@ export function Intercambio({
           <i />
           {t.eventos.length
             ? <Nombre>{titulo(t.eventos[t.eventos.length - 1])}</Nombre>
-            : 'Conectando con el Controller…'}
+            : `Conectando con ${nombreAgente}…`}
         </div>
       )}
       {t.error && (

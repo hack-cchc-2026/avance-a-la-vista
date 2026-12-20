@@ -47,6 +47,8 @@ export type Calculada = Omit<Ficha, 'partidas'> & {
 }
 
 export type Obra = Calculada & {
+  partidas_con_ofertas?: string[]
+  partidas_con_promesas?: string[]
   cchc?: import('./ImportarCChC').BaseCChC
   semanal: boolean
   sintetico: boolean
@@ -81,6 +83,7 @@ type Ruta =
   | 'demo'
   | 'calcular'
   | 'obra'
+  | 'ofertas'
   | 'semanal'
   | 'evolucion'
   | 'ejecutivo'
