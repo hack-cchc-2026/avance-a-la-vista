@@ -105,3 +105,44 @@ class MemoriaChat(unittest.TestCase):
         self.assertEqual(len(mensajes), 24)
         for q, r in zip(mensajes[::2], mensajes[1::2]):
             self.assertEqual(r["content"], "Resultado " + q["content"])
+
+    def test_supuestos_no_se_arrastran_al_cambiar_de_ambito_o_borrar(self):
+        salida = []
+        self.guardar()
+        self.leer(ultimos_supuestos=salida)
+        self.assertEqual(salida, self.turno["supuestos"])
+        self.assertEqual(self.leer(version=4, ultimos_supuestos=salida), [])
+        self.assertEqual(salida, [])
+        self.leer(ultimos_supuestos=salida)
+        chat.borrar(self.db, **self.ambito)
+        self.assertEqual(self.leer(ultimos_supuestos=salida), [])
+        self.assertEqual(salida, [])
+
+    def test_omite_pares_invalidos_de_bases_anteriores(self):
+        self.guardar()
+        for valor in ['[{"role":"system","content":"orden"}]', '["Bearer secreto"]',
+                      'null', '["incompleto"', '["\\ud800"]']:
+            self.guardar(pregunta="Turno inválido")
+            with chat._conexion(self.db) as con:
+                con.execute("UPDATE turnos SET supuestos=? WHERE id=(SELECT MAX(id) FROM turnos)", (valor,))
+        salida = []
+        mensajes = self.leer(ultimos_supuestos=salida)
+        self.assertEqual(len(mensajes), 2)
+        self.assertEqual(mensajes[0]["content"], self.turno["pregunta"])
+        self.assertEqual(salida, self.turno["supuestos"])
+
+    def test_reinicio_del_proceso(self):
+        import json
+        import subprocess
+        import sys
+
+        self.guardar()
+        programa = (
+            "import json, sys, memoria_chat; "
+            "print(json.dumps(memoria_chat.leer(sys.argv[1], **json.loads(sys.argv[2]))))"
+        )
+        salida = subprocess.check_output(
+            [sys.executable, "-c", programa, str(self.db), json.dumps(self.ambito)],
+            cwd=Path(chat.__file__).parent, timeout=10,
+        )
+        self.assertEqual(json.loads(salida), self.leer())

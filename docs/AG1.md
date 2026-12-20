@@ -11,3 +11,7 @@ Ante un protocolo incompleto, una función no ofrecida, una respuesta truncada o
 ## Pruebas sin red
 
 Desde `mvp/` ejecutar `python -m unittest -q test_gateway_ag1 test_chat test_comparacion test_controller test_perfil_ia`. El simulador de transporte cubre mensajes previos, varias llamadas, respuesta de la herramienta, síntesis libre, fallos y privacidad del registro.
+
+## Validación del cierre de un turno
+
+El gateway acepta una sola opción y rechaza claves JSON repetidas. Cuando el proveedor informa `finish_reason`, debe ser `tool_calls` para llamadas y `stop` para texto final. Un valor nulo indica un turno incompleto. Se mantiene la compatibilidad con proveedores que omiten el campo y entregan un mensaje completo. El registro descarta recuentos de tokens fuera del intervalo de 0 a 2³¹ − 1.

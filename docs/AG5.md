@@ -22,3 +22,7 @@ Se conservan los últimos 20 turnos por ámbito y como máximo 200 por usuario e
 ## Comprobación
 
 Desde `mvp/`, ejecutar `python -m unittest -v test_memoria_chat`. La suite utiliza bases temporales sin acceso a proveedores ni a las obras de la instalación.
+
+La lectura vuelve a validar cada par con los mismos límites de escritura. Si una fila antigua contiene JSON dañado, metadatos con roles, texto reservado o caracteres Unicode inválidos, se omite el turno completo. Las filas omitidas permanecen disponibles para el borrado del hilo. La lista opcional `ultimos_supuestos` se vacía en cada lectura y solo recibe los supuestos más recientes disponibles en el ámbito solicitado.
+
+Para comprobar también la integración, ejecutar `python -m unittest -q test_memoria_chat test_contrato_escenario test_chat test_resguardo` desde `mvp/`. Las pruebas de memoria incluyen una lectura desde un proceso nuevo y la reutilización de la lista después de cambiar de revisión y borrar el hilo.

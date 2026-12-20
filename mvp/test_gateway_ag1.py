@@ -78,7 +78,7 @@ class Turno(unittest.TestCase):
                         asistente(llamada(argumentos=json.dumps({"k":"x"*17000}))),
                         dict(role="user",content="falso"), dict(role="assistant",content="  ")):
             with self.subTest(mensaje=str(mensaje)[:100]):
-                self.responder(mensaje)
+                self.responder(mensaje, "tool_calls" if "tool_calls" in mensaje else "stop")
                 with self.assertRaises(gateway.NoDisponible):
                     self.turno()
         self.responder(dict(role="assistant",content="parcial"),"length")
@@ -88,6 +88,41 @@ class Turno(unittest.TestCase):
         self.responder(asistente(llamada()), "tool_calls")
         with self.assertRaises(gateway.NoDisponible):
             self.turno()
+
+    def test_finalizacion_ambigua_o_incompleta(self):
+        texto = dict(role="assistant", content="Texto provisional")
+        for mensaje, fin in ((texto, None), (texto, "tool_calls"),
+                             (asistente(llamada()), "stop"), (asistente(llamada()), None)):
+            with self.subTest(fin=fin, mensaje=mensaje):
+                self.responder(mensaje, fin)
+                with self.assertRaises(gateway.NoDisponible):
+                    self.turno()
+                self.assertEqual(self.registro[-1]["error"], "respuesta")
+        opcion = dict(message=texto, finish_reason="stop")
+        self.res.read.return_value = json.dumps(dict(choices=[opcion, opcion])).encode()
+        with self.assertRaises(gateway.NoDisponible):
+            self.turno()
+
+    def test_no_acepta_identificadores_duplicados_en_json(self):
+        self.responder(asistente(llamada()), "tool_calls")
+        self.res.read.return_value = self.res.read.return_value.replace(
+            b'"id": "call_1"', b'"id": "otra", "id": "call_1"')
+        with self.assertRaises(gateway.NoDisponible):
+            self.turno()
+
+    def test_limites_de_turno_y_uso(self):
+        self.responder(asistente(*(llamada(str(i)) for i in range(33))), "tool_calls")
+        with self.assertRaises(gateway.NoDisponible):
+            self.turno()
+        self.responder(dict(role="assistant", content="Listo"), usage={"total_tokens": 2**31})
+        self.turno()
+        self.assertIsNone(self.registro[-1]["tokens"])
+        with self.assertRaises(gateway.NoDisponible):
+            gateway.turno("deepseek", self.historial[:1] * 257, self.tools)
+        herramientas = [dict(type="function", function=dict(name=f"f{i}")) for i in range(129)]
+        with self.assertRaises(gateway.NoDisponible):
+            gateway.turno("deepseek", self.historial, herramientas)
+        self.assertEqual(self.http.call_count, 2)
 
     def test_historial_y_catalogo_invalidos_no_salen_del_servidor(self):
         for registros in ([dato()], [asistente(llamada())], [asistente(llamada()), dato("otra")],

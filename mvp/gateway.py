@@ -199,7 +199,7 @@ def _enviar(url, headers, cuerpo, timeout):
         conexion.close()
     if len(raw) > 65536:
         raise ValueError
-    respuesta = json.loads(raw)
+    respuesta = json.loads(raw, object_pairs_hook=_objeto)
     if resguardo.contiene_credencial(respuesta.get("choices"),clave):
         raise ValueError("Credencial en el contenido del proveedor.")
     return respuesta
@@ -216,7 +216,7 @@ def _registrar(registro, respuesta, perfil, clave):
     tokens = uso.get("total_tokens") if isinstance(uso, dict) else None
     registro.append(dict(id=identidad if seguro(identidad) else None,
                          modelo=modelo if seguro(modelo) else perfil["modelo"],
-                         tokens=tokens if type(tokens) is int and tokens >= 0 else None))
+                         tokens=tokens if type(tokens) is int and 0 <= tokens < 2**31 else None))
 
 
 def _nombre(valor):
@@ -350,10 +350,15 @@ def turno(nombre, mensajes, herramientas, *, registro=None, timeout=25, archivo=
         observabilidad.presupuesto(medidas, respuesta.get("usage"))
         if registro is not None:
             _registrar(registro, respuesta, p, clave)
-        opcion = respuesta["choices"][0]
-        if opcion.get("finish_reason") not in (None, "stop", "tool_calls"):
+        opciones = respuesta["choices"]
+        if not isinstance(opciones, list) or len(opciones) != 1:
             raise ValueError
-        return _asistente(opcion["message"], usados, disponibles)
+        opcion = opciones[0]
+        mensaje = _asistente(opcion["message"], usados, disponibles)
+        fin = "tool_calls" if "tool_calls" in mensaje else "stop"
+        if opcion.get("finish_reason", fin) != fin:
+            raise ValueError
+        return mensaje
     except (NoDisponible, contexto_agente.SinEspacio):
         fallo()
         raise
