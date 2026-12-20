@@ -1,4 +1,5 @@
 """Ciclo de investigación de solo lectura. El dominio inyecta capacidades y permisos."""
+import fechas_respuesta
 import frente_demo
 from dataclasses import dataclass
 from decimal import Decimal
@@ -162,6 +163,23 @@ def verificar(texto, evidencias, vinculados=None):
     return refs
 
 
+def conservar_verificado(texto, evidencias):
+    """Retirar solo las frases sin respaldo. Devuelve el texto comprobado y cuántas se omitieron."""
+    frases, inicio = [], 0
+    for grupo in afirmaciones.CITAS.finditer(texto or ""):
+        fin = re.compile(r"[ \t]*[.;:]?\s*").match(texto, grupo.end()).end()
+        frases.append(texto[inicio:fin])
+        inicio = fin
+    validas = []
+    for frase in frases:
+        try:
+            verificar(frase, evidencias, {})
+            validas.append(frase)
+        except ValueError:
+            continue
+    return "".join(validas).strip(), len(frases) - len(validas)
+
+
 def _hallazgos(textos, evidencias, metas, pasos, control):
     """Recuperar hechos trazables, nunca la prosa de una respuesta rechazada."""
     # Una línea por objetivo según GUIA. No cortar una frase por la mitad ni
@@ -255,21 +273,6 @@ def _pedir_respaldo(texto, balance, pregunta):
                 and not re.search(r"[¿?]", objetivo)):
             return f"¿Qué documento o folio puedo consultar para verificar «{objetivo}»?"
     return cierre_respuesta.pedir_medida(pregunta)
-
-
-def _cerrar_promesa(texto, evidencias, metas, pasos):
-    """Aplicar al texto del servidor la misma verificación que a un borrador del modelo."""
-    vinculados = {}
-    try:
-        refs = verificar(texto, evidencias, vinculados)
-        suficiencia.validar_vigencia(texto, vinculados)
-        promesa_partida.revisar(texto, evidencias, vinculados, metas)
-        balance = suficiencia.evaluar(metas, pasos, refs, vinculados, texto, [])
-    except ValueError:
-        return None
-    if not refs or suficiencia.orientar(balance, False):
-        return None
-    return refs, vinculados, balance
 
 
 class _FinDePresupuesto(Exception):
@@ -679,8 +682,20 @@ def _investigar(pregunta, historial, catalogo, vigente, *, proveedor="deepseek",
             yield evento("verificacion")
             comprobando_citas = True
             try:
-                vinculados = {}
-                refs = verificar(texto, evidencias, vinculados)
+                vinculados, omitidas = {}, 0
+                if evidencias:
+                    texto = fechas_respuesta.normalizar(
+                        texto, serializar([e["datos"] for e in evidencias.values()]))
+                try:
+                    refs = verificar(texto, evidencias, vinculados)
+                except ValueError:
+                    if not metas or objetivos or "leer_adjunto" in catalogo:
+                        raise
+                    texto, omitidas = conservar_verificado(texto, evidencias)
+                    if not texto:
+                        raise
+                    vinculados = {}
+                    refs = verificar(texto, evidencias, vinculados)
                 if "evaluar_promesa" in catalogo:
                     suficiencia.validar_vigencia(texto, vinculados)
                     if refs:
@@ -716,20 +731,6 @@ def _investigar(pregunta, historial, catalogo, vigente, *, proveedor="deepseek",
                         citas = list(dict.fromkeys("E"+i for i in CITA.findall(texto or "")))[:12]
                         logging.getLogger(__name__).warning("Ronda %d. Citas %s. %s", ronda, citas, str(e)[:240])
                     yield evento("bloqueo", datos=aviso)
-                    # Las cifras ya proceden del motor. Ante una redacción rechazada,
-                    # cerrar con el texto del servidor si supera los mismos controles.
-                    propio = None if "leer_adjunto" in catalogo else promesa_partida.cierre(metas, evidencias)
-                    cerrado = propio and _cerrar_promesa(propio, evidencias, metas, pasos)
-                    if cerrado:
-                        refs, vinculados, balance = cerrado
-                        control()
-                        for i, datos in vinculados.items():
-                            pasos[int(i)-1]["hechos"] = datos
-                        yield evento("resultado", nativo=True, metas=metas, suficiencia=balance, cobertura=[],
-                                     texto=propio, pasos=pasos, llamadas=registro, redaccion="servidor",
-                                     fuentes=list(dict.fromkeys(evidencias[i]["codigo"] for i in refs)),
-                                     referencias=["E"+i for i in refs], aclaracion=False)
-                        return
                 if ronda == rondas+2:
                     if objetivos and "leer_adjunto" not in catalogo and suficiencia.simulaciones(pasos, objetivos):
                         yield parcial("cita_invalida" if comprobando_citas else "rondas")
@@ -781,6 +782,9 @@ def _investigar(pregunta, historial, catalogo, vigente, *, proveedor="deepseek",
                 if pendiente:
                     yield parcial("fuentes", balance, pregunta_pendiente=pendiente)
                     return
+            if omitidas:
+                texto += ("\n\nSe omitió una frase que no se pudo comprobar con su fuente." if omitidas == 1 else
+                          f"\n\nSe omitieron {omitidas} frases que no se pudieron comprobar con su fuente.")
             for i, datos in vinculados.items():
                 pasos[int(i)-1]["hechos"] = datos
             yield evento("resultado", nativo=True, metas=metas, suficiencia=balance, cobertura=objetivos if refs else [], texto=texto, pasos=pasos, llamadas=registro,

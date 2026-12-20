@@ -255,6 +255,13 @@ def capacidades(db, panel, recuerdos, anterior, vigente=lambda: None, *, pregunt
                               aceptacion=resultado.get("aceptacion"), atraso=resultado.get("atraso")))
         return dict(sintetico=True, partida=partida, total=len(filas), ultimas=filas[:5])
 
+    def ficha(codigo, partida):
+        datos = ficha_gemelo(codigo, panel, recuerdos, partida)
+        # La fecha que plantea el usuario viaja con el término proyectado para que el agente pueda compararlas.
+        if codigo == "P02" and contraste and contraste["partida"] == partida:
+            datos["contraste_partida"] = contraste
+        return datos
+
     codigo_partida = dict(partida=dict(type="string",maxLength=32))
     catalogo["consultar_promesas"] = Herramienta(
         "Metas, aceptación y atraso de las últimas cinco promesas de la partida. Indicadores: meta, atraso, indice.",
@@ -264,7 +271,7 @@ def capacidades(db, panel, recuerdos, anterior, vigente=lambda: None, *, pregunt
         codigo_partida, ("partida",), lambda partida: documentos_verificados(panel,recuerdos,partida), "ACTAS")
     for codigo, rol in ROLES.items():
         catalogo["consultar_"+rol] = Herramienta(DESCRIPCIONES[codigo], codigo_partida, ("partida",),
-            lambda partida, k=codigo: ficha_gemelo(k,panel,recuerdos,partida), codigo)
+            lambda partida, k=codigo: ficha(k, partida), codigo)
     return catalogo
 
 

@@ -217,8 +217,8 @@ class Investigacion(unittest.TestCase):
     def test_cita_invalida_aisla_la_linea_fallida_y_revalida_el_resto(self):
         fallo = fin("Entrega 2026-01-15 [E1].\nCosto inventado 987654 CLP [E8].")
         r = self.ejecutar("Costo y entrega", [plan(ENTREGA, COSTO), conforme(2), CIERRE, *[fallo] * 3], rondas=2)
-        self.assertEqual(self.traza["incidencias"], {"cita_invalida": 3})
-        self.assertEqual(r["parcial"], "cita_invalida")
+        self.assertEqual(self.traza["incidencias"], {})
+        self.assertEqual(r["parcial"], "rondas")
         self.assertIn("2026-01-15", r["texto"])
         self.assertNotIn("987654", str(self.eventos))
         self.assertNotIn("[E8]", str(self.eventos))

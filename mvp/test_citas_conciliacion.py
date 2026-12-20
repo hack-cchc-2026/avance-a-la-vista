@@ -256,9 +256,9 @@ class Correccion(unittest.TestCase):
 
     def test_conserva_solo_el_hecho_revalidado_sin_volver_a_pedir_el_folio(self):
         texto = "Respaldado 24000000 CLP [E1].\nAceptados 75 puntos según E01 [E1]."
-        resultado, _ = self.consultar(*[texto] * 3)
-        self.assertEqual(resultado["parcial"], "cita_invalida")
+        resultado, _ = self.consultar(texto)
         self.assertIn("24000000", resultado["texto"])
         self.assertIn("[E1]", resultado["texto"])
+        self.assertIn("Se omitió una frase", resultado["texto"])
         self.assertNotIn("75", resultado["texto"])
         self.assertNotIn("¿", resultado["texto"])

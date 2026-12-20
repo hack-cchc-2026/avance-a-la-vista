@@ -1,6 +1,7 @@
 """Contrastar una fecha del usuario con el término de una partida ya calculado."""
 from datetime import date
 import re
+import unicodedata
 
 
 MESES = "enero febrero marzo abril mayo junio julio agosto septiembre octubre noviembre diciembre".split()
@@ -9,9 +10,16 @@ FECHA = re.compile(
 )
 
 
+def _plano(texto):
+    sin_tildes = "".join(c for c in unicodedata.normalize("NFKD", texto.lower()) if not unicodedata.combining(c))
+    return f" {' '.join(re.findall(r'[a-z0-9]+', sin_tildes))} "
+
+
 def candidato(pregunta, calculo):
     """Ofrecer al agente solo una comparación inequívoca, sin aceptar fechas generadas."""
-    partidas = set(re.findall(r"\bP\d{3}\b", pregunta.upper()))
+    consulta = _plano(pregunta)
+    codigos = set(re.findall(r"\bP\d{3}\b", pregunta.upper()))
+    partidas = codigos or {p["id"] for p in calculo["partidas"] if p.get("nombre") and _plano(p["nombre"]) in consulta}
     fechas = list(FECHA.finditer(pregunta.lower()))
     if len(partidas) != 1 or len(fechas) != 1:
         return None
@@ -48,7 +56,7 @@ proyectada es posterior. Omite la versión, el corte, los costos, títulos y la 
 
 
 def revisar(texto, evidencias, vinculados, metas):
-    """Control de presentación posterior a la verificación normal de cada cita."""
+    """Exigir el dato consultado y no dar por confirmada una promesa. La redacción es libre."""
     if not metas or any("evaluar_promesa" not in m["herramientas"] for m in metas):
         return
     for ref, evidencia in evidencias.items():
@@ -59,17 +67,8 @@ def revisar(texto, evidencias, vinculados, metas):
         if not contraste:
             continue
         rutas = {h["ruta"] for h in vinculados.get(ref, [])}
-        if not {"/contraste_partida/fin", "/entrega"} <= rutas:
-            raise ValueError("Vincula el fin de la partida y luego la fecha de obra como "
-                             "«Entrega proyectada para AAAA-MM-DD». El objetivo no acredita la entrega.")
-        lineas = [s for s in texto.splitlines() if s.strip()]
-        cita = f"[E{ref}]"
-        if (not 2 <= len(lineas) <= 3 or len(texto.split()) > 130
-                or not all(v in lineas[0] for v in (contraste["partida"], contraste["fecha_indicada"],
-                                                     contraste["fin"], cita))
-                or datos["entrega"] not in lineas[1] or not all(cita in linea for linea in lineas)):
-            raise ValueError("Usa hasta tres párrafos breves. Primero compara la fecha indicada y el fin "
-                             "de la partida. Luego explica la entrega de la obra. Cita ambos párrafos.")
+        if "/contraste_partida/fin" not in rutas:
+            raise ValueError(f"Falta citar el término proyectado de {contraste['partida']}, el {contraste['fin']} [E{ref}].")
         if datos["responsables_pendientes"] or contraste["relacion"] == "después":
             limpio = texto.lower().replace("**", "")
             if re.search(r"(?<!no )\b(?:está|queda|se da por|ha sido|promesa|compromiso) "
@@ -84,9 +83,8 @@ def parcial(datos, ref):
     unidad = "día" if diferencia == 1 else "días"
     distancia = f"{diferencia} {unidad} {c['relacion']} de la fecha consultada" if diferencia else "la fecha consultada"
     atraso = "1 día" if datos["atraso"] == 1 else f"{datos['atraso']} días"
-    dictamen = "No es creíble en las condiciones actuales. " if c["relacion"] == "después" else ""
     lineas = [
-        f"{dictamen}Con {datos['personas']} personas, el término proyectado de {c['partida']} es el {c['fin']}, "
+        f"Con {datos['personas']} personas, el término proyectado de {c['partida']} es el {c['fin']}, "
         f"{distancia} ({c['fecha_indicada']}) [{ref}].",
         f"Para la obra, entrega proyectada para {datos['entrega']}, con {atraso} de atraso [{ref}]. "
         f"Hay {datos['confirmados']} de {datos['total_respaldos']} respaldos confirmados [{ref}].",
@@ -96,13 +94,3 @@ def parcial(datos, ref):
         tareas = ", ".join(f"{tema} ({rol})" for tema, rol in pendientes.items())
         lineas.append(f"Falta confirmar {tareas} [{ref}].")
     return "\n\n".join(lineas)
-
-
-def cierre(metas, evidencias):
-    """Ofrecer la redacción del servidor si todo el plan se responde con el contraste de una partida."""
-    if not metas or any(m["herramientas"] != ["evaluar_promesa"] for m in metas):
-        return None
-    for ref, evidencia in evidencias.items():
-        if evidencia["codigo"] == "C01" and evidencia["datos"].get("contraste_partida"):
-            return parcial(evidencia["datos"], f"E{ref}")
-    return None
