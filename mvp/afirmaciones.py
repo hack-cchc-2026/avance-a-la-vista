@@ -17,6 +17,7 @@ import estado_pago
 import cambios_contrato
 import despachos
 import respaldo_pago
+import retrabajo
 
 
 def normalizar(texto):
@@ -150,6 +151,14 @@ def extraer(dato, ruta="", partida="", corte="", u="", historico=False, campo=""
                         yield Hecho(f"{ruta}/{indicador}", dato["partida"], indicador, str(dato[indicador]),
                                     medida(indicador, ""), dato["corte"], "conciliado", False,
                                     orden=dato["orden"], folio=fuente.get("folio", ""))
+            return
+        if dato.get("tipo") == "retrabajo":
+            if dato.get("estado") == "conciliado":
+                for indicador, rol in retrabajo.INDICADORES.items():
+                    fuente = dato["fuentes"][rol]
+                    yield Hecho(f"{ruta}/{indicador}", dato["partida"], indicador, str(dato[indicador]),
+                                medida(indicador, dato["unidad"]), dato["corte"], "conciliado", False,
+                                folio=fuente["folio"])
             return
         if dato.get("tipo") == "conciliacion_pago":
             if dato.get("estado") == "conciliado":
@@ -432,6 +441,13 @@ def asociar(texto, evidencias, cifras):
                 raise ValueError("Cita la conciliación por separado.")
             datos = evidencias[refs[0]]["datos"]
             for campo in respaldo_pago.indicadores(normalizar(bloque), datos, NUMERO, FECHA):
+                vincular([(k, h) for k, h in disponibles if h.indicador == campo], campo)
+            continue
+        if any(evidencias[k].get("codigo") == "RT" for k in refs):
+            if len(refs) != 1:
+                raise ValueError("Cita la conciliación de retrabajo por separado.")
+            datos = evidencias[refs[0]]["datos"]
+            for campo in retrabajo.indicadores(normalizar(bloque), datos, NUMERO, FECHA):
                 vincular([(k, h) for k, h in disponibles if h.indicador == campo], campo)
             continue
         cita_bodega = bool(bodega.intersection(refs))
