@@ -50,6 +50,8 @@ class SaldoConOrden(unittest.TestCase):
         self.assertEqual([h["ruta"] for h in total], ["/descubierto_clp"])
         self.assertTrue({"E02", "D02", "D08"} <= folios(cambios_contrato, self.datos, total))
         self.assertEqual(balance(total), "confirmada")
+        anterior = dict(meta, objetivo="Determinar el costo que quedaría sin cobertura al considerar la OC-02.")
+        self.assertEqual(balance(total, anterior), "confirmada")
         for texto in ("OC-02 reconoce 40000000 CLP", "Saldo de CC-2 sin cobertura 22000000 CLP"):
             self.assertNotEqual(balance(verificar("CC", self.datos, texto+" [E1].")), "confirmada")
         for cambio in (dict(identificador="OC-77"), dict(objetivo="Saldo de OC-02"),

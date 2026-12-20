@@ -28,7 +28,8 @@ MONTO = re.compile(rf"(?<![\w.,−-])({ENTERO}) clp\b")
 CAMBIO = re.compile(r"\bcc-[a-z0-9]+(?:-[a-z0-9]+)*\b")
 ORDEN = re.compile(r"\boc-[a-z0-9]+(?:-[a-z0-9]+)*\b")
 _INCLUSION = re.compile(
-    rf"\b(?:con|considerando|incluyendo|incluida|incorporando|tras)(?: el (?:alcance|efecto)(?: vigente)? de)?"
+    r"\b(?:con|considerando|incluyendo|incluida|incorporando|al (?:considerar|incluir|incorporar)|tras)"
+    r"(?: el (?:alcance|efecto)(?: vigente)? de)?"
     rf"(?: la)?(?: orden(?: de cambio)?)? ({ORDEN.pattern})")
 REVISION = re.compile(r"\br[0-9]+\b")
 CONTEO = re.compile(r"ejecutar (?:los )?(\d+|dos|tres|cuatro|cinco|seis) cambios completos")
