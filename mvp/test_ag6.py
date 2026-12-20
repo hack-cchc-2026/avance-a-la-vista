@@ -61,7 +61,7 @@ class Obra(unittest.TestCase):
         self.assertEqual(enviar(consentimiento=False)[0],422)
         self.assertEqual(enviar(revision=2)[0],409)
         with patch.object(gateway,"turno",side_effect=[
-                test_harness.alcance(),
+                test_harness.alcance(), test_harness.conforme(),
                 test_harness.llamadas(test_harness.peticion("a","cierre")),
                 test_harness.fin("Costo de 315 CLP [E1]")]):
             eventos = [json.loads(linea) for linea in enviar()[2]]

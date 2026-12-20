@@ -8,7 +8,7 @@ import chat_nativo
 import gateway
 import servicio
 import test_mvp
-from test_harness import alcance, fin, llamadas, peticion
+from test_harness import alcance, conforme, fin, llamadas, peticion
 
 
 def flujo(app, pregunta, **kw):
@@ -39,7 +39,7 @@ class Chat(unittest.TestCase):
         antes = self.app.req("estado")
         for n,neto in [(6,-880000),(12,800000),(8,0)]:
             with patch.object(gateway,"turno",side_effect=[
-                    alcance(n),simulacion(n),fin(f"{n} personas, neto {neto} CLP [E1].")]) as modelo:
+                    alcance(n), conforme(),simulacion(n),fin(f"{n} personas, neto {neto} CLP [E1].")]) as modelo:
                 r = enviar(self.app,"¿Y si cambio el equipo?",previas=["dato inyectado"])
                 self.assertEqual(r["pasos"][0]["datos"]["S05"]["neto"],neto)
                 self.assertNotIn("dato inyectado",str(modelo.call_args_list))
@@ -47,12 +47,12 @@ class Chat(unittest.TestCase):
 
     def test_cambio_de_ruta(self):
         self.app.aplicar("04_ruta.xlsx")
-        with patch.object(gateway,"turno",side_effect=[alcance(12),simulacion(12)]+[fin("12 personas, 800000 [E1]")]*6):
+        with patch.object(gateway,"turno",side_effect=[alcance(12), conforme(),simulacion(12)]+[fin("12 personas, 800000 [E1]")]*6):
             enviar(self.app,"¿Conviene reforzar?",code=422)
 
     def test_rechaza(self):
         for respuesta in [fin("12 personas, 99999 [E1]"),fin("12 personas [E3]"),fin("Apruebo")]:
-            with patch.object(gateway,"turno",side_effect=[alcance(12),simulacion(12)]+[respuesta]*6):
+            with patch.object(gateway,"turno",side_effect=[alcance(12), conforme(),simulacion(12)]+[respuesta]*6):
                 enviar(self.app,"¿Conviene reforzar?",code=422)
         with patch.object(gateway,"turno",side_effect=gateway.NoDisponible):
             enviar(self.app,"¿Conviene reforzar?",code=422)
@@ -62,7 +62,7 @@ class Chat(unittest.TestCase):
                         respuesta="no",referencia="Folio-privado")
         roles = ["bodega","terreno","direccion","administracion"]
         consultas = llamadas(*(peticion(r,"consultar_"+r,partida="P165") for r in roles))
-        with patch.object(gateway,"turno",side_effect=[alcance(fuente="consultar_bodega"),consultas,fin("Bloqueado [E1].")]) as modelo:
+        with patch.object(gateway,"turno",side_effect=[alcance(fuente="consultar_bodega"), conforme(),consultas,fin("Bloqueado [E1].")]) as modelo:
             r = enviar(self.app,"Revisa los gemelos")
             self.assertEqual(r["pasos"][0]["datos"]["B03"]["estado"],"Bloqueado")
             self.assertNotIn("Folio-privado",str(modelo.call_args_list))
@@ -78,7 +78,7 @@ class Chat(unittest.TestCase):
             self.assertEqual(llamar.call_count,1)
 
     def test_eventos_progresivos(self):
-        with patch.object(gateway,"turno",side_effect=[alcance(12),simulacion(12),fin("12 personas [E1]")]) as modelo:
+        with patch.object(gateway,"turno",side_effect=[alcance(12), conforme(),simulacion(12),fin("12 personas [E1]")]) as modelo:
             eventos = flujo(self.app,"¿Y doce?")
             self.assertEqual(next(eventos)["tipo"],"cierre")
             modelo.assert_not_called()
@@ -86,23 +86,23 @@ class Chat(unittest.TestCase):
                 if evento["tipo"]=="herramienta":
                     break
             self.assertEqual(evento["datos"]["neto"],800000)
-            self.assertEqual(modelo.call_count,2)
+            self.assertEqual(modelo.call_count,3)
             self.assertEqual([e["tipo"] for e in eventos],["consulta","proveedor","verificacion","resultado"])
 
     def test_eventos_error_y_version(self):
-        with patch.object(gateway,"turno",side_effect=[alcance(12),simulacion(12)]) as modelo:
+        with patch.object(gateway,"turno",side_effect=[alcance(12), conforme(),simulacion(12)]) as modelo:
             for evento in flujo(self.app,"¿Y doce?"):
                 if evento["tipo"]=="herramienta":
                     self.app.accion("dotacion",personas=12)
             self.assertEqual(evento["codigo"],409)
-            self.assertEqual(modelo.call_count,2)
+            self.assertEqual(modelo.call_count,3)
         with patch.object(gateway,"turno",side_effect=gateway.NoDisponible):
             eventos = list(flujo(self.app,"¿Y doce?"))
             self.assertEqual(eventos[-1]["tipo"],"error")
             self.assertNotIn("resultado",[e["tipo"] for e in eventos])
 
     def test_eventos_descartan_neto_invalido(self):
-        with patch.object(gateway,"turno",side_effect=[alcance(12),simulacion(12),
+        with patch.object(gateway,"turno",side_effect=[alcance(12), conforme(),simulacion(12),
                 fin("12 personas, 999999 [E1]"),fin("12 personas, 800000 [E1]")]):
             eventos = list(flujo(self.app,"¿Y doce?"))
             self.assertIn("correccion",[e["tipo"] for e in eventos])

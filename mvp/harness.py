@@ -9,6 +9,7 @@ from typing import Callable
 
 import gateway
 import cobertura
+import fidelidad
 import afirmaciones
 import suficiencia
 
@@ -163,8 +164,9 @@ def _investigar(pregunta, historial, catalogo, vigente, *, proveedor="deepseek",
         except gateway.NoDisponible:
             raise ValueError("El proveedor no pudo determinar el alcance de la consulta.") from None
         control()
-        objetivos, metas, pregunta_aclaratoria = cobertura.interpretar(alcance, catalogo)
         yield evento("proveedor", ronda=0, tokens=registro[-1].get("tokens") if registro else None)
+        alcance, objetivos, metas, pregunta_aclaratoria = yield from fidelidad.revisar(
+            alcance, mensajes[1:], catalogo, proveedor, registro, control, evento)
         if pregunta_aclaratoria:
             yield evento("resultado", nativo=True, cobertura=[], metas=[], texto=pregunta_aclaratoria,
                          pasos=[], llamadas=registro, fuentes=[], referencias=[], aclaracion=True)

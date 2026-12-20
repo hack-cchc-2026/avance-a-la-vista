@@ -1,9 +1,10 @@
+import json
 import unittest
 from unittest.mock import Mock, patch
 
 import harness
 import herramienta_grail
-from test_harness import fin, llamadas, peticion
+from test_harness import conforme, fin, llamadas, peticion
 
 
 def plan(*metas):
@@ -37,7 +38,9 @@ class Suficiencia(unittest.TestCase):
         }
 
     def ejecutar(self, *respuestas, control=lambda: None, **kw):
-        with patch("gateway.turno", side_effect=respuestas) as modelo:
+        metas = json.loads(respuestas[0]["tool_calls"][0]["function"]["arguments"])["metas"]
+        secuencia = [respuestas[0], conforme(len(metas)), *respuestas[1:]]
+        with patch("gateway.turno", side_effect=secuencia) as modelo:
             eventos = list(harness.investigar("Consulta", [], self.catalogo, control, **kw))
         self.modelo = modelo
         self.eventos = eventos
@@ -53,7 +56,7 @@ class Suficiencia(unittest.TestCase):
             fin("P165 tiene 8 personas [E2]."),
         )
         self.assertEqual(self.leer.call_count, 2)
-        self.assertIn("Reformula", self.modelo.call_args_list[2].args[1][-1]["content"])
+        self.assertIn("Reformula", self.modelo.call_args_list[3].args[1][-1]["content"])
         self.assertEqual(res["suficiencia"][0]["estado"], "confirmada")
         self.assertEqual(res["referencias"], ["E2"])
         self.assertEqual(res["pasos"][1]["hechos"][0]["ruta"], "/evidencias/0/personas")
@@ -130,7 +133,7 @@ class Suficiencia(unittest.TestCase):
             return next(turnos)
 
         self.leer.return_value = self.vacio
-        turnos = iter([plan(self.m), buscar("personal")])
+        turnos = iter([plan(self.m), conforme(), buscar("personal")])
         with (
             patch("gateway.turno", side_effect=responder),
             patch("harness.time.monotonic", side_effect=lambda: tiempo[0]),

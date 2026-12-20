@@ -1,7 +1,7 @@
 import unittest
 from unittest.mock import patch
 from test_chat import enviar
-from test_harness import alcance, fin, llamadas, peticion
+from test_harness import alcance, conforme, fin, llamadas, peticion
 
 import sugerencias
 import test_gestion
@@ -23,7 +23,7 @@ class Sugerencias(unittest.TestCase):
             self.assertEqual(len(set(preguntas)), len(preguntas))
             self.assertLessEqual(len(preguntas), 3)
             for q in preguntas:
-                with patch("gateway.turno",side_effect=[alcance(),llamadas(peticion("a","cierre")),
+                with patch("gateway.turno",side_effect=[alcance(), conforme(),llamadas(peticion("a","cierre")),
                         fin("Revisar el cierre [E1].")]) as proveedor:
                     r = enviar(app,q)
                     self.assertEqual(proveedor.call_args.args[1][1]["content"],q)
@@ -56,7 +56,7 @@ class Sugerencias(unittest.TestCase):
                 consulta = dict(b, accion="chat", pregunta=q, cursor=vista["cursor"])
                 consulta.update(proveedor="deepseek", consentimiento=True)
                 with patch("gateway.opciones",return_value=[dict(id="deepseek")]), patch(
-                        "gateway.turno",side_effect=[alcance(fuente="consultar_direccion"), llamadas(peticion("a","consultar_direccion",partida=codigo)),
+                        "gateway.turno",side_effect=[alcance(fuente="consultar_direccion"), conforme(), llamadas(peticion("a","consultar_direccion",partida=codigo)),
                                                     fin("Revisa la programación [E1].")]):
                     respuesta = api("agentes", consulta)
                 self.assertEqual(respuesta["corte"], vista["corte"])

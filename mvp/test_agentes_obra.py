@@ -6,7 +6,7 @@ import json
 import unittest
 from unittest.mock import patch
 
-from test_harness import alcance, fin, llamadas, peticion
+from test_harness import alcance, conforme, fin, llamadas, peticion
 import gateway
 import gestion
 import grail_obras
@@ -37,7 +37,7 @@ class Agentes(unittest.TestCase):
 
     def preguntar(self,pregunta):
         with patch("gateway.opciones",return_value=[dict(id="deepseek")]), patch(
-            "gateway.turno",side_effect=[alcance(fuente="memoria_partida"), llamadas(peticion("a","memoria_partida")),fin("Acta revisada [E1].")]):
+            "gateway.turno",side_effect=[alcance(fuente="memoria_partida"), conforme(), llamadas(peticion("a","memoria_partida")),fin("Acta revisada [E1].")]):
             return self.escribir("chat",pregunta=pregunta,proveedor="deepseek",consentimiento=True)
 
     def test_aislamiento(self):
@@ -94,7 +94,7 @@ class Agentes(unittest.TestCase):
         self.acta(8)
         self.acta(12)
         consulta=dict(pregunta="¿Hay contradicción de dotación y riesgo de plazo?",proveedor="deepseek")
-        with patch("gateway.turno",side_effect=[alcance(fuente="memoria_partida"), llamadas(peticion("a","memoria_partida")),
+        with patch("gateway.turno",side_effect=[alcance(fuente="memoria_partida"), conforme(), llamadas(peticion("a","memoria_partida")),
                 fin("El acta indica 12 personas [E1].")]) as modelo:
             self.escribir("chat",422,**consulta)
             self.escribir("chat",422,pregunta="Pregunta",proveedor="reglas",consentimiento=True)

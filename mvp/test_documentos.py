@@ -10,7 +10,7 @@ import servicio
 import test_mvp
 
 from test_chat import enviar
-from test_harness import alcance, fin, llamadas, peticion
+from test_harness import alcance, conforme, fin, llamadas, peticion
 
 
 def consulta(nombre="cierre",**kw):
@@ -30,7 +30,7 @@ class Documentos(unittest.TestCase):
     def test_planilla_en_memoria(self):
         antes = self.app.req("estado")
         lote = self.app.lote("04_ruta.xlsx")
-        with patch.object(gateway, "turno", side_effect=[alcance(fuente="consultar_direccion"),consulta("consultar_direccion",partida="P040"),fin("Entrega 2030-09-16 [E1], variación −$5.400.000 [E2]")]) as flash:
+        with patch.object(gateway, "turno", side_effect=[alcance(fuente="consultar_direccion"), conforme(),consulta("consultar_direccion",partida="P040"),fin("Entrega 2030-09-16 [E1], variación −$5.400.000 [E2]")]) as flash:
             r = self.enviar(lote["token"])
             self.assertNotIn("04_ruta.xlsx", str(flash.call_args_list))
             self.assertIn("P040", r["citas"][0]["texto"])
@@ -44,7 +44,7 @@ class Documentos(unittest.TestCase):
 
     def test_lote_y_privacidad(self):
         lote = self.app.lote("01_avance.csv","02_costo.xlsx","03_plazo.csv")
-        with patch.object(gateway, "turno",side_effect=[alcance(),consulta(),fin("Variación −$2.550.000 [E1] [E2]")]) as flash:
+        with patch.object(gateway, "turno",side_effect=[alcance(), conforme(),consulta(),fin("Variación −$2.550.000 [E1] [E2]")]) as flash:
             r = self.enviar(lote["token"])
         self.assertNotIn("recinto sur", str(flash.call_args_list))
         self.assertTrue(any("planilla 3" in f["origen"] for f in r["citas"]))
@@ -60,7 +60,7 @@ class Documentos(unittest.TestCase):
             self.enviar(token,code=422)
             flash.assert_not_called()
         final = "Revisar disponibilidad [E1] [E2]."
-        with patch.object(gateway,"turno",side_effect=[alcance(fuente="consultar_bodega"),consulta("consultar_bodega",partida="P165"),
+        with patch.object(gateway,"turno",side_effect=[alcance(fuente="consultar_bodega"), conforme(),consulta("consultar_bodega",partida="P165"),
                 fin("Revisar [E9]."),fin("Revisar [E1]."),fin(final)]):
             r = self.enviar(token,compartir_texto=True)
             self.assertEqual(r["texto"],final)
@@ -70,7 +70,7 @@ class Documentos(unittest.TestCase):
 
     def test_vencimiento_y_citas(self):
         token=self.app.lote("04_ruta.xlsx")["token"]
-        with patch.object(gateway,"turno",side_effect=[alcance(),consulta()]+[fin("Adjunto [E999]")]*6):
+        with patch.object(gateway,"turno",side_effect=[alcance(), conforme(),consulta()]+[fin("Adjunto [E999]")]*6):
             self.enviar(token,code=422)
         with patch("servicio.time.monotonic",return_value=servicio.PREV[token][0]+901):
             self.enviar(token,code=409)

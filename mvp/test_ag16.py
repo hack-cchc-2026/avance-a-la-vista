@@ -6,7 +6,7 @@ from unittest.mock import patch
 import cobertura
 import harness
 import test_agentes_obra
-from test_harness import fin, llamadas, peticion
+from test_harness import conforme, fin, llamadas, peticion
 
 
 def plan(*metas, aclaracion=""):
@@ -57,14 +57,14 @@ class Objetivos(unittest.TestCase):
             "Faltante 35 [E3]. Ver acta [E4]."
         )
         eventos, modelo = self.ejecutar(
-            "P165, plazo, dotación, productividad, suministro y actas", [planeado, consultas, resultado]
+            "P165, plazo, dotación, productividad, suministro y actas", [planeado, conforme(len(metas)), consultas, resultado]
         )
         r = eventos[-1]
         self.assertEqual([m["id"] for m in r["metas"]], ["O1", "O2", "O3", "O4", "O5"])
         self.assertEqual([p["solicitud"]["herramienta"] for p in r["pasos"]], nombres)
         self.assertEqual(next(e["metas"] for e in eventos if e["tipo"] == "objetivos"), r["metas"])
         self.assertNotIn("deliberación descartada", str(eventos) + str(modelo.call_args_list))
-        self.assertIn("Productividad", modelo.call_args_list[1].args[1][0]["content"])
+        self.assertIn("Productividad", modelo.call_args_list[2].args[1][0]["content"])
 
     def test_seguimiento_y_ambiguedad(self):
         historial = [
@@ -77,6 +77,7 @@ class Objetivos(unittest.TestCase):
             q,
             [
                 plan(meta),
+                conforme(),
                 llamadas(peticion("a", "consultar_direccion", partida="P040")),
                 fin("Entrega 2030-04-15 [E1]."),
             ],
