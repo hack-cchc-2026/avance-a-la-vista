@@ -120,7 +120,7 @@ async function probar() {
         )
         assert(margen >= 8, 'El icono de adjuntar queda pegado al borde a ' + w + ' px')
       }
-      if (w === 390 || w === 1440)
+      if (nombre === '05-GRAIL-actualizado' || w === 390 || w === 1440)
         await p.screenshot({
           path: '../.local/pruebas/' + nombre + '-' + w + '.png',
           fullPage: true,
@@ -346,34 +346,78 @@ async function probar() {
     if (process.env.GRAIL !== 'SI') await explorador.getByText(/Verificación pendiente/).waitFor()
     await captura('05-GRAIL')
     // Conservar partida y versión al avanzar o volver por páginas de distinto tamaño.
-    const posiciones = []
+    const consultas = []
+    let lectura = 'a'.repeat(64)
     const rutaGrail = '**/api/archivo/grail?*'
     await p.route(rutaGrail, (r) => {
       const q = new URL(r.request().url()).searchParams
       assert.equal(q.get('entidad'), 'P040')
       const desde = Number(q.get('desde'))
-      posiciones.push(desde)
-      const resultado = desde === 0
+      const previa = q.get('lectura')
+      consultas.push([desde, previa])
+      const reiniciada = previa !== null && previa !== lectura
+      const resultado = desde === 0 || reiniciada
         ? { estado: 'verificada', parcial: true, truncamiento: 'filas', siguiente: 5,
-            evidencias: Array.from({ length: 5 }, (_, i) => ({ tipo: 'acta', version: 2, fuente: 'acta-' + i })) }
+            evidencias: Array.from({ length: 5 }, (_, i) => ({
+              tipo: 'acta', version: lectura.startsWith('b') && i === 0 ? 3 : 2, fuente: 'acta-' + i,
+            })) }
         : { estado: 'parcial', truncamiento: 'caracteres', siguiente: 6, pendientes: 1,
             vigencia: 'historica', version_consultada: 3, ultima_version_verificada: 2,
             evidencias: [{ tipo: 'acta', version: 2, fuente: 'acta-5' }] }
-      return r.fulfill({ json: { version: Number(q.get('version')), ensayo: Number(q.get('ensayo')), resultado } })
+      return r.fulfill({ json: { version: Number(q.get('version')), ensayo: Number(q.get('ensayo')),
+        resultado, lectura, reiniciada } })
     })
     await explorador.getByRole('button', { name: 'Consultar evidencias' }).click()
     const pagina = explorador.locator('.gr-hallazgos')
     await pagina.getByText('5 resultados').waitFor()
     await pagina.getByText(/Límite de filas/).waitFor()
     assert.doesNotMatch(await pagina.innerText(), /pendiente|sincronización/i)
-    await explorador.getByRole('button', { name: 'Siguiente' }).click()
+    const anterior = explorador.getByRole('button', { name: 'Anterior' })
+    const siguiente = explorador.getByRole('button', { name: 'Siguiente' })
+    const detalles = pagina.locator('details[open]')
+    await pagina.locator('summary').first().click()
+    assert.equal(await detalles.count(), 1)
+    await siguiente.click()
     await pagina.getByText(/Límite de caracteres/).waitFor()
+    assert.equal(await detalles.count(), 0)
     await pagina.getByText(/Cierre consultado 3 · Último cierre verificado 2/).waitFor()
     await pagina.getByText('1 evento pendiente').waitFor()
-    await captura('05-GRAIL-paginacion', [390, 1280])
-    await explorador.getByRole('button', { name: 'Anterior' }).click()
+    await captura('05-GRAIL-paginacion', [320, 390, 768, 1280])
+    await anterior.click()
     await pagina.getByText('5 resultados').waitFor()
-    assert.deepEqual(posiciones, [0, 5, 0])
+    assert.deepEqual(consultas, [[0, null], [5, lectura], [0, lectura]])
+    // El cierre sigue vigente, pero GRAIL acaba de verificar un evento.
+    const anteriorLectura = lectura
+    lectura = 'b'.repeat(64)
+    await pagina.locator('summary').first().click()
+    await siguiente.focus()
+    await p.keyboard.press('Enter')
+    const avisoLectura = explorador.getByText(/Las evidencias cambiaron/)
+    await avisoLectura.waitFor()
+    assert(await avisoLectura.evaluate(el => el === document.activeElement))
+    await pagina.getByText('acta (cierre 3)', { exact: true }).waitFor()
+    await explorador.getByText('Página 1', { exact: true }).waitFor()
+    assert(await anterior.isDisabled())
+    assert.equal(await detalles.count(), 0)
+    assert.deepEqual(consultas.at(-1), [5, anteriorLectura])
+    await captura('05-GRAIL-actualizado', [320, 390, 768, 1440])
+    await siguiente.click()
+    await pagina.getByText(/Límite de caracteres/).waitFor()
+    assert.deepEqual(consultas.at(-1), [5, lectura])
+    assert.equal(await avisoLectura.count(), 0)
+    await explorador.getByRole('button', { name: 'Consultar evidencias' }).click()
+    await pagina.getByText('5 resultados').waitFor()
+    assert.deepEqual(consultas.at(-1), [0, null])
+    // Una actualización durante la lectura se rechaza sin dejar evidencias obsoletas.
+    const conflicto = 'Las evidencias cambiaron durante la búsqueda. Vuelve a consultar.'
+    await p.route(rutaGrail, r => r.fulfill({ status: 409, json: { error: conflicto } }), { times: 1 })
+    await siguiente.click()
+    await explorador.getByText(conflicto, { exact: true }).waitFor()
+    assert.equal(await pagina.count(), 0)
+    assert.equal(await siguiente.count(), 0)
+    await explorador.getByRole('button', { name: 'Consultar evidencias' }).click()
+    await pagina.getByText('5 resultados').waitFor()
+    assert.deepEqual(consultas.at(-1), [0, null])
     // Una página de otro cierre invalida también las evidencias anteriores.
     await p.route(rutaGrail, r => {
       const q = new URL(r.request().url()).searchParams
