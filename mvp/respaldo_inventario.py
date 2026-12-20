@@ -47,6 +47,14 @@ def verificar_decision(texto):
             raise ValueError("La diferencia no acredita una causa, una merma real ni una autorización de baja.")
 
 
+def verificar_saldo(datos, hechos):
+    """Un subtotal que cambia con el acuse necesita su saldo neto en el mismo balance."""
+    campos = {h["indicador"] for h in hechos}
+    if datos.get("traslado_conciliado") and "pendiente_antes_traslados" in campos and "pendiente" not in campos:
+        raise ValueError("Además del subtotal previo a traslados, cita el saldo pendiente actual "
+                         "del mismo balance en otra frase, con cantidad y unidad.")
+
+
 def _concepto(frase, dinero, datos):
     # Los complementos de comparación no son otros saldos.
     previo = re.search(r"\bantes de (?:descontar )?(?:los |el )?traslados?\b", frase)

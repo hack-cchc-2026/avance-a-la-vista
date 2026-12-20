@@ -657,6 +657,8 @@ def asociar(texto, evidencias, cifras):
                 if negativa and objetivo != "aprobada":
                     raise ValueError("Indica el estado registrado en lugar de inferirlo por negación.")
                 vincular([(k, h) for k, h in candidatos if h.estado in validos], m[0])
+    for ref in inventarios.intersection(vinculados):
+        respaldo_inventario.verificar_saldo(evidencias[ref]["datos"], vinculados[ref])
     resto = texto[anterior:]
     final = normalizar(resto)
     if (

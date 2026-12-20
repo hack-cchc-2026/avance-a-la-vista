@@ -167,6 +167,18 @@ class Citas(unittest.TestCase):
             with self.subTest(falsa=falsa), self.assertRaises(ValueError):
                 harness.verificar(falsa + " [E1].", fuente)
 
+    def test_tras_el_acuse_el_subtotal_solo_no_responde_por_el_saldo(self):
+        datos = calcular([*BASE, SALIDA, ACUSE, RECUENTO])
+        fuente = {"1": dict(codigo="INV", datos=datos)}
+        parcial = "Tras el recuento, antes de descontar traslados, quedan por aclarar 11 t [E1]."
+        with self.assertRaisesRegex(ValueError, "saldo pendiente actual"):
+            harness.verificar(parcial, fuente)
+        harness.verificar(parcial + " Saldo pendiente actual de 3 t [E1].", fuente)
+        sin_acuse = {"2": dict(codigo="INV", datos=calcular([*BASE, SALIDA]))}
+        harness.verificar("Antes de descontar traslados quedaban pendientes 11 t [E2].", sin_acuse)
+        with self.assertRaisesRegex(ValueError, "saldo pendiente actual"):
+            harness.verificar(parcial + " Saldo pendiente de 11 t [E2].", {**fuente, **sin_acuse})
+
     def test_desglose_completo_cada_cifra_con_su_hecho(self):
         datos = calcular([*BASE, SALIDA, ACUSE, RECUENTO])
         fuente = {"1": dict(codigo="INV", datos=datos)}
