@@ -4,6 +4,7 @@ import time
 from dataclasses import dataclass, field
 
 import gateway
+import resguardo
 from afirmaciones import normalizar
 
 ESPERA = 0.1  # Una sola espera corta por turno. No bloquear esperando al proyector.
@@ -15,6 +16,9 @@ CAUSAS = {
     "no_disponible": "La fuente no está disponible para verificar esta consulta.",
     "transitorio": "La lectura se interrumpió o excedió su tiempo.",
     "filtros_invalidos": "Los filtros no cumplen el contrato de consulta.",
+    "plan_invalido": "Falta precisar el alcance antes de consultar la obra.",
+    "herramienta_rechazada": "Revisa los parámetros de la herramienta o pide el dato que falta.",
+    "cita_invalida": "Falta verificar la correspondencia entre el dato y su fuente.",
     "duplicada": "Esta consulta ya se ejecutó en el turno.",
     "sin_supuesto": "La dotación carece de condiciones auditadas.",
     "limite_proveedor": "El proveedor limitó las consultas.",
@@ -24,6 +28,9 @@ CAUSAS = {
 ACCIONES = {
     "sin_resultados": "reformular",
     "filtros_invalidos": "corregir_filtros",
+    "plan_invalido": "aclarar",
+    "herramienta_rechazada": "corregir_filtros",
+    "cita_invalida": "revisar_citas",
     "duplicada": "reformular",
     "sin_supuesto": "aclarar",
     "sin_cotizacion": "parcial",
@@ -63,10 +70,10 @@ def clasificar(nombre, datos):
     return None
 
 
-def corregible(nombre, args, herramienta):
+def corregible(nombre, args, herramienta, metas):
     # Fuentes de cartera y argumentos de ámbito quedan fuera del mecanismo de corrección.
     return (
-        nombre == "buscar_grail"
+        (nombre == "buscar_grail" or any(nombre in m["herramientas"] for m in metas))
         and isinstance(args, dict)
         and args.keys() <= herramienta.parametros.keys()
         and (
@@ -84,9 +91,12 @@ class Recuperacion:
     espera_ms: int = 0
     bloqueos: int = 0
     afectados: set = field(default_factory=set)
+    rechazada: str = ""
 
     def registrar(self, codigo, nombre, metas, catalogo, reintento=False):
         self.bloqueos += 1
+        if codigo == "herramienta_rechazada":
+            self.rechazada = nombre
         self.duplicadas += int(codigo == "duplicada")
         afectadas = [m for m in metas if nombre in m["herramientas"]]
         if codigo == "sin_cotizacion":
@@ -96,9 +106,13 @@ class Recuperacion:
             {h for m in afectadas for h in m["herramientas"] if h != nombre and h in catalogo}
         )
         accion = ACCIONES.get(codigo, "otra_fuente" if alternativas else "parcial")
+        causa = CAUSAS[codigo]
+        if codigo == "herramienta_rechazada" and nombre == "reconstruir_actas":
+            causa = ("Verifica la partida y pide la fecha de corte o el número de promesa si faltan. "
+                     "Usa fecha_hecho en AAAA-MM-DD o al_emitir sin combinarlo con otros filtros.")
         return {
             "codigo": codigo,
-            "causa": CAUSAS[codigo],
+            "causa": causa,
             "herramienta": nombre,
             "reintentable": reintento,
             "accion": "esperar_y_reintentar" if reintento else accion,
@@ -129,12 +143,18 @@ class Recuperacion:
                 datos, codigo = None, "transitorio"
             except FiltroInvalido:
                 datos, codigo = None, "filtros_invalidos"
+            except resguardo.ContenidoReservado:
+                raise
             except ValueError:
-                raise ValueError("La herramienta rechazó la consulta.") from None
+                if not metas:
+                    raise ValueError("La herramienta rechazó la consulta.") from None
+                datos, codigo = None, "herramienta_rechazada"
             else:
                 codigo = clasificar(nombre, datos) if isinstance(datos, dict) else None
             restante = control()
             if not codigo:
+                if nombre == self.rechazada:
+                    self.rechazada = ""
                 return datos, None
             if codigo == "sin_cotizacion" and not any(
                 nombre in m["herramientas"] and necesita_cotizacion(m) for m in metas

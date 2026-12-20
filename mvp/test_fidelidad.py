@@ -106,11 +106,13 @@ class Fidelidad(unittest.TestCase):
             "corregir", ["O1"], errores=["distorsion", "invencion"], fragmentos=["P040", "corte siguiente"]
         )
         borrador = plan(PLACA, dict(PLACA, partida="P123"), PLAZO)
-        with (
-            patch("gateway.turno", side_effect=[borrador, error, borrador, error]) as modelo,
-            self.assertRaisesRegex(ValueError, "requisitos sin resolver"),
-        ):
-            list(harness.investigar(consulta, historial, self.catalogo, lambda: None))
+        with patch("gateway.turno", side_effect=[borrador, error, borrador, error]) as modelo:
+            resultado = list(harness.investigar(consulta, historial, self.catalogo, lambda: None))[-1]
+        self.assertEqual(resultado["parcial"], "plan_invalido")
+        self.assertTrue(resultado["aclaracion"])
+        self.assertIn("corte siguiente", resultado["texto"])
+        self.assertNotIn("P040", resultado["texto"])
+        self.assertFalse(resultado["metas"] or resultado["pasos"] or resultado["referencias"])
         self.assertEqual(modelo.call_count, 4)
         for i in (1, 3):
             datos = entrada(modelo.call_args_list[i])
@@ -136,8 +138,9 @@ class Fidelidad(unittest.TestCase):
         self.bodega.assert_not_called()
 
     def test_verificador_no_disponible_o_invalido(self):
+        with self.assertRaisesRegex(ValueError, fidelidad.INVALIDO):
+            self.ejecutar(PREGUNTA, [plan(PLACA, PLAZO), gateway.NoDisponible()])
         for fallo in [
-            gateway.NoDisponible(),
             fin("Completo"),
             llamadas(peticion("b", "consultar_bodega", partida="P165")),
             conforme(1),
@@ -147,8 +150,15 @@ class Fidelidad(unittest.TestCase):
             dictamen("corregir", errores=["omision"], fragmentos=["texto inventado"]),
             dictamen("aclarar", aclaracion="¿Fecha [E1]?"),
         ]:
-            with self.subTest(fallo=fallo), self.assertRaisesRegex(ValueError, fidelidad.INVALIDO):
-                self.ejecutar(PREGUNTA, [plan(PLACA, PLAZO), fallo])
+            with self.subTest(fallo=fallo):
+                with self.assertRaisesRegex(ValueError, fidelidad.INVALIDO):
+                    fidelidad.interpretar(fallo, ["O1", "O2"], PREGUNTA)
+                eventos, consultas = self.ejecutar(PREGUNTA, [plan(PLACA, PLAZO), fallo])
+                self.assertEqual(len(consultas), 2)
+                self.assertEqual(eventos[-1]["parcial"], "plan_invalido")
+                self.assertNotIn("inventado", str(eventos))
+                self.assertNotIn("privado", str(eventos))
+                self.assertFalse(eventos[-1]["metas"] or eventos[-1]["pasos"])
         self.cierre.assert_not_called()
         self.bodega.assert_not_called()
 

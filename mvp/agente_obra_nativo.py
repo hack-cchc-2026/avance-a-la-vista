@@ -118,7 +118,9 @@ def capacidades(sid, oid, revision):
             ("partida","dias"), simular, "S05")
         catalogo["reconstruir_actas"] = Herramienta(
             "Reconstruye actas históricas de una partida en GRAIL. Usa una meta historica=true. "
+            "Requiere partida y al menos un filtro temporal. Sin filtro usa buscar_grail o pide el corte. "
             "al_emitir es el número de promesa y recupera solo lo conocido en ese momento. "
+            "No combines al_emitir con otros filtros. "
             "Para la visión corregida usa fecha_hecho (hasta AAAA-MM-DD). Puedes limitar además "
             "el conocimiento por hasta_evento o conocido_hasta (UTC AAAA-MM-DDTHH:MM:SSZ). "
             "Separa contradicciones, no decidas entre versiones enfrentadas.",
@@ -147,6 +149,8 @@ def transmitir(b, sid):
             return
         except gestion.Acceso as exc:
             codigo = exc.codigo
+        except PermissionError:
+            codigo = 403
         except ValueError:
             codigo = 422
         except Exception:

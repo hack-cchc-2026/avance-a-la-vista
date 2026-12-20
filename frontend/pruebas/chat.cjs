@@ -596,6 +596,27 @@ async function ensayo() {
     assert(await p.locator('.ch-detalle').evaluate(el => el.scrollWidth <= el.clientWidth))
     assert.deepEqual(errores, [])
     console.log('✓ Citas interactivas y cobertura del agente tras recargar en móvil')
+    await click('Volver a la respuesta')
+    for (const [codigo, causa] of [
+      ['plan_invalido', 'falta precisar la consulta'],
+      ['herramienta_rechazada', 'falta corregir los datos de la consulta'],
+      ['cita_invalida', 'quedan datos sin respaldo en las fuentes'],
+    ]) {
+      const resultado = {
+        ...flujo.at(-1), parcial: codigo, cobertura: [],
+        texto: '¿Qué corte deseas verificar?', aclaracion: true, fuentes: [], pasos: [],
+        suficiencia: codigo === 'plan_invalido' ? [] : [flujo.at(-1).suficiencia[1]],
+      }
+      await campo.fill('Verificar el cuarto corte')
+      siguiente = { caso: 'nativo', flujo: [flujo[0], resultado] }
+      await click('Enviar')
+      await ver('Investigación parcial · ' + causa)
+    }
+    await p.reload()
+    await ver('Investigación parcial · falta precisar la consulta')
+    await ver('Investigación parcial · quedan datos sin respaldo en las fuentes')
+    assert.deepEqual(errores, [])
+    console.log('✓ El chat conserva aclaraciones y parciales diferenciados al recargar')
   } finally {
     await navegador.close()
   }

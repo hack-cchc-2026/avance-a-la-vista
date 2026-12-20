@@ -272,7 +272,15 @@ def operar(metodo,ruta,cuerpo,sid):
         import ejecutivo
         return ejecutivo.operar(json.loads(cuerpo),sid),None
     if ruta=="/api/gestion/agentes" and metodo=="POST":
-        return agentes_obra.operar(json.loads(cuerpo),sid),None
+        solicitud = json.loads(cuerpo)
+        try:
+            return agentes_obra.operar(solicitud,sid),None
+        except PermissionError:
+            raise Acceso("La consulta excede el alcance autorizado.") from None
+        except ValueError:
+            if isinstance(solicitud, dict) and solicitud.get("accion") == "chat":
+                raise Acceso("No se completó la consulta. Revisa la pregunta y las fuentes disponibles.", 422) from None
+            raise
     cookie = None
     with closing(conectar()) as con, con:
         if metodo=="POST" and ruta not in ("/api/gestion/evolucion","/api/gestion/simular"):

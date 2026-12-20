@@ -110,7 +110,11 @@ class Escenarios(unittest.TestCase):
             patch("gateway.turno", side_effect=[alcance(12), conforme()] * 2),
             patch("chat_nativo.escenario") as motor,
         ):
-            enviar(self.app, PREGUNTA, code=422, hilo=self.hilo)
+            r = enviar(self.app, PREGUNTA, hilo=self.hilo)
+            self.assertEqual(r["parcial"], "plan_invalido")
+            self.assertTrue(r["aclaracion"])
+            self.assertIn("porcentaje y alcance", r["texto"])
+            self.assertFalse(r["guardado"] or r["pasos"] or r["metas"] or r["referencias"])
         motor.assert_not_called()
         self.assertEqual(self.leer(), {})
 

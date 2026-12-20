@@ -40,9 +40,19 @@ export type Comparativa = {
   }[]
 }
 type Objetivo = { id: string; objetivo: string; detalle: string; estado: string; referencias: string[] }
+export const motivosParciales = {
+  tiempo: 'límite de tiempo',
+  acciones: 'límite de acciones',
+  rondas: 'límite de rondas',
+  fuentes: 'falta información de la obra',
+  proveedor: 'servicio interrumpido',
+  plan_invalido: 'falta precisar la consulta',
+  herramienta_rechazada: 'falta corregir los datos de la consulta',
+  cita_invalida: 'quedan datos sin respaldo en las fuentes',
+} as const
 export type ResultadoChat = {
   suficiencia?: Objetivo[]
-  parcial?: 'tiempo' | 'acciones' | 'rondas' | 'fuentes' | 'proveedor'
+  parcial?: keyof typeof motivosParciales
   nativo?: boolean
   cobertura?: number[]
   guardado?: boolean
@@ -274,8 +284,12 @@ function valido(
     typeof r.texto === 'string' &&
     !!r.texto.trim() &&
     (r.cobertura === undefined || (Array.isArray(r.cobertura) && r.cobertura.every(Number.isSafeInteger))) &&
-    (r.parcial === undefined || (r.nativo === true && ['tiempo','acciones','rondas','fuentes','proveedor'].includes(r.parcial)
-      && Array.isArray(r.suficiencia) && r.suficiencia.length > 0)) &&
+    (r.parcial === undefined || (r.nativo === true && typeof r.parcial === 'string' &&
+      Object.hasOwn(motivosParciales, r.parcial) && Array.isArray(r.suficiencia) &&
+      (r.parcial === 'plan_invalido'
+        ? r.aclaracion === true && r.suficiencia.length === 0 && r.fuentes?.length === 0 &&
+          r.pasos?.length === 0 && /^¿[^¿?]+\?$/.test(r.texto) && !/\[E\d+\]/.test(r.texto)
+        : r.suficiencia.length > 0))) &&
     (r.suficiencia === undefined || (Array.isArray(r.suficiencia) && r.suficiencia.every(m =>
       typeof m?.id === 'string' && typeof m.objetivo === 'string' && typeof m.detalle === 'string' &&
       typeof m.estado === 'string' && Array.isArray(m.referencias) &&

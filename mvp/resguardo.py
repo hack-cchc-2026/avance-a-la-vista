@@ -47,9 +47,13 @@ def reservado(dato):
     return False
 
 
+class ContenidoReservado(ValueError):
+    """Una restricción de privacidad nunca es un filtro que el modelo pueda corregir."""
+
+
 def exigir_publico(dato):
     if reservado(dato):
-        raise ValueError("Se omitió contenido privado o activo. Revisa el texto y sus referencias.")
+        raise ContenidoReservado("Se omitió contenido privado o activo. Revisa el texto y sus referencias.")
 
 
 def fragmentos(doc):
