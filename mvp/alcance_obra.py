@@ -35,9 +35,9 @@ PROGRAMA = {
     },
 }
 CAMPOS = {"unidad": 30, "fecha": 10, "estado": 48, "folio": 32, "condicion": 180}
-DIAS = re.compile(r"(?<![\w.,+-])(\d{1,4}|un|uno|una)\s+dias?\b")
+DIAS = re.compile(r"(?<![\w.,+−-])(\d{1,4}|un|uno|una)\s+dias?\b")
 IMPORTE = r"(?:\d{1,3}(?:\.\d{3})+|\d{1,15})"
-PESOS = re.compile(rf"(?<![\w.,+-])(?:(?:clp\b|\$)\s*({IMPORTE})(?![\w.,]\d)|({IMPORTE})\s*clp\b)")
+PESOS = re.compile(rf"(?<![\w.,+−-])(?:(?:clp\b|\$)\s*({IMPORTE})(?!\w|[.,]\d)|({IMPORTE})\s*clp\b)")
 SC = re.compile(r"(?<![\w-])sc-[a-z0-9]+(?:-[a-z0-9]+)*(?![\w-])", re.I)
 VALOR = re.compile(r"\b(?:valor|precio|importe|monto|total|cuantia|cuanto vale)\b")
 SUPUESTO = re.compile(
@@ -65,7 +65,8 @@ def hipotesis(meta):
 
 
 def sintaxis(programa, publico):
-    if not isinstance(programa, dict) or not programa.keys() <= PROGRAMA["properties"].keys():
+    if (not isinstance(programa, dict)
+            or not set(PROGRAMA["required"]) <= programa.keys() <= PROGRAMA["properties"].keys()):
         return False
     for k, v in programa.items():
         if k.startswith("texto_"):
@@ -84,6 +85,12 @@ def parametros(meta):
     if "pendiente_clp" in programa:
         args["pendiente_clp"] = programa["pendiente_clp"]
     return args
+
+
+def literal_completo(literal, pregunta):
+    # «7 días» no es el supuesto expresado en «17 días», «1,7 días» ni «-7 días».
+    return bool(literal and re.search(r"(?<![\w.,+−-])" + re.escape(literal.strip()) + r"(?!\w|[.,]\d)",
+                                     pregunta, re.IGNORECASE))
 
 
 def escenario_valido(meta, solicitud, datos):
@@ -115,12 +122,12 @@ def revisar(meta, pregunta):
     p = meta["programa"]
     literal = p.get("texto_dias", "")
     dias = DIAS.findall(normalizar(literal))
-    if (literal.casefold() not in pregunta.casefold() or len(dias) != 1
+    if (not literal_completo(literal, pregunta) or len(dias) != 1
             or (int(dias[0]) if dias[0].isdigit() else 1) != args["dias"]):
         return "Falta una duración total en días explícita en la solicitud."
     if "texto_pendiente" in p or "pendiente_clp" in p:
         literal = p.get("texto_pendiente", "")
         importes = [int((a or b).replace(".", "")) for a, b in PESOS.findall(normalizar(literal))]
-        if literal.casefold() not in pregunta.casefold() or importes != [p.get("pendiente_clp")]:
+        if not literal_completo(literal, pregunta) or importes != [p.get("pendiente_clp")]:
             return "El costo pendiente debe coincidir con el monto explícito en CLP."
     return ""

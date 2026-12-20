@@ -74,6 +74,7 @@ def comprobar(frase, candidatos, importe, moneda):
             or re.search(r"\b(?:usd|uf|eur|millones?|presupuesto|estimado|propuesto)\b", frase)):
         raise ValueError("Cita juntos el importe contratado en CLP, el código de subcontrato y su folio vigente.")
     return [(k, h) for k, h in candidatos if h.indicador == "subcontrato_clp"
+            and re.fullmatch(r"/evidencias/\d+/contenido", h.ruta)
             and (not partidas or partidas == {h.partida.lower()})
             and h.orden in contratos and h.folio.upper() in folios
             and h.valor == importe.lstrip("$").replace(".", "")]

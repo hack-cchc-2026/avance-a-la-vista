@@ -89,15 +89,20 @@ def pertinente(meta, h, nombre):
         return False
     if meta.get("partida") and h.partida and meta["partida"].upper() != h.partida.upper():
         return False
+    estados = {normalizar(h.estado)}
+    # «Aceptado» describe la medición en sí. «Vigente» califica el documento.
+    if h.indicador in avance_obra.INDICADORES:
+        estados.add(h.indicador)
     if ((meta.get("fecha") and meta["fecha"] != h.corte)
             or (meta.get("unidad") and unidad(meta["unidad"]) != h.unidad)
-            or (meta.get("estado") and normalizar(meta["estado"]) != normalizar(h.estado))
+            or (meta.get("estado") and normalizar(meta["estado"]) not in estados)
             or (meta.get("folio") and meta["folio"].upper() != h.folio.upper())):
         return False
     if alcance_obra.subcontrato(meta):
         codigo = meta.get("identificador", "").upper()
         pedidos = {x.upper() for x in alcance_obra.SC.findall(meta["objetivo"])}
-        return (nombre == "buscar_grail" and h.orden and h.folio and h.estado == "vigente"
+        return (nombre == "buscar_grail" and h.ruta == "/contenido" and h.orden and h.folio
+                and h.partida and h.estado == "vigente"
                 and h.unidad == "clp" and (not codigo or codigo in (h.orden, h.folio.upper()))
                 and (not pedidos or pedidos == {h.orden}))
     return True
@@ -120,8 +125,12 @@ def revisar(meta, pasos, citas, vinculados):
             continue
         datos = next(iter(paso["datos"].values()))
         if (nombre == "simular_programa" and not alcance_obra.escenario_valido(meta, sol, datos)
-                or nombre != "simular_programa" and alcance_obra.hipotesis(meta)
+                or nombre not in ("simular_programa", "simular_dotacion") and alcance_obra.hipotesis(meta)
                 or alcance_obra.subcontrato(meta) and nombre != "buscar_grail"):
+            estados["sin_hecho"].append(ref)
+            continue
+        if (nombre == "cierre" and meta.get("partida") and meta.get("indicador", "").endswith("_clp")
+                and isinstance(datos.get("fuente"), dict) and "obra" in datos["fuente"]):
             estados["sin_hecho"].append(ref)
             continue
         if nombre == "consultar_corte_economico":
@@ -145,6 +154,9 @@ def revisar(meta, pasos, citas, vinculados):
             continue
         if grail and (estado in ("pendiente", "parcial") or datos.get("pendientes")):
             estados["sincronizacion"].append(ref)
+            continue
+        if alcance_obra.subcontrato(meta) and estado != "verificada":
+            estados["sin_hecho"].append(ref)
             continue
         if nombre == "simular_dotacion" and datos.get("alza_aplicada") is False:
             estados["sin_conciliar"].append(ref)
@@ -190,7 +202,7 @@ def revisar(meta, pasos, citas, vinculados):
                     nombre == "simular_dotacion"
                     and fila.get("cotizacion_disponible") is False
                     and bloqueos.necesita_cotizacion(meta)
-                    and fila.get(meta["indicador"]) is None
+                    and fila.get(meta.get("indicador")) is None
                 ):
                     estados["sin_cotizacion"].append(ref)
                     continue
@@ -286,6 +298,14 @@ def evaluar(metas, pasos, citas=None, vinculados=None, texto="", personas=()):
         inventarios = {
             p["solicitud"]["referencia"] for p in pasos if p["solicitud"]["herramienta"] == "consultar_bodega"
         }
+        propias = set()
+        for paso in pasos:
+            datos = next(iter(paso["datos"].values()))
+            origen = datos.get("fuente")
+            if ((isinstance(origen, dict) and "obra" in origen)
+                    or any(str(e.get("fuente", "")).startswith("memoria_obra:")
+                           for e in datos.get("evidencias", []))):
+                propias.add(paso["solicitud"]["referencia"])
         usados = set()
         for meta, item in zip(metas, balance):
             if (item["estado"] == "confirmada" and alcance_obra.subcontrato(meta)
@@ -305,6 +325,7 @@ def evaluar(metas, pasos, citas=None, vinculados=None, texto="", personas=()):
                     h.get("segmento") == numero
                     and h["indicador"] != "corte"
                     and (ref not in inventarios or h.get("relacion"))
+                    and (ref not in propias or h.get("relacion") or h["indicador"] == "referencia_documental")
                     for ref in fuentes
                     for h in (vinculados or {}).get(ref[1:], [])
                 ):

@@ -390,6 +390,17 @@ def asociar(texto, evidencias, cifras):
                 raise ValueError("Separa las cifras por fecha de corte.")
             if cortes:
                 contexto = [(k, h) for k, h in contexto if h.corte in cortes]
+            # Identificar un contrato no equivale a citar su monto. Conservar
+            # el enlace al único encabezado que relaciona el código y el folio.
+            codigos_sc = {c.upper() for c in alcance_obra.SC.findall(original)}
+            if codigos_sc and not NUMERO.search(normal):
+                identificaciones = [
+                    (k, replace(h, indicador="referencia_documental", valor=h.orden, unidad=""))
+                    for k, h in contexto if h.indicador == "subcontrato_clp" and {h.orden} == codigos_sc
+                    and re.search(r"(?<![\w-])" + re.escape(h.folio) + r"(?![\w-])", original, re.I)
+                ]
+                if identificaciones or any(h.indicador == "subcontrato_clp" for _, h in contexto):
+                    vincular(identificaciones, "código y folio del contrato")
             if cita_bodega or any(respaldo_bodega.mencion(normal, n) for n in recursos):
                 incompleto = any(
                     not f.get("conciliado")
@@ -461,6 +472,7 @@ def asociar(texto, evidencias, cifras):
                     (k, h)
                     for k, h in candidatos
                     if not FECHA.fullmatch(h.valor)
+                    and (h.indicador != "subcontrato_clp" or campo == h.indicador)
                     and (
                         respaldo_bodega.cantidad_exacta(m[0], h.valor)
                         if h.recurso
@@ -471,6 +483,9 @@ def asociar(texto, evidencias, cifras):
                     and (not u or h.unidad == u)
                     and indicador_compatible(campo, h.indicador)
                 ]
+                if obra_propia and u == "clp" and alcance_obra.SUPUESTO.search(normal):
+                    opciones = [(k, h) for k, h in opciones
+                                if isinstance(evidencias[k]["datos"].get("simulacion"), dict)]
                 if u == "personas" and "base" not in prefijo:
                     opciones = [(k, h) for k, h in opciones if h.indicador != "base_personas"]
                 vincular(opciones, m[0] + " " + u)

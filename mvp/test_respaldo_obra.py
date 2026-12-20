@@ -1,9 +1,13 @@
 """E250-04. Una cifra idéntica en otra fuente o escenario no prueba la afirmación."""
+import importlib.util
 import unittest
 from unittest.mock import Mock, patch
 
 import harness
+import alcance_obra
+import indice_grail
 import suficiencia
+import test_actas_grail
 from test_ag16 import plan
 from test_harness import conforme, fin, llamadas, peticion
 
@@ -41,6 +45,44 @@ def contrastar(meta, frase, *filas):
 
 
 class Citas(unittest.TestCase):
+    def test_indice_conserva_el_codigo_completo(self):
+        for a, b in (("SC-9", "SC-91"), ("NC-1", "NC-2"), ("W5-001", "W5-002"), ("W5-001","W50-01")):
+            with self.subTest(a=a, b=b):
+                self.assertTrue(indice_grail.conceptos(a))
+                self.assertFalse(indice_grail.conceptos(a) & indice_grail.conceptos(b))
+
+    @unittest.skipUnless(importlib.util.find_spec("grail"), "Requiere graphgrail")
+    def test_documento_y_monto_desde_grail_hasta_la_cita(self):
+        caso = test_actas_grail.Citas()
+        caso.setUp()
+        self.addCleanup(caso.doCleanups)
+        for folio, codigo, monto in (("D01", "SC-9", "480.000.000"), ("D07", "SC-91", "361.000.000")):
+            fila = acta(folio, codigo, monto)
+            caso.acta(f"{folio} | {test_actas_grail.CORTE} | Contrato · {codigo}\n"
+                      "Partida vinculada: INST\n\n"+fila["contenido"])
+        caso.proyectar()
+        datos = caso.buscar(consulta="subcontrato")
+        self.assertEqual({e["folio"] for e in datos["evidencias"]}, {"D01", "D07"})
+        texto = "Contrato SC-9 de INST, folio D01 [E1]. Monto de SC-9 por CLP 480000000, folio D01 [E1]."
+        estado, hechos = verificar(CONTRATO, "buscar_grail", datos, texto, entidad="INST")
+        self.assertEqual(estado, "confirmada")
+        self.assertEqual([(h["indicador"], h["folio"]) for h in hechos["1"]],
+                         [("referencia_documental","D01"), ("subcontrato_clp","D01")])
+        for falsa in (texto.replace("D01","D07"),texto.replace("480000000","361000000")):
+            with self.assertRaises(ValueError):
+                verificar(CONTRATO, "buscar_grail", datos, falsa, entidad="INST")
+
+    def test_estado_de_la_medicion_es_distinto_de_la_vigencia_documental(self):
+        meta = dict(id="O1", objetivo="Cantidad con aceptación", partida="INST",
+                    indicador="aceptado", estado="aceptado", herramientas=["consultar_terreno"])
+        medicion = dict(indicador="aceptado", valor=75, unidad="punto", partida="INST",
+                        corte=FECHA, fuente=dict(tipo="acta", folio="D05"))
+        datos = dict(mediciones=[dict(medicion, indicador="validado"), medicion])
+        texto = "INST tiene 75 puntos aceptados según D05 [E1]."
+        for estado, esperado in (("aceptado", "confirmada"), ("validado", "sin_hecho"), ("firmado", "sin_hecho")):
+            resultado, _ = verificar(dict(meta, estado=estado), "consultar_terreno", datos, texto, partida="INST")
+            self.assertEqual(resultado, esperado)
+
     def test_presupuesto_no_confirma_el_subcontrato_con_o_sin_coincidencia(self):
         meta = dict(id="O1", objetivo="Verificar el valor vigente del subcontrato de la partida INST.",
                     herramientas=["consultar_administracion"], partida="INST")
@@ -99,9 +141,25 @@ class Citas(unittest.TestCase):
 
 
 class Escenarios(unittest.TestCase):
+    def test_supuestos_no_se_pueden_recortar_ni_cambiar_de_signo(self):
+        meta = dict(SIM, programa=dict(SIM["programa"], pendiente_clp=90, texto_pendiente="90 CLP"))
+        self.assertFalse(alcance_obra.revisar(meta, "Simula 7 días con 90 CLP pendientes."))
+        for incorrecta in ("17 días con 90 CLP", "7 días con 190 CLP", "1,7 días con 90 CLP",
+                           "7 días con -90 CLP", "7 días con 90 CLPextra", "-7 días con 90 CLP"):
+            with self.subTest(incorrecta=incorrecta):
+                self.assertTrue(alcance_obra.revisar(meta, incorrecta))
+
     def test_cierre_vigente_no_prueba_la_hipotesis(self):
         meta = dict(id="O1", herramientas=["cierre"], indicador="utilidad_clp",
                     objetivo="Utilidad de cierre proyectada si se ejecuta todo lo pendiente hoy.")
+        estado, _ = verificar(meta, "cierre", dict(fuente=dict(obra=4), utilidad_clp=311000000),
+                              "La utilidad de cierre es 311000000 CLP [E1].")
+        self.assertNotEqual(estado,"confirmada")
+        with self.assertRaises(ValueError):
+            verificar(dict(meta, objetivo="Utilidad del cierre actual"), "cierre",
+                      dict(fuente=dict(obra=4), utilidad_clp=311000000),
+                      "Si ejecutamos todo, la utilidad sería 311000000 CLP [E1].")
+        meta = dict(meta, objetivo="Utilidad de CAM", partida="CAM")
         estado, _ = verificar(meta, "cierre", dict(fuente=dict(obra=4), utilidad_clp=311000000),
                               "La utilidad de cierre es 311000000 CLP [E1].")
         self.assertNotEqual(estado,"confirmada")
