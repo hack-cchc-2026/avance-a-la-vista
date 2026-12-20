@@ -12,6 +12,7 @@ from dataclasses import asdict, dataclass, replace
 import alcance_obra
 import avance_obra
 import avance_corte
+import costos_partida
 import respaldo_contrato
 import respaldo_bodega
 import estado_pago
@@ -358,7 +359,7 @@ def indicador_compatible(nombre, campo):
         return True
     if nombre in ("personal", "dotacion"):
         return medida(campo, "") == "personas"
-    if nombre == "subcontrato_clp":
+    if nombre == "subcontrato_clp" or nombre in costos_partida.ALIAS.values():
         return campo == nombre
     if nombre in ("refuerzo_adicional", "utilidad", "neto"):
         return campo in (nombre, nombre + "_clp")
@@ -569,6 +570,8 @@ def asociar(texto, evidencias, cifras):
             # El sufijo numérico del folio verificado no es una segunda medición.
             for folio in {h.folio for _, h in disponibles if re.fullmatch(r"[A-Z]+-\d+", h.folio, re.I)}:
                 bloque = re.sub(r"(?<![\w-])" + re.escape(folio) + r"(?![\w-])", " ", bloque, flags=re.I)
+        costos = {k for k in refs if evidencias[k].get("codigo") == "T06"
+                  and "ac_clp" in evidencias[k]["datos"]}
         cita_bodega = bool(bodega.intersection(refs))
         frases = (
             (parte, entidad)
@@ -698,6 +701,11 @@ def asociar(texto, evidencias, cifras):
                     if cita_bodega
                     else contexto
                 )
+                if costos and u in ("", "clp"):
+                    indicador_costo = costos_partida.concepto(prefijo)
+                    if indicador_costo:
+                        campo = indicador_costo
+                        candidatos = [(k, h) for k, h in candidatos if k in costos and h.indicador == campo]
                 concepto = avance_obra.magnitud(normal, m.start(), m.end()) if obra_propia else ""
                 if subcontrato and not concepto and (u in ("", "clp") or campo == "presupuesto"):
                     campo = "subcontrato_clp"
@@ -751,7 +759,8 @@ def asociar(texto, evidencias, cifras):
                 if (
                     objetivo == "pendiente"
                     and not re.search(r"\b(compra|orden|pedido|pago|decision|promesa)\b", normal)
-                    and re.match(r"\s+(?:de|por)\b", normal[m.end() :])
+                    and (re.match(r"\s+(?:de|por)\b", normal[m.end() :])
+                         or (costos and re.match(r"\s*:?\s*(?:clp\s*|\$)\d", normal[m.end():])))
                 ):
                     continue
                 sujetos = re.findall(r"\b(compra|pago|pedido|orden|decision|intervencion|promesa)\b", normal)
