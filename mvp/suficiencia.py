@@ -499,6 +499,25 @@ def _medida(h):
                        if v is not None and v != "")
 
 
+def _clasificacion(pasos, refs):
+    """Publicar las filas del motor en el orden recibido, sin inventar desvíos."""
+    for paso in pasos:
+        sol = paso["solicitud"]
+        if sol["herramienta"] != "ranking_partidas" or sol["referencia"] not in refs:
+            continue
+        datos = paso["datos"].get("RANK", {})
+        if sol.get("argumentos", {}).get("indicador") != "desvio_clp" or datos.get("unidad") != "CLP":
+            continue
+        ref = sol["referencia"]
+        filas = datos.get("partidas", [])
+        if not filas or not all(type(f.get("desvio_clp")) is int for f in filas):
+            continue
+        return [f"Desvíos proyectados al {datos['corte']} de mayor a menor [{ref}]."] + [
+            f"- {f['partida']}, {f['desvio_clp']} CLP [{ref}]." for f in filas
+        ]
+    return []
+
+
 def informe(balance, hechos, texto="", *, revalidados=False, incluir_estados=True, metas=(), pasos=()):
     """Conservar las mediciones comprobadas aunque varias metas compartan una cita."""
     por_ref = defaultdict(list)
@@ -525,6 +544,12 @@ def informe(balance, hechos, texto="", *, revalidados=False, incluir_estados=Tru
     for item in balance:
         refs = item["referencias"]
         if item["estado"] != "confirmada":
+            if item["estado"] in ("recuperada", "sin_hecho", "sin_cita", "sin_desglose"):
+                clasificacion = _clasificacion(pasos, refs)
+                if clasificacion:
+                    lineas.extend(t for t in clasificacion if t not in lineas)
+                    cubiertos.add(item["id"])
+                    continue
             if incluir_estados:
                 lineas.append(item["id"] + " · " + item["detalle"] + " " + " ".join("[" + r + "]" for r in refs))
             continue
