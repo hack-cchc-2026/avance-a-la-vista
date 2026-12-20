@@ -37,14 +37,6 @@ def investigar_con_catalogo(investigar, pregunta, historial, catalogo, vigente, 
     vigente()
     aviso = " ".join(f"{codigo} no existe en esta obra." for codigo in ausentes)
     aviso += " No corresponde atribuirle costos, aumentos de presupuesto ni aprobaciones."
-    # El plan y el modelo reciben la ausencia validada antes de buscar otros antecedentes.
-    catalogo = dict(verificar_partidas=Herramienta(
-        "Validación definitiva del cierre. " + aviso,
-        {}, (), lambda: dict(estado="partida_ausente", codigos=ausentes), "CAT"))
-    for e in investigar(pregunta, historial, catalogo, vigente, **opciones):
-        if e["tipo"] == "resultado":
-            vigente()
-            e.update(texto=aviso, parcial="partida_ausente", aclaracion=False, referencias=[],
-                     cobertura=[], fuentes=[], suficiencia=[dict(id=m["id"], objetivo=m["objetivo"],
-                     estado="partida_ausente", detalle=aviso, referencias=[]) for m in e["metas"]])
-        yield e
+    yield dict(tipo="resultado", ms=0, nativo=True, texto=aviso, parcial="partida_ausente",
+               aclaracion=False, referencias=[], pasos=[], llamadas=[], metas=[], cobertura=[],
+               fuentes=[], suficiencia=[])
