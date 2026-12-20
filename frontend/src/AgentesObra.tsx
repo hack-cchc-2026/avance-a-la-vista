@@ -1,5 +1,6 @@
 import { avisoVerificacion, DetalleTurno, lectura, ObjetivosTurno } from './DetalleTurno'
 import { FuenteTerreno, ParteSemanal } from './FuenteTerreno'
+import { Evidencia } from './Evidencia'
 import { Mediciones, Metas } from './MedicionesObra'
 import { Hallazgos } from './Grail'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
@@ -42,6 +43,24 @@ const nombresFuente: Record<string, string> = {
 function Fuente({ rol, dato }: { rol: string; dato: string }) {
   if (rol === 'consultar_terreno') return <FuenteTerreno dato={dato} />
   if (rol === 'consultar_parte_personal') return <ParteSemanal dato={dato} />
+  if (rol === 'consultar_administracion') {
+    try {
+      const datos = JSON.parse(dato)?.T06
+      if (datos?.moneda === 'CLP' && typeof datos.partida === 'string') {
+        return (
+          <>
+            <Evidencia datos={datos} />
+            <details>
+              <summary>Registro original de Administración<I name="ChevronDown" size={16} /></summary>
+              <p>{dato}</p>
+            </details>
+          </>
+        )
+      }
+    } catch {
+      // Las consultas anteriores también admiten una fuente de texto.
+    }
+  }
   if (rol === 'buscar_grail' || rol === 'reconstruir_actas') {
     try {
       const datos = JSON.parse(dato).GRAIL

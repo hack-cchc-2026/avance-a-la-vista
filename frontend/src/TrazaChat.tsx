@@ -1,3 +1,4 @@
+import { Evidencia } from './Evidencia'
 import React from 'react'
 import { DetalleTurno, lectura, ObjetivosTurno } from './DetalleTurno'
 import { Hallazgos } from './Grail'
@@ -31,22 +32,6 @@ const herramientas: Record<string, string> = {
 }
 const firma = (clave: string) => (Object.hasOwn(herramientas, clave) ? herramientas[clave] : 'Fuente') + ' (' + clave + ')'
 const segundos = (ms: number) => numero(ms / 1000) + ' s'
-function valor(k: string, v: unknown) {
-  if (v === null || v === undefined) return 'Sin dato'
-  if (typeof v === 'boolean') return v ? 'Sí' : 'No'
-  if (typeof v === 'number')
-    return [
-      'utilidad',
-      'extension',
-      'costo',
-      'extension_evitada',
-      'refuerzo_adicional',
-      'variacion_clp',
-    ].includes(k)
-      ? pesos(v)
-      : numero(v)
-  return typeof v === 'string' ? textoLocal(v) : JSON.stringify(v)
-}
 type FilaDotacion = Pick<Comparativa['filas'][number], 'personas' | 'entrega' | 'atraso'> & {
   disponible?: boolean
   utilidad: number | null
@@ -236,23 +221,6 @@ function Comparar({ tabla, texto }: { tabla?: Comparativa; texto: string }) {
   )
 }
 
-function Evidencia({ datos, nivel = 0 }: { datos: Datos; nivel?: number }) {
-  return (
-    <dl className="ch-evidencia">
-      {Object.entries(datos).map(([k, v]) => (
-        <div key={k}>
-          <dt>{k.replaceAll('_', ' ')}</dt>
-          <dd>{nivel < 3 && v && typeof v === 'object' ? (
-            <details>
-              <summary>{Array.isArray(v) ? `${v.length} elementos` : 'Ver datos'}</summary>
-              <Evidencia datos={v as Datos} nivel={nivel + 1} />
-            </details>
-          ) : valor(k, v)}</dd>
-        </div>
-      ))}
-    </dl>
-  )
-}
 // Solo en la presentación. El registro, las citas documentales y las fuentes quedan intactos.
 function textoDeObra(texto: string) {
   const enteroCLP = /(?<![\w.,$+−-])(?:CLP[ \u00a0]+([+−-]?\d{1,15})|([+−-]?\d{1,15})[ \u00a0]+CLP|([+−-]?\$\d{1,15}))(?!\w|[.,]\d)/g

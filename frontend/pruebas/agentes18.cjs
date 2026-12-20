@@ -297,6 +297,10 @@ async function probar() {
           ] : [],
           pasos: datos.compartir_texto ? [
             { rol: 'consultar_terreno', referencia: 'E1', dato: JSON.stringify({ R04: terreno }) },
+            { rol: 'consultar_administracion', referencia: 'E2', dato: JSON.stringify({ T06: {
+              moneda: 'CLP', partida: 'P01', corte: '2030-04-15', presupuesto_clp: 5000000,
+              ac_clp: 2200000, etc_clp: 3000000, eac_clp: 5200000, desvio_clp: 200000, utilidad_clp: 0,
+            } }) },
           ] : [{
             rol: 'conciliar_estado_pago', referencia: 'E1',
             dato: JSON.stringify({ EP: {
@@ -380,6 +384,19 @@ async function probar() {
     assert.match(await medidas.innerText(), /Mediciones en conflicto/)
     assert.match(await medidas.innerText(), /Sin respaldo.*pagado/)
     assert.doesNotMatch(await turno.innerText(), /"R04"|consultar_terreno/)
+    const costos = turno.locator('.ch-evidencia').filter({ hasText: 'Costo pendiente' })
+    for (const [nombre, monto] of [
+      ['Presupuesto de la partida', '$5.000.000'], ['Costo real', '$2.200.000'],
+      ['Costo pendiente', '$3.000.000'], ['Costo final proyectado', '$5.200.000'],
+      ['Desvío sobre el presupuesto', '+$200.000'], ['Utilidad de la obra', '$0'],
+    ]) {
+      assert.equal(await costos.locator('div').filter({ hasText: nombre }).locator('dd').innerText(), monto)
+    }
+    const registro = turno.getByText('Registro original de Administración')
+    assert.doesNotMatch(await turno.innerText(), /"T06"/)
+    await registro.click()
+    assert.match(await turno.innerText(), /"eac_clp":5200000/)
+    await registro.click()
     for (const width of [1280, 768, 320, 375]) {
       await p.setViewportSize({ width, height: 812 })
       await ancho()
