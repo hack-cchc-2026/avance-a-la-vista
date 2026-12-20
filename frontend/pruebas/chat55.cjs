@@ -120,7 +120,7 @@ async function probar() {
       return r.abort()
     })
     const btn = (name) => p.getByRole('button', { name, exact: true })
-    const campo = p.getByRole('textbox', { name: 'Mensaje para OdinIA' })
+    const campo = p.getByRole('textbox', { name: 'Mensaje para Odin Agent' })
     const foto = async (nombre, width = 1440, height = 900) => {
       await p.setViewportSize({ width, height })
       await p.evaluate(async () => {
@@ -133,13 +133,21 @@ async function probar() {
     }
     await p.goto(url + '/demo')
     await campo.waitFor()
+    assert.equal(await campo.getAttribute('placeholder'), 'Pregunta a Odin Agent…')
+    await btn('Buscar en la obra').click()
+    const buscar = p.getByRole('combobox', { name: 'Buscar en la obra' })
+    for (const termino of ['chat', 'Odin Agent']) {
+      await buscar.fill(termino)
+      await p.getByRole('option', { name: /^Odin Agent\b/ }).waitFor()
+    }
+    await buscar.press('Escape')
     assert.deepEqual(
       await p
         .locator('.rail51 .grupo51')
         .first()
         .getByRole('button')
         .evaluateAll((bs) => bs.map((b) => b.getAttribute('aria-label'))),
-      ['Hoy', 'Chat IA', 'Análisis', 'Partidas', 'Importar']
+      ['Hoy', 'Odin Agent', 'Análisis', 'Partidas', 'Importar']
     )
     for (const [w, h] of [
       [320, 640],
@@ -161,7 +169,7 @@ async function probar() {
     await compararDotaciones.click()
     assert.equal(await campo.inputValue(), comparar)
     await campo.fill(comparar + ' Revisa riesgos.')
-    await btn('Chat IA').click()
+    await btn('Odin Agent').click()
     await p.waitForURL(url + '/demo#chat')
     assert.equal(await campo.inputValue(), comparar + ' Revisa riesgos.')
     assert.equal(envios.length, 0)
@@ -173,8 +181,11 @@ async function probar() {
       [1024, 768],
       [1366, 768],
       [1440, 900],
-    ])
+    ]) {
       await foto('chat-' + w, w, h)
+      const titulo = p.getByRole('heading', { level: 1, name: 'Odin Agent', exact: true })
+      assert.equal(await titulo.innerText(), 'Odin Agent')
+    }
     await btn('Hoy').click()
     await compararDotaciones.click()
     assert(await btn('Enviar').isDisabled())
@@ -212,9 +223,10 @@ async function probar() {
     await btn('Consultar evidencia E1').click()
     await p.locator('.ch-detalle').getByText('Simulador (S05)').waitFor()
     await btn('Volver a la respuesta').click()
-    await btn('Chat IA').click()
+    await btn('Odin Agent').click()
     await p.getByText('Consulta simulada con fuentes de la obra.').waitFor()
     await foto('simulada')
+    assert.match(await p.locator('.ch-log .ch-firma').last().innerText(), /^Odin Agent\b/)
     await p.locator('.ch-log .ch-turno').last().getByRole('button', { name: 'Ver detalles' }).click()
     const traza = p.locator('.ch-traza').filter({ hasText: 'Cronología de la ejecución' }).last()
     await traza.locator('summary').first().click()
@@ -271,7 +283,7 @@ async function probar() {
     assert.equal(ctx.pages().length, 1)
     assert.deepEqual(errores, [])
     console.log(
-      '✓ Hoy ↔ Chat IA, borrador único, instrucciones del motor, fuentes, servicio simulado con envío directo, rechazo de respaldo local, JSON y recarga sin cambiar el cierre'
+      '✓ Hoy ↔ Odin Agent, borrador único, instrucciones del motor, fuentes, servicio simulado con envío directo, rechazo de respaldo local, JSON y recarga sin cambiar el cierre'
     )
   } finally {
     await browser.close()

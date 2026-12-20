@@ -2,6 +2,7 @@ import type { Cuenta, Obra } from './carteraDatos'
 import { porcentaje } from './cortes'
 import { fecha, numero, pesos, retraso } from './formato'
 import { I } from './ui'
+import { nombreAgente } from './secciones'
 import './resumenObra.css'
 
 type Props = {
@@ -217,7 +218,7 @@ export function ResumenObra({ obra, rol, volver, ficha, consultar, evolucion, im
             )}
             {conPartidas && (
               <button className="vbtn" onClick={() => consultar()} aria-describedby="ro-consulta">
-                <I name="MessageSquareText" size={16} /> Consultar a OdinIA
+                <I name="MessageSquareText" size={16} /> Consultar a {nombreAgente}
               </button>
             )}
           </div>
@@ -225,8 +226,8 @@ export function ResumenObra({ obra, rol, volver, ficha, consultar, evolucion, im
         {conPartidas && (
           <p id="ro-consulta" className="ct-meta">
             {obra.archivada || rol === 'lector'
-              ? 'En OdinIA puedes revisar las alertas, las actas y las promesas por partida.'
-              : 'Pregunta a OdinIA por costos y plazos de la obra o revisa alertas, actas y promesas por partida.'}
+              ? `En ${nombreAgente} puedes revisar las alertas, las actas y las promesas por partida.`
+              : `Pregunta a ${nombreAgente} por costos y plazos de la obra o revisa alertas, actas y promesas por partida.`}
           </p>
         )}
       </header>

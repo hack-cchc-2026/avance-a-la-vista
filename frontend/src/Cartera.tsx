@@ -23,7 +23,7 @@ import { Evolucion } from './Evolucion'
 import { AgentesObra, type PanelObra } from './AgentesObra'
 import { MenuObra, SeccionesObra, seccionesObra, type DetalleObra } from './SeccionesObra'
 import { OfertasObra } from './OfertasObra'
-import { nombreVista, type Seccion } from './secciones'
+import { nombreAgente, nombreVista, type Seccion } from './secciones'
 
 export type Sesion =
   | CarteraActiva
@@ -350,8 +350,8 @@ function MisObras({
             {!o.partidas.length && !o.archivada && (
               <small>
                 {datos.yo.rol === 'lector' || o.semanal
-                  ? 'Faltan partidas y fechas para consultar a OdinIA.'
-                  : 'Agrega partidas y fechas para consultar a OdinIA.'}
+                  ? `Faltan partidas y fechas para consultar a ${nombreAgente}.`
+                  : `Agrega partidas y fechas para consultar a ${nombreAgente}.`}
               </small>
             )}
           </div>
@@ -389,7 +389,7 @@ function MisObras({
                 aria-describedby={'obra-' + o.id}
                 onClick={() => ir({ pagina: 'agentes', obra: o, origen: 'Mis obras' })}
               >
-                Consultar a OdinIA
+                Consultar a {nombreAgente}
               </button>
             )}
             {admin && o.semanal && !o.archivada && (

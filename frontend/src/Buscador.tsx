@@ -1,6 +1,7 @@
 import React, { useEffect, useId, useMemo, useRef, useState } from 'react'
 import type { Panel, Respaldo } from './motor'
 import { requisitos, revision } from './propuesta'
+import { nombreAgente } from './secciones'
 import { I, Modal, type IconName } from './ui'
 
 type Vista =
@@ -57,8 +58,8 @@ const vistas: [Vista, IconName, string, string][] = [
   [
     'Chat',
     'MessageSquareText',
-    'Chat IA de OdinIA',
-    'preguntar adjuntar documentos inteligencia artificial conversar chat en vivo',
+    'Consultas sobre la obra y sus documentos',
+    'preguntar adjuntar inteligencia artificial conversar chat en vivo ia odinia',
   ],
   ['Gemelos', 'Box', 'Condiciones por rol', 'terreno direccion administracion bodega evidencia'],
   ['Partidas', 'Layers', 'Catálogo de la obra', 'avance ficha costos plantilla'],
@@ -104,7 +105,8 @@ function opciones(panel: Panel) {
     lista.push({ destino, titulo, detalle, icono, palabras: normalizar(texto).split(' ') })
   }
   for (const [vista, icono, detalle, alias] of vistas) {
-    agregar({ tipo: 'vista', vista }, vista, detalle, icono, alias)
+    const titulo = vista === 'Chat' ? nombreAgente : vista
+    agregar({ tipo: 'vista', vista }, titulo, detalle, icono, alias)
   }
   const zonas = new Map<string, number>()
   for (const p of panel.partidas) zonas.set(p.zona, (zonas.get(p.zona) ?? 0) + 1)

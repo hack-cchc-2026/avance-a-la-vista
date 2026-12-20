@@ -121,8 +121,8 @@ async function ensayo() {
   async function preguntar(tema, captura = false) {
     const antes = await estado()
     const previas = trafico.length
-    await click(await p.locator('main[aria-label="Análisis"]').isVisible() ? 'Chat IA' : 'Preguntar en Chat IA')
-    const campo = p.getByRole('textbox', { name: 'Mensaje para OdinIA' })
+    await click(await p.locator('main[aria-label="Análisis"]').isVisible() ? 'Odin Agent' : 'Preguntar a Odin Agent')
+    const campo = p.getByRole('textbox', { name: 'Mensaje para Odin Agent' })
     await campo.fill(tema)
     assert(await boton('Enviar').isDisabled())
     await campo.press('Enter')

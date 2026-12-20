@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { gestionar } from './carteraDatos'
 import { Consistencia } from './Consistencia'
+import { nombreAgente } from './secciones'
 import './configuracion-ia.css'
 
 type Perfil = {
@@ -131,7 +132,7 @@ export function ConfiguracionIA({ guardado }: { guardado: () => void }) {
               <dt>Clave de acceso</dt><dd>{actual.configurada ? 'Configurada (' + actual.origen + ')' : 'Sin credencial'}</dd>
               <dt>Origen del perfil</dt><dd>{actual.personalizada ? 'Perfil personalizado del servidor' : 'Configuración del servidor'}</dd>
             </dl>
-            <p>El modelo se usa en el chat, el Controller y el análisis documental. Los cambios se aplican a todos los usuarios.</p>
+            <p>El modelo se usa en {nombreAgente}, el Controller y el análisis documental. Los cambios se aplican a todos los usuarios.</p>
             {actual.personalizada && <button type="button" className="vbtn" disabled={!!tarea} onClick={() => ejecutar('restaurar')}>Restaurar perfil inicial</button>}
           </aside>
         </div>}

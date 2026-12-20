@@ -78,7 +78,7 @@ async function prueba() {
     const hora = Date.UTC(2030, 3, 15, 12)
     await p.clock.setFixedTime(hora)
     await p.goto(base + '/demo#chat')
-    await nav.locator('[aria-current][aria-label="Chat IA"]').waitFor()
+    await nav.locator('[aria-current][aria-label="Odin Agent"]').waitFor()
     const restaurar = await botonTema(p, elegido)
     await restaurar.click()
     await botonTema(p, sistema)

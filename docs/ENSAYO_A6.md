@@ -12,7 +12,7 @@ Guion para una persona al teclado y otra que narra. Duración objetivo de cinco 
 
 | Tiempo | Acción y relato |
 |---|---|
-| 0:00–0:40 | En **Resumen** muestra la curva S y el presupuesto. La venta de $1.717.103.572 menos $1.642.444.742 da una utilidad inicial de $74.658.830. En **Chat** pregunta «¿Conviene pasar de 8 a 12 personas en P165? Calcula el beneficio neto y revisa riesgos.» |
+| 0:00–0:40 | En **Resumen** muestra la curva S y el presupuesto. La venta de $1.717.103.572 menos $1.642.444.742 da una utilidad inicial de $74.658.830. En **Odin Agent** pregunta «¿Conviene pasar de 8 a 12 personas en P165? Calcula el beneficio neto y revisa riesgos.» |
 | 0:40–1:20 | En **Decisión** elige 6. Quedan 91 m² de P165. La holgura inicial de 21 días del programa se agotó. La ruta por fabricación, montaje y pruebas proyecta recepción el 8 de septiembre, ocho días tarde. |
 | 1:20–2:00 | Introduce el imprevisto. «Terreno solo confirma ocho». Elige 8. A2 queda sin dotación. A1 entrega el 4 de septiembre con $43.926.426 de utilidad. Pregunta qué cambiaría si hubiera cuatro personas más. |
 | 2:00–3:00 | Elige 12. La fecha vuelve al 31 de agosto y la utilidad a $44.726.426. Revisa que aprobar esté bloqueado. Muestra el faltante de placa, el ritmo observado de 268,62 m² frente a la meta de 270 y la vigencia de la oferta hasta el 16 de abril a las 06:45. |

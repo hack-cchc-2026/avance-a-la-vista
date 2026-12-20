@@ -1,7 +1,7 @@
 import './styles.css'
 import React, { useEffect, useRef, useState } from 'react'
 import { Navegacion } from './Navegacion'
-import { nombreVista, type Seccion as Vista } from './secciones'
+import { nombreAgente, nombreVista, type Seccion as Vista } from './secciones'
 import { createRoot } from 'react-dom/client'
 import { I, Modal, ErrorDeAccion } from './ui'
 import logo from './assets/simbolo.svg'
@@ -193,6 +193,9 @@ function PanelObra({
     origenChat.current.vista === 'Resumen'
       ? 'Volver al resumen'
       : 'Volver a ' + origenChat.current.vista
+  const accionAgente = vista === 'Chat'
+    ? volverChat
+    : lateral ? `Cerrar panel de ${nombreAgente}` : `Abrir ${nombreAgente}`
   function regresarDelChat() {
     const origen = origenChat.current
     ir(origen.vista)
@@ -559,8 +562,8 @@ function PanelObra({
               <button
                 ref={botonChat}
                 className="conversar51"
-                aria-label={vista === 'Chat' ? volverChat : 'Chat'}
-                title={vista === 'Chat' ? volverChat : lateral ? 'Cerrar chat lateral' : 'Abrir chat de obra'}
+                aria-label={accionAgente}
+                title={accionAgente}
                 aria-expanded={vista === 'Chat' || lateral}
                 onClick={() =>
                   vista === 'Chat'
@@ -576,7 +579,7 @@ function PanelObra({
                 }
               >
                 <I name={vista === 'Chat' ? 'ArrowLeft' : 'MessageSquareText'} size={18} />
-                <span>{vista === 'Chat' ? 'Volver' : 'Chat'}</span>
+                <span>{vista === 'Chat' ? 'Volver' : nombreAgente}</span>
               </button>
               {!lector && (
                 <button
@@ -599,7 +602,7 @@ function PanelObra({
             <Plazo dias={p.activo.atraso} />
           </ContextoMovil>
           <main
-            aria-label={vista}
+            aria-label={vista === 'Chat' ? nombreAgente : vista}
             className={'marco' + (vista === 'Chat' ? ' marco-chat' : '')}
             id="principal"
             tabIndex={-1}

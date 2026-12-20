@@ -5,6 +5,7 @@ import { cambioDeVersion, useEstadoServidor } from './EstadoServidor'
 import { type Previa, ejemplo } from './carga'
 import { createPortal } from 'react-dom'
 import { I, Modal } from './ui'
+import { nombreAgente } from './secciones'
 import { fecha, pesos, pesosConSigno } from './formato'
 import { guardarBlob } from './Importar'
 import { originalesAdjunto, prepararAdjunto, VistaAdjunto, type Adjunto } from './AdjuntoChat'
@@ -46,6 +47,7 @@ type Props = {
   revisar: (previa: Previa, lote: File[]) => void
 }
 const costoConsulta = 'Hasta 11 llamadas con costo por consulta.'
+const sinProveedor = `Un administrador debe configurar la IA para habilitar ${nombreAgente}.`
 const preguntaDoc =
   'Analiza el adjunto, contrasta con los gemelos e identifica riesgos y próximos pasos.'
 // La traza con modelo y consumo solo se muestra en la sesión que la recibió.
@@ -411,7 +413,7 @@ function ChatActual({
       rows={resumen ? 1 : 2}
       value={borrador}
       maxLength={800}
-      aria-label="Mensaje para OdinIA"
+      aria-label={`Mensaje para ${nombreAgente}`}
       aria-describedby={!resumen && perfil === false ? 'ch-sin-ia' : 'ch-limite'}
       ref={campo}
       onChange={(e) => editar(e.currentTarget.value)}
@@ -423,7 +425,7 @@ function ChatActual({
       }}
       placeholder={
         resumen
-          ? 'Pregunta a OdinIA…'
+          ? `Pregunta a ${nombreAgente}…`
           : adjunto
             ? 'Pregunta por el adjunto o envíalo para analizar…'
             : 'Pregunta por una partida o arrastra un archivo…'
@@ -469,7 +471,7 @@ function ChatActual({
           : servicios.estado === 'error'
             ? 'No se pudo comprobar la conexión con el servidor.'
             : !perfil
-              ? 'Un administrador debe configurar la IA para habilitar el chat.'
+              ? sinProveedor
               : (servicios.modelo || 'IA configurada') + '. ' + costoConsulta}
       </span>
       {perfil ? (
@@ -518,12 +520,12 @@ function ChatActual({
   const salvedad = avisoVerificacion(ultimo?.respuesta)
   if (resumen) {
     return createPortal(
-      <section className="hoy55" aria-label="Chat de obra">
+      <section className="hoy55" aria-label={nombreAgente}>
         {problema}
         {adjunto || leyendo ? (
           <button className="volver55" onClick={ampliar}>
             <I name="Paperclip" />
-            {leyendo ? 'Preparando vista previa…' : 'Continuar con el adjunto en el chat'}{' '}
+            {leyendo ? 'Preparando vista previa…' : `Continuar con el adjunto en ${nombreAgente}`}{' '}
             <I name="ArrowRight" size={17} />
           </button>
         ) : (
@@ -567,7 +569,7 @@ function ChatActual({
                 </button>
               )}
               <button className="abrir55" onClick={ampliar}>
-                <I name="Maximize2" size={16} /> Abrir chat
+                <I name="Maximize2" size={16} /> Ampliar {nombreAgente}
               </button>
             </div>
             {ultimo && (
@@ -688,7 +690,7 @@ function ChatActual({
       )}
       <section
         className={'ch-dialogo' + (arrastre ? ' ch-arrastre' : '')}
-        aria-label="Chat de obra"
+        aria-label={nombreAgente}
         onKeyDown={(e) => {
           if (
             lateral &&
@@ -726,9 +728,7 @@ function ChatActual({
           >
             <I name={lateral ? 'History' : 'PanelLeft'} />
           </button>
-          {lateral ? <h2>Chat de obra</h2> : (
-            <h1>Chat <span className="titulo55">con OdinIA</span><span className="corto55">IA</span></h1>
-          )}
+          {lateral ? <h2>{nombreAgente}</h2> : <h1>{nombreAgente}</h1>}
           <span className="ch-modelo">
             {lector ? 'Solo lectura' : 'Corte al ' + fecha(p.calculo.corte, true)}
           </span>
@@ -775,8 +775,8 @@ function ChatActual({
             {lateral && ampliar && (
               <button
                 className="ch-icon"
-                aria-label="Ampliar chat"
-                title="Ampliar chat"
+                aria-label={`Ampliar ${nombreAgente}`}
+                title={`Ampliar ${nombreAgente}`}
                 onClick={ampliar}
               >
                 <I name="Maximize2" size={17} />
@@ -785,8 +785,8 @@ function ChatActual({
             {lateral && cerrarLateral && (
               <button
                 className="ch-icon"
-                aria-label="Cerrar chat"
-                title="Cerrar chat (Esc)"
+                aria-label={`Cerrar ${nombreAgente}`}
+                title={`Cerrar ${nombreAgente} (Esc)`}
                 onClick={cerrarLateral}
               >
                 <I name="X" />
@@ -799,7 +799,7 @@ function ChatActual({
           <div className="ch-error local51" id="ch-sin-ia" role="status">
             {servicios.estado === 'error'
               ? 'No se pudo consultar el estado del servidor.'
-              : 'Un administrador debe configurar la IA para habilitar el chat.'}
+              : sinProveedor}
             <button onClick={informe}>Revisar localmente</button>
           </div>
         )}
@@ -820,7 +820,7 @@ function ChatActual({
             {lector && !hilo ? (
               <div className="ch-revision">
                 <I name="LockKeyhole" size={24} />
-                <h2>Chat de solo lectura</h2>
+                <h2>Conversación de solo lectura</h2>
                 <p>Este perfil permite revisar el historial y las fuentes del ensayo.</p>
                 {abrirArchivo && (
                   <button className="linkbtn" onClick={abrirArchivo}>
@@ -992,7 +992,7 @@ function ChatActual({
       </section>
       <span role="status" className="ch-sr">
         {!turno && (ultimo?.respuesta || ultimo?.bloques)
-          ? salvedad ?? 'Respuesta disponible en el chat.'
+          ? salvedad ?? `Respuesta disponible en ${nombreAgente}.`
           : ''}
       </span>
       {informacionIA}

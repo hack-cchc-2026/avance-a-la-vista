@@ -89,10 +89,10 @@ async function probar() {
       assert.equal(await destino('Decisión').count(), 0)
     }
     const abrirChat = async codigo => {
-      await destino('Chat IA').click()
+      await destino('Odin Agent').click()
       await p.locator('.ao[aria-busy=false]').waitFor()
       assert.equal(await p.getByRole('combobox', { name: 'Partida', exact: true }).inputValue(), codigo)
-      assert.equal(await p.getByRole('textbox', { name: 'Pregunta a OdinIA' }).inputValue(), '')
+      assert.equal(await p.getByRole('textbox', { name: 'Pregunta a Odin Agent' }).inputValue(), '')
     }
     const ofertar = async (nombre, pendiente, dias) => {
       await completar({ nombre, pendiente, dias })

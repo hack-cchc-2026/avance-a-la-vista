@@ -33,11 +33,11 @@ La terminal identifica la base en uso. Por defecto React utiliza `.local/ensayos
 
 Si el puerto está ocupado, usa `python3 iniciar.py --puerto 8772`. Para detener el servidor pulsa Ctrl+C. Está limitado a la máquina local. Utiliza únicamente datos de prueba.
 
-### Conversar con OdinIA
+### Conversar con Odin Agent
 
-En **Hoy**, usa el campo **Pregunta a OdinIA** debajo de la utilidad y la entrega. Elige **Comparar dotaciones**, ajusta la pregunta y envíala. En móvil, abre **Chat IA** para ver todas las sugerencias. La respuesta y las fuentes aparecen en la misma vista. Abre **Chat IA** justo después de **Hoy** para continuar con el mismo borrador, consultar el historial o adjuntar una planilla. El acceso superior abre el panel lateral cuando hay espacio.
+En **Hoy**, usa el campo **Pregunta a Odin Agent** debajo de la utilidad y la entrega. Elige **Comparar dotaciones**, ajusta la pregunta y envíala. En móvil, abre **Odin Agent** para ver todas las sugerencias. La respuesta y las fuentes aparecen en la misma vista. Abre **Odin Agent** justo después de **Hoy** para continuar con el mismo borrador, consultar el historial o adjuntar una planilla. El acceso superior abre el panel lateral cuando hay espacio.
 
-Para enviar una consulta desde **Hoy** o **Chat IA**, habilita el proveedor al arrancar. Al pulsar **Enviar**, OdinIA usa el modelo elegido por el administrador. Compartir el texto de un acta sigue requiriendo autorización. El agente consulta las herramientas de la obra y cita cada resultado. Pulsa una referencia para revisar sus datos. Sin proveedor puedes explorar el cierre, importar archivos y comparar escenarios desde **Decisión**. El chat permanece deshabilitado. Usa datos sintéticos.
+Para enviar una consulta desde **Hoy** o **Odin Agent**, habilita el proveedor al arrancar. Al pulsar **Enviar**, OdinIA usa el modelo elegido por el administrador. Compartir el texto de un acta sigue requiriendo autorización. El agente consulta las herramientas de la obra y cita cada resultado. Pulsa una referencia para revisar sus datos. Sin proveedor puedes explorar el cierre, importar archivos y comparar escenarios desde **Decisión**. El chat permanece deshabilitado. Usa datos sintéticos.
 
 ### Recorrido de revisión
 
@@ -57,7 +57,7 @@ En **Hoy**, abre **Ver desglose del impacto** y luego **Comparar escenarios**. C
 ### Consultar y comparar en una obra propia
 
 1. En **Mis obras** crea una obra con partidas o [importa el presupuesto y el programa CChC](../pruebas/importacion-b1/README.md). Usa datos sintéticos. Abre la obra para ver **Hoy** y revisa el costo directo en **Análisis**. Las secciones disponibles dependen de los datos de cada obra.
-2. En **Consultar a OdinIA** o **Chat IA** elige una partida. Puedes preguntar por costos, avance y plazos de toda la obra. El historial de conversación es privado por cuenta, obra y partida. Antes de enviar revisa el modelo y el aviso de datos compartidos. Compartir texto de actas es opcional por consulta. Si se interrumpe la respuesta, pulsa **Actualizar** para comprobar si quedó registrada.
+2. En **Consultar a Odin Agent** o **Odin Agent** elige una partida. Puedes preguntar por costos, avance y plazos de toda la obra. El historial de conversación es privado por cuenta, obra y partida. Antes de enviar revisa el modelo y el aviso de datos compartidos. Compartir texto de actas es opcional por consulta. Si se interrumpe la respuesta, pulsa **Actualizar** para comprobar si quedó registrada.
 3. En **Partidas**, como editor o administrador, pulsa **Registrar oferta** en una partida pendiente. Indica una referencia, el costo total por ejecutar en CLP y la duración total en días corridos desde el inicio de la partida. El plazo incluye los días transcurridos al corte.
 4. Abre **Decisión** para comparar cada oferta con el plan de esa revisión. La proyección recalcula dependencias, fecha de entrega y utilidad. Conserva los costos reales y gastos generales sin agregar penalizaciones. Una oferta no modifica el programa, aprueba gastos ni crea tareas. Guardar una nueva ficha inicia otra comparación. Archivar y restaurar conserva las ofertas.
 

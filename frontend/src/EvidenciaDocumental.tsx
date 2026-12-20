@@ -2,6 +2,7 @@ import React from 'react'
 import { fecha, numero, pesos, textoLocal } from './formato'
 import { campos, type Panel } from './motor'
 import { I } from './ui'
+import { nombreAgente } from './secciones'
 import './archivo.css'
 
 export type Fragmentos = Record<string, { origen: string; texto: string }>
@@ -311,10 +312,10 @@ export function Diferencias({
               data-contraste={x.partida}
               disabled={!verificada}
               aria-describedby={verificada ? undefined : 'ad-verificacion'}
-              aria-label={'Investigar en el chat ' + magnitudes[x.campo].toLowerCase() + ' en ' + x.partida}
+              aria-label={`Investigar con ${nombreAgente} ${magnitudes[x.campo].toLowerCase()} en ${x.partida}`}
               onClick={() => investigar(x.partida)}
             >
-              Investigar en el chat <I name="MessageSquareText" size={16} />
+              Investigar con {nombreAgente} <I name="MessageSquareText" size={16} />
             </button>
           )}
         </article>

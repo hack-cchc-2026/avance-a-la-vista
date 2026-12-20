@@ -9,6 +9,7 @@ import { ErrorGestion, type Obra } from './carteraDatos'
 import { archivo, consultar, type Acta, type Vista } from './AgentesObraDatos'
 import { fecha, numero, pesos, textoLocal } from './formato'
 import { motivosParciales } from './chat'
+import { nombreAgente } from './secciones'
 import { consultarEnVivo } from './chatPropio'
 import { I } from './ui'
 import './AgentesObra.css'
@@ -427,7 +428,7 @@ function Pregunta({ v, texto, cambiar }: { v: Vista; texto: string; cambiar: (te
         {!v.sugerencias.length && <small>Agrega avance, costos o fechas para obtener sugerencias.</small>}
       </div>
       <label className="ct-campo">
-        Pregunta a OdinIA
+        Pregunta a {nombreAgente}
         <input
           name="pregunta"
           ref={campo}
@@ -787,7 +788,7 @@ export function AgentesObra({
       <div className="ao-linea">
         <div>
           <small>
-            Consultar a OdinIA{obra.sintetico && ' (Datos sintéticos)'}
+            {nombreAgente}{obra.sintetico && ' (Datos sintéticos)'}
             {lector ? ' (solo lectura)' : ''}
           </small>
           <h1>{obra.nombre}</h1>
