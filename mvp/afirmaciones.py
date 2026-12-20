@@ -271,13 +271,13 @@ def asociar(texto, evidencias, cifras):
         refs = re.findall(r"\[E(\d+)\]", grupo[0])
         disponibles = [(k, h) for k in dict.fromkeys(refs) for h in hechos[k]]
 
-        def vincular(opciones, detalle):
+        def vincular(opciones, detalle, cita=grupo[0]):
             if not opciones:
                 raise ValueError(
                     "Sin respaldo individual para "
                     + detalle[:70]
                     + " en "
-                    + grupo[0].strip()[:80]
+                    + cita.strip()[:80]
                     + ". Revisa partida, indicador, unidad, corte y estado. "
                     "Omite la afirmación de esa cita si no puedes verificarla. Conserva los datos "
                     "de otras simulaciones con sus propias referencias."
