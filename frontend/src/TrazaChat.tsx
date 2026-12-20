@@ -131,7 +131,8 @@ function escenariosCitados(r: ResultadoChat) {
   if (filas.some(f => f.alza_materiales_pct !== tasa || (tasa > 0 && f.alcance !== alcance))) {
     return { aviso: 'Los escenarios usan supuestos distintos para los materiales. Pide el mismo porcentaje y alcance para comparar.' }
   }
-  if (new Set(filas.map(f => f.personas)).size !== filas.length ||
+  // En un informe parcial la cita puede explicar qué faltó confirmar.
+  if (r.parcial || new Set(filas.map(f => f.personas)).size !== filas.length ||
       filas.some(f => f.base_personas !== base || f.alcance !== alcance))
     return null
   const alza = tasa ? 'Materiales ' + (alcance === 'obra' ? 'de la obra' : 'de P165') + ' +' + String(tasa).replace('.', ',') + ' %' : ''
@@ -330,8 +331,19 @@ function Sintesis({ r, eventos }: { r: ResultadoChat; eventos: Evento[] }) {
         </section>
       )}
       {comparacion?.tabla && <TablaDotaciones {...comparacion.tabla} />}
+      {!!r.suficiencia?.length && (
+        <details className="ch-objetivos" open={!!r.parcial}>
+          <summary>Objetivos con respaldo · {r.suficiencia.filter(m => m.estado === 'confirmada').length} de {r.suficiencia.length}</summary>
+          {r.suficiencia.map(m => (
+            <p key={m.id}><strong>{m.id} · {m.objetivo}</strong><br />
+              {m.detalle}{m.referencias.length ? ' · ' + m.referencias.join(', ') : ''}</p>
+          ))}
+        </details>
+      )}
       <div className="ch-balance">
-        {!comparacion?.aviso && (
+        {r.parcial ? (
+          <span>Investigación parcial · límite de {r.parcial}</span>
+        ) : !comparacion?.aviso && (
           <span>{r.aclaracion ? 'Aclaración solicitada' : 'Cifras y referencias comprobadas'}</span>
         )}
         {!!r.cobertura?.length && <span>Dotaciones evaluadas · {r.cobertura.join(', ')} personas</span>}
@@ -370,6 +382,8 @@ function titulo(e: Evento): string {
     case 'herramienta':
       if (e.codigo === 'GRAIL') return 'GRAIL · Consulta de memoria'
       return firma(e.codigo ?? '') + ' · ' + e.partida
+    case 'suficiencia':
+      return 'Revisión de objetivos pendientes · Ronda ' + e.ronda
     case 'verificacion':
       return 'Comprobación de cifras y fuentes'
     case 'correccion':

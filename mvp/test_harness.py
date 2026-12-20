@@ -19,8 +19,10 @@ def llamadas(*acciones):
     return dict(role="assistant", content=None, tool_calls=list(acciones))
 
 
-def alcance(*personas, **opciones):
-    return llamadas(peticion("alcance", "delimitar_escenarios", personas=list(personas), **opciones))
+def alcance(*personas, fuente=None, **opciones):
+    herramienta = fuente or ("simular_dotacion" if personas else "cierre")
+    return llamadas(peticion("alcance","delimitar_escenarios",personas=list(personas),
+                             metas=[dict(objetivo="Revisar la obra", herramientas=[herramienta])], **opciones))
 
 
 def fin(texto):
@@ -85,6 +87,23 @@ class Ciclo(unittest.TestCase):
         eventos, modelo = self.ejecutar([self.una, fin("3219 [E1]"), fin("3000 [E1]")], rondas=2)
         self.assertEqual(modelo.call_args.args[2], [])
         self.assertEqual(eventos[-1]["texto"], "3000 [E1]")
+
+    def test_parcial_no_hereda_simulacion_con_alza_descartada(self):
+        self.catalogo["simular_dotacion"] = harness.Herramienta(
+            "Simulación",
+            dict(personas=dict(type="integer", minimum=6, maximum=12, enum=[8]),
+                 alza_materiales=dict(type="number", minimum=0, maximum=1000)),
+            ("personas",), lambda personas: dict(personas=personas, alza_materiales_pct=15), "S05")
+        eventos, _ = self.ejecutar([
+            alcance(8, alza_materiales=0),
+            llamadas(peticion("a", "simular_dotacion", personas=8)),
+            llamadas(peticion("b", "simular_dotacion", personas=8, alza_materiales=0)),
+        ], max_acciones=1)
+        parcial = eventos[-1]
+        self.assertEqual(parcial["parcial"], "acciones")
+        self.assertEqual(parcial["referencias"], [])
+        self.assertEqual(parcial["suficiencia"][0]["estado"], "sin_consulta")
+        self.assertEqual(parcial["pasos"][0]["solicitud"]["referencia"], "E1")
 
     def test_aclaracion(self):
         eventos,_ = self.ejecutar([fin("¿Cuál es el frente que deseas revisar?")])
@@ -159,9 +178,9 @@ class ChatIntegrado(unittest.TestCase):
 
     def test_retirar_alza(self):
         with patch.object(gateway,"turno",side_effect=[
-            alcance(), llamadas(peticion("a","simular_dotacion",personas=12,alza_materiales=15)),
+            alcance(fuente="simular_dotacion"), llamadas(peticion("a","simular_dotacion",personas=12,alza_materiales=15)),
             fin("Alza del 15 % [E1]"),
-            alcance(alza_materiales=0),
+            alcance(fuente="simular_dotacion", alza_materiales=0),
             llamadas(peticion("c", "cierre")), fin("Sin alza [E1]"),
             llamadas(peticion("b","simular_dotacion",personas=12,alza_materiales=0)),
             fin("Sin alza [E2]")]):

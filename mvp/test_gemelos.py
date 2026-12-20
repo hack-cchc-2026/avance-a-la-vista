@@ -80,7 +80,7 @@ class Gemelos(unittest.TestCase):
 
     def test_controller(self):
         herramientas = llamadas(*(peticion(k,"consultar_"+k,partida="P165") for k in gemelos.ROLES))
-        with patch("gateway.turno",side_effect=[alcance(),herramientas,fin("Revisar [E1] [E2] [E3] [E4].")]):
+        with patch("gateway.turno",side_effect=[alcance(fuente="consultar_bodega"),herramientas,fin("Revisar [E1] [E2] [E3] [E4].")]):
             r = enviar(self.app,"Consulta a los cuatro gemelos")
         self.assertEqual(len(r["pasos"]),4)
         bodega = next(p["datos"]["B03"] for p in r["pasos"] if "B03" in p["datos"])

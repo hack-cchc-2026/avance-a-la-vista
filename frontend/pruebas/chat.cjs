@@ -618,6 +618,9 @@ async function ensayo() {
     Object.assign(flujo.at(-1), {
       nativo: true, fuentes: ['I07', 'S05'], referencias: ['E1', 'E3', 'E4', 'E5'], cobertura: [8, 10, 12],
       texto: 'Compara **las dotaciones [E1]**. Con 8 personas [E3] al 2030-09-04 CLP 43926426. Neto -$800000 frente a 12 [E4]. 10 personas [E5] sin oferta.',
+      suficiencia: [
+        { id: 'O1', objetivo: 'Verificar índice', estado: 'confirmada', detalle: 'Con respaldo', referencias: ['E1'] },
+      ],
       pasos: [{ ronda: 1, solicitud: { partida: 'P165', herramienta: 'confiabilidad',
         referencia: 'E1', argumentos: { partida: 'P165' } },
         hechos: [{ partida: 'P165', indicador: 'indice', valor: '76', ruta: '/indice' }],
@@ -645,6 +648,7 @@ async function ensayo() {
     assert((await sintesis.innerText()).includes('4 sep 2030 $43.926.426. Neto −$800.000'))
     assert((await almacen()).includes('2030-09-04 CLP 43926426'))
     const evidenciaIndice = p.locator('.ch-turno').last().getByRole('button', { name: 'Consultar evidencia E1' })
+    await ver('Objetivos con respaldo · 1 de 1')
     await evidenciaIndice.click()
     await ver('Muestra sintética')
     await p.getByText('P165 · indice · 76').click()
@@ -652,6 +656,7 @@ async function ensayo() {
     await click('Volver a la respuesta')
     await p.setViewportSize({ width: 360, height: 800 })
     await p.reload()
+    await ver('Objetivos con respaldo · 1 de 1')
     await evidenciaIndice.click()
     await ver('Muestra sintética')
     await p.getByText('P165 · indice · 76').click()
@@ -661,6 +666,32 @@ async function ensayo() {
     assert.deepEqual(errores, [])
     console.log('✓ Citas interactivas y cobertura del agente tras recargar en móvil')
 
+    await p.setViewportSize({ width: 1366, height: 768 })
+    await click('Nueva conversación')
+    const parcial = structuredClone(flujo)
+    Object.assign(parcial.at(-1), {
+      texto: 'Índice verificado [E1]. Falta revisar la orden [E3] [E4].',
+      parcial: 'rondas', cobertura: [], referencias: ['E1', 'E3', 'E4'],
+      suficiencia: [
+        ...flujo.at(-1).suficiencia,
+        { id: 'O2', objetivo: 'Revisar la orden', estado: 'sin_hecho', detalle: 'Falta verificar', referencias: ['E3', 'E4'] },
+      ],
+    })
+    await campo.fill('Revisa la orden antes de recomendar una dotación')
+    siguiente = { caso: 'nativo', flujo: parcial }
+    await click('Enviar')
+    const verificarParcial = async () => {
+      await ver('Objetivos con respaldo · 1 de 2')
+      await ver('O2 · Revisar la orden')
+      await ver('Investigación parcial · límite de rondas')
+      const turno = p.locator('.ch-turno').last()
+      assert.equal(await turno.getByText('Cifras y referencias comprobadas').count(), 0)
+      assert.equal(await turno.getByRole('table').count(), 0)
+    }
+    await verificarParcial()
+    await p.setViewportSize({ width: 360, height: 800 })
+    await p.reload()
+    await verificarParcial()
     await p.setViewportSize({ width: 1366, height: 768 })
     for (const [tasa, alcance, aplicada, mensaje] of [
       [15, 'obra', false, /El alza de materiales quedó sin aplicar/],
@@ -676,6 +707,7 @@ async function ensayo() {
       Object.assign(refuerzo.datos.S05, { alcance, alza_aplicada: aplicada })
       Object.assign(resultado, {
         texto: 'Dotación vigente [E3] y alternativa [E4].',
+        parcial: undefined, suficiencia: undefined,
         pasos: [base, refuerzo], fuentes: ['S05'], referencias: ['E3', 'E4'], cobertura: [8, 12],
       })
       await campo.fill('Compara el costo de materiales')
@@ -686,6 +718,26 @@ async function ensayo() {
       assert.equal(await turno.getByText('Cifras y referencias comprobadas').count(), 0)
       assert.equal(await turno.getByRole('table', { name: 'Proyección por dotación' }).count(), 0)
     }
+    await click('Nueva conversación')
+    const incompleto = structuredClone(flujo)
+    Object.assign(incompleto.at(-1), {
+      texto: 'Investigación parcial. Revisa los resultados por objetivo.',
+      parcial: 'tiempo', cobertura: [], pasos: [], fuentes: [], referencias: [],
+      suficiencia: [{ id: 'O1', objetivo: 'Revisar plazo', detalle: 'Falta evidencia', estado: 'sin_resultados', referencias: [] }],
+    })
+    await campo.fill('¿Qué plazo está respaldado?')
+    siguiente = { caso: 'nativo', flujo: incompleto }
+    await click('Enviar')
+    await ver('Investigación parcial · límite de tiempo')
+    await ver('Objetivos con respaldo · 0 de 1')
+    const sinDocumento = structuredClone(incompleto)
+    sinDocumento.at(-1).discrepancias = ['Diferencia sin documento.']
+    await campo.fill('Revisa el plazo sin adjuntos')
+    siguiente = { caso: 'nativo', flujo: sinDocumento }
+    await click('Enviar')
+    await p.locator('.ch-turno').last().getByRole('alert').waitFor()
+    assert(!(await almacen()).includes('Diferencia sin documento.'))
+    console.log('✓ Investigación parcial sin cifras ni fuentes inventadas')
     console.log('✓ Aviso sin tabla para alza pendiente, alcances distintos o tasas diferentes')
     await click('Nueva conversación')
     const fragmento = { origen: 'línea 1', texto: 'P165 · Dotación simulada de 10 personas.' }
@@ -761,6 +813,14 @@ async function ensayo() {
     assert(!registroActa.includes(interno))
     sinDatosPrivados(registroActa)
 
+    const soloActa = {
+      ...resultado, texto: 'Falta el contraste con la obra.', referencias: ['E1'],
+      parcial: 'acciones', fuentes: ['DOC'], citas: [referencia],
+      suficiencia: [{ id: 'O1', objetivo: 'Revisar el acta', detalle: 'Fuente localizada', estado: 'recuperada', referencias: ['E1'] }],
+    }
+    await consultarActa('Comprueba la orden adjunta.', soloActa)
+    await ver('Investigación parcial · límite de acciones')
+    await p.locator('.ch-turno').last().locator('blockquote').filter({ hasText: fragmento.texto }).waitFor()
     const alterada = { ...referencia, texto: 'Texto ajeno a los fragmentos citados.' }
     const paginaAlterada = {
       ...resultado.pasos[2],
@@ -768,6 +828,9 @@ async function ensayo() {
     }
     for (const [caso, cambio] of [
       ['Cita alterada', { citas: [alterada] }],
+      ['Cita alterada en parcial', { ...soloActa, citas: [alterada] }],
+      ['Objetivo sin evidencia vinculada', { suficiencia: [{ id: 'O1', objetivo: 'Revisar el acta',
+        detalle: 'Con respaldo', estado: 'confirmada', referencias: ['E99'] }] }],
       ['Citas vacías', { citas: [] }],
       ['Discrepancia alterada', { discrepancias: ['Diferencia ajena al acta.'] }],
       ['Falta la referencia de obra', { texto: 'Revisa el acta [E1] [E3].', referencias: ['E1', 'E3'] }],

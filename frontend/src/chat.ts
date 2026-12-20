@@ -39,7 +39,10 @@ export type Comparativa = {
   }[]
 }
 type Cita = { id: string; origen: string; texto: string }
+type Objetivo = { id: string; objetivo: string; detalle: string; estado: string; referencias: string[] }
 export type ResultadoChat = {
+  suficiencia?: Objetivo[]
+  parcial?: 'tiempo' | 'acciones' | 'rondas'
   nativo?: boolean
   cobertura?: number[]
   guardado?: boolean
@@ -201,9 +204,12 @@ function resultadoVisible(r: ResultadoChat): ResultadoChat {
     return {
       tipo, version, ensayo, ms, fuentes, cobertura, guardado, aclaracion, texto,
       nativo: true,
+      parcial: r.parcial,
+      suficiencia: r.suficiencia?.map(({ id, objetivo, detalle, estado, referencias }) =>
+        ({ id, objetivo, detalle, estado, referencias })),
       // Dos páginas consultadas pueden compartir un fragmento ya validado.
       citas: citas && [...new Map(citas.map(c => [c.id, c])).values()],
-      discrepancias,
+      discrepancias: r.parcial && !fuentes.includes('DOC') ? undefined : discrepancias,
       consultas: r.consultas ?? r.llamadas.length,
       pasos: r.pasos.map(({ ronda, hechos, solicitud, datos }) => {
         const { partida, referencia, herramienta, argumentos } = solicitud
@@ -264,8 +270,16 @@ export function exportarHilo(hilo: Hilo) {
 export class CambioCierre extends Error {}
 function referenciasValidas(r: ResultadoChat) {
   const citas = new Set([...r.texto.matchAll(/\[(E\d+)\]/g)].map(m => m[1]))
-  if (r.aclaracion === true) return !citas.size && !r.fuentes.length
-  if (!citas.size) return false
+  if (r.aclaracion === true) return !r.parcial && !r.suficiencia?.length && !citas.size && !r.fuentes.length
+  // Los parciales pueden traer referencias solo en el balance de objetivos.
+  for (const meta of r.suficiencia ?? []) {
+    if (meta.estado === 'confirmada' && !meta.referencias.length) return false
+    for (const ref of meta.referencias) {
+      if (!r.parcial && !citas.has(ref)) return false
+      citas.add(ref)
+    }
+  }
+  if (!citas.size) return !!r.parcial && !r.fuentes.length
   // Cada referencia debe identificar un único paso del turno y su fuente.
   const vistas = new Set<string>()
   const fuentes = new Set<string>()
@@ -289,13 +303,18 @@ function adjuntoValido(r: ResultadoChat, requerido: boolean) {
   if (r.aclaracion === true) return !r.fuentes.length && !citas?.length
   // El historial anterior no guardaba las citas ni las discrepancias.
   if (!requerido && !citas?.length && !discrepancias?.length) return true
-  if (!citas?.length || !discrepancias || !r.fuentes.includes('DOC') || r.fuentes.length < 2) return false
+  // El plazo puede agotarse antes de leer el adjunto o de consultar la segunda fuente.
+  if (r.parcial && !r.fuentes.includes('DOC')) return requerido && !citas?.length
+  if (!citas?.length || !discrepancias || !r.fuentes.includes('DOC') || (!r.parcial && r.fuentes.length < 2)) return false
 
   const fragmentos = new Map<string, Datos>()
   for (const { solicitud, datos } of r.pasos) {
     const ref = solicitud.referencia
     const doc = datos.DOC
-    if (!doc || !ref || !/^E[1-9]\d*$/.test(ref) || !r.texto.includes('[' + ref + ']')) continue
+    if (!doc || !ref || !/^E[1-9]\d*$/.test(ref)) continue
+    const citado = r.texto.includes('[' + ref + ']') ||
+      (r.parcial && r.suficiencia?.some(meta => meta.referencias.includes(ref)))
+    if (!citado) continue
     const diferencias = doc.discrepancias
     if (!Array.isArray(diferencias) || diferencias.length !== discrepancias.length ||
         diferencias.some((d, i) => d !== discrepancias[i]) || !datosValidos(doc.fragmentos)) return false
@@ -330,8 +349,14 @@ function valido(
     typeof r.texto === 'string' &&
     !!r.texto.trim() &&
     (r.cobertura === undefined || (Array.isArray(r.cobertura) && r.cobertura.every(Number.isSafeInteger))) &&
+    (r.parcial === undefined || (r.nativo === true && ['tiempo','acciones','rondas'].includes(r.parcial)
+      && Array.isArray(r.suficiencia) && r.suficiencia.length > 0)) &&
+    (r.suficiencia === undefined || (Array.isArray(r.suficiencia) && r.suficiencia.every(m =>
+      typeof m?.id === 'string' && typeof m.objetivo === 'string' && typeof m.detalle === 'string' &&
+      typeof m.estado === 'string' && Array.isArray(m.referencias) &&
+      m.referencias.every(ref => typeof ref === 'string' && /^E\d+$/.test(ref))))) &&
     Array.isArray(r.fuentes) &&
-    (r.fuentes.length > 0 || (r.nativo === true && r.aclaracion === true)) &&
+    (r.fuentes.length > 0 || (r.nativo === true && (r.aclaracion === true || !!r.parcial))) &&
     r.fuentes.every((k) =>
       r.nativo === true
         ? typeof k === 'string' && /^[A-Za-z0-9_.-]{1,64}$/.test(k)
@@ -428,6 +453,7 @@ export async function conversar(
             'documento',
             'contraste',
             'cobertura',
+            'suficiencia',
             'consulta',
             'proveedor',
             'plan',

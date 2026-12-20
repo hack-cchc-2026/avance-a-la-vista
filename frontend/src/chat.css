@@ -1200,3 +1200,13 @@ main.marco-chat {
     grid-area: 1 / 2;
   }
 }
+
+.ch-objetivos {
+  margin-block: .75rem;
+  padding: .6rem .75rem;
+  border-left: 3px solid currentColor;
+  font-size: .875rem;
+  overflow-wrap: anywhere;
+}
+.ch-objetivos summary { cursor: pointer; font-weight: 600; }
+.ch-objetivos p { margin: .5rem 0 0; }

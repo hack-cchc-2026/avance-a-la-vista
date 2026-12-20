@@ -7,13 +7,16 @@ import re
 import unicodedata
 
 import fragmentos_grail as fragmentos
+import fusion_grail
+import semantica_grail
 
 EXTRACTOR = "contexto-obra-es-2"
-EMBEDDING = "tfidf-conceptos-1"
+EMBEDDING = "bm25-contexto-e5-1"
 MODOS = ("local", "document", "cascade", "global")
 # Vocabulario del índice. Las equivalencias nunca eligen herramientas ni redactan respuestas.
 GRUPOS = (
-    "dotacion personal personas trabajadores cuadrilla cuadrillas operarios plantilla mano_de_obra",
+    "dotacion personal personas trabajadores cuadrilla cuadrillas operarios plantilla mano_de_obra gente cabros",
+    "costo costos gasto gastos gastada gastado",
     "abastecimiento suministro suministros insumos materiales material aprovisionamiento",
     "orden ordenes pedido pedidos compra compras",
     "entrega entregas recepcion despacho despachos llegada",
@@ -41,7 +44,7 @@ def conceptos(texto):
     t = CODIGO.sub(lambda m: m[1] + (m[2].zfill(3) if m[1] == "p" else m[2]), t)
     t = t.replace("mano de obra","mano_de_obra").replace("sin holgura","sin_holgura")
     return Counter(ALIAS.get(x, x) for x in re.findall(r"[a-z][a-z0-9_]+", t)
-                   if x not in VACIAS and len(x) > 2)
+                   if x not in VACIAS and (len(x) > 2 or CODIGO.fullmatch(x)))
 
 
 @lru_cache(maxsize=1024)
@@ -63,6 +66,7 @@ def _extraer(proyecto, observacion, contenido, tipo, extractor, embedding, resum
 
 def reconstruir():
     _extraer.cache_clear()
+    semantica_grail.reconstruir()
 
 
 def _coseno(a, b, pesos):
@@ -71,65 +75,99 @@ def _coseno(a, b, pesos):
     return sum(a[k]*b[k]*pesos[k]**2 for k in a.keys() & b.keys()) / (norm(a)*norm(b) or 1)
 
 
+def filtro_codigos(consulta):
+    """Intersección por defecto. Solo una comparación admite alternativas."""
+    normal = unicodedata.normalize("NFKD", consulta.casefold()).encode("ascii", "ignore").decode()
+    partes = re.split(r"\s+(?:vs\.?|versus|frente a|contra|con|y)\s+|,\s*", normal)
+    compara = re.search(r"\b(?:compar(?:a\w*|e\w*)|contrast\w*|diferencias?|versus|vs|frente a|contra)\b", normal)
+    codigos = {x for x in conceptos(consulta) if CODIGO.fullmatch(x)}
+    if not compara or len(codigos) < 2:
+        return lambda fila: codigos <= fila.keys()
+    grupos = [{x for x in conceptos(p) if CODIGO.fullmatch(x)} for p in partes]
+    grupos = [g for g in grupos if g]
+    # En «compara OC-1 y OC-2 para P165» la partida restringe ambas alternativas.
+    familias = Counter(CODIGO.fullmatch(c)[1] for c in codigos)
+    comunes = {c for c in codigos if familias[CODIGO.fullmatch(c)[1]] == 1}
+    alternativas = [g | comunes for g in grupos if g - comunes] or [codigos]
+    return lambda fila: any(g <= fila.keys() for g in alternativas)
+
+
+def _bm25(q, fila, frecuencias, cantidad, promedio):
+    ajuste = 1.2 * (0.25 + 0.75 * sum(fila.values()) / (promedio or 1))
+    return sum(log(1 + (cantidad - frecuencias[k] + 0.5) / (frecuencias[k] + 0.5))
+               * fila[k] * 2.2 / (fila[k] + ajuste) for k in q.keys() & fila.keys())
+
+
 def recuperar(proyecto, documentos, consulta, modo, limite):
     """Cada documento proviene del cruce GRAIL/SQLite de un solo proyecto."""
     q = conceptos(consulta)
+    cumple = filtro_codigos(consulta)
     frecuencias = Counter()
-    vectores = []
     bloques = []
-    sustituidos = {}
-    for e, datos, entidades, evento in documentos:
-        unidades, vectores_fila = _extraer(proyecto, e["observacion"], e["contenido"], e["tipo"],
-                                           EXTRACTOR, EMBEDDING, json.dumps(datos), e.get("partida") or "")
-        bloques.append((unidades, vectores_fila))
-        vector = Counter(k for fila in vectores_fila for k in fila)
-        vectores.append(vector)
-        frecuencias.update(vector.keys())
-        if e["tipo"] == "acta" and datos.get("sustituye"):
-            sustituidos[datos["sustituye"]] = e["fuente"]
-    pesos = {k: 1 + log((1+len(documentos))/(1+frecuencias[k])) for k in frecuencias.keys() | q.keys()}
-    puntajes = []
-    elegidos = []
-    codigos = {k for k in q if CODIGO.fullmatch(k)}
-    for n, (unidades, filas) in enumerate(bloques):
-        # Una coincidencia con P040 en una fila no autoriza a devolver la
-        # cantidad de otra partida del mismo documento.
-        filtro = documentos[n][0].get("_partida")
-        opciones = [(_coseno(q, fila, pesos), -j) for j,fila in enumerate(filas)
-                    if (not codigos or codigos.intersection(fila))
-                    and (not filtro or unidades[j][1].get("partida", filtro)==filtro)]
-        puntaje, negativo = max(opciones, default=(0,1))
-        puntajes.append(puntaje)
-        elegidos.append(-negativo)
-    # Los identificadores explícitos restringen los resultados aun cuando coincidan otros términos.
+    sustituidos = {d["sustituye"]: e["fuente"] for e,d,_,_ in documentos
+                   if e["tipo"] == "acta" and d.get("sustituye")}
     candidatos = []
-    for i,(e, datos, entidades, evento) in enumerate(documentos):
-        if not e.get("_elegible", True) or elegidos[i] < 0:
+    longitud = 0
+    for i, (e, datos, entidades, evento) in enumerate(documentos):
+        unidades, filas = _extraer(proyecto, e["observacion"], e["contenido"], e["tipo"],
+                                   EXTRACTOR, EMBEDDING, json.dumps(datos), e.get("partida") or "")
+        bloques.append((unidades, filas))
+        if not e.get("_elegible", True) or evento in sustituidos:
             continue
         if modo == "document" and e["tipo"] != "acta" and "documento" not in datos:
             continue
-        if evento in sustituidos or (codigos and not codigos.intersection(vectores[i])):
-            continue
-        candidatos.append(i)
-    directos = [i for i in candidatos if puntajes[i] > 0]
+        filtro = e.get("_partida")
+        for j, fila in enumerate(filas):
+            ruta, contexto, frag, _ = unidades[j]
+            if not cumple(fila) or (filtro and contexto.get("partida", filtro) != filtro):
+                continue
+            frecuencias.update(fila.keys())
+            longitud += sum(fila.values())
+            texto = frag if not contexto else f"{frag} {ruta} {json.dumps(contexto, ensure_ascii=False)}"
+            candidatos.append(dict(i=i, j=j, fuente=e["fuente"], fragmento=f"{e['observacion']}#b{j}",
+                                   texto=texto[:1800]))
+    cantidad = len(candidatos)
+    pesos = {k: 1 + log((1+cantidad)/(1+frecuencias[k])) for k in frecuencias.keys() | q.keys()}
+    listas = {k: [] for k in ("bm25", "contextual", "semantica", "grafo")}
+    valores, semantica = semantica_grail.similitudes(proyecto, consulta, [x["texto"] for x in candidatos])
+    fondo = sum(valores) / len(valores) if valores else 0
+    for n, c in enumerate(candidatos):
+        fila = bloques[c["i"]][1][c["j"]]
+        lex = _bm25(q, fila, frecuencias, cantidad, longitud/cantidad)
+        if lex > 0:
+            listas["bm25"].append(dict(c, puntaje=lex))
+            listas["contextual"].append(dict(c, puntaje=_coseno(q, fila, pesos)))
+        # E5 suele dar cosenos altos incluso a temas ajenos. Exigir mayor
+        # similitud o separación del fondo si no existe ningún término común.
+        if valores and (lex or valores[n] >= 0.85 or (valores[n] >= 0.81 and valores[n] > fondo + 0.035)):
+            listas["semantica"].append(dict(c, puntaje=valores[n]))
+    directos = {c["i"] for filas in listas.values() for c in filas}
     grupos = Counter(g for i in directos for g in documentos[i][2])
     if modo in ("cascade","global"):
-        for i in candidatos:
+        for c in candidatos:
+            i = c["i"]
             comunes = grupos.keys() & documentos[i][2]
-            if comunes and (modo == "global" or not puntajes[i]):
-                puntajes[i] += 0.1 * max(grupos[k] for k in comunes) / len(directos)
+            if comunes and (modo == "global" or i not in directos):
+                listas["grafo"].append(dict(c, puntaje=max(grupos[k] for k in comunes)/len(directos)))
+    for lista in listas.values():
+        lista.sort(key=lambda c: -c["puntaje"])
+    elegidos = {}
+    for c in fusion_grail.fusionar(consulta, listas):
+        elegidos.setdefault(c["i"], c)
+    orden = list(elegidos)
     estados = {}
     for ev, dato, _, oid in documentos:
         if ev["tipo"] in ("solicitud", "resolucion") and "clave" in dato:
             estados.setdefault(dato["clave"], (dato["estado"], ev["fuente"]))
-    orden = sorted((i for i in candidatos if puntajes[i] > 0), key=puntajes.__getitem__, reverse=True)
     evidencias = []
     presupuesto = 21000
     for i in orden[:limite]:
         e, datos, entidades, evento = documentos[i]
         unidades, filas = bloques[i]
-        j = elegidos[i]
+        j = elegidos[i]["j"]
         item = fragmentos.presentar(e, unidades, j)
+        if "procedencia" in elegidos[i]:
+            item["procedencia"] = elegidos[i]["procedencia"]
         diferencias = datos.get("diferencias", []) + datos.get("documento",{}).get("contrastes",[])
         previos = {x["anterior"] for x in diferencias if x["anterior"] not in sustituidos}
         item.update(coincidencias=sorted(filas[j].keys() & q.keys())[:15],
@@ -148,5 +186,5 @@ def recuperar(proyecto, documentos, consulta, modo, limite):
             break
         evidencias.append(item)
     return dict(estado="verificada" if evidencias else "sin_resultados", evidencias=evidencias,
-                modo=modo, extractor=EXTRACTOR, embedding=EMBEDDING, examinados=len(documentos),
+                modo=modo, extractor=EXTRACTOR, embedding=EMBEDDING, semantica=semantica, examinados=len(documentos),
                 sustituidos=len(sustituidos), fragmentos=len(evidencias), parcial=len(orden)>len(evidencias))
