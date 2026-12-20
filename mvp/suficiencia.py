@@ -155,12 +155,12 @@ def revisar(meta, pasos, citas, vinculados):
                 or alcance_obra.subcontrato(meta) and nombre != "buscar_grail"):
             estados["sin_hecho"].append(ref)
             continue
+        if datos.get("memoria_desactivada") is True:
+            estados["memoria_desactivada"].append(ref)
+            continue
         if (nombre == "cierre" and meta.get("partida") and meta.get("indicador", "").endswith("_clp")
                 and isinstance(datos.get("fuente"), dict) and "obra" in datos["fuente"]):
             estados["sin_hecho"].append(ref)
-            continue
-        if datos.get("memoria_desactivada") is True:
-            estados["memoria_desactivada"].append(ref)
             continue
         if nombre == "consultar_avance_corte":
             if datos.get("estado") == "pendiente":
