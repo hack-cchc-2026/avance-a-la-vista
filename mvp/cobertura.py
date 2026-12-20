@@ -27,7 +27,9 @@ para identificarla o varias opciones son plausibles, devuelve aclaracion con una
 entre ¿ y ?, personas y metas vacías. No inventes opciones. Si no hay ambigüedad omite aclaracion.
 Catálogo autorizado para este turno
 """
-DOTACION = """En personas registra solo las dotaciones a simular solicitadas en el último mensaje.
+DOTACION = """Si el usuario responde a tu aclaración, completa el encargo pendiente con su respuesta.
+Recupera las alternativas y medidas de la pregunta original. La aclaración no es evidencia.
+En personas registra solo las dotaciones a simular solicitadas en el encargo vigente.
 Incluye ambos extremos aunque no haya oferta. No agregues opciones intermedias salvo petición
 de recorrer el intervalo completo. Resuelve números escritos con palabras usando el historial.
 En un seguimiento incluye solo opciones aún solicitadas. Excluye fechas, códigos, porcentajes
@@ -86,6 +88,10 @@ def publico(valor, limite):
             valor.isprintable() and not resguardo.reservado(valor) and not re.search(r"<|>|\b(?:reasoning|analysis|bearer|api_key)\b", valor, re.I))
 
 
+def aclaracion_valida(texto):
+    return bool(publico(texto, 300) and re.fullmatch(r"¿[^¿?]+\?", texto) and not re.search(r"\[E\d+\]", texto))
+
+
 def interpretar(respuesta, catalogo):
     llamadas = respuesta.get("tool_calls") or []
     if len(llamadas) != 1 or llamadas[0]["function"]["name"] != "delimitar_escenarios":
@@ -104,8 +110,7 @@ def interpretar(respuesta, catalogo):
         raise ValueError("El modelo no identificó un alcance válido para la investigación.")
     contrato_escenario.validar(args)
     if aclaracion != "":
-        if (opciones or propuestas != [] or not publico(aclaracion, 300)
-                or not re.fullmatch(r"¿[^¿?]+\?", aclaracion) or re.search(r"\[E\d+\]", aclaracion)):
+        if opciones or propuestas != [] or not aclaracion_valida(aclaracion):
             raise ValueError("El pedido de aclaración no es válido.")
         return [], [], aclaracion
     if propuestas == []:
