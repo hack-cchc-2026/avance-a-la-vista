@@ -12,7 +12,7 @@ import semantica_grail
 import observabilidad
 import paginacion_grail as paginas
 
-EXTRACTOR = "contexto-obra-es-4"
+EXTRACTOR = "contexto-obra-es-5"
 EMBEDDING = "bm25-contexto-e5-1"
 MODOS = ("local", "document", "cascade", "global")
 # Vocabulario del índice. Las equivalencias nunca eligen herramientas ni redactan respuestas.
@@ -22,6 +22,7 @@ GRUPOS = (
     "contrato contratos subcontrato subcontratos contrataron contratado contratados",
     "abastecimiento suministro suministros insumos materiales material aprovisionamiento",
     "orden ordenes pedido pedidos compra compras",
+    "bodega bodegas almacen almacenes", "cubierta cubiertas techo techos",
     "entrega entregas recepcion despacho despachos llegada",
     "acta actas minuta minutas", "decision decisiones acuerdo acuerdos resolucion resoluciones",
     "promesa promesas compromiso compromisos", "criticas critica critico criticos sin_holgura",
@@ -31,7 +32,13 @@ GRUPOS = (
 )
 ALIAS = {termino: grupo.split()[0] for grupo in GRUPOS for termino in grupo.split()}
 VACIAS = set("los las con por para que como cuando donde quien hay del una unos unas sobre fue esta estan cual cuales son tengo obra".split())
-CODIGO = re.compile(r"\b(p|oc|ot|h|mat|nc|sc|w\d+(?=[-_]))\s*[-_]?\s*(\d+)\b")
+# Los nombres completos requieren un código unido o con separador explícito.
+# «entrega 12 toneladas» y «cuadrilla 8 personas» son cantidades.
+CODIGO = re.compile(
+    r"\b(p|oc|ot|h|mat|nc|sc|w\d+(?=[-_])"
+    r"|(?:entrega|cuadrilla|acta|decision|promesa)(?=[-_\d])"
+    r"|[de](?=[-_]?\d{2}\b))\s*[-_]?\s*(\d+)\b"
+)
 
 
 def validar(consulta, modo):
@@ -63,10 +70,11 @@ def _extraer(proyecto, observacion, contenido, tipo, extractor, embedding, resum
     primer_extracto = True
     for ruta, contexto, frag, inicio in unidades:
         if ruta.startswith("/fragmentos/"):
-            # Un resultado por documento. El folio y el asunto conducen al
-            # primer párrafo de contenido, los términos de cada línea a su cita.
+            # Cada línea conserva el folio para cruzarlo con códigos del texto.
+            # El asunto solo apunta al primer párrafo.
+            frag += " " + contexto.get("folio", "")
             if primer_extracto:
-                frag += " " + contexto.get("folio", "") + " " + contexto.get("asunto", "")
+                frag += " " + contexto.get("asunto", "")
                 primer_extracto = False
             frag += " " + partida
         elif inicio is None:
