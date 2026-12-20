@@ -604,7 +604,9 @@ def asociar(texto, evidencias, cifras):
         if len(refs) == 1:
             evidencia = evidencias[refs[0]]
             codigo, datos = evidencia.get("codigo"), evidencia["datos"]
-            if codigo in ("EP", "INV", "CC", "DS", "RT", "R04", "GRAIL"):
+            if codigo == "RANK" and re.search(r"\bcorte\s*[:#]?\s*\d", FECHA.sub(" ", bloque), re.I):
+                raise ValueError("Cita el corte del ranking con su fecha ISO o su revisión, sin usar el total de partidas.")
+            if codigo in ("EP", "INV", "CC", "DS", "RT", "R04", "GRAIL", "RANK"):
                 bloque = _NEGRITA.sub(r"\1", bloque)
                 if codigo == "GRAIL":
                     bloque, disponibles = _actas_del_bloque(bloque, datos, disponibles)
@@ -933,6 +935,10 @@ def asociar(texto, evidencias, cifras):
                 if negativa and objetivo != "aprobada":
                     raise ValueError("Indica el estado registrado en lugar de inferirlo por negación.")
                 vincular([(k, h) for k, h in candidatos if h.estado in validos], m[0])
+        partidas_ranking = {h["partida"] for k in refs if evidencias[k].get("codigo") == "RANK"
+                            for h in vinculados.get(k, []) if h["segmento"] == numero and h.get("partida")}
+        if len(partidas_ranking) > 1:
+            raise ValueError("Cita cada partida del ranking por separado, inmediatamente después de su valor.")
         # Un folio cualitativo puede localizar el párrafo, pero no confirmar
         # una medida ni convertir una interpretación del modelo en un hecho.
         if len(refs) == 1 and evidencias[refs[0]].get("codigo") == "GRAIL" and not any(

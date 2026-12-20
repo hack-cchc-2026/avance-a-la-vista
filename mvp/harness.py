@@ -110,6 +110,19 @@ def cifras(texto):
             yield Decimal(valor.replace(",", ".").replace("−", "-"))
 
 
+def _corte_ranking(texto, evidencias):
+    """Incluir el corte del ranking citado antes de verificar la respuesta completa."""
+    if isinstance(texto, str):
+        for ref in CITA.findall(texto):
+            fuente = evidencias.get(ref, {})
+            if fuente.get("codigo") == "RANK":
+                corte = fuente["datos"]["corte"]
+                if not re.search(r"(?<!\w)" + re.escape(corte) + r"(?!\w)", texto, re.I):
+                    return f"Corte: {corte} [E{ref}].\n{texto}"
+                break  # Los rankings del turno comparten el mismo cierre autorizado.
+    return texto
+
+
 def verificar(texto, evidencias, vinculados=None):
     """Verifica las citas y vincula cada dato crítico a su fuente individual."""
     if not isinstance(texto, str) or not texto.strip() or len(texto) > 12000:
@@ -630,7 +643,7 @@ def _investigar(pregunta, historial, catalogo, vigente, *, proveedor="deepseek",
         llamadas = respuesta.get("tool_calls") or []
         resguardo.exigir_publico((respuesta.get("content"), llamadas))
         if not llamadas:
-            texto = respuesta["content"]
+            texto = _corte_ranking(respuesta["content"], evidencias)
             yield evento("verificacion")
             comprobando_citas = True
             try:
