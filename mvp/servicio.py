@@ -324,22 +324,38 @@ def responder(method,target,body=b'', *, usuario=None, autorizar=lambda: None):
         if path=='/api/archivo/grail':
             import fuentes_demo
             parametros = parse_qs(url.query, keep_blank_values=True)
-            requiere(set(parametros) <= {"version","ensayo","entidad","desde","limite"} and
+            requiere(set(parametros) <= {"version","ensayo","entidad","desde","limite","lectura"} and
                      all(len(valores)==1 for valores in parametros.values()), "Filtro inválido.")
             desde, limite = parametros.get("desde",["0"])[0], parametros.get("limite",["8"])[0]
             requiere(desde.isascii() and desde.isdigit() and len(desde) <= 9 and limite in tuple("12345678"),
                      "Página de GRAIL inválida.")
-            with closing(sqlite3.connect(DB)) as con:
-                v,s = ultimo(con)
-            requiere(parametros.get("version")==[str(v)] and parametros.get("ensayo")==[str(s["ronda"])],
-                     "El cierre cambió. Actualiza el archivo.",409)
+            anterior = parametros.get("lectura",[None])[0]
+            requiere(anterior is None or (len(anterior)==64 and all(c in "0123456789abcdef" for c in anterior)),
+                     "Referencia de lectura inválida.")
             entidad = parametros.get("entidad",[None])[0]
             requiere(entidad is None or entidad in m.base, "Partida inválida.")
-            resultado = fuentes_demo.consultar(DB, ensayo=s["ronda"], version=v, entidad=entidad,
-                                                limite=int(limite), desde=int(desde), explorar=True)
             with closing(sqlite3.connect(DB)) as con:
+                con.execute("BEGIN")
+                v,s = ultimo(con)
+                requiere(parametros.get("version")==[str(v)] and parametros.get("ensayo")==[str(s["ronda"])],
+                         "El cierre cambió. Actualiza el archivo.",409)
+                requiere(int(desde)==0 or anterior is not None,
+                         "Vuelve a consultar las evidencias desde la primera página.",409)
+                lectura = fuentes_demo.lectura(con, s["ronda"], v, entidad)
+            reiniciada = anterior is not None and anterior != lectura
+            resultado = fuentes_demo.consultar(DB, ensayo=s["ronda"], version=v, entidad=entidad,
+                                                limite=int(limite), desde=0 if reiniciada else int(desde), explorar=True)
+            with closing(sqlite3.connect(DB)) as con:
+                con.execute("BEGIN")
                 requiere(ultimo(con)[0]==v, "El cierre cambió. Actualiza el archivo.",409)
-            return jsonresp(dict(version=v, ensayo=s["ronda"], resultado=resultado))
+                requiere(fuentes_demo.lectura(con, s["ronda"], v, entidad)==lectura,
+                         "Las evidencias cambiaron durante la búsqueda. Vuelve a consultar.",409)
+            # Un fallo transitorio de lectura puede omitir originales sin alterar el índice.
+            if resultado.get("linea_base") == "no_disponible":
+                requiere(anterior is None, "No se pudo verificar la línea base. Vuelve a consultar.",409)
+                resultado.pop("siguiente", None)
+            return jsonresp(dict(version=v, ensayo=s["ronda"], lectura=lectura,
+                                 reiniciada=reiniciada, resultado=resultado))
         if path=='/api/archivo':
             import fuentes_demo
             with closing(sqlite3.connect(DB)) as con:

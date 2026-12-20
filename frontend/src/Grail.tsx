@@ -11,6 +11,14 @@ export type Inventario = {
   fuentes: { fuente: string; nombre: string; registros: number; entidades: string[]; version: number; verificado: boolean }[]
 }
 
+type Pagina = {
+  version: number
+  ensayo: number
+  lectura: string
+  reiniciada: boolean
+  resultado: Datos
+}
+
 const estados: Record<string, string> = {
   pendiente: 'Verificación pendiente. Vuelve a consultar en unos minutos.',
   sin_resultados: 'Sin coincidencias para estos filtros.',
@@ -75,34 +83,40 @@ export function Hallazgos({ datos }: { datos: Datos }) {
   )
 }
 
+function enfocarAviso(aviso: HTMLParagraphElement | null) {
+  // El botón de página pierde el foco al deshabilitarse. Respeta si la persona ya se movió.
+  if (aviso && document.activeElement === document.body) aviso.focus()
+}
+
 export function Explorador({ inventario, version, ensayo }: {
   inventario: Inventario; version: number; ensayo: number
 }) {
   const { fuentes, pendientes, eventos } = inventario
   const { estado, grail, recuperando } = useEstadoServidor()
   const [entidad, cambiar] = useState('')
-  const [resultado, mostrar] = useState<Datos>()
-  const [paginas, navegar] = useState([0])
+  const [pagina, mostrar] = useState<Pagina & { ruta: number[] }>()
+  const resultado = pagina?.resultado
+  const paginas = pagina?.ruta ?? [0]
   const [leyendo, esperar] = useState(false)
   const [error, avisar] = useState('')
   const entidades = [...new Set(fuentes.flatMap(f => f.entidades))].filter(id => /^P\d{3}$/.test(id)).sort()
   const visibles = fuentes.filter(f => !entidad || f.entidades.includes(entidad))
-  async function consultar(ruta = [0]) {
+  async function consultar(ruta?: number[]) {
     if (leyendo) return
     esperar(true)
     avisar('')
     try {
       const params = new URLSearchParams({ version: String(version), ensayo: String(ensayo) })
       if (entidad) params.set('entidad', entidad)
-      params.set('desde', String(ruta[ruta.length - 1]))
-      const r = await solicitarApi<{ version: number; ensayo: number; resultado: Datos }>('/api/archivo/grail?' + params)
+      // Anterior puede volver a cero. Solo una consulta nueva descarta la lectura.
+      if (ruta && pagina) params.set('lectura', pagina.lectura)
+      params.set('desde', ruta ? String(ruta[ruta.length - 1]) : '0')
+      const r = await solicitarApi<Pagina>('/api/archivo/grail?' + params)
       if (r.version !== version || r.ensayo !== ensayo) throw Error('Actualiza el archivo para ver el cierre vigente.')
-      mostrar(r.resultado)
-      navegar(ruta)
+      mostrar({ ...r, ruta: r.reiniciada || !ruta ? [0] : ruta })
     } catch (e) {
       mostrar(undefined)
-      navegar([0])
-      avisar(e instanceof Error ? e.message : 'No se pudo consultar la memoria de obra.')
+      avisar(e instanceof Error ? e.message.replace(/^409 /, '') : 'No se pudo consultar la memoria de obra.')
     } finally {
       esperar(false)
     }
@@ -124,7 +138,7 @@ export function Explorador({ inventario, version, ensayo }: {
       <form onSubmit={e => { e.preventDefault(); void consultar() }}>
         <label>Partida
           <select value={entidad} disabled={leyendo} onChange={e => {
-            cambiar(e.target.value); mostrar(undefined); navegar([0]); avisar('')
+            cambiar(e.target.value); mostrar(undefined); avisar('')
           }}>
             <option value="">Todas las partidas</option>
             {entidades.map(id => <option key={id}>{id}</option>)}
@@ -132,9 +146,14 @@ export function Explorador({ inventario, version, ensayo }: {
         </label>
         <button className="vbtn" disabled={leyendo}>{leyendo ? 'Buscando…' : 'Consultar evidencias'}</button>
       </form>
-      {error && <p role="alert">{error}</p>}
-      {resultado && <>
-        <div aria-live="polite" aria-busy={leyendo}><Hallazgos datos={resultado} /></div>
+      {error && <p ref={enfocarAviso} tabIndex={-1} role="alert">{error}</p>}
+      {pagina && resultado && <>
+        <div aria-live="polite" aria-busy={leyendo}>
+          {pagina.reiniciada && <p key={pagina.lectura} ref={enfocarAviso} tabIndex={-1}>
+            Las evidencias cambiaron. Se muestra la primera página actualizada.
+          </p>}
+          <Hallazgos key={pagina.lectura + '-' + paginas[paginas.length - 1]} datos={resultado} />
+        </div>
         {(paginas.length > 1 || typeof resultado.siguiente === 'number') &&
           <nav className="gr-paginas" aria-label="Páginas de evidencias">
             <button className="vbtn" disabled={leyendo || paginas.length === 1}

@@ -115,6 +115,24 @@ def _origen(con, ensayo):
     return fila[0], fila[1], json.loads(fila[2] or "{}")
 
 
+def lectura(con, ensayo, version, entidad):
+    """Identifica la proyección del explorador, que puede cambiar sin un nuevo cierre."""
+    eventos = con.execute("""SELECT version, proyecto, observacion FROM memoria
+                             WHERE ensayo=? ORDER BY version""", (ensayo,)).fetchall()
+    db = Path(con.execute("PRAGMA database_list").fetchone()[2]).resolve()
+    raiz = db.parent / ".grail" / db.name
+    proyecto = eventos[0][1] if eventos else None
+    disponible = _disponible(raiz, proyecto)
+    escribiendo = disponible and (raiz/proyecto/".escribiendo").exists()
+    # Sin filtro de partida no se intercalan fuentes originales.
+    origen = None
+    if entidad:
+        _, clave, refs = _origen(con, ensayo)
+        origen = (clave, refs, _disponible(raiz, clave))
+    datos = (ensayo, version, entidad, eventos, disponible, escribiendo, origen)
+    return hashlib.sha256(json.dumps(datos, sort_keys=True).encode()).hexdigest()
+
+
 def listar(con, ensayo):
     version, clave, refs = _origen(con, ensayo)
     if version is None:
