@@ -416,13 +416,13 @@ function MisObras({
             {admin ? 'Seguimiento y cortes semanales' : 'Seguimiento de obras'}
           </a>
           {admin && (
-            <button className="vbtn" onClick={() => ir({ pagina: 'cchc' })}>
+            <button className="vbtn primary" onClick={() => ir({ pagina: 'cchc' })}>
               <I name="Upload" size={16} />
               Importar CChC
             </button>
           )}
           {admin && (
-            <button className="vbtn primary" onClick={() => ir({ pagina: 'obra' })}>
+            <button className="vbtn" onClick={() => ir({ pagina: 'obra' })}>
               <I name="Plus" />
               Nueva obra
             </button>
@@ -439,7 +439,7 @@ function MisObras({
         ) : (
           <p className="ct-vacia">
             {admin
-              ? 'Sin obras activas. Selecciona «Nueva obra» para empezar.'
+              ? 'Importa el presupuesto y la carta Gantt con «Importar CChC» o elige «Nueva obra» para ingresar las partidas a mano.'
               : 'Pide al administrador que te asigne una obra.'}
           </p>
         )}

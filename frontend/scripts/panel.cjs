@@ -59,7 +59,7 @@ async function preparar() {
     target: 'es2021',
     define: { 'process.env.NODE_ENV': '"production"' },
     nodePaths: (process.env.NODE_PATH || '').split(path.delimiter).filter(Boolean),
-    loader: { '.csv': 'text', '.svg': 'file', '.woff2': 'file' },
+    loader: { '.xlsx': 'dataurl', '.csv': 'text', '.svg': 'file', '.woff2': 'file' },
     plugins: [
       {
         name: 'estilos',

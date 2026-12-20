@@ -4,6 +4,8 @@ import { archivo } from './AgentesObraDatos'
 import { pesos, fecha } from './formato'
 import { I } from './ui'
 import './revision54.css'
+import presupuesto from './assets/Presupuesto.xlsx?url'
+import programa from './assets/Programa.xlsx?url'
 
 export type BaseCChC = {
   nombre: string
@@ -237,6 +239,13 @@ export function ImportarCChC({
             Elige dos archivos de la misma obra. Recalcula las fórmulas en Excel antes de
             guardarlos. Máximo 2 MB por archivo.
           </p>
+          <div>
+            <p>Descarga ambos ejemplos con datos sintéticos y reemplaza los datos de la obra.</p>
+            <div className="ct-acciones">
+              <a className="vbtn" href={presupuesto} download="Presupuesto.xlsx">Descargar plantilla de presupuesto</a>
+              <a className="vbtn" href={programa} download="Programa.xlsx">Descargar ejemplo de carta Gantt</a>
+            </div>
+          </div>
           <fieldset disabled={ocupado} className="b54-par">
             {(['presupuesto', 'programa'] as const).map((k, i) => (
               <label key={k}>
