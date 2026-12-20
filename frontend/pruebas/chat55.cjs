@@ -11,6 +11,7 @@ async function probar() {
   const browser = await chromium.launch({ executablePath: process.env.CHROME })
   try {
     const ctx = await browser.newContext({
+      colorScheme: process.env.PANEL_TEMA,
       locale: 'es-CL',
       reducedMotion: 'reduce',
       serviceWorkers: 'block',

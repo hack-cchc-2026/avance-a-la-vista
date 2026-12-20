@@ -106,7 +106,7 @@
   overflow-wrap: anywhere;
 }
 .kpis b {
-  color: var(--surface);
+  color: var(--sobre-color);
 }
 .plazo-kpi {
   font-weight: 550;
@@ -190,7 +190,7 @@
   border-color: var(--cta-border);
 }
 .paso-hoy .comparar-hoy {
-  color: var(--surface);
+  color: var(--sobre-color);
   border-color: var(--glass-edge);
   background: var(--glass);
 }

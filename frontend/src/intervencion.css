@@ -28,7 +28,7 @@
 .iv-entrada {
   gap: 24px;
   color: white;
-  background: var(--deep);
+  background: var(--relleno-profundo);
 }
 .iv-entrada .plano {
   width: 78px;

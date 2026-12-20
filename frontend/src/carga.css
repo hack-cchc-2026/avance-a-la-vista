@@ -255,7 +255,7 @@
   color: var(--ok-on-dark);
 }
 .carga-layout .duo strong.neutra {
-  color: var(--surface);
+  color: var(--sobre-color);
 }
 .carga-layout .duo,
 .carga-layout .comparar td,

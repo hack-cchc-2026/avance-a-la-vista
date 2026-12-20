@@ -13,6 +13,7 @@ const registros = []
 async function ensayo() {
   const b = await chromium.launch({ executablePath: process.env.CHROME || undefined })
   const contexto = await b.newContext({
+    colorScheme: process.env.PANEL_TEMA,
     viewport: { width: 1366, height: 768 },
     hasTouch: true,
     locale: 'es-CL',

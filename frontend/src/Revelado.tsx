@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react'
 import simbolo from './assets/simbolo.svg'
+import simboloOscuro from './assets/simbolo-oscuro.svg'
 import './glass-reveal.js'
 
 declare global {
@@ -15,6 +16,7 @@ export function Revelado() {
   useEffect(() => {
     const root = host.current!
     const reducir = matchMedia('(prefers-reduced-motion: reduce)')
+    const oscuro = matchMedia('(prefers-color-scheme: dark)')
     let efecto: ReturnType<typeof window.GlassReveal.mount> | undefined
     function limpiar() {
       efecto?.dispose()
@@ -26,7 +28,7 @@ export function Revelado() {
       if (reducir.matches) return
       try {
         efecto = window.GlassReveal.mount(root, {
-          logo: simbolo,
+          logo: oscuro.matches ? simboloOscuro : simbolo,
           background: getComputedStyle(root).getPropertyValue('--surface').trim(),
           originalColors: true,
           look: 'light',
@@ -42,9 +44,12 @@ export function Revelado() {
       }
     }
     iniciar()
+    // El efecto toma el color de fondo al iniciar.
     reducir.addEventListener('change', iniciar)
+    oscuro.addEventListener('change', iniciar)
     return () => {
       reducir.removeEventListener('change', iniciar)
+      oscuro.removeEventListener('change', iniciar)
       limpiar()
     }
   }, [])

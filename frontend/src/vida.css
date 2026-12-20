@@ -1,0 +1,256 @@
+/* Profundidad, vidrio y movimiento. */
+
+/* 1. Utilidad de Hoy: gira al volver tras una ausencia larga (Cifras.tsx). */
+.cifra {
+  position: relative;
+}
+.cifra-capa {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.cifra-capa > span {
+  position: absolute;
+  overflow: hidden;
+  white-space: pre;
+  mask-image: linear-gradient(transparent, #000 14% 86%, transparent);
+}
+.cifra-capa > span::before {
+  content: attr(data-c);
+}
+.cifra-capa i {
+  display: block;
+  height: 1lh;
+  font-style: normal;
+}
+.cifra-capa i::before {
+  content: '0\A 1\A 2\A 3\A 4\A 5\A 6\A 7\A 8\A 9\A 0\A 1\A 2\A 3\A 4\A 5\A 6\A 7\A 8\A 9';
+}
+
+/* 2. Profundidad: la tarjeta se apoya sobre el fondo y recibe luz desde arriba. */
+.pagina51 :is(.sheet, .surface, .proyeccion51, .detalles51) {
+  box-shadow: var(--shadow);
+}
+.pagina51 .sheet .sheet {
+  box-shadow: none;
+}
+
+/* 3. El vidrio se limita a la navegación. */
+.espacio51 .superior51 {
+  background: var(--barra-vidrio);
+  backdrop-filter: blur(22px) saturate(180%);
+  border-bottom-color: rgb(23 44 80 / 0.1);
+  box-shadow: inset 0 -1px 0 rgb(255 255 255 / 0.6);
+}
+.siguiente51,
+.inv-informe.plano-azul {
+  background:
+    radial-gradient(
+      420px circle at var(--luz-x, 18%) var(--luz-y, 0%),
+      rgb(164 200 255 / 0.2),
+      transparent 70%
+    ),
+    linear-gradient(118deg, #1c2d47, #264a78);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.22),
+    inset 0 0 0 1px rgb(255 255 255 / 0.07),
+    0 18px 36px -18px rgb(23 44 80 / 0.55);
+}
+.siguiente51 .paso51 .alternativa51 {
+  /* Un fondo opaco mantiene el contraste al mover el puntero sobre la tarjeta. */
+  color: var(--sobre-color);
+  background: var(--relleno-profundo);
+  border-color: var(--borde-comparar);
+  box-shadow: none;
+}
+.siguiente51 .paso51 .alternativa51:is(:hover, :focus-visible) {
+  background: var(--slate-high);
+}
+
+/* El menú flota como una lámina. Detrás hay color para que el vidrio tenga algo que curvar. */
+@media (min-width: 768px) {
+  .espacio51 .superior51 {
+    margin-inline-start: calc(-1 * var(--riel));
+    padding-inline-start: calc(var(--riel) + var(--margen));
+  }
+  .espacio51::before {
+    content: '';
+    position: fixed;
+    z-index: 14;
+    inset: 14px auto 14px 14px;
+    width: calc(var(--riel) - 28px);
+    border-radius: 18px;
+    pointer-events: none;
+    background:
+      radial-gradient(170px 240px at 20% 8%, rgb(96 160 250 / 0.85), transparent 72%),
+      radial-gradient(190px 260px at 100% 55%, rgb(64 124 222 / 0.75), transparent 74%),
+      radial-gradient(150px 170px at 0% 100%, rgb(244 146 92 / 0.6), transparent 72%),
+      #b9cbe4;
+  }
+  .espacio51 .rail51 {
+    inset: 8px auto 8px 8px;
+    width: calc(var(--riel) - 14px);
+    padding-inline: 7px;
+    border-radius: 22px;
+    background:
+      radial-gradient(
+        240px circle at var(--luz-x, 20%) var(--luz-y, 0%),
+        rgb(190 216 255 / 0.1),
+        transparent 72%
+      ),
+      linear-gradient(165deg, rgb(20 42 80 / 0.78), rgb(17 32 60 / 0.86));
+    backdrop-filter: blur(26px) saturate(var(--saturacion-riel));
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 0.5),
+      inset 1px 0 0 rgb(255 255 255 / 0.2),
+      inset -1px 0 0 rgb(255 255 255 / 0.1),
+      inset 0 -1px 0 rgb(255 255 255 / 0.22),
+      inset 0 0 22px rgb(170 204 255 / 0.14),
+      0 16px 34px -14px rgb(23 44 80 / 0.5);
+  }
+  #root .rail51 .marca51 {
+    min-height: calc(var(--barra) - 8px);
+  }
+  .rail51 .nombre51 {
+    color: #d3e0f0;
+  }
+  .rail51 nav {
+    position: relative;
+  }
+  /* En el menú compacto, la barra de desplazamiento clásica usa el margen
+     del riel sin recortar los 44 px de cada destino. */
+  @container riel51 (width < 100px) {
+    .espacio51 .rail51 nav {
+      width: auto;
+      margin-inline: -7px;
+    }
+    .rail51 nav .grupo51 {
+      max-width: 44px;
+      margin-inline: auto;
+    }
+  }
+  .rail51 button[aria-current]::before {
+    display: none;
+  }
+  .rail51 button[aria-current] .ico {
+    color: #ffb892;
+  }
+  .rail51 button[aria-current],
+  .rail51 nav::before {
+    border-radius: 13px;
+  }
+  .rail51 button[aria-current] {
+    background: linear-gradient(rgb(255 255 255 / 0.19), rgb(255 255 255 / 0.09));
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 0.45),
+      inset 0 0 0 1px rgb(255 255 255 / 0.12),
+      0 6px 14px -6px rgb(8 18 36 / 0.6);
+  }
+  /* Donde el navegador ancla elementos, una sola lente se desliza entre opciones. */
+  @supports (top: anchor(top)) {
+    .rail51 button[aria-current] {
+      anchor-name: --seccion;
+      background: none;
+      box-shadow: none;
+    }
+    .rail51 nav:has([aria-current])::before {
+      content: '';
+      position: absolute;
+      position-anchor: --seccion;
+      top: anchor(top);
+      left: anchor(left);
+      width: anchor-size(width);
+      height: anchor-size(height);
+      transition: top 340ms var(--ease);
+      background: linear-gradient(rgb(255 255 255 / 0.19), rgb(255 255 255 / 0.09));
+      box-shadow:
+        inset 0 1px 0 rgb(255 255 255 / 0.45),
+        inset 0 0 0 1px rgb(255 255 255 / 0.12),
+        0 6px 14px -6px rgb(8 18 36 / 0.6);
+    }
+  }
+}
+
+.siguiente51 :focus-visible {
+  outline-color: var(--foco-oscuro);
+}
+
+/* 4. Respuesta: botones y opciones reaccionan al puntero. */
+.pagina51 .vbtn,
+.cp-option {
+  transition:
+    transform 180ms var(--ease),
+    box-shadow 180ms var(--ease),
+    background-color 180ms var(--ease);
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .pagina51 .vbtn:hover:not(:disabled),
+  .cp-option:hover {
+    transform: translateY(-1px);
+    box-shadow: var(--shadow);
+  }
+}
+
+/* 5. Entrada: una sola vez al abrir cada vista. */
+@media (prefers-reduced-motion: no-preference) {
+  .pagina51 :is(.proyeccion51, .siguiente51, .detalles51, .aviso-hoy, .surface, .sheet:not(.ficha)) {
+    animation: vida-entra 420ms var(--ease) backwards;
+  }
+  .pagina51 .siguiente51,
+  .pagina51 :is(.sheet, .surface) + :is(.sheet, .surface) {
+    animation-delay: 60ms;
+  }
+  .pagina51 :is(.aviso-hoy, .detalles51, .dc-side) {
+    animation-delay: 120ms;
+  }
+  .pagina51 .sheet .sheet {
+    animation: none;
+  }
+  .pagina51 .curva-analisis[data-entrada='false'] {
+    animation: none;
+  }
+  .curva-analisis[data-entrada='true'] .graph > svg {
+    animation: vida-traza 1100ms cubic-bezier(0.16, 1, 0.3, 1) 120ms backwards;
+  }
+  .curva-analisis[data-entrada='true'] .graph > :is(.point, .marker) {
+    animation: vida-aparece 260ms ease-out 620ms backwards;
+  }
+}
+@keyframes vida-aparece {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes vida-entra {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+@keyframes vida-traza {
+  from {
+    clip-path: inset(-5% 100% -5% 0);
+  }
+  to {
+    clip-path: inset(-5% 0 -5% 0);
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .espacio51 .rail51 {
+    background: var(--riel-opaco);
+    backdrop-filter: none;
+  }
+  .espacio51 .superior51 {
+    background: var(--surface);
+    backdrop-filter: none;
+  }
+  .ev-pop, .ch-soltar {
+    background: var(--surface);
+    backdrop-filter: none;
+  }
+  dialog::backdrop, dialog.ev-informe::backdrop, .v5-bloqueo::backdrop {
+    background: var(--paper);
+    backdrop-filter: none;
+  }
+}

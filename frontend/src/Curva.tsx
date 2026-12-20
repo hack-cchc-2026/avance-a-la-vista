@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react'
+import React, { useCallback, useEffect, useState } from 'react'
 import { fecha, pesos, pesosConSigno } from './formato'
 import type { Costos } from './motor'
 import { I, Selector } from './ui'
@@ -141,6 +141,16 @@ function trazo(xs: number[], vals: (number | null)[], altura: (v: number) => num
 // Interacción inspirada en Metric Card (Kokonut) e Interactive Line Chart (Pace UI).
 export function Curva({ details, costos }: { details: (consulta: string) => void; costos: Costos }) {
   const { datos, puntos: programa, corte } = serie(costos)
+  // Al cambiar de fecha se vuelven a montar algunos puntos, pero la entrada es de la vista.
+  const [entrada, setEntrada] = useState(true)
+  const terminarEntrada = useCallback(() => setEntrada(false), [])
+  useEffect(() => {
+    if (!entrada) return
+    const reducir = matchMedia('(prefers-reduced-motion: reduce)')
+    if (reducir.matches) return terminarEntrada()
+    reducir.addEventListener('change', terminarEntrada)
+    return () => reducir.removeEventListener('change', terminarEntrada)
+  }, [entrada, terminarEntrada])
   const [hastaCorte, acotar] = useState(false)
   const puntos = hastaCorte && corte >= 0 ? programa.slice(0, corte + 1) : programa
   const dias = puntos.map((p) => Date.parse(p.fecha))
@@ -223,7 +233,13 @@ export function Curva({ details, costos }: { details: (consulta: string) => void
     details(puntos[seleccion ?? corte]?.fecha ?? costos.corte)
   }
   return (
-    <section className="surface chart curva-analisis">
+    <section
+      className="surface chart curva-analisis"
+      data-entrada={entrada}
+      onFocusCapture={terminarEntrada}
+      onPointerDownCapture={terminarEntrada}
+      onClickCapture={terminarEntrada}
+    >
       <div className="curva-encabezado">
         <h2>
           Curva S de la obra <span className="scope">{datos.partidas_conciliadas} partidas</span>
@@ -253,7 +269,12 @@ export function Curva({ details, costos }: { details: (consulta: string) => void
             del {fecha(puntos[0].fecha)} al {fecha(puntos[puntos.length - 1].fecha, true)}
           </span>
         </span>
-        <div className="legend" role="group" aria-label="Series visibles en el gráfico">
+        <div
+          className="legend"
+          role="group"
+          aria-label="Series visibles en el gráfico"
+          onPointerEnter={terminarEntrada}
+        >
           {series.map((s, n) => (
             <button
               type="button"
@@ -301,6 +322,7 @@ export function Curva({ details, costos }: { details: (consulta: string) => void
         }}
         onBlur={() => inspeccionar(false)}
         onPointerEnter={(e) => {
+          terminarEntrada()
           if (e.pointerType === 'mouse') explorar(indiceEn(e))
         }}
         onPointerMove={(e) => {
@@ -346,10 +368,16 @@ export function Curva({ details, costos }: { details: (consulta: string) => void
             <span>{m.toLocaleString('es-CL')}</span>
           </div>
         ))}
-        <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+        <svg
+          viewBox="0 0 100 100"
+          preserveAspectRatio="none"
+          aria-hidden="true"
+          onAnimationEnd={terminarEntrada}
+        >
           {show[0] && puntos.length > 1 && (
             <path d={rutas[0] + ' L100 100 L0 100Z'} fill="var(--wash)" opacity={opacidad(0)} />
           )}
+          {/* El guion del costo empieza entre dos puntos del plan cuando las líneas coinciden. */}
           {[1, 2, 0].map(
             (n) =>
               show[n] && (
@@ -358,9 +386,10 @@ export function Curva({ details, costos }: { details: (consulta: string) => void
                   key={n}
                   opacity={opacidad(n)}
                   stroke={series[n].color}
-                  strokeWidth={n === 1 ? 3.5 : 2.25}
+                  strokeWidth={n === 1 ? 3.5 : 2.5}
                   fill="none"
-                  strokeDasharray={n === 0 ? '1 6' : n === 2 ? '8 5' : undefined}
+                  strokeDasharray={n === 0 ? '0.5 13.5' : n === 2 ? '4.5 9.5' : undefined}
+                  strokeDashoffset={n === 2 ? -5 : undefined}
                   strokeLinecap="round"
                   vectorEffect="non-scaling-stroke"
                 />
@@ -404,12 +433,13 @@ export function Curva({ details, costos }: { details: (consulta: string) => void
             punto[s.key] !== null && (
               <i
                 key={n}
-                className={n === 2 ? 'point sample selected' : n === 1 ? 'point ganado' : 'point'}
+                aria-hidden="true"
+                className={n === 2 ? 'point sample selected' : n === 1 ? 'point ganado' : 'point plan'}
                 style={{
                   left: xs[i] + '%',
                   top: altura(punto[s.key]!) + '%',
                   opacity: opacidad(n),
-                  background: n === 2 ? 'var(--surface)' : s.color,
+                  background: n === 2 ? undefined : s.color,
                 }}
               />
             ),

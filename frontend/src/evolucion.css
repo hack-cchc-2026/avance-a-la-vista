@@ -365,8 +365,8 @@
   --shade: var(--tint);
 }
 .ev-senal[aria-pressed='true'] {
-  background: color-mix(in srgb, var(--shade) 57%, white);
-  border-color: color-mix(in srgb, var(--tone) 29%, white);
+  background: color-mix(in srgb, var(--shade) 57%, var(--surface));
+  border-color: color-mix(in srgb, var(--tone) 29%, var(--surface));
 }
 .ev-sim {
   display: grid;

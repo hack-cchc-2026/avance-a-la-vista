@@ -13,6 +13,7 @@ async function probar() {
   const browser = await chromium.launch({ executablePath: process.env.CHROME })
   try {
     const p = await browser.newPage({
+      colorScheme: process.env.PANEL_TEMA,
       locale: 'es-CL',
       viewport: { width: 1280, height: 850 },
       reducedMotion: 'reduce',

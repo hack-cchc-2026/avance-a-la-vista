@@ -8,6 +8,7 @@ if (!/^http:\/\/127\.0\.0\.1:18\d{3}$/.test(url) || process.env.ENSAYO_TEMPORAL 
 async function probar() {
   const browser = await chromium.launch({ executablePath: process.env.CHROME })
   const p = await browser.newPage({
+    colorScheme: process.env.PANEL_TEMA,
     viewport: { width: 1440, height: 925 },
     locale: 'es-CL',
     reducedMotion: 'reduce',
@@ -122,7 +123,7 @@ async function probar() {
       }
       if (nombre === '05-GRAIL-actualizado' || w === 390 || w === 1440)
         await p.screenshot({
-          path: '../.local/pruebas/' + nombre + '-' + w + '.png',
+          path: (process.env.EVIDENCIA_PANEL || '../.local/pruebas') + '/' + nombre + '-' + w + '.png',
           fullPage: true,
           animations: 'disabled',
           style:

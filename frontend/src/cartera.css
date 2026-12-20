@@ -208,6 +208,11 @@
 .ct-sello > div:empty {
   display: none;
 }
+@media print {
+  .ct-sello > div {
+    display: none;
+  }
+}
 @media (max-width: 540px), (max-height: 680px) {
   .ct-acceso {
     padding: 24px 20px;
@@ -444,7 +449,7 @@
   padding: 8px 12px;
   border: 1px solid var(--control-edge);
   border-radius: 8px;
-  background: white;
+  background: var(--surface);
   font-weight: 400;
   font-size: var(--texto-cuerpo);
   color: var(--ink);

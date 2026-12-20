@@ -43,7 +43,7 @@ input::placeholder, textarea::placeholder { color: var(--muted); opacity: 1 }
 #root :is(button, a.vbtn) { min-width: 44px }
 #root :is(.iconBtn, .linkbtn, .acciones-barra button, .estado-respaldos) { min-height: 44px }
 #root :is(button, summary, input, select, textarea, a):focus-visible { outline-width: 3px }
-.plano-azul :focus-visible { outline-color: var(--surface) }
+.plano-azul :focus-visible { outline-color: var(--sobre-color) }
 .estado-respaldos:focus-visible, .barra nav button:focus-visible { outline-offset: -4px }
 #root :is(.bo-campo, .zona, .buscar, input:not([type=radio], [type=checkbox], [type=file]), select, textarea),
 .graph .marker {
@@ -121,8 +121,8 @@ input::placeholder, textarea::placeholder { color: var(--muted); opacity: 1 }
   outline: 3px solid var(--focus);
   outline-offset: 2px;
 }
-.selector[role=radiogroup] .sled { background: var(--navy) }
-.selector[role=radiogroup] label:has(:checked) { color: var(--surface) }
+.selector[role=radiogroup] .sled { background: var(--relleno-marino) }
+.selector[role=radiogroup] label:has(:checked) { color: var(--sobre-color) }
 .selector[role=radiogroup] label:has(:disabled) { text-decoration: none }
 @media (forced-colors: active) {
   #root :is(.selector, .opciones-respuesta) label:has(:checked) {
