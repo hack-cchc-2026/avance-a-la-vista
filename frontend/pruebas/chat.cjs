@@ -61,6 +61,11 @@ function eventos(panel, caso, adjunto) {
   const datos = planilla
     ? { rol: 'Dirección', criticas: adjunto.impacto.despues.criticas.join(', '), holgura: 0 }
     : { utilidad: calculo.utilidad, entrega: calculo.entrega, personas: estado.personas }
+  if (caso === 'acta') Object.assign(datos, {
+    fragmentos: { F9: { texto: 'FILA-PRIVADA' } },
+    nota: 'Bearer PRUEBA-SINTETICA',
+    token: 'TOKEN-PRIVADO', destino: '[origen](https://reservado.invalid)',
+  })
   const solicitud = { consultar: [codigo], partida, personas: estado.personas }
   const flujo = [inicio]
   if (adjunto)
@@ -182,7 +187,7 @@ async function ensayo() {
     const quitar = () => bandeja.getByRole('button', { name: /^Quitar( adjunto)?$/ }).click()
     const almacen = () => p.evaluate(() => JSON.stringify(localStorage))
     const sinDatosPrivados = (texto) => {
-      for (const valor of [...tokens, privado, acta.buffer.toString('base64'), descartada])
+      for (const valor of [...tokens, privado, acta.buffer.toString('base64'), descartada, 'FILA-PRIVADA', 'PRUEBA-SINTETICA', 'TOKEN-PRIVADO', 'reservado.invalid'])
         assert(!texto.includes(valor), 'El historial contiene datos privados o de otra versión.')
       assert.doesNotMatch(texto, /"(token|base64)"\s*:/)
     }

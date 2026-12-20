@@ -20,6 +20,7 @@ import {
   type Turno,
   type Hilo,
 } from './chat'
+import { filtroChat } from './resguardoChat'
 import { Intercambio } from './TrazaChat'
 import simbolo from './assets/simbolo.svg'
 import { Inicio, Preguntas } from './PreguntasChat'
@@ -49,7 +50,7 @@ function serializarHilo(hilo: Hilo) {
     if (!r?.nativo) return t
     return { ...t, respuesta: { ...r, llamadas: [], consultas: r.consultas ?? r.llamadas.length } }
   })
-  return JSON.stringify({ ...hilo, turnos })
+  return JSON.stringify({ ...hilo, turnos }, filtroChat)
 }
 
 export function ChatObra(props: Props) {
@@ -210,7 +211,8 @@ function ChatActual({
       const guardado = localStorage.getItem(claveHilo(cuenta, h))
       if (base !== undefined) return guardado === base
       // Los hilos anteriores conservaban también los datos de consumo.
-      return guardado === serializarHilo(h) || guardado === JSON.stringify(h)
+      const visible = guardado && JSON.stringify(JSON.parse(guardado, filtroChat))
+      return visible === serializarHilo(h) || visible === JSON.stringify(h, filtroChat)
     } catch {
       return base === null
     }

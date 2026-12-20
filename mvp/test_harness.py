@@ -223,7 +223,7 @@ class ChatIntegrado(unittest.TestCase):
         monto = 10000 + secrets.randbelow(90000)
         doc = dict(tipo="texto", corte="2030-01-01",
                    fragmentos={"F1":dict(origen="línea 1",texto=f"Faltan {monto} pernos.")})
-        token = servicio.reservar(1, None, doc)
+        token = servicio.reservar(1, None, doc, usuario=1)
         self.addCleanup(servicio.PREV.pop, token, None)
         self.datos.update(documento=token)
         with patch.object(gateway,"turno") as proveedor:
@@ -245,13 +245,13 @@ class ChatIntegrado(unittest.TestCase):
 
         def cargar(texto, version):
             b = dict(version=version, archivo=test_mvp.file("acta.txt", texto.encode()))
-            r = servicio.responder("POST","/api/chat/documentos",json.dumps(b).encode())
+            r = servicio.responder("POST","/api/chat/documentos",json.dumps(b).encode(),usuario=1)
             self.assertEqual(r[0], 200)
             return json.loads(r[2])["token"]
 
         self.addCleanup(servicio.PREV.clear)
         servicio.guardar("/api/accion", dict(version=1, accion="archivar",
-                         token=cargar(test_archivo.A, 1), corte="2030-04-15"))
+                         token=cargar(test_archivo.A, 1), corte="2030-04-15"), usuario=1)
         with closing(sqlite3.connect(servicio.DB)) as con, con:
             for v in (1,2):
                 con.execute("UPDATE memoria SET categoria=?,observacion=? WHERE version=?",

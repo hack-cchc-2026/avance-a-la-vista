@@ -18,7 +18,7 @@ class Pruebas(unittest.TestCase):
         api.preparar()
         self.v=1
     def req(self,ruta,code=200,**data):
-        res,_,body,_=api.responder('POST' if data else 'GET','/api/'+ruta,json.dumps({'version':self.v,**data}).encode())
+        res,_,body,_=api.responder('POST' if data else 'GET','/api/'+ruta,json.dumps({'version':self.v,**data}).encode(),usuario=1)
         self.assertEqual(res,code,body[:180])
         r=json.loads(body)
         if res==200:self.v=r['version']

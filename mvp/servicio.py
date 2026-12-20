@@ -7,6 +7,7 @@ from instalacion import raiz
 import sugerencias
 import archivo as archivo_doc
 import controller
+import resguardo
 import documentos
 import semantica
 import gateway
@@ -153,7 +154,7 @@ def modificar(s,b):
         return ('Aprobación' if accion=='aprobar' else 'Rechazo')+' · '+c['id'],s,decision
     raise Falla(422,'Acción desconocida.')
 
-def reservar(v, candidata, detalle):
+def reservar(v, candidata, detalle, *, usuario=None):
     with LOCK:
         ahora = time.monotonic()
         for clave in list(PREV):
@@ -162,50 +163,60 @@ def reservar(v, candidata, detalle):
         if len(PREV) >= 12:
             PREV.pop(next(iter(PREV)))
         token = secrets.token_urlsafe(20)
-        PREV[token] = (ahora, v, candidata, detalle)
+        PREV[token] = (ahora, v, candidata, detalle, (DB, usuario))
         return token
 
 
-def extraer_hechos(b):
+def _previa(token, usuario):
+    """El token localiza la vista. La cuenta autenticada y la base fijan su alcance."""
+    x = PREV.get(token)
+    return x[:4] if x and x[4] == (DB, usuario) else None
+
+
+def extraer_hechos(b, usuario, autorizar):
     version, token = b.get("version"), b.get("token")
     requiere(b.get("compartir_texto") is True, "Confirma el envío del texto al servicio externo.")
     requiere(type(version) is int and isinstance(token,str), "Se requieren versión y token.")
 
     def comprobar(con):
-        x = PREV.get(token)
+        x = _previa(token, usuario)
         requiere(x and x[2] is None and x[1]==version and time.monotonic()-x[0]<900
                  and ultimo(con)[0]==version, "La vista previa cambió o venció. Vuelve a adjuntar.",409)
         return x[3]
 
     with LOCK, closing(sqlite3.connect(DB)) as con:
         temporal = comprobar(con)
+    autorizar()
     # Las llamadas externas ocurren sin bloqueos ni transacciones de SQLite.
     try:
         candidatos, descartados, registro = semantica.extraer(temporal)
     except gateway.NoDisponible:
         raise Falla(503,"El servicio externo no está disponible. Puedes usar la extracción local.") from None
+    autorizar()
     doc = archivo_doc.documento(temporal,temporal["corte"])
     doc["hechos"].extend(candidatos)
     with LOCK, closing(sqlite3.connect(DB)) as con:
         con.execute("BEGIN")
         comprobar(con)
         semantica.completar(con,doc,panel)
+    autorizar()
     prioridad = semantica.priorizar(doc,registro)
+    autorizar()
     if prioridad:
         for i in doc["investigaciones"]:
             i["prioritario"] = [i["partida"],i["campo"]]==prioridad
         doc["investigaciones"].sort(key=lambda i:not i["prioritario"])
     with LOCK, closing(sqlite3.connect(DB)) as con:
         comprobar(con)
-        nuevo = reservar(version,None,dict(temporal,candidatos=candidatos,prioridad=prioridad))
+        nuevo = reservar(version,None,dict(temporal,candidatos=candidatos,prioridad=prioridad),usuario=usuario)
     return dict(version=version, token=nuevo, propuesta=doc, descartados=descartados, llamadas=registro)
 
 
-def adjunto_chat(b):
+def adjunto_chat(b, usuario):
     adjunto = None
     if "documento" in b:
         with LOCK:
-            x = PREV.get(str(b["documento"]))
+            x = _previa(str(b["documento"]), usuario)
             if not x or x[1] != b.get("version") or time.monotonic()-x[0] >= 900:
                 raise controller.Conflicto
             if x[2] is None and b.get("compartir_texto") is not True:
@@ -216,7 +227,7 @@ def adjunto_chat(b):
     return adjunto
 
 
-def guardar(url,b):
+def guardar(url,b, *, usuario=None):
     with LOCK,closing(sqlite3.connect(DB)) as con,con:
         con.execute('BEGIN IMMEDIATE')
         v,s=ultimo(con)
@@ -232,10 +243,10 @@ def guardar(url,b):
         if url=='/api/previsualizar':
             res,candidata=g.previsualizar(s,b.get('archivos'))
             if candidata:
-                res["token"] = reservar(v, candidata, dict(res))
+                res["token"] = reservar(v, candidata, dict(res), usuario=usuario)
             return {**res,'version':v}
         if url=='/api/aplicar':
-            x=PREV.get(str(b.get('token')))
+            x=_previa(str(b.get('token')), usuario)
             requiere(x and time.monotonic()-x[0]<900 and x[1]==v,'Previsualización vencida. Vuelve a validar.',409)
             requiere(x[2] is not None,'Las actas son solo de lectura.')
             _,_,s,det=x
@@ -244,10 +255,11 @@ def guardar(url,b):
             nueva = anotar(con,'Importación · '+str(len(det['filas']))+' partidas',s,dict(det,documento=doc))
             archivo_doc.guardar(con,nueva,s["ronda"],doc["corte"],fragmentos)
         elif url=='/api/accion' and b.get("accion")=="archivar":
-            x=PREV.get(str(b.get("token")))
+            x=_previa(str(b.get("token")), usuario)
             requiere(x and x[2] is None and time.monotonic()-x[0]<900 and x[1]==v,
                      "Acta vencida o inválida. Vuelve a adjuntar.",409)
             fragmentos = x[3]["fragmentos"]
+            resguardo.exigir_publico((fragmentos, x[3]["nombre_local"]))
             requiere(b.get("corte")==x[3]["corte"], "Revisa la vista previa para esta fecha.")
             doc = archivo_doc.documento(x[3], b.get("corte"))
             huella = archivo_doc.huella(doc["corte"],fragmentos)
@@ -278,7 +290,7 @@ def guardar(url,b):
             return dict(panel(con),recibo=s["decision"],repetida=False)
         return panel(con)
 
-def responder(method,target,body=b''):
+def responder(method,target,body=b'', *, usuario=None, autorizar=lambda: None):
     def jsonresp(obj,status=200):
         return status,'application/json; charset=utf-8',json.dumps(obj,ensure_ascii=False).encode(),None
     def archivo(data,name,descarga=True):
@@ -290,22 +302,23 @@ def responder(method,target,body=b''):
             b=json.loads(body)
             requiere(isinstance(b,dict),'Se espera un objeto JSON.')
             if path=='/api/chat/extraer':
-                return jsonresp(extraer_hechos(b))
+                return jsonresp(extraer_hechos(b, usuario, autorizar))
             if path=='/api/chat/documentos':
                 doc = documentos.extraer(b.get("archivo"))
+                autorizar()
                 with LOCK, closing(sqlite3.connect(DB)) as con:
                     v, estado = ultimo(con)
                     requiere(type(b.get("version")) is int and b["version"]==v, "El cierre cambió.",409)
                     propuesta = archivo_doc.documento(doc,b.get("corte",str(m.CUT)))
                     semantica.completar(con,propuesta,panel)
                     temporal = dict(doc, nombre_local=b["archivo"]["nombre"][:150], corte=propuesta["corte"])
-                    return jsonresp(dict(**doc, version=v, propuesta=propuesta, token=reservar(v,None,temporal)))
+                    return jsonresp(dict(**doc, version=v, propuesta=propuesta, token=reservar(v,None,temporal, usuario=usuario)))
             if path=='/api/controller':
                 try:
                     return jsonresp(controller.investigar(DB, panel, b))
                 except controller.Conflicto:
                     raise Falla(409,'El cierre cambió. Repite la consulta con la versión vigente.')
-            return jsonresp(guardar(path,b))
+            return jsonresp(guardar(path,b,usuario=usuario))
         if path=='/api/archivo/grail':
             import fuentes_demo
             parametros = parse_qs(url.query, keep_blank_values=True)
