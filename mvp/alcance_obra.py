@@ -10,6 +10,9 @@ GUIA = """Para metas numéricas incluye el indicador y la unidad conocida. Si se
 fecha concreta usa fecha ISO. Reserva folio para el folio del documento. El código de una
 no conformidad, una orden o un subcontrato va en identificador. Una pregunta por el alcance
 de un acta, incluida una posible exclusión de cantidades, puede resolverse con la propia acta.
+Para equipo y horas de un parte de personal usa una sola meta consultar_parte_personal,
+partida, fecha ISO exacta, historica=true, indicador horas_turno y unidad horas. El equipo es
+parte de esa misma medición. No lo infieras de la dotación ni de la semana anterior.
 Para cantidades validadas a una fecha usa consultar_avance_corte con indicador validado,
 partida, fecha ISO e historica=true. Cita valor, unidad y fecha. Distingue instalación y aceptación.
 Solo añade una meta de medición si se pide una cantidad. El campo estado es un
@@ -188,6 +191,10 @@ def revisar(meta, pregunta):
                 return "Indica una fecha ISO válida."
         except ValueError:
             return "Indica una fecha ISO válida."
+    if "consultar_parte_personal" in meta["herramientas"]:
+        if (not meta.get("partida") or meta.get("indicador") != "horas_turno" or not meta.get("fecha")
+                or meta["fecha"] not in pregunta):
+            return "Para el parte indica partida, horas_turno y la fecha ISO solicitada."
     if "consultar_avance_corte" in meta["herramientas"]:
         fechas = re.findall(r"\b\d{4}-\d{2}-\d{2}\b", pregunta)
         if (not meta.get("partida") or meta.get("indicador") != "validado" or not meta.get("fecha")

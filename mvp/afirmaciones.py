@@ -12,6 +12,7 @@ from dataclasses import asdict, dataclass, replace
 import alcance_obra
 import avance_obra
 import avance_corte
+import parte_personal
 import respaldo_contrato
 import respaldo_bodega
 import estado_pago
@@ -150,6 +151,11 @@ def extraer(dato, ruta="", partida="", corte="", u="", historico=False, campo=""
             yield from extraer(fila, f"{ruta}/{i}", partida, corte, u, historico, campo, situacion)
         return
     if isinstance(dato, dict):
+        if dato.get("tipo") == "parte_personal":
+            yield Hecho(f"{ruta}/horas_turno", dato["partida"], "horas_turno", str(dato["horas_turno"]),
+                        "horas", dato["corte"], "constatado", dato["vigencia"] == "historica",
+                        orden=dato["equipo"], folio=dato["fuentes"]["parte"]["folio"])
+            return
         if dato.get("tipo") == "avance_corte":
             historico = dato["vigencia"] == "historica"
             folio = dato["fuentes"]["control"]["folio"]
@@ -564,6 +570,12 @@ def asociar(texto, evidencias, cifras):
             datos = evidencias[refs[0]]["datos"]
             for campo in retrabajo.indicadores(normalizar(bloque), datos, NUMERO, FECHA):
                 vincular([(k, h) for k, h in disponibles if h.indicador == campo], campo)
+            continue
+        if any(evidencias[k].get("codigo") == "PP" for k in refs):
+            if len(refs) != 1:
+                raise ValueError("Cita cada parte semanal por separado.")
+            parte_personal.verificar(_NEGRITA.sub(r"\1", bloque), evidencias[refs[0]]["datos"])
+            vincular(disponibles, "equipo y horas del parte")
             continue
         if len(refs) == 1 and evidencias[refs[0]].get("codigo") == "AC":
             # El sufijo numérico del folio verificado no es una segunda medición.
