@@ -578,6 +578,7 @@ export function AgentesObra({
         <div>
           <small>
             Controller · Revisión {obra.revision}
+            {obra.sintetico && ' · Datos sintéticos'}
             {lector ? ' · Solo lectura' : ''}
           </small>
           <h1>{obra.nombre}</h1>

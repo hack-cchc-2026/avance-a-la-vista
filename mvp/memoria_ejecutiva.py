@@ -3,6 +3,8 @@ from contextlib import closing
 from datetime import date, timedelta
 import json
 
+import procedencia_obra
+
 
 def preparar(con):
     con.executescript("""
@@ -41,7 +43,7 @@ def diarios(con,obras,hoy):
             WHERE obra=? AND dia BETWEEN ? AND ? ORDER BY dia""",(o["id"],desde,hoy))
         antes = None
         for fila in filas:
-            actual = dict(json.loads(fila["datos"]),id=o["id"],nombre=o["nombre"],
+            actual = dict(json.loads(fila["datos"]),id=o["id"],nombre=o["nombre"],sintetico=o["sintetico"],
                           actualizado=fila["actualizado"],dia=fila["dia"])
             if antes:
                 actual["desde"] = antes["dia"]
@@ -73,7 +75,7 @@ def completar(sid,b,r,primera):
         u = gestion.actual(con,sid)
         gestion.permitir(u and u["id"]==r["cuenta"],"Inicia sesión.",401)
         ids = {f[0] for f in con.execute("SELECT id FROM proyectos WHERE id>0 AND archivada=0")
-               if gestion.acceso(u,f[0])}
+               if gestion.acceso(u,f[0]) and procedencia_obra.sintetico(con,f[0]) is r["sintetico"]}
         alcance = [o["id"] for o in r["obras"]]
         gestion.permitir(set(alcance)<=ids,"Actualiza la cartera.",409)
         if b.get("continuar") is not None:
@@ -84,6 +86,7 @@ def completar(sid,b,r,primera):
             objetivo = primera or (r["obras"][0] if len(alcance)==1 else None)
             a = primera["principal"] if primera else None
             turno = dict(pregunta=r["pregunta"],foco=r["foco"],modo=r["modo"],origen=b.get("continuar"),
+                         sintetico=r["sintetico"],
                          obra=objetivo["id"] if objetivo else None,nombre=objetivo["nombre"] if objetivo else None,
                          partida=a["partida"] if a else None,fuente=a["fuente"] if a else None,
                          analisis=r["analisis"],

@@ -46,7 +46,7 @@ async function cargar(){
  if(!datos.yo)acceso();else cartera();
 }
 function tarjeta(o){
- return `<section class="card panelObra"><div><div class="between"><small>OBRA ${o.id} · v${o.revision}</small>
+ return `<section class="card panelObra"><div><div class="between"><small>OBRA ${o.id} · v${o.revision}${o.sintetico?" · Datos sintéticos":""}</small>
  <span class="tag ${o.archivada||o.atraso?'warn':''}">${o.archivada?'Archivada':!o.entrega?'Sin programa':o.atraso?o.atraso+' días de atraso':'En plazo'}</span></div>
  <h2>${esc(o.nombre)}</h2><p>${esc(o.ubicacion||'Sin ubicación')} · ${o.partidas.length} partidas</p></div>
  <div>${cifra('Presupuesto',moneda(o.presupuesto))}<small>Término programado · ${o.entrega||'Pendiente'}</small></div>
@@ -109,11 +109,12 @@ function resumen(o){
 function editar(o={}){
  obra=o;
  const solo=o.semanal||o.archivada||datos.yo.rol==='lector';
- pantalla(`<div class="between title"><div><div class="over">${o.id?'Obra '+o.id+' · v'+o.revision:'Cartera'}</div>
+ pantalla(`<div class="between title"><div><div class="over">${o.id?'Obra '+o.id+' · v'+o.revision+(o.sintetico?' · Datos sintéticos':''):'Cartera'}</div>
  <h1>${esc(o.nombre||'Nueva obra')}</h1></div><div class="line">${o.partidas?.length?boton('agentes:'+o.id,'Controller','primary'):''}${boton('obras','Volver a mis obras')}</div></div>
  ${o.cchc?'<details class="card"><summary>Línea base CChC · datos de origen</summary>'+detalleCChC(o.cchc)+'</details>':''}
  <form id="obra" class="stack ${solo?'solo':''}" novalidate>
  <section class="card"><h2>Ficha y contrato</h2>
+ ${o.id?'':'<label><input type="checkbox" name="sintetico"> Obra de prueba con datos sintéticos. Se mantendrá separada de la cartera operativa.</label>'}
  <div class="campos" id="cabecera">
  ${campo('nombre','Nombre de obra',o.nombre,'text','required minlength="2"','ancho')}
  ${campo('ubicacion','Ubicación',o.ubicacion,'text','')}${campo('responsable','Responsable',o.responsable,'text','')}
@@ -165,7 +166,7 @@ async function accion(a,el){
  if(k==='todaCartera')retomarConsulta(null);
  if(k==='borrarConsultas'&&confirm('¿Borrar todas tus consultas ejecutivas, incluidas las que ya no ves?'))await consultarCartera({borrar:true});
  if(k==='causa')return investigarCorte(el,n);
- if(k==='ejecutivo')await consultarCartera({});
+ if(k==='ejecutivo')await consultarCartera(n?{sintetico:n==='ensayos'}:{});
  if(k==='frente'){
   datos=await api();
   const actual=datos.obras.find(x=>x.id===id&&!x.archivada);
@@ -215,7 +216,7 @@ async function enviar(form){
  if(form.matches('.simularFrente'))return simularFrente(form);
  if(form.id==='consultaEjecutiva'){
   const pregunta=form.elements.pregunta?.value.trim();
-  const filtro={foco:form.elements.foco.value,continuar:Number(form.dataset.continuar)||null};
+  const filtro={sintetico:form.dataset.sintetico==="true",foco:form.elements.foco.value,continuar:Number(form.dataset.continuar)||null};
   if(!pregunta)return consultarCartera(filtro);
   if(!form.elements.flash.checked)throw Error('Autoriza la consulta al agente para enviar tu pregunta.');
   return consultarCartera({...filtro,pregunta,flash:true,consentimiento:true});
@@ -224,7 +225,7 @@ async function enviar(form){
  const fd=new FormData(form),b=Object.fromEntries(fd);
  if(form.id==='corteSemanal')return subirSemana(fd);
  if(form.id==='obra'){
-  const x=await api('/obra',{id:obra.id,revision:obra.revision,accion:'guardar',corte:b.corte,obra:leerObra()});
+  const x=await api('/obra',{id:obra.id,revision:obra.revision,accion:'guardar',sintetico:obra.id?undefined:fd.has('sintetico'),corte:b.corte,obra:leerObra()});
   await cargar();editar(datos.obras.find(o=>o.id===x.id));$('#estado').textContent='Obra guardada · v'+obra.revision;
  }else if(form.id==='usuario'){
   await api('/usuario',{...b,id:usuario.id,revision:usuario.revision,activa:fd.has('activa'),obras:fd.getAll('obras').map(Number)});

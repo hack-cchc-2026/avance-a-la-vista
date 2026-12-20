@@ -371,7 +371,8 @@ def vista(con,b,u,o,p,registros):
     conflictos = list(evidencia_obra.conflictos(registros))
     indice = indice_obra.estado(con,b["id"],compromiso)
     muestras = muestras_obra.resumen(con,b["id"])
-    indice["abastecimiento"] = abastecimiento.estado(registros)
+    indice["abastecimiento"] = abastecimiento.estado(
+        [r for r in registros if r["tipo"] != "promesa" or r["datos"].get("sintetico") is muestras["sintetico"]])
     indice["productividad"] = productividad.estado(con,b["id"],p,registros)
     indice["costo"] = indice_costo.estado(con,b["id"])
     indice["validacion"] = validacion_plazo.evaluar(muestras)
@@ -408,7 +409,7 @@ def consultar(b,v,revisar,sid):
         vigente()
 
     def memoria():
-        return dict(partida=v["partida"], resumen=v["gemelos"]["memoria"],
+        return dict(partida=v["partida"], sintetico=v["muestras"]["sintetico"], resumen=v["gemelos"]["memoria"],
                     alertas=[a["detalle"] for a in v["alertas"]][:12])
 
     catalogo["memoria_partida"] = harness.Herramienta(

@@ -9,6 +9,7 @@ import agentes_obra
 import decisiones
 import gateway
 import indice_obra
+import procedencia_obra
 import intervencion
 import seguimiento
 import tendencias
@@ -68,13 +69,14 @@ def revisar(con,r,hoy,foco,informes=None):
         principal["grail"] = bool(con.execute(
             "SELECT observacion FROM memoria_obra WHERE obra=? AND id=?",(oid,principal["fuente"])).fetchone()[0])
     return dict(id=oid,nombre=obra["nombre"],revision=r["revision"],partidas=len(informes),
+                sintetico=procedencia_obra.sintetico(con,oid),
                 tareas=decisiones.cartera(con,oid),tendencia=tendencia,impacto=intervencion.impacto(con,oid,tendencia),
                 atraso=obra["atraso"],entrega=obra["entrega"],desvio=obra["costo"]-obra["presupuesto"],
                 utilidad=obra["utilidad"],cumplidas=sum(x[3] for x in historial),verificadas=len(historial),
                 alertas=len(hallazgos),revisadas=revisadas,principal=principal)
 
 
-def consultar(sid,foco,continuar=None):
+def consultar(sid,foco,continuar=None,sintetico=None):
     import gestion
     with closing(gestion.conectar()) as con,con:
         con.execute("BEGIN")
@@ -83,12 +85,19 @@ def consultar(sid,foco,continuar=None):
         hoy = date.today().isoformat()
         filas = [r for r in con.execute("SELECT * FROM proyectos WHERE id>0 AND archivada=0 ORDER BY id")
                  if gestion.acceso(u,r["id"])]
+        # El alcance del informe se decide tras aplicar permisos. Nunca mezclar prioridades
+        # o enviar indicadores de una simulación en una consulta de cartera operativa.
+        origenes = {r["id"]: procedencia_obra.sintetico(con,r["id"]) for r in filas}
+        if sintetico is None:
+            sintetico = bool(filas) and all(origenes.values())
+        filas = [r for r in filas if origenes[r["id"]] is sintetico]
         if continuar is not None:
             previo = memoria_ejecutiva.retomar(con,u,{r["id"] for r in filas},continuar)
             filas = [r for r in filas if r["id"]==previo["obra"]]
         obras = [revisar(con,r,hoy,foco) for r in filas]
         obras.sort(key=lambda o:((o["principal"] or {}).get("nivel",4),-o["atraso"],-o["desvio"],o["id"]))
-        return dict(fecha=hoy,obras=obras,rol=u["rol"],cuenta=u["id"])
+        return dict(fecha=hoy,obras=obras,rol=u["rol"],cuenta=u["id"],
+                    sintetico=sintetico, otro_origen=any(v is not sintetico for v in origenes.values()))
 
 
 def comparable(datos):
@@ -113,7 +122,8 @@ def operar(b,sid):
            "Elige una consulta anterior.")
     if "borrar" in b:
         exigir(len(b)==1 and b["borrar"] is True,"Acción inválida.")
-    datos = consultar(sid,foco,continuar)
+    exigir("sintetico" not in b or type(b["sintetico"]) is bool,"Revisa la procedencia solicitada.")
+    datos = consultar(sid,foco,continuar,b.get("sintetico"))
     modo = "Indicadores"
     seleccion = None
     analisis = {}
@@ -122,14 +132,14 @@ def operar(b,sid):
         exigir(b.get("consentimiento") is True,"Autoriza la consulta al servicio externo.")
 
         def revisar_cartera():
-            actual = consultar(sid,foco,continuar)
+            actual = consultar(sid,foco,continuar,b.get("sintetico"))
             gestion.permitir(comparable(actual)==comparable(datos),"La cartera cambió. Repite la consulta.",409)
 
         opciones = {"obra_"+str(i):o for i,o in enumerate(datos["obras"][:16],1)}
         fuentes = {}
         for clave,o in opciones.items():
             a = o["principal"] or {}
-            fuentes[clave] = dict(atraso_dias=o["atraso"],desvio_clp=o["desvio"],entrega=o["entrega"],
+            fuentes[clave] = dict(sintetico=o["sintetico"], atraso_dias=o["atraso"],desvio_clp=o["desvio"],entrega=o["entrega"],
                 utilidad_clp=o["utilidad"],alertas=o["alertas"],motivo=a.get("motivo"),exceso_clp=a.get("exceso"))
         analisis = informe_agente.analizar("Compara los indicadores del foco "+FOCOS[foco]+". "+pregunta,
                                            fuentes,revisar_cartera,

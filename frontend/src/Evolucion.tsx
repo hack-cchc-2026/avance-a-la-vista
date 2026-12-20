@@ -241,7 +241,7 @@ function Lectura({
             <I name={obra.semanal ? 'FlaskConical' : 'Building2'} size={16} />
             {obra.semanal
               ? 'Ensayo semanal · Datos simulados'
-              : 'Obra ' + obra.id + ' · Revisión ' + obra.revision}
+              : 'Obra ' + obra.id + ' · Revisión ' + obra.revision + (obra.sintetico ? ' · Datos sintéticos' : '')}
           </div>
           <div className="ev-cambiar">
             <h1>{nombre(obra)}</h1>

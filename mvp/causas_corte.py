@@ -9,6 +9,7 @@ import agentes_obra
 import gateway
 import informe_agente
 import herramienta_grail
+import procedencia_obra
 from obras import exigir, numero
 
 PLAN = {"margen":["administracion","terreno"], "ruta":["direccion","terreno","bodega"],
@@ -114,6 +115,7 @@ def cargar(con,oid,analisis,tipo):
     if any(not any(c["tipo"]=="acta" for c in paso["citas"]) for paso in pasos):
         dudas.append("Falta acta de la partida en al menos uno de los cortes.")
     return dict(obra=oid,nombre=actual["nombre"],analisis=analisis,tipo=tipo,titulo=alerta["titulo"],
+                sintetico=procedencia_obra.sintetico(con, oid),
                 partida=k,hechos=hechos,incertidumbres=dudas,pasos=pasos),fuentes
 
 
@@ -182,7 +184,7 @@ def resolver(informe,flash,revisar,grail=None):
     prioridad = opciones[0]
     hipotesis = PREGUNTAS[prioridad]
     if flash:
-        fuentes = {k:dict(indicio=motivo,cortes=[dict(fecha=p["fecha"],datos=p["fichas"][k])
+        fuentes = {k:dict(sintetico=informe["sintetico"],indicio=motivo,cortes=[dict(fecha=p["fecha"],datos=p["fichas"][k])
                                                  for p in informe["pasos"]]) for k,motivo in motivos.items()}
         respuesta = informe_agente.analizar("Contrasta ambos cortes y sugiere qué verificar. "+informe["titulo"],
                                             fuentes,revisar,grail=grail)
@@ -248,11 +250,11 @@ def operar(b,sid):
             fila = con.execute("SELECT informe,actualizado FROM investigaciones_corte WHERE analisis=? AND tipo=?",
                                (aid,tipo)).fetchone()
             exigir(fila,"Esta alerta no está disponible.")
-            return dict(json.loads(fila[0]),actualizado=fila[1])
+            return dict(json.loads(fila[0]),actualizado=fila[1],sintetico=procedencia_obra.sintetico(con,oid))
         informe,filas = cargar(con,oid,aid,tipo)
     contrastar(informe,filas)
     cortes = tuple(p["revision"] for p in informe["pasos"])
-    grail = herramienta_grail.obra(sid, oid, rev, revisar, cortes=cortes) if flash else None
+    grail = herramienta_grail.obra(sid, oid, rev, revisar, cortes=cortes, sintetico=informe["sintetico"]) if flash else None
     resolver(informe,flash,revisar,grail)
     with closing(gestion.conectar()) as con,con:
         con.execute("BEGIN IMMEDIATE")

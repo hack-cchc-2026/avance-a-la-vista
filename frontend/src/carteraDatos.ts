@@ -49,6 +49,7 @@ export type Calculada = Omit<Ficha, 'partidas'> & {
 export type Obra = Calculada & {
   cchc?: import('./ImportarCChC').BaseCChC
   semanal: boolean
+  sintetico: boolean
   abiertos: string[]
   verificadas: number
   cumplidas: number

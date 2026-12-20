@@ -542,7 +542,7 @@ export function Intervencion({ obra, cuenta, recargar, investigar, admin }: Prop
   // Omitir pregunta evita crear un turno en el historial del Controller.
   useEffect(() => {
     let vigente = true
-    gestionar<{ obras: Informe[]; cuenta: number }>('ejecutivo', {})
+    gestionar<{ obras: Informe[]; cuenta: number }>('ejecutivo', { sintetico: obra.sintetico })
       .then((datos) => {
         if (!vigente) return
         const elegido = datos.obras.find((o) => o.id === id)
@@ -556,7 +556,7 @@ export function Intervencion({ obra, cuenta, recargar, investigar, admin }: Prop
     return () => {
       vigente = false
     }
-  }, [id, revision, cuenta])
+  }, [id, revision, cuenta, obra.sintetico])
   if (estado === 'cargando')
     return (
       <p className="iv-estado" role="status">

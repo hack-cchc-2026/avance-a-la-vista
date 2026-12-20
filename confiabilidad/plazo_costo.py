@@ -79,10 +79,24 @@ def resultado(p, r, dimension, sintetico):
         return None
 
 
+def exigir_operativa(fila):
+    # Las columnas de procedencia son opcionales en los CSV históricos. Si existen
+    # deben coincidir con el lote real, tanto en la promesa como en el resultado.
+    if fila.get("origen", "real") != "real" or any(
+        str(fila.get(campo, False)).strip().lower() not in {"false", "0"}
+        for campo in ("sintetico", "solo_simulacion")
+    ):
+        raise ValueError("Procedencia incompatible con una evaluación de terreno")
+
+
 def particiones(filas, sintetico):
     obras, ids = {}, set()
     fechas = {g: [] for g in GRUPOS}
     for p, r, g in filas:
+        if not sintetico:
+            exigir_operativa(p)
+            if r is not None:
+                exigir_operativa(r)
         obra, clave = p["obra_id"], p["promesa_id"]
         if not isinstance(obra,str) or not obra.strip() or obra != obra.strip():
             raise ValueError("Identificador de obra inválido")
@@ -204,6 +218,7 @@ def leer_reales(directorio):
             for fila in csv.DictReader(archivo):
                 if fila.get("origen") != "real":
                     raise ValueError("Solo se admiten filas de origen real explícito")
+                exigir_operativa(fila)
                 yield fila
     resultados = {}
     for r in leer("resultados.csv"):

@@ -83,14 +83,15 @@ def capacidades(sid, oid, revision, *, texto_partida=None):
         _, _, registros = contexto(partida)
         resultado = memoria_temporal.consultar_grail(sid, oid, revision, partida, registros, **filtros)
         vigente()
-        return resultado
+        return dict(resultado, sintetico=sintetico)
 
     def pronostico(partida, dimension):
         _, _, registros = contexto(partida)
         abierta = agentes_obra.abierta(registros)
         datos = abierta["datos"] if abierta else {}
         origen = dict(fuente, partida=partida, promesa=abierta["id"] if abierta else None)
-        return indice(datos.get(DIMENSIONES[dimension], {}), dimension, datos.get("sintetico", sintetico), origen)
+        prevision = datos.get(DIMENSIONES[dimension], {}) if datos.get("sintetico") is sintetico else {}
+        return indice(prevision, dimension, sintetico, origen)
 
     def simular(partida, dias, pendiente_clp=None):
         filas = [dict(p) for p in obra["partidas"]]
@@ -125,7 +126,7 @@ def capacidades(sid, oid, revision, *, texto_partida=None):
         "cierre": Herramienta("Entrega, costos y códigos de partidas de la obra. Páginas de 50 desde cero. "
                               "Indicadores: entrega, atraso_dias, utilidad_clp, costo_clp, termino.",
                               dict(desde=dict(type="integer", minimum=0, maximum=999)), (), cierre, "C01"),
-        "buscar_grail": herramienta_grail.obra(sid, oid, revision, vigente, texto_partida=texto_partida)
+        "buscar_grail": herramienta_grail.obra(sid, oid, revision, vigente, texto_partida=texto_partida, sintetico=sintetico)
     }
     if obra["partidas"]:
         codigo = dict(partida=dict(type="string", maxLength=20))

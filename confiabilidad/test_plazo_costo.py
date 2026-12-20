@@ -57,6 +57,20 @@ class PlazoCosto(unittest.TestCase):
             evaluar([(dict(p, obra_id="Obra1"), r, g),
                      (dict(p2, obra_id="obra1"), r2, "prueba")], "costo", sintetico=False)
 
+    def test_marca_sintetica_con_identificador_operativo(self):
+        p, r, grupo = self.filas[0]
+        p = dict(p, obra_id="Edificio", origen="real")
+        for cambio in (dict(sintetico=True), dict(sintetico='1'), dict(solo_simulacion="True"),
+                       dict(origen="sintetico"), dict(sintetico="sin confirmar")):
+            for promesa, cierre in ((dict(p, **cambio), r), (p, dict(r, **cambio))):
+                with self.assertRaisesRegex(ValueError, "Procedencia"):
+                    evaluar([(promesa, cierre, grupo)], "plazo", sintetico=False)
+        with TemporaryDirectory() as tmp:
+            datos = Path(tmp)
+            (datos / "resultados.csv").write_text("origen,sintetico,promesa_id\nreal,true,1\n")
+            with self.assertRaisesRegex(ValueError, "Procedencia"):
+                leer_reales(datos)
+
     def test_aislamiento(self):
         p, r, g = self.filas[0]
         with self.assertRaises(ValueError):

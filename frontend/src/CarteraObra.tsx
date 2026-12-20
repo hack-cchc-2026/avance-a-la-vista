@@ -350,7 +350,7 @@ export function EditorObra({
   modificar: () => void
   volver: () => void
   ejecutar: Ejecutar
-  guardar: (f: Ficha, corte?: string) => Promise<void>
+  guardar: (f: Ficha, corte?: string, sintetico?: boolean) => Promise<void>
 }) {
   const [filas, listar] = useState(() => original?.partidas.map((_, i) => i) ?? [])
   const [inicio, cambiarInicio] = useState(original?.inicio ?? '')
@@ -396,13 +396,14 @@ export function EditorObra({
       return
     }
     const obra = leerObra(form)
+    const sintetico = original ? undefined : new FormData(form).has('sintetico')
     const corte = form.querySelector<HTMLInputElement>('input[name="corte"]')?.value || undefined
     const cuenta = cuentaId()
     ejecutar(async () => {
       if (previsualizar) {
         const resultado = await gestionar<Calculada>('calcular', { obra })
         if (cuentaId() === cuenta && formulario.current === form) calcular(resultado)
-      } else await guardar(obra, corte)
+      } else await guardar(obra, corte, sintetico)
     })
   }
   function enviar(e: FormEvent<HTMLFormElement>) {
@@ -417,6 +418,7 @@ export function EditorObra({
           {original && (
             <p>
               Obra {original.id} · Revisión {original.revision}
+              {original.sintetico && ' · Datos sintéticos'}
               {original.archivada ? ' · Archivada' : solo ? ' · Solo lectura' : ''}
             </p>
           )}
@@ -447,6 +449,12 @@ export function EditorObra({
       >
         <fieldset disabled={solo} className="ct-tarjeta ct-pila">
           <h2>Ficha y contrato</h2>
+          {!original && (
+            <label className="ct-check">
+              <input type="checkbox" name="sintetico" />
+              Obra de prueba con datos sintéticos. Quedará separada de las métricas reales de forma permanente.
+            </label>
+          )}
           <div className="ct-campos">
             <label className="ct-campo ct-doble">
               Nombre de obra

@@ -1,6 +1,7 @@
 """Índice experimental de plazo por obra. Solo usa etiquetas verificadas de su propia cartera."""
 import json
 import evidencia_obra
+import procedencia_obra
 from math import prod
 
 VERSION = "plazo-bernoulli-1"
@@ -15,6 +16,7 @@ def variables(p,meta,registros):
 
 
 def historial(con,oid,*,hasta_evento=None,antes_de=None):
+    origen = procedencia_obra.sintetico(con, oid)
     filas = con.execute("""SELECT id,partida,tipo,resumen FROM memoria_obra
         WHERE obra=? AND tipo IN ('promesa','resultado') AND (? IS NULL OR id<=?)
         ORDER BY id""",(oid,hasta_evento,hasta_evento))
@@ -23,7 +25,8 @@ def historial(con,oid,*,hasta_evento=None,antes_de=None):
     for evento,codigo,tipo,texto in filas:
         d = json.loads(texto)
         if tipo=="promesa":
-            promesas[evento]=(codigo,d)
+            if d.get("sintetico") is origen:
+                promesas[evento]=(codigo,d)
         else:
             pid = d["promesa"]
             if pid in promesas and promesas[pid][0]==codigo:
@@ -80,7 +83,8 @@ def evaluar(muestras,x=None):
 def estado(con,oid,abierta):
     muestras = historial(con,oid)
     r = evaluar(muestras)
-    if abierta:
+    r["sintetico"] = procedencia_obra.sintetico(con, oid)
+    if abierta and abierta["datos"].get("sintetico") is r["sintetico"]:
         original = abierta["datos"].get("pronostico")
         r["emision"] = original or dict(indice=None,aviso="Promesa anterior al índice.")
     return r
