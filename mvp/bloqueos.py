@@ -87,7 +87,7 @@ def clasificar(nombre, datos):
     if nombre == "simular_dotacion":
         if datos.get("alza_aplicada") is False:
             return "sin_conciliar"
-        if datos.get("cotizacion_disponible") is False:
+        if datos.get("tiene_cotizacion", datos.get("cotizacion_disponible")) is False:
             return "sin_cotizacion"
     if set(datos) == {"falta"} or estado == "partida ausente en el cierre" or datos.get("total") == 0:
         return "sin_resultados"

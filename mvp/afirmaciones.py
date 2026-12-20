@@ -541,17 +541,27 @@ def _actas_del_bloque(bloque, datos, disponibles):
 
 def comprobar_disponibilidad(bloque, fuentes):
     """Una oferta o una simulación no confirma la dotación en terreno."""
-    if not any("tiene_cotizacion" in f["datos"] or "disponibilidad_respaldada" in f["datos"]
+    if not any(f.get("codigo") == "S05" or "tiene_cotizacion" in f["datos"]
+               or "disponibilidad_respaldada" in f["datos"]
+               or f.get("codigo") == "C01" and "condiciones_pendientes" in f["datos"]
                for f in fuentes):
         return
-    for frase in re.split(r"[.;\n]", normalizar(bloque)):
-        if not re.search(r"\b(?:disponibilidad (?:real|confirmada|acreditada)|"
-                         r"(?:personas|cuadrilla|personal|trabajadores) (?:estan? )?disponibles?|"
-                         r"disponemos de|hay disponibilidad|se confirma la disponibilidad)\b", frase):
+    limpio = normalizar(_NEGRITA.sub(r"\1", bloque))
+    for frase in re.split(r"[.;\n]|\b(?:pero|aunque|sin embargo)\b", limpio):
+        afirmacion = re.search(
+            r"\b(?:disponibilidad (?:real|confirmada|acreditada)|"
+            r"(?:personas|cuadrilla|personal|trabajadores|dotacion|frentes)(?: de \d+(?: personas)?)? "
+            r"(?:(?:estan?|quedan?|ya estan?) )?(?:disponibles?|confirmad[oa]s?)|"
+            r"(?:disponemos de|hay disponibilidad|(?:se )?(?:confirma|acredita|registra) la disponibilidad)|"
+            r"(?:confirma|confirmo|hay disponibles?) (?:las? )?\d+ (?:personas|trabajadores))\b", frase)
+        if not afirmacion:
             continue
-        if re.search(r"\b(?:no|sin|falta|pendiente|por confirmar)\b", frase):
+        if re.search(r"\b(?:no|sin|falta|pendiente|por confirmar)\b", frase[:afirmacion.start()].split(",")[-1]):
             continue
-        personas = {int(n) for n in re.findall(r"(\d+) (?:personas|trabajadores)", frase)}
+        if re.match(r"\s*:?\s*(?:no (?:esta |se |hay )?|pendiente\b|por confirmar\b|sin verificar\b)", frase[afirmacion.end():]):
+            continue
+        personas = {int(n) for n in re.findall(r"\b(\d+) (?:personas|trabajadores)\b", frase)}
+        personas.update(map(int, re.findall(r"\b(?:cuadrilla|dotacion) de (\d+)\b", frase)))
         if not any(f.get("codigo") == "R04" and f["datos"].get("disponibilidad_respaldada") is True
                    and (not personas or personas == {f["datos"]["personas"]}) for f in fuentes):
             raise ValueError("La cotización no acredita disponibilidad. Cita la confirmación de Terreno o indica que falta.")

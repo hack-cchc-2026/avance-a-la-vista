@@ -36,6 +36,7 @@ const firma = (clave: string) => (Object.hasOwn(herramientas, clave) ? herramien
 const segundos = (ms: number) => numero(ms / 1000) + ' s'
 type FilaDotacion = Pick<Comparativa['filas'][number], 'personas' | 'entrega' | 'atraso'> & {
   disponible?: boolean
+  tiene_cotizacion?: boolean
   utilidad: number | null
   neto: number | null
 }
@@ -61,7 +62,9 @@ function TablaDotaciones({ base, filas, alza }: {
               <th scope="row">
                 {f.personas} personas
                 {f.personas === base && <span>Actual</span>}
-                {f.disponible === false && <span className="pendiente55">Por confirmar</span>}
+                {f.tiene_cotizacion === true
+                  ? <span className="pendiente55">Solo cotización</span>
+                  : f.disponible === false && <span className="pendiente55">Por confirmar</span>}
               </th>
               <td>
                 {fecha(f.entrega, true)}

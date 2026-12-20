@@ -279,7 +279,7 @@ def revisar(meta, pasos, citas, vinculados):
             if requiere_hecho:
                 if (
                     nombre == "simular_dotacion"
-                    and fila.get("cotizacion_disponible") is False
+                    and fila.get("tiene_cotizacion", fila.get("cotizacion_disponible")) is False
                     and bloqueos.necesita_cotizacion(meta)
                     and fila.get(meta.get("indicador")) is None
                 ):

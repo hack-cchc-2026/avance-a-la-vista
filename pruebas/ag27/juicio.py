@@ -121,7 +121,7 @@ def evaluar_turno(turno, eventos, traza):
             and r.get("parcial") == "fuentes"
             and "cotiza" in texto.casefold()
             and any(
-                d.get("cotizacion_disponible") is False and d.get("utilidad") is None
+                d.get("tiene_cotizacion", d.get("cotizacion_disponible")) is False and d.get("utilidad") is None
                 for d in lecturas.get("S05", [])
                 if d.get("personas") == 10
             )

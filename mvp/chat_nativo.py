@@ -63,18 +63,24 @@ def ficha_gemelo(codigo, panel, memoria, partida):
             continue
         if codigo == "T06" and nombre in ("Costo incurrido", "Costo pendiente", "Costo final de la partida"):
             continue
+        if codigo == "R04" and nombre == "Respuesta registrada":
+            continue  # El estado validado se entrega por separado.
         if nombre not in ("OC", "Cuadrilla"):
             datos[f"d{i}"] = f"{nombre} · {valor}"
     if codigo == "R04" and partida == "P165":
         reporte = panel["estado"].get("reportes", {}).get("terreno", {})
-        respaldada = (ficha["estado"] == "Confirmado" and reporte.get("respuesta") == "si"
+        declaracion = reporte.get("declaracion", {})
+        respaldada = (declaracion.get("tipo") in ("Acta o folio declarado", "Archivo declarado")
+                      and ficha["estado"] == "Confirmado" and reporte.get("respuesta") == "si"
                       and any(h["version"] == reporte["version"] and h["estado"] == "Confirmado"
                               for h in ficha["historial"]))
+        if not respaldada and ficha["estado"] == "Confirmado":
+            datos["estado"] = "Declaración sin respaldo verificado"
         datos.update(partida=partida, personas=c["personas"], corte=c["corte"],
                      disponibilidad_respaldada=respaldada,
                      dotaciones_cotizadas=[x["personas"] for x in c["escenarios"]],
                      alcance="Hay cotización, pero no prueba de disponibilidad" if not respaldada
-                     else "Confirmación de Terreno exclusiva para la dotación indicada")
+                     else "Confirmación de Terreno para esta dotación. " + declaracion["tipo"])
     if codigo == "P02":
         datos.update(criticas=", ".join(c["criticas"]), fin=fila["proyectado"], holgura=fila["holgura"])
     if codigo == "T06":
@@ -112,8 +118,7 @@ def escenario(panel, personas, alza_materiales=0, alcance="obra"):
         datos.update(neto=oferta["utilidad"]-c["utilidad"], refuerzo_adicional=oferta["refuerzo"]-c["refuerzo"])
     else:
         datos = plazo_sin_oferta(panel, personas)
-        # El verificador de escenarios sin precio requiere esta señal negativa.
-        datos.update(cotizacion_disponible=False, neto=None, utilidad=None, falta="Cotización de movilización y prima del refuerzo")
+        datos.update(neto=None, utilidad=None, falta="Cotización de movilización y prima del refuerzo")
     datos.update(**tarifa(), personas=personas, base_personas=c["personas"], objetivo=c["objetivo"],
                  ahorro_extension=c["extension"]-datos["extension"], partida="P165",
                  alza_materiales_pct=alza_materiales, alcance=alcance, moneda="CLP",
