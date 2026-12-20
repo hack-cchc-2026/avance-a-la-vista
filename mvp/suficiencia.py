@@ -4,9 +4,11 @@ import json
 import re
 from collections import defaultdict
 
+import alcance_obra
 import avance_obra
+import respaldo_contrato
 import bloqueos
-from afirmaciones import CITAS, extraer, normalizar
+from afirmaciones import CITAS, extraer, normalizar, unidad
 
 ESTADOS = {
     "sin_conciliar": "Alza sin aplicar por falta de conciliación",
@@ -70,11 +72,42 @@ def coincide(meta, fila, solicitud):
 
 
 def indicador(meta, campo):
+    if alcance_obra.subcontrato(meta):
+        return campo == "subcontrato_clp"
     solicitado = normalizar(meta.get("indicador", "")).replace(" ", "_")
     if not solicitado:
         return True
     grupo = {"dotacion", "personas", "personal", "trabajadores"}
     return solicitado == campo or (solicitado in grupo and campo in grupo)
+
+
+def pertinente(meta, h, nombre):
+    """Contrastar los calificadores sobre un solo hecho, sin combinar filas de la cita."""
+    if not indicador(meta, h.indicador) or (h.historico and not meta.get("historica")):
+        return False
+    if h.ruta.startswith("/original/"):
+        return False
+    if meta.get("partida") and h.partida and meta["partida"].upper() != h.partida.upper():
+        return False
+    if ((meta.get("fecha") and meta["fecha"] != h.corte)
+            or (meta.get("unidad") and unidad(meta["unidad"]) != h.unidad)
+            or (meta.get("estado") and normalizar(meta["estado"]) != normalizar(h.estado))
+            or (meta.get("folio") and meta["folio"].upper() != h.folio.upper())):
+        return False
+    if alcance_obra.subcontrato(meta):
+        codigo = meta.get("identificador", "").upper()
+        pedidos = {x.upper() for x in alcance_obra.SC.findall(meta["objetivo"])}
+        return (nombre == "buscar_grail" and h.orden and h.folio and h.estado == "vigente"
+                and h.unidad == "clp" and (not codigo or codigo in (h.orden, h.folio.upper()))
+                and (not pedidos or pedidos == {h.orden}))
+    return True
+
+
+def misma_hoja(h, prefijo, citado):
+    ruta = prefijo.rstrip("/") + h.ruta
+    return (citado["ruta"] == ruta and h.indicador == citado["indicador"]
+            and all(str(citado.get(campo, "")) == getattr(h, campo)
+                    for campo in ("valor", "unidad", "corte", "estado", "orden", "folio")))
 
 
 def revisar(meta, pasos, citas, vinculados):
@@ -86,6 +119,11 @@ def revisar(meta, pasos, citas, vinculados):
         if nombre not in meta["herramientas"]:
             continue
         datos = next(iter(paso["datos"].values()))
+        if (nombre == "simular_programa" and not alcance_obra.escenario_valido(meta, sol, datos)
+                or nombre != "simular_programa" and alcance_obra.hipotesis(meta)
+                or alcance_obra.subcontrato(meta) and nombre != "buscar_grail"):
+            estados["sin_hecho"].append(ref)
+            continue
         if nombre == "consultar_corte_economico":
             # Ni una partida ni un corte distinto quedan respaldados por el total de la ficha.
             clave = meta.get("identificador")
@@ -145,7 +183,9 @@ def revisar(meta, pasos, citas, vinculados):
                 for h in extraer(fila):
                     if h.orden == meta["identificador"].upper() and h.indicador == "estado":
                         valores[(h.orden, h.corte, "estado")][h.estado].add(ref)
-            if meta.get("indicador"):
+            requiere_hecho = bool(meta.get("indicador") or alcance_obra.subcontrato(meta)
+                                  or any(meta.get(k) for k in ("fecha", "estado", "unidad", "folio")))
+            if requiere_hecho:
                 if (
                     nombre == "simular_dotacion"
                     and fila.get("cotizacion_disponible") is False
@@ -157,7 +197,7 @@ def revisar(meta, pasos, citas, vinculados):
                 hechos = [
                     h
                     for h in extraer(fila)
-                    if indicador(meta, h.indicador) and (meta.get("historica") or not h.historico)
+                    if pertinente(meta, h, nombre)
                 ]
                 if not hechos:
                     estados["sin_hecho"].append(ref)
@@ -173,9 +213,13 @@ def revisar(meta, pasos, citas, vinculados):
                 estados["recuperada"].append(ref)
             elif ref[1:] not in citas:
                 estados["sin_cita"].append(ref)
-            elif (meta.get("indicador") or (bodega and meta.get("identificador"))) and not any(
-                h["ruta"].startswith(prefijo) and indicador(meta, h["indicador"])
-                for h in vinculados.get(ref[1:], [])
+            elif requiere_hecho and not any(
+                misma_hoja(h, prefijo, citado)
+                for citado in vinculados.get(ref[1:], []) for h in hechos
+            ):
+                estados["sin_hecho"].append(ref)
+            elif bodega and meta.get("identificador") and not any(
+                h["ruta"].startswith(prefijo) for h in vinculados.get(ref[1:], [])
             ):
                 estados["sin_hecho"].append(ref)
             else:
@@ -244,6 +288,9 @@ def evaluar(metas, pasos, citas=None, vinculados=None, texto="", personas=()):
         }
         usados = set()
         for meta, item in zip(metas, balance):
+            if (item["estado"] == "confirmada" and alcance_obra.subcontrato(meta)
+                    and respaldo_contrato.pendiente(texto)):
+                item.update(estado="sin_hecho", detalle=ESTADOS["sin_hecho"])
             if item["estado"] != "confirmada" or meta.get("indicador"):
                 continue
             for numero, frase, referencias in segmentos:

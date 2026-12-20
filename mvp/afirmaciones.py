@@ -9,7 +9,9 @@ import re
 import unicodedata
 from dataclasses import asdict, dataclass, replace
 
+import alcance_obra
 import avance_obra
+import respaldo_contrato
 import respaldo_bodega
 
 
@@ -148,6 +150,10 @@ def extraer(dato, ruta="", partida="", corte="", u="", historico=False, campo=""
             situacion = dato["estado"]
         acta = dato.get("tipo") == "acta" and str(fuente).startswith("memoria_obra:")
         if acta:
+            if importe := respaldo_contrato.extraer(dato):
+                codigo, valor = importe
+                yield Hecho(ruta + "/contenido", partida, "subcontrato_clp", valor, "clp",
+                            dato["fecha_hecho"], "vigente", False, orden=codigo, folio=dato["folio"])
             for indicador, valor, medida_acta in avance_obra.desde_grail(dato):
                 yield Hecho(ruta + "/contenido", partida, indicador, str(valor), unidad(medida_acta),
                             dato["fecha_hecho"], situacion, historico, folio=dato.get("folio", ""))
@@ -257,6 +263,8 @@ def indicador_compatible(nombre, campo):
         return True
     if nombre in ("personal", "dotacion"):
         return medida(campo, "") == "personas"
+    if nombre == "subcontrato_clp":
+        return campo == nombre
     if nombre in ("refuerzo_adicional", "utilidad", "neto"):
         return campo in (nombre, nombre + "_clp")
     if nombre == "extension":
@@ -344,6 +352,9 @@ def asociar(texto, evidencias, cifras):
             for parte in respaldo_bodega.separar(normalizar(frase), recursos)
         )
         for normal, entidad in frases:
+            subcontrato = respaldo_contrato.menciona(normal)
+            original = normal
+            normal = alcance_obra.SC.sub(" ", normal)
             ordenes = set(re.findall(r"\bOC-\d+\b", normal.upper()))
             if len(ordenes) > 1:
                 raise ValueError("Separa las órdenes y cita sus fuentes individualmente.")
@@ -357,6 +368,7 @@ def asociar(texto, evidencias, cifras):
                 if (not entidad or h.partida.upper() == entidad)
                 and (not ordenes or h.orden in ordenes)
                 and not (h.historico and vigencia)
+                and not h.ruta.startswith("/original/")
             ]
             cortes = set()
             for f in FECHA.finditer(normal):
@@ -434,7 +446,10 @@ def asociar(texto, evidencias, cifras):
                     else contexto
                 )
                 concepto = avance_obra.magnitud(normal, m.start(), m.end()) if obra_propia else ""
-                if concepto:
+                if subcontrato and not concepto and (u in ("", "clp") or campo == "presupuesto"):
+                    campo = "subcontrato_clp"
+                    candidatos = respaldo_contrato.comprobar(original, contexto, m[0], u)
+                elif concepto:
                     campo = concepto
                     candidatos = avance_obra.contrastar(normal, campo, candidatos)
                 elif obra_propia and (not campo or campo == "avance") and any(

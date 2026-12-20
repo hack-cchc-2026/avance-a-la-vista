@@ -11,13 +11,14 @@ import fusion_grail
 import semantica_grail
 import observabilidad
 
-EXTRACTOR = "contexto-obra-es-3"
+EXTRACTOR = "contexto-obra-es-4"
 EMBEDDING = "bm25-contexto-e5-1"
 MODOS = ("local", "document", "cascade", "global")
 # Vocabulario del índice. Las equivalencias nunca eligen herramientas ni redactan respuestas.
 GRUPOS = (
     "dotacion personal personas trabajadores cuadrilla cuadrillas operarios plantilla mano_de_obra gente cabros",
     "costo costos gasto gastos gastada gastado",
+    "contrato contratos subcontrato subcontratos contrataron contratado contratados",
     "abastecimiento suministro suministros insumos materiales material aprovisionamiento",
     "orden ordenes pedido pedidos compra compras",
     "entrega entregas recepcion despacho despachos llegada",
@@ -29,7 +30,7 @@ GRUPOS = (
 )
 ALIAS = {termino: grupo.split()[0] for grupo in GRUPOS for termino in grupo.split()}
 VACIAS = set("los las con por para que como cuando donde quien hay del una unos unas sobre fue esta estan cual cuales son tengo obra".split())
-CODIGO = re.compile(r"\b(p|oc|ot|h|mat)\s*[-_]?\s*(\d+)\b")
+CODIGO = re.compile(r"\b(p|oc|ot|h|mat|nc|sc|w\d+(?=[-_]))\s*[-_]?\s*(\d+)\b")
 
 
 def validar(consulta, modo):
@@ -42,7 +43,12 @@ def validar(consulta, modo):
 def conceptos(texto):
     texto = re.sub(r"\\u([0-9a-fA-F]{4})", lambda m: chr(int(m[1],16)), texto)
     t = unicodedata.normalize("NFKD", texto.casefold()).encode("ascii","ignore").decode()
-    t = CODIGO.sub(lambda m: m[1] + (m[2].zfill(3) if m[1] == "p" else m[2]), t)
+    def codigo(m):
+        prefijo, digitos = m.groups()
+        if prefijo.startswith("w"):
+            return prefijo + "_" + digitos
+        return prefijo + (digitos.zfill(3) if prefijo == "p" else digitos)
+    t = CODIGO.sub(codigo, t)
     t = t.replace("mano de obra","mano_de_obra").replace("sin holgura","sin_holgura")
     return Counter(ALIAS.get(x, x) for x in re.findall(r"[a-z][a-z0-9_]+", t)
                    if x not in VACIAS and (len(x) > 2 or CODIGO.fullmatch(x)))
