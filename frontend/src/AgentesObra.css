@@ -57,6 +57,8 @@
 .ao-hoja > small[role='status'] {
   color: var(--ok);
 }
+.ao-hoja > small[role='status']:empty { margin: 0 }
+.ao-hoja > small.ao-parcial[role='status'] { color: var(--accent-text) }
 .ao-tabs {
   justify-content: flex-start;
   gap: 0 clamp(12px, 3vw, 30px);
@@ -158,6 +160,43 @@
   padding: 14px;
   border-radius: 10px;
   background: var(--light);
+}
+.ao-citas {
+  margin-block: 16px;
+}
+.ao-citas > strong {
+  display: block;
+  margin-bottom: 8px;
+}
+.ao-citas details {
+  border-top: 1px solid var(--edge);
+}
+.ao-citas summary {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto 16px;
+  gap: 8px;
+  align-items: center;
+  min-height: 44px;
+  padding-block: 8px;
+}
+.ao-citas summary::-webkit-details-marker { display: none }
+.ao-citas summary > span small {
+  display: block;
+  font-weight: 400;
+}
+.ao-vencida {
+  display: block;
+  color: var(--accent-text);
+}
+.ao-citas summary:focus-visible {
+  outline: 2px solid var(--navy);
+  outline-offset: 2px;
+}
+.ao-citas details[open] summary svg { transform: rotate(180deg) }
+.ao-citas blockquote {
+  margin: 0 0 12px;
+  padding: 12px 16px;
+  white-space: pre-wrap;
 }
 .ao .ct-campo input[type='file'] {
   font-size: 0.93rem;

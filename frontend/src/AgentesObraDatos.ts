@@ -137,6 +137,8 @@ export type Vista = {
     id: number
     nativo?: boolean
     parcial?: ResultadoChat['parcial'] | null
+    suficiencia?: ResultadoChat['suficiencia']
+    aclaracion?: boolean
     pregunta: string
     proveedor: string
     revision: number
@@ -146,7 +148,7 @@ export type Vista = {
     pasos: { rol: string; dato: string; referencia?: string }[]
     referencias?: string[]
     citas_actas?: { acta: number; ref: string; folio: string | null; cita: string }[]
-    llamadas: { modelo: string; tokens: number }[]
+    llamadas: { modelo: string; tokens: number | null }[]
   }[]
 }
 

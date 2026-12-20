@@ -1,0 +1,21 @@
+.ao-terreno {
+  display: grid;
+  gap: 8px;
+  margin-block: 8px 16px;
+  overflow-wrap: anywhere;
+}
+.ao-terreno dl > div {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  padding-block: 8px;
+  border-block-start: 1px solid var(--edge);
+}
+.ao-terreno dd {
+  margin: 0 0 0 auto;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.ao-terreno small { display: block; }
+.ao-terreno > div strong { color: var(--warning); }

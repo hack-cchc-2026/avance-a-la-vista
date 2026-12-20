@@ -1,5 +1,6 @@
+import { Evidencia } from './Evidencia'
 import React from 'react'
-import { DetalleTurno, lectura } from './DetalleTurno'
+import { DetalleTurno, lectura, ObjetivosTurno, paraLectura } from './DetalleTurno'
 import { Hallazgos } from './Grail'
 import { I } from './ui'
 import { ConMontos } from './Cifras'
@@ -31,22 +32,6 @@ const herramientas: Record<string, string> = {
 }
 const firma = (clave: string) => (Object.hasOwn(herramientas, clave) ? herramientas[clave] : 'Fuente') + ' (' + clave + ')'
 const segundos = (ms: number) => numero(ms / 1000) + ' s'
-function valor(k: string, v: unknown) {
-  if (v === null || v === undefined) return 'Sin dato'
-  if (typeof v === 'boolean') return v ? 'Sí' : 'No'
-  if (typeof v === 'number')
-    return [
-      'utilidad',
-      'extension',
-      'costo',
-      'extension_evitada',
-      'refuerzo_adicional',
-      'variacion_clp',
-    ].includes(k)
-      ? pesos(v)
-      : numero(v)
-  return typeof v === 'string' ? textoLocal(v) : JSON.stringify(v)
-}
 type FilaDotacion = Pick<Comparativa['filas'][number], 'personas' | 'entrega' | 'atraso'> & {
   disponible?: boolean
   utilidad: number | null
@@ -236,23 +221,6 @@ function Comparar({ tabla, texto }: { tabla?: Comparativa; texto: string }) {
   )
 }
 
-function Evidencia({ datos, nivel = 0 }: { datos: Datos; nivel?: number }) {
-  return (
-    <dl className="ch-evidencia">
-      {Object.entries(datos).map(([k, v]) => (
-        <div key={k}>
-          <dt>{k.replaceAll('_', ' ')}</dt>
-          <dd>{nivel < 3 && v && typeof v === 'object' ? (
-            <details>
-              <summary>{Array.isArray(v) ? `${v.length} elementos` : 'Ver datos'}</summary>
-              <Evidencia datos={v as Datos} nivel={nivel + 1} />
-            </details>
-          ) : valor(k, v)}</dd>
-        </div>
-      ))}
-    </dl>
-  )
-}
 // Solo en la presentación. El registro, las citas documentales y las fuentes quedan intactos.
 function textoDeObra(texto: string) {
   const enteroCLP = /(?<![\w.,$+−-])(?:CLP[ \u00a0]+([+−-]?\d{1,15})|([+−-]?\d{1,15})[ \u00a0]+CLP|([+−-]?\$\d{1,15}))(?!\w|[.,]\d)/g
@@ -279,8 +247,9 @@ function textoConMontos(r: ResultadoChat, texto: string) {
   return r.fuentes.includes('DOC') ? texto : <ConMontos texto={textoDeObra(texto)} />
 }
 
-function Respuesta({ r }: { r: ResultadoChat }) {
-  const aviso = escenariosCitados(r)?.aviso
+function Respuesta({ r: turno }: { r: ResultadoChat }) {
+  const aviso = escenariosCitados(turno)?.aviso
+  const r = { ...turno, ...paraLectura(turno.texto, turno) }
   return (
     <>
       {aviso && <p className="ch-error" role="alert">{aviso}</p>}
@@ -296,6 +265,7 @@ function Sintesis({ r, eventos }: { r: ResultadoChat; eventos: Evento[] }) {
   const paso = activa && (citada(activa) || r.suficiencia?.some(m => m.referencias.includes(activa))) &&
     r.pasos.find(p => p.solicitud.referencia === activa)
   const sinContraste = r.suficiencia?.some(m => m.estado === 'solo_cita')
+  const confirmadas = r.suficiencia?.every(m => m.estado === 'confirmada') ?? true
   const limite = r.parcial && motivosParciales[r.parcial]
   const comparacion = escenariosCitados(r)
   const correcciones = eventos.filter(e => e.tipo === 'correccion').length
@@ -365,25 +335,13 @@ function Sintesis({ r, eventos }: { r: ResultadoChat; eventos: Evento[] }) {
         </section>
       )}
       {!sinContraste && comparacion?.tabla && <TablaDotaciones {...comparacion.tabla} />}
-      {!!r.suficiencia?.length && (
-        <details className="ch-objetivos" open={!!r.parcial || sinContraste}>
-          <summary>Objetivos con respaldo ({r.suficiencia.filter(m => m.estado === 'confirmada').length} de {r.suficiencia.length})</summary>
-          {r.suficiencia.map(m => (
-            <p key={m.id}><strong>[{m.id}] {m.objetivo}</strong><br />
-              {m.detalle}{m.referencias.map(ref => (
-                <React.Fragment key={ref}> {citada(ref) ? '[' + ref + ']' : contenido('[' + ref + ']')}</React.Fragment>
-              ))}</p>
-          ))}
-        </details>
-      )}
+      <ObjetivosTurno turno={r} referencia={ref => citada(ref) ? '[' + ref + ']' : contenido('[' + ref + ']')} />
       <div className="ch-balance">
-        {limite ? (
+        {limite && r.parcial !== 'cita_invalida' ? (
           <span>Investigación parcial{limite.startsWith('límite') ? ' por ' : ', '}{limite}</span>
         ) : r.aclaracion ? (
           <span>Aclaración solicitada</span>
-        ) : sinContraste ? (
-          <span>Hay interpretaciones sin verificar</span>
-        ) : !comparacion?.aviso && <span>Cifras y referencias comprobadas</span>}
+        ) : !limite && confirmadas && !comparacion?.aviso && <span>Cifras y referencias comprobadas</span>}
         <span>{r.pasos.length} {r.pasos.length === 1 ? 'paso registrado' : 'pasos registrados'}</span>
         {!!r.cobertura?.length && <span>Se evaluaron {r.cobertura.join(', ')} personas</span>}
         {correcciones > 0 && <span>{correcciones} {correcciones === 1 ? 'corrección' : 'correcciones'}</span>}
@@ -564,7 +522,7 @@ export function Intercambio({
       {!r && t.eventos.length > 0 && <Cronologia viva={vivo} eventos={t.eventos} />}
       {r && <>
         {r.nativo ? <Respuesta r={r} /> : <Comparar tabla={r.comparativa} texto={r.texto} />}
-        <DetalleTurno>
+        <DetalleTurno turno={r}>
           {imp && (
             <div className="ch-neto" data-negativo={imp.utilidad < 0}>
               <div>

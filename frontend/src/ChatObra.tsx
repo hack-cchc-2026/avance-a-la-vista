@@ -24,6 +24,7 @@ import {
 } from './chat'
 import { filtroChat } from './resguardoChat'
 import { Intercambio } from './TrazaChat'
+import { avisoVerificacion } from './DetalleTurno'
 import simbolo from './assets/simbolo.svg'
 import { Inicio, Preguntas } from './PreguntasChat'
 import './chat-lateral.css'
@@ -504,8 +505,9 @@ function ChatActual({
       <button onClick={() => avisar('')}>Cerrar</button>
     </div>
   )
+  const ultimo = turno ?? hilo?.turnos.at(-1)
+  const salvedad = avisoVerificacion(ultimo?.respuesta)
   if (resumen) {
-    const ultimo = turno ?? hilo?.turnos.at(-1)
     return createPortal(
       <section className="hoy55" aria-label="Chat de obra">
         {problema}
@@ -575,7 +577,7 @@ function ChatActual({
                     ? 'Consulta en curso'
                     : ultimo.error
                       ? 'Consulta sin respuesta'
-                      : 'Respuesta disponible en el resumen'}
+                      : salvedad ?? 'Respuesta disponible en el resumen'}
                 </span>
               </div>
             )}
@@ -974,8 +976,8 @@ function ChatActual({
         )}
       </section>
       <span role="status" className="ch-sr">
-        {!turno && (hilo?.turnos.at(-1)?.respuesta || hilo?.turnos.at(-1)?.bloques)
-          ? 'Respuesta disponible en el chat.'
+        {!turno && (ultimo?.respuesta || ultimo?.bloques)
+          ? salvedad ?? 'Respuesta disponible en el chat.'
           : ''}
       </span>
       {informacionIA}

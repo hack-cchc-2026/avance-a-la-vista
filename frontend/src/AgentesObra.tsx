@@ -1,10 +1,12 @@
-import { DetalleTurno, lectura } from './DetalleTurno'
+import { avisoVerificacion, DetalleTurno, lectura, ObjetivosTurno, paraLectura } from './DetalleTurno'
+import { FuenteTerreno, ParteSemanal } from './FuenteTerreno'
+import { Evidencia } from './Evidencia'
 import { Mediciones, Metas } from './MedicionesObra'
 import { Hallazgos } from './Grail'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { ErrorGestion, type Obra } from './carteraDatos'
 import { archivo, consultar, type Acta, type Vista } from './AgentesObraDatos'
-import { fecha, pesos, textoLocal } from './formato'
+import { fecha, numero, pesos, textoLocal } from './formato'
 import { motivosParciales } from './chat'
 import { I } from './ui'
 import './AgentesObra.css'
@@ -28,7 +30,37 @@ type Props = {
   editar: (valor: boolean) => void
 }
 
+const nombresFuente: Record<string, string> = {
+  consultar_parte_personal: 'Parte semanal de personal',
+  consultar_avance_corte: 'Avance al corte',
+  comparar_despachos: 'Despachos',
+  conciliar_cambios: 'Cambios de contrato',
+  conciliar_retrabajo: 'Calidad y reparación',
+  conciliar_estado_pago: 'Estado de pago',
+  conciliar_inventario: 'Inventario',
+}
+
 function Fuente({ rol, dato }: { rol: string; dato: string }) {
+  if (rol === 'consultar_terreno') return <FuenteTerreno dato={dato} />
+  if (rol === 'consultar_parte_personal') return <ParteSemanal dato={dato} />
+  if (rol === 'consultar_administracion') {
+    try {
+      const datos = JSON.parse(dato)?.T06
+      if (datos?.moneda === 'CLP' && typeof datos.partida === 'string') {
+        return (
+          <>
+            <Evidencia datos={datos} />
+            <details>
+              <summary>Registro original de Administración<I name="ChevronDown" size={16} /></summary>
+              <p>{dato}</p>
+            </details>
+          </>
+        )
+      }
+    } catch {
+      // Las consultas anteriores también admiten una fuente de texto.
+    }
+  }
   if (rol === 'buscar_grail' || rol === 'reconstruir_actas') {
     try {
       const datos = JSON.parse(dato).GRAIL
@@ -257,6 +289,52 @@ function Historial({ v, panel }: { v: Vista; panel: Panel }) {
   )
 }
 
+type TurnoObra = Vista['chat'][number]
+
+function estadoConsulta(turno?: TurnoObra) {
+  if (!turno) return { advertencia: 'Sin respuesta disponible.' }
+  const aviso = avisoVerificacion(turno)
+  if (aviso) return { advertencia: aviso }
+  if (turno.aclaracion) return { advertencia: 'Se necesita una aclaración.' }
+  if (turno.parcial) return { advertencia: 'Respuesta parcial. Revisa los detalles.' }
+  return 'Consulta completada.'
+}
+
+function ActasCitadas({ v, turno }: { v: Vista; turno: TurnoObra }) {
+  if (!turno.citas_actas?.length) return null
+  return (
+    <section className="ao-citas" aria-label="Actas citadas">
+      <strong>Actas citadas</strong>
+      {turno.citas_actas.map(c => {
+        // Una herramienta puede citar el mismo número de fragmento en dos actas distintas.
+        const acta = v.registros.find((r): r is Acta => r.tipo === 'acta' && r.id === c.acta)
+        const clave = [c.cita, c.acta, c.ref].join('-')
+        const titulo = c.folio ? 'Folio ' + c.folio : 'Acta #' + c.acta
+        if (!acta?.fragmentos[c.ref]?.texto) {
+          return <p key={clave}>{titulo}, {c.ref}. Párrafo no disponible.</p>
+        }
+        return (
+          <details key={clave}>
+            <summary>
+              <span>{titulo} <small>Párrafo {c.ref}, {fecha(acta.datos.corte, true)}</small>
+                {v.reemplazos[c.acta] && <span className="ao-vencida">Acta fuera de vigencia</span>}
+              </span>
+              <small>Referencia {c.cita}</small>
+              <I name="ChevronDown" size={16} />
+            </summary>
+            <Cita acta={acta} referencia={c.ref} />
+          </details>
+        )
+      })}
+    </section>
+  )
+}
+
+function resumenTurno(turno: Vista['chat'][number]) {
+  const r = paraLectura(turno.conclusion, turno)
+  return textoLocal(lectura(r.texto, !!r.parcial, r.suficiencia?.some(m => m.estado === 'confirmada')))
+}
+
 function Dialogo({ v, corregir }: { v: Vista; corregir?: (turno: number) => void }) {
   return (
     <>
@@ -265,20 +343,22 @@ function Dialogo({ v, corregir }: { v: Vista; corregir?: (turno: number) => void
           {(v.cursor !== t.cursor || v.revision !== t.revision) && <small>Antecedentes anteriores</small>}
           <h3>{t.pregunta}</h3>
           <p style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>
-            {textoLocal(lectura(t.conclusion, !!t.parcial))}
+            {resumenTurno(t)}
           </p>
           {v.correcciones.some((c) => c.propia && c.turno === t.id &&
             c.estado !== 'rechazada' && c.estado !== 'revocada') && (
             <small>Tu corrección excluye esta respuesta del contexto de próximas consultas.</small>
           )}
           {t.siguiente && <p><b>Siguiente paso</b> {t.siguiente}</p>}
-          <DetalleTurno>
+          <DetalleTurno turno={t}>
             <small>
               {t.proveedor === 'reglas' ? 'Reglas locales' : 'Consulta asistida'}, revisión {t.revision},
               Memoria #{t.cursor}
             </small>
-            {t.parcial && <b>Investigación parcial, {motivosParciales[t.parcial]}</b>}
+            {t.parcial && t.parcial !== 'cita_invalida' && <p><b>Investigación parcial, {motivosParciales[t.parcial]}</b></p>}
             {t.nativo && /\[E\d+\]/.test(t.conclusion) && <p style={{ whiteSpace: 'pre-wrap' }}>{textoLocal(t.conclusion)}</p>}
+            <ActasCitadas v={v} turno={t} />
+            <ObjetivosTurno turno={t} />
             {t.pasos.map((x, j) => {
               if (!x.referencia || !t.referencias?.includes(x.referencia)) return null
               if (x.rol === 'conciliar_estado_pago')
@@ -294,29 +374,16 @@ function Dialogo({ v, corregir }: { v: Vista; corregir?: (turno: number) => void
               </summary>
               {t.pasos.map((x, j) => (
                 <div key={j} style={{ overflowWrap: 'anywhere' }}>
-                  <b>{x.referencia && '[' + x.referencia + '] '}{v.roles[x.rol] ?? x.rol}</b>
+                  <b>{x.referencia && '[' + x.referencia + '] '}{nombresFuente[x.rol] ?? v.roles[x.rol.replace(/^consultar_/, '')] ?? x.rol}</b>
                   <Fuente rol={x.rol} dato={x.dato} />
                 </div>
               ))}
               {t.llamadas.map((x, k) => (
                 <p key={k}>
-                  {x.modelo || "Consulta asistida"}, {x.tokens} tokens
+                  {x.modelo || 'Consulta asistida'} ({x.tokens == null ? 'Tokens sin informar' : numero(x.tokens) + ' tokens'})
                 </p>
               ))}
             </details>
-            {t.citas_actas?.map((c) => {
-              const acta = v.registros.find((r): r is Acta => r.tipo === 'acta' && r.id === c.acta)
-              if (!acta) return null
-              return (
-                <details key={c.cita + '-' + c.acta + '-' + c.ref}>
-                  <summary>
-                    [{c.cita}] Ver {c.folio || 'acta #' + c.acta}, {c.ref} del {fecha(acta.datos.corte, true)}
-                  </summary>
-                  {v.reemplazos[c.acta] && <small>Acta fuera de vigencia.</small>}
-                  <Cita acta={acta} referencia={c.ref} />
-                </details>
-              )
-            })}
           </DetalleTurno>
           {corregir && t.nativo && t.revision === v.revision && (
             <button className="linkbtn ao-corregir" onClick={() => corregir(t.id)}>
@@ -473,7 +540,7 @@ export function AgentesObra({
   const [turno, proponer] = useState<number>()
   const [v, mostrar] = useState<Vista>()
   const [error, alertar] = useState('')
-  const [aviso, notificar] = useState('')
+  const [aviso, notificar] = useState<string | { advertencia: string }>('')
   const [cargando, esperar] = useState(true)
   const [conflicto, bloquear] = useState(false)
   const [guardados, contar] = useState(0)
@@ -609,7 +676,7 @@ export function AgentesObra({
               (acta.datos.hechos.length ? '' : ' Sin hechos comparables.') +
               (acta.consultables ? '' : ' Sin fragmentos aptos para compartir.')
             : accion === 'chat'
-              ? 'Consulta completada.'
+              ? estadoConsulta(respuesta.chat.at(-1))
               : 'Registro guardado.'
       )
     } catch (e) {
@@ -686,7 +753,9 @@ export function AgentesObra({
             </p>
           )
         )}
-        {aviso && <small role="status">{aviso}</small>}
+        <small role="status" className={typeof aviso === 'string' ? undefined : 'ao-parcial'}>
+          {typeof aviso === 'string' ? aviso : aviso.advertencia}
+        </small>
         {cargando && <p role="status">{v ? 'Procesando…' : 'Consultando la partida…'}</p>}
         {v && (
           <fieldset disabled={cargando || conflicto || desactualizada}>
