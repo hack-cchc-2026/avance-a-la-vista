@@ -15,6 +15,7 @@ import respaldo_contrato
 import respaldo_bodega
 import estado_pago
 import cambios_contrato
+import despachos
 import respaldo_pago
 
 
@@ -140,6 +141,15 @@ def extraer(dato, ruta="", partida="", corte="", u="", historico=False, campo=""
                 for indicador in cambios_contrato.INDICADORES:
                     yield Hecho(f"{ruta}/{indicador}", dato["partida"], indicador, str(dato[indicador]),
                                 "clp", dato["corte"], "conciliado", False)
+            return
+        if dato.get("tipo") == "despachos":
+            if dato.get("estado") == "conciliado":
+                for indicador, rol in despachos.INDICADORES.items():
+                    if indicador in dato:
+                        fuente = dato["fuentes"].get(rol, {})
+                        yield Hecho(f"{ruta}/{indicador}", dato["partida"], indicador, str(dato[indicador]),
+                                    medida(indicador, ""), dato["corte"], "conciliado", False,
+                                    orden=dato["orden"], folio=fuente.get("folio", ""))
             return
         if dato.get("tipo") == "conciliacion_pago":
             if dato.get("estado") == "conciliado":
@@ -408,6 +418,13 @@ def asociar(texto, evidencias, cifras):
                 raise ValueError("Cita la conciliación contractual por separado.")
             campo = cambios_contrato.indicador_citado(normalizar(bloque), evidencias[refs[0]]["datos"], NUMERO)
             if campo:
+                vincular([(k, h) for k, h in disponibles if h.indicador == campo], campo)
+            continue
+        if any(evidencias[k].get("codigo") == "DS" for k in refs):
+            if len(refs) != 1:
+                raise ValueError("Cita cada comparación de despachos por separado.")
+            datos = evidencias[refs[0]]["datos"]
+            for campo in despachos.validar(bloque, datos):
                 vincular([(k, h) for k, h in disponibles if h.indicador == campo], campo)
             continue
         if pagos.intersection(refs):
