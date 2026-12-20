@@ -1,3 +1,4 @@
+import { Nombre, useNombres, Frente, useFrente } from './Nombres'
 import type { Escenario, Panel } from './motor'
 import { fecha, pesos, pesosConSigno, retraso } from './formato'
 import { I } from './ui'
@@ -17,6 +18,8 @@ export const respectoAlPlazo = (dias: number) =>
       (dias < 0 ? ' antes' : ' después')
 
 export function Comparador({ panel, vista, ver }: Consulta) {
+  const frente = useFrente()
+  const nombres = useNombres()
   const { activo, escenarios, optima } = panel
   const cambio = vista.id !== activo.id && vista.impacto
   return (
@@ -26,7 +29,7 @@ export function Comparador({ panel, vista, ver }: Consulta) {
         <span className="dc-note">Meta de entrega {fecha(panel.calculo.objetivo, true)}</span>
       </div>
       <p className="dc-note cp-note">Comparar conserva la dotación y los respaldos actuales.</p>
-      <div className="cp-options" role="group" aria-label="Comparar escenarios de P165">
+      <div className="cp-options" role="group" aria-label={nombres('Comparar escenarios de ' + frente)}>
         {escenarios.map((e) => {
           const actual = e.id === activo.id
           const abierta = e.id === vista.id
@@ -108,7 +111,7 @@ export function Comparador({ panel, vista, ver }: Consulta) {
                 panel.investigacion.fase === 'Cambio de ruta' &&
                 panel.investigacion.partida && (
                   <span>
-                    {panel.investigacion.partida} fija la entrega. Reforzar P165 no recupera días.
+                    La entrega depende de <Nombre>{panel.investigacion.partida}</Nombre>. Reforzar <Frente /> no recupera días.
                   </span>
                 )}
             </div>

@@ -1,3 +1,4 @@
+import { Nombre, Frente } from './Nombres'
 import React, { useState, useEffect, useLayoutEffect, useRef } from 'react'
 import { campos, type Panel } from './motor'
 import type { Partida } from './tipos'
@@ -201,19 +202,19 @@ function Carga({ p, archivos, ocupado, subir, revisar, descargar, seleccion }: A
                 ['etc_clp', 'Costo pendiente en pesos'],
                 [
                   'dias_restantes',
-                  'De 1 a 730 días. Usa 0 para el cálculo automático. En P165 deja la celda vacía.',
+                  'De 1 a 730 días. Usa 0 para el cálculo automático. En ' + p.calculo.frente + ' deja la celda vacía.',
                 ],
                 ['respaldo', 'Referencia opcional de hasta 160 caracteres'],
               ].map(([k, s]) => (
                 <div key={k}>
                   <dt>{k}</dt>
-                  <dd>{s}</dd>
+                  <dd><Nombre>{s}</Nombre></dd>
                 </div>
               ))}
             </dl>
             <button className="linkbtn" onClick={() => descargar(seleccion)}>
               <I name="FileSpreadsheet" size={17} />
-              Descargar plantilla de {seleccion}
+              Descargar plantilla de <Nombre>{seleccion}</Nombre>
             </button>
           </details>
           {archivos.length > 0 && (
@@ -238,7 +239,7 @@ function Carga({ p, archivos, ocupado, subir, revisar, descargar, seleccion }: A
                 <span>{m.texto}</span>
                 <div>
                   <b>{m.nombre}</b>
-                  <small>{muestra === m.texto ? 'Abriendo archivos…' : m.descripcion}</small>
+                  <small>{muestra === m.texto ? 'Abriendo archivos…' : <Nombre>{m.descripcion}</Nombre>}</small>
                 </div>
                 <I name="ChevronRight" />
               </button>
@@ -247,7 +248,7 @@ function Carga({ p, archivos, ocupado, subir, revisar, descargar, seleccion }: A
           <section className="sheet cierre-carga">
             <h2>Cierre del {fecha(p.calculo.corte, true)}</h2>
             <dl>
-              <dt>Dotación de P165</dt>
+              <dt>Dotación de <Frente /></dt>
               <dd>{nombreDotacion(p, p.activo.id)}</dd>
               <dt>Utilidad prevista</dt>
               <dd className="importe-carga">{pesos(p.activo.utilidad)}</dd>
@@ -278,12 +279,12 @@ function Incidencias({ errores = [], avisos = [] }: { errores?: Incidencia[]; av
             {i.archivo}
             {i.fila > 0 ? ', fila ' + i.fila : ''}
           </b>
-          <p>{i.detalle}</p>
+          <p><Nombre>{i.detalle}</Nombre></p>
         </div>
       ))}
       {avisos.map((texto, j) => (
         <div key={j}>
-          <p>{texto}</p>
+          <p><Nombre>{texto}</Nombre></p>
         </div>
       ))}
     </details>
@@ -315,7 +316,7 @@ function ImpactoCierre({ p, impacto }: { p: Panel; impacto: Impacto }) {
   ]
   const incrementos = costos.every((c) => c.valor >= 0) && costos.some((c) => c.valor > 0)
   const celda = (valor: string) =>
-    valor.includes('$') ? <span className="importe-carga">{valor}</span> : valor
+    valor.includes('$') ? <span className="importe-carga">{valor}</span> : <Nombre>{valor}</Nombre>
   return (
     <div className="sheet impacto">
       <div className="juntos">
@@ -591,7 +592,7 @@ function Revision({ a, v }: PropsRevision) {
               {v.filas.map((r) => (
                 <details key={r.id} open={v.filas.length <= 3}>
                   <summary>
-                    <b>{r.id}</b>
+                    <b><Nombre>{r.id}</Nombre></b>
                     <span>
                       {r.archivo}, fila {r.fila}
                     </span>

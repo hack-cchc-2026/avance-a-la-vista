@@ -1,3 +1,4 @@
+import { Nombre, useNombres, Frente, useFrente } from './Nombres'
 import { cierreVigente } from './motor'
 import React, { useEffect, useRef, useState } from 'react'
 import {
@@ -87,7 +88,9 @@ function señalDeFase(fase: string, diferencia: number | null): Señal {
 }
 
 function Informe({ p, diferencia }: { p: Panel; diferencia: number | null }) {
+  const frente = useFrente()
   const caso = p.investigacion
+  const nombres = useNombres()
   const { fase, partida } = caso
   const base = cierreVigente(p)
   const señal = señalDeFase(fase, diferencia)
@@ -110,12 +113,12 @@ function Informe({ p, diferencia }: { p: Panel; diferencia: number | null }) {
           <I name={señal.icono} size={18} /> {señal.texto}
         </span>
         <span className="microtitle">
-          {partida && partida !== 'P165' ? 'Ruta crítica en ' + partida : 'P165'}
-          {!alternativa && (!partida || partida === 'P165') && ' con ' + p.activo.personas + ' personas'}
+          <Nombre>{partida && partida !== frente ? 'Ruta crítica en ' + partida : frente}</Nombre>
+          {!alternativa && (!partida || partida === frente) && ' con ' + p.activo.personas + ' personas'}
         </span>
       </div>
       <h2 aria-live="polite" aria-atomic="true">
-        {alternativa ? 'Entrega proyectada (H05)' : fase}
+        {alternativa ? 'Entrega proyectada de la obra' : fase}
       </h2>
       {base && <p>Cierre vigente · {base.personas} personas · {pesos(base.utilidad)} · {fecha(base.entrega, true)}<br />
         <b>Escenario por respaldar</b> · {pesos(caso.utilidad)} · {fecha(caso.entrega, true)}</p>}
@@ -139,14 +142,14 @@ function Informe({ p, diferencia }: { p: Panel; diferencia: number | null }) {
         </>
       ) : (
         <>
-          <p>{textoLocal(caso.recomendacion)}</p>
+          <p>{nombres(textoLocal(caso.recomendacion), [partida ?? frente])}</p>
           <dl>
             <div>
               <dt>Utilidad proyectada</dt>
               <dd>{pesos(caso.utilidad)}</dd>
             </div>
             <div>
-              <dt>Entrega prevista (H05)</dt>
+              <dt>Entrega prevista de la obra</dt>
               <dd>{fecha(caso.entrega, true)}</dd>
             </div>
           </dl>
@@ -220,7 +223,7 @@ function Solicitud({
 
   const formulario = (
     <form onSubmit={enviar} aria-label={t.nombre} autoComplete="off">
-      <p id={pregunta}>{textoLocal(t.pregunta)}</p>
+      <p id={pregunta}><Nombre>{textoLocal(t.pregunta)}</Nombre></p>
       {acta ? (
         <label>
           Avance acumulado (m²)
@@ -326,6 +329,7 @@ function Cierre({
 }: Pick<Props, 'p' | 'accion' | 'ocupado' | 'gemelo' | 'verPartida' | 'bitacora'> & {
   diferencia: number | null
 }) {
+  const frente = useFrente()
   const { fase, partida, propuesta } = p.investigacion
   const { control, decision } = p.estado
   if (fase === 'Para jefatura') {
@@ -333,7 +337,7 @@ function Cierre({
       <ul className="inv-respaldos">
         {requisitos.map(({ clave, origen }) => (
           <li key={clave}>
-            <button onClick={() => gemelo('P165', rolPorClave[clave])}>
+            <button onClick={() => gemelo(frente, rolPorClave[clave])}>
               <I name="CircleCheck" size={19} />
               <span>
                 <strong>{origen}</strong>
@@ -410,7 +414,7 @@ function Cierre({
             className={bloqueo ? 'linkbtn' : 'vbtn primary'}
             onClick={() => verPartida(partida)}
           >
-            Ver partida {partida}
+            Ver partida <Nombre>{partida}</Nombre>
           </button>
           <button
             className={bloqueo ? 'vbtn primary' : 'linkbtn'}
@@ -438,7 +442,7 @@ function Cierre({
         </button>
       ) : fase === 'Sin refuerzo' && partida ? (
         <button className="vbtn primary" onClick={() => verPartida(partida)}>
-          Ver partida {partida}
+          Ver partida <Nombre>{partida}</Nombre>
         </button>
       ) : (
         <button className="vbtn primary" onClick={bitacora}>
@@ -471,7 +475,7 @@ function Alertas({ alertas }: Pick<Caso, 'alertas'>) {
                 <strong data-tipo={tipo.clase}>
                   <I name={tipo.icono} size={17} /> {tipo.nombre}
                 </strong>
-                <span>{textoLocal(texto)}</span>
+                <span><Nombre>{textoLocal(texto)}</Nombre></span>
               </li>
             )
           })}
@@ -523,7 +527,7 @@ function Antecedentes({ p, conAlertas }: { p: Panel; conAlertas: boolean }) {
       {conAlertas && <Alertas alertas={alertas} />}
       {revision && (
         <section className="inv-indice">
-          <h2>Índice de plazo simulado para P165</h2>
+          <h2>Índice de plazo simulado para <Frente /></h2>
           <dl className="inv-cifras">
             <div>
               <dt>Al emitir la promesa (cierre {revision.emision})</dt>
@@ -622,7 +626,7 @@ export function Investigacion(props: Props) {
               </div>
               {frente && (
                 <p>
-                  {frente.actividad} ({frente.id})
+                  <Nombre>{frente.id}</Nombre>
                 </p>
               )}
             </header>

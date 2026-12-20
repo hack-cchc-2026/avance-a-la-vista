@@ -1,3 +1,4 @@
+import { Nombre } from './Nombres'
 import { type FormEvent } from 'react'
 import type { Vista, Acta } from './AgentesObraDatos'
 import { fecha, pesos } from './formato'
@@ -129,7 +130,7 @@ export function ControlTareas({ v, lector, enviar, editar }: Acciones) {
           <section className="b54 b54-tarea" data-estado={c?.datos.estado} key={d.id}>
             <div className="ao-linea">
               <h3>
-                Tarea #{d.id} en {x.partida}
+                Tarea #{d.id} en <Nombre>{x.partida}</Nombre>
               </h3>
               <strong>
                 {c ? c.datos.estado : t.actas.length ? 'Validación pendiente' : 'Acta pendiente'}
@@ -211,7 +212,7 @@ export function Diferencias({ v, lector, enviar, editar }: Acciones) {
           <strong>{c.estado}</strong>
         </div>
         <small>
-          {fecha(c.corte, true)}, {v.partida}
+          {fecha(c.corte, true)}, <Nombre>{v.partida}</Nombre>
         </small>
         <div className="ao-par ao-contraste">
           {cita(x.anterior, x.ref_anterior)}

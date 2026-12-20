@@ -7,3 +7,6 @@ RC-05,m2 por jornada-persona,1,P165,"APU A165 con 0,5 jornadas de maestro y 0,5 
 RC-06,persona,2,P160,"Escenario de dos personas por turno, igual a la asignación de referencia T01. Requiere confirmación de los materiales y la liberación de la malla a tiempo."
 RC-07,día,0,toda_la_red,Sin feriados ni desfases. El inicio programado es la fecha mínima de cada partida. Para otros frentes abiertos se conserva el ritmo de diseño. Sin nivelación entre frentes.
 RC-08,m2,4.686,P165,La reposición de placa se asume disponible el 18 de abril a precio de OC-025. Es una condición de las tres alternativas y su importe ya forma parte del costo pendiente.
+RC-09,persona,8,P165,Dotación activa al corte. Debe coincidir con una de las ofertas.
+RC-10,recurso,1,R165-02,Material que condiciona el refuerzo. Su reposición se verifica con Bodega.
+RC-11,días de control,3,P165,Días entre el corte y el control de avance de la medida.

@@ -1,3 +1,4 @@
+import { Nombre, Frente } from './Nombres'
 import React, { useLayoutEffect, useRef, useState } from 'react'
 import type { Panel } from './motor'
 import { I, Modal } from './ui'
@@ -71,7 +72,7 @@ export function ContextoMovil({
             <div>
               <dt>Dotación</dt>
               <dd>
-                {p.activo.personas} personas en P165
+                {p.activo.personas} personas en <Frente />
               </dd>
             </div>
             <div>
@@ -139,7 +140,7 @@ export function PieMovil(props: Props) {
           <div className="accion-movil">
             <span>{resultado(p.activo)}</span>
             <button className="vbtn primary" onClick={acceso[1]}>
-              {acceso[0]}
+              <Nombre>{acceso[0]}</Nombre>
             </button>
           </div>
         )}

@@ -1,3 +1,4 @@
+import { nombrePartida } from './Nombres'
 import React, { useEffect, useId, useMemo, useRef, useState } from 'react'
 import type { Panel, Respaldo } from './motor'
 import { requisitos, revision } from './propuesta'
@@ -133,14 +134,13 @@ function opciones(panel: Panel) {
     const critica = panel.criticas.includes(p.id) ? ', crítica' : ''
     const alias = [
       p.id,
-      p.id.slice(1),
+      p.id.slice(1), p.actividad, p.zona,
       'frente',
-      p.id === 'P165' ? 'estructura metalica' : '',
     ].join(' ')
     agregar(
       { tipo: 'partida', id: p.id },
-      p.actividad,
-      p.zona + ', ' + p.estado + critica,
+      nombrePartida(p),
+      p.estado + critica,
       'Layers',
       alias,
     )
@@ -148,8 +148,8 @@ function opciones(panel: Panel) {
   return lista
 }
 function sugeridas(lista: Opcion[], panel: Panel) {
-  // El frente que investiga el Controller tiene prioridad sobre el refuerzo de P165.
-  const frentes = new Set([panel.investigacion.partida, 'P165', ...panel.criticas])
+  // El frente que investiga el Controller tiene prioridad sobre el frente con ofertas.
+  const frentes = new Set([panel.investigacion.partida, panel.calculo.frente, ...panel.criticas])
   const prioridades: (Opcion | undefined)[] = []
   for (const id of frentes) {
     const opcion = lista.find((o) => o.destino.tipo === 'partida' && o.destino.id === id)
@@ -272,7 +272,7 @@ export function Buscador({
             onClick={() => saltar(destino)}
           >
             <span className="bo-id">
-              {destino.tipo === 'partida' ? destino.id : <I name={icono} size={19} />}
+              <I name={icono} size={19} />
             </span>
             <span className="bo-texto">
               <strong>{titulo}</strong>

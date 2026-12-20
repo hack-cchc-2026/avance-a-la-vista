@@ -1,3 +1,4 @@
+import { Nombre, useNombres, Frente, useFrente } from './Nombres'
 import React, { useEffect, useRef, useState } from 'react'
 import { I, Modal, Selector } from './ui'
 import { fecha, numero, pesos, retraso } from './formato'
@@ -134,7 +135,7 @@ function PruebaRendimiento({
           <>
             <p>
               Entrega y utilidad con el rendimiento de la propuesta y con {numero(lectura.horas)}{' '}
-              horas por m² en P165.
+              horas por m² en <Frente />.
             </p>
             <table className="dc-tension">
               <thead>
@@ -235,9 +236,10 @@ function Escenarios({ panel, vista, ver }: Consulta) {
 }
 
 function Ruta({ panel, vista, ver, verPartida }: Consulta & Pick<Props, 'verPartida'>) {
+  const frente = useFrente()
   const { calculo, activo } = panel
   const { revision, obs, promesa } = calculo
-  const avanceCorregido = calculo.partidas.find((p) => p.id === 'P165')?.fuentes?.avance
+  const avanceCorregido = calculo.partidas.find((p) => p.id === frente)?.fuentes?.avance
   return (
     <section className="sheet dc-card gt-card">
       <Gantt panel={panel} vista={vista} ver={ver} verPartida={verPartida} />
@@ -270,11 +272,11 @@ function Ruta({ panel, vista, ver, verPartida }: Consulta & Pick<Props, 'verPart
             )}
           </p>
         ) : (
-          <p>P165 ya está terminada.</p>
+          <p><Frente /> ya está terminada.</p>
         )}
         {avanceCorregido && !sinRefuerzo(panel) && (
           <p>
-            El avance de P165 cambió. Concilia las horas y el inventario de placa con la nueva
+            El avance de <Frente /> cambió. Concilia las horas y el inventario de placa con la nueva
             medición.
           </p>
         )}
@@ -390,11 +392,12 @@ function Respaldos({
   const { cantidad: confirmados, completa, habilitada } = revision(panel)
   const aprobando = firma?.tipo === 'aprobar'
   const sinEfecto = sinRefuerzo(panel)
+  const frente = panel.calculo.frente
   function bloqueoAprobacion() {
     if (!panel.propuesta_id) return 'Falta la referencia de la propuesta. Actualiza el cierre.'
     if (sinEfecto) return investigacion.recomendacion
     if (vencida) return 'La oferta venció. Jefatura puede rechazarla o iniciar un nuevo ensayo.'
-    if (!activo.dias) return 'P165 está terminada. No procede aprobar un refuerzo.'
+    if (!activo.dias) return frente + ' está terminada. No procede aprobar un refuerzo.'
     if (!optima) return 'Falta verificar la dotación de menor costo.'
     if (optima !== activo.id)
       return (
@@ -410,7 +413,7 @@ function Respaldos({
           : 'Abre cada gemelo para registrar o cambiar su respuesta.'
     return jefatura ? '' : 'Cuatro respaldos listos. Cambia a Jefatura para decidir.'
   }
-  const impedimento = bloqueoAprobacion()
+  const impedimento = useNombres()(bloqueoAprobacion())
   const cerrada = panel.decision !== 'pendiente'
   const consultando = vista.id !== activo.id
   const propuesta = cerrada ? panel.estado.decision?.propuesta_id : panel.propuesta_id
@@ -454,14 +457,14 @@ function Respaldos({
         {sinEfecto ? (
           <>
             <h2>
-              {investigacion.partida ? 'Revisar ' + investigacion.partida : 'Revisar programa'}
+              {investigacion.partida ? <>Revisar <Nombre>{investigacion.partida}</Nombre></> : 'Revisar programa'}
             </h2>
             {optima && <p>Menor costo con {nombreDotacion(panel, optima)}</p>}
             <p>Entrega prevista para el {recepcion(activo.entrega)}</p>
           </>
         ) : (
           <>
-            <h2>{activo.personas} personas en P165</h2>
+            <h2>{activo.personas} personas en <Frente /></h2>
             {!cerrada && optima !== activo.id && (
               <p>{optima ? 'Menor costo con ' + nombreDotacion(panel, optima) : 'Sugerencia pendiente'}</p>
             )}
@@ -638,7 +641,7 @@ function Respaldos({
               </div>
             ) : (
               <div className="dc-review">
-                <h3>{activo.personas} personas en P165</h3>
+                <h3>{activo.personas} personas en <Frente /></h3>
                 <p>
                   Entrega prevista para el {recepcion(activo.entrega)} con {moneda(activo.utilidad)}{' '}
                   de utilidad.
@@ -711,6 +714,7 @@ function Respaldos({
 }
 
 export function Decision(props: Props) {
+  const frente = useFrente()
   const { panel, accion, ocupado, lector, verPartida } = props
   const [consulta, consultar] = useState<{ id: string; version: number } | null>(null)
   const vista =
@@ -718,7 +722,7 @@ export function Decision(props: Props) {
     panel.activo
   const ver: Consulta['ver'] = (e) => consultar({ id: e.id, version: panel.version })
   const { habilitada, motivoBloqueo } = revision(panel)
-  const partida = panel.partidas.find((p) => p.id === 'P165')
+  const nombres = useNombres()
   const personas = panel.activo.personas
   return (
     <div className="dc-flow dc-page">
@@ -726,7 +730,7 @@ export function Decision(props: Props) {
         <div>
           <h1>Decisión de dotación</h1>
           <p>
-            P165 {partida?.actividad}{partida?.zona && ', ' + partida.zona}
+            <Frente />
           </p>
         </div>
         {lector ? (
@@ -738,15 +742,15 @@ export function Decision(props: Props) {
               <p id="dc-consecuencia" className="dc-note">
                 {sinRefuerzo(panel)
                   ? 'La dotación no cambia la entrega'
-                  : motivoBloqueo || 'Cambiarla reinicia los respaldos'}
+                  : nombres(motivoBloqueo) || 'Cambiarla reinicia los respaldos'}
               </p>
             </div>
             <Selector
               dotacion
               descripcion="dc-consecuencia"
-              values={[6, 8, 12]}
-              labels={['6', '8', '12']}
-              aria="Dotación activa en P165"
+              values={panel.calculo.dotaciones}
+              labels={panel.calculo.dotaciones.map(String)}
+              aria={nombres('Dotación activa en ' + frente)}
               current={personas}
               disabled={!habilitada}
               busy={ocupado}

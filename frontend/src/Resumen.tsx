@@ -1,3 +1,4 @@
+import { Nombre, useNombres, Frente, useFrente } from './Nombres'
 import { cierreVigente } from './motor'
 import React, { useState } from 'react'
 import { type Panel, type Accion, type Dotacion, type Respaldo, costos } from './motor'
@@ -110,6 +111,7 @@ function Controller({
   comparar,
   lector,
 }: Pick<Props, 'p' | 'ir' | 'revisar' | 'comparar' | 'lector'>) {
+  const nombres = useNombres()
   const texto = notaDelCierre(p)
   const r = revision(p)
   const caso = p.investigacion
@@ -124,10 +126,12 @@ function Controller({
         : 'Jefatura')
   const alternativa = p.escenarios.find((e) => e.personas === caso.propuesta)
   const previa = alternativa?.impacto
+  const menor = Math.min(...p.calculo.dotaciones)
+  const mayor = Math.max(...p.calculo.dotaciones)
   const refuerzo =
-    caso.fase === 'Cambio de ruta' && p.activo.personas === 8
+    caso.fase === 'Cambio de ruta' && p.activo.personas > menor && p.activo.personas < mayor
       ? p.escenarios.find(
-          (e) => e.personas === 12 && e.impacto?.dias === 0 && e.impacto.utilidad < 0
+          (e) => e.personas === mayor && e.impacto?.dias === 0 && e.impacto.utilidad < 0
         )
       : undefined
   const mostrar = refuerzo ?? (alternativa?.id !== p.activo.id ? alternativa : undefined)
@@ -156,8 +160,8 @@ function Controller({
     <section className="siguiente51" aria-label="Nota del Controller">
       <div className="etiqueta51">
         {capacidad
-          ? `Pasar de ${p.activo.personas} a ${alternativa.personas} personas en ${partida}`
-          : `${responsable} (${partida})`}
+          ? `Pasar de ${p.activo.personas} a ${alternativa.personas} personas en ${nombres(partida)}`
+          : responsable}
       </div>
       <h2>
         {impacto && (
@@ -175,7 +179,7 @@ function Controller({
           : cambio
             ? 'frente a ' +
               (cambio.antes.id === cambio.despues.id ? 'la carga anterior' : nombreDotacion(p, cambio.antes.id))
-            : texto.titulo}
+            : nombres(texto.titulo)}
       </h2>
       <p>
         {capacidad && (
@@ -193,16 +197,16 @@ function Controller({
           </b>
         )}
         {refuerzo?.impacto && (
-          <b>Con 12 personas, la utilidad bajaría {pesos(Math.abs(refuerzo.impacto.utilidad))}. </b>
+          <b>Con {mayor} personas, la utilidad bajaría {pesos(Math.abs(refuerzo.impacto.utilidad))}. </b>
         )}
-        {!capacidad && <ConMontos texto={texto.detalle} />}
+        {!capacidad && <ConMontos texto={nombres(texto.detalle, texto.titulo.includes(partida) ? [partida] : [])} />}
       </p>
       {mostrar && delta && (
         <details className="calculo51" key={p.version}>
           <summary>
             Ver desglose del impacto <I name="ChevronDown" size={16} />
           </summary>
-          {capacidad && <p>{tarea.pregunta}</p>}
+          {capacidad && <p><Nombre>{tarea.pregunta}</Nombre></p>}
           <dl>
             <div>
               <dt>Refuerzo</dt>
@@ -241,6 +245,7 @@ function Controller({
 }
 
 function Alerta({ p, ir }: Pick<Props, 'p' | 'ir'>) {
+  const nombres = useNombres()
   const { alertas } = p.investigacion
   if (!alertas.length) return null
   return (
@@ -251,7 +256,7 @@ function Alerta({ p, ir }: Pick<Props, 'p' | 'ir'>) {
           {alertas.length === 1 ? '1 alerta' : alertas.length + ' alertas'}
         </b>
         <span>
-          <ConMontos texto={textoLocal(alertas[0])} />
+          <ConMontos texto={nombres(textoLocal(alertas[0]))} />
         </span>
       </span>
       <I name="ChevronRight" size={18} />
@@ -306,7 +311,7 @@ function EstadoRespaldos({ p, revisar, lector }: Pick<Props, 'p' | 'revisar' | '
       <span>
         <b>
           {otroFrente
-            ? 'Entrega de ' + (p.investigacion.partida ?? 'H05')
+            ? p.investigacion.partida ? <>Entrega de <Nombre>{p.investigacion.partida}</Nombre></> : <Nombre>H05</Nombre>
             : r.pendiente
               ? 'Respaldos de la propuesta'
               : 'Seguimiento de la propuesta'}
@@ -329,9 +334,11 @@ export function Resumen({
   comparar,
   lector,
 }: Props) {
+  const frente = useFrente()
   const [fuentes, verFuentes] = useState(false)
   const a = p.activo
-  const m = p.partidas.find((t) => t.id === 'P165')!
+  const nombres = useNombres()
+  const m = p.partidas.find((t) => t.id === frente)!
   const plan = p.calculo.partidas.find((t) => t.id === m.id)?.plan
   const r = revision(p)
   return (
@@ -351,13 +358,13 @@ export function Resumen({
         <Alerta p={p} ir={ir} />
         <details className="detalles51">
           <summary>
-            <span><b>Dotación y respaldos de P165</b></span>
+            <span><b>Cuadrilla y respaldos · {m.actividad}</b></span>
             <span className="dotacion-actual">{a.personas} personas</span>
             <I name="ChevronDown" size={19} />
           </summary>
           <div className="config51">
             <div className="avance51">
-              <small>Estructura metálica del bloque D</small>
+              <small>{nombres(frente)}</small>
               <button className="linkbtn" onClick={ficha}>
                 Ver partida <I name="ArrowUpRight" size={15} />
               </button>
@@ -366,7 +373,7 @@ export function Resumen({
               </b>
               {m.total > 0 && (
                 <div className="avance-escala">
-                  <progress aria-label="Avance P165" value={m.avance} max={m.total} />
+                  <progress aria-label={nombres('Avance ' + frente)} value={m.avance} max={m.total} />
                   {plan != null && plan >= 0 && plan <= m.total && (
                     <i aria-hidden="true" style={{ left: (100 * plan) / m.total + '%' }} />
                   )}
@@ -386,13 +393,13 @@ export function Resumen({
             {!lector && (
               <div>
                 <div className="juntos equipo">
-                  <span>Dotación P165</span>
+                  <span>Dotación</span>
                   <Selector
-                    aria="Dotación de P165"
+                    aria={nombres('Dotación de ' + frente)}
                     dotacion
                     descripcion="consecuencia-dotacion"
-                    values={[6, 8, 12]}
-                    labels={['6', '8', '12']}
+                    values={p.calculo.dotaciones}
+                    labels={p.calculo.dotaciones.map(String)}
                     current={a.personas}
                     select={(n) =>
                       n !== a.personas &&
@@ -404,7 +411,7 @@ export function Resumen({
                 </div>
                 <p className="advertencia" id="consecuencia-dotacion">
                   <I name={r.motivoBloqueo ? 'LockKeyhole' : 'Info'} size={15} />
-                  {r.motivoBloqueo || 'Cambiar la dotación reinicia los respaldos.'}
+                  {nombres(r.motivoBloqueo, [frente]) || 'Cambiar la dotación reinicia los respaldos.'}
                 </p>
               </div>
             )}
@@ -413,7 +420,7 @@ export function Resumen({
         </details>
         <div className="origen53">
           <span>
-            Presupuesto con gastos generales <b>{pesos(p.calculo.presupuesto)}</b>
+            Presupuesto con gastos generales <b>{pesos(p.calculo.presupuesto)}</b> · Datos simulados
           </span>
           <button className="linkbtn" onClick={() => verFuentes(true)}>
             <I name="FileStack" size={16} /> Origen de las cifras
@@ -428,7 +435,7 @@ export function Resumen({
           kind="fuentes53"
         >
           <p>
-            {p.calculo.obra} con {a.personas} personas en P165. Montos en CLP sin IVA.
+            {p.calculo.obra} con {a.personas} personas en <Frente />. Montos en CLP sin IVA.
           </p>
           <dl>
             <div>
@@ -469,7 +476,7 @@ export function Resumen({
               <b>Meta y entrega.</b> obras.example.csv, dependencias_cpm.csv y supuestos_ruta.csv.
             </p>
             <p>
-              <b>Dotación P165.</b> ofertas_refuerzo.csv y supuestos_ruta.csv, reglas RC-04 y RC-05.
+              <b>Dotación de <Frente />.</b> ofertas_refuerzo.csv y supuestos_ruta.csv, reglas RC-04 y RC-05.
             </p>
             <p>
               <b>Costos.</b> cierres_directos.example.csv, costos_por_terminar.csv, gastos

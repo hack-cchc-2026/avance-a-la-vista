@@ -162,7 +162,7 @@ async function ensayo() {
     const [descarga] = await Promise.all([
       p.waitForEvent('download'),
       (async () => {
-        await click('Plantilla de P019')
+        await click('Plantilla de Proyecto sanitario y aguas lluvias del Bloque B')
         await click('Excel (.xlsx)')
       })(),
     ])
@@ -199,7 +199,7 @@ async function ensayo() {
     await p.locator('.contexto-movil').click()
     const corte = p.locator('dialog .detalle-cierre')
     assert(await corte.isVisible())
-    assert.match(await corte.innerText(), /12 personas en P165/)
+    assert.match(await corte.innerText(), /12 personas en Pavimento de terciado estructural del Bloque D/)
     await p.keyboard.press('Escape')
     await p.setViewportSize({ width: 1366, height: 768 })
     await p.reload()
@@ -295,7 +295,7 @@ async function ensayo() {
     await ejemplo(/Cambio de ruta/)
     await confirmar()
     await click('Decisión')
-    await ver('Revisar P040')
+    await ver('Revisar Espejos y cristales de servicios comunes')
     await ver('Menor costo con 6 personas')
     await click('Controller')
     assert((await estado()).calculo.criticas.includes('P040'))

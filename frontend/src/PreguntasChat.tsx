@@ -1,3 +1,4 @@
+import { useNombres } from './Nombres'
 import type { Panel } from './motor'
 import { I, type IconName } from './ui'
 import simbolo from './assets/simbolo.svg'
@@ -6,7 +7,7 @@ import { textoLocal } from './formato'
 // El motor decide y ordena las preguntas. La etiqueta corta solo sirve para presentarlas.
 function tema(texto: string): [IconName, string] {
   if (/ruta crítica/i.test(texto)) return ['Route', 'Ruta crítica']
-  if (/personas/i.test(texto)) return ['HardHat', 'Comparar dotaciones']
+  if (/personas/i.test(texto)) return ['HardHat', 'Comparar cuadrillas']
   if (/bodega|material/i.test(texto)) return ['Box', 'Abastecimiento']
   if (/promesa/i.test(texto)) return ['ClipboardCheck', 'Promesas']
   if (/decisión/i.test(texto)) return ['ListChecks', 'Seguimiento']
@@ -17,30 +18,32 @@ function tema(texto: string): [IconName, string] {
 }
 type Props = { p: Panel; elegir: (q: string) => void; breve?: boolean }
 export function Preguntas({ p, elegir, breve }: Props) {
+  const nombres = useNombres()
   if (!p.sugerencias.length)
     return <small>Sin sugerencias para este corte. Puedes escribir una pregunta.</small>
   return (
     <div className={breve ? 'atajos55' : 'ch-ideas'} role="group" aria-label="Preguntas del corte">
       {p.sugerencias.map((q) => {
         const [icono, titulo] = tema(q)
+        const pregunta = nombres(textoLocal(q))
         const codigo = q.match(/\bP\d+\b/)?.[0]
+        const etiqueta = codigo ? titulo + ' · ' + nombres(codigo, [], true) : titulo
         return (
           <button
             type="button"
             key={q}
             onClick={() => elegir(q)}
-            title={q}
-            aria-label={breve ? [titulo, codigo, textoLocal(q)].filter(Boolean).join(' ') : undefined}
+            title={nombres(q)}
+            aria-label={breve ? etiqueta : undefined}
           >
             <span>
               <I name={icono} size={breve ? 16 : 19} />
             </span>
             <div>
               <b>
-                {titulo}
-                {codigo && <> <em>{codigo}</em></>}
+                {etiqueta}
               </b>
-              {!breve && <small>{textoLocal(q)}</small>}
+              {!breve && <small>{pregunta}</small>}
             </div>
             {!breve && <I name="ArrowUpRight" size={17} />}
           </button>

@@ -1,5 +1,6 @@
 """Condiciones de una simulación. El modelo interpreta, el servidor fija los parámetros."""
 
+import frente_demo
 import re
 from dataclasses import dataclass
 from decimal import Decimal
@@ -11,7 +12,7 @@ mínimo del mensaje en texto_alza o texto_alcance. Mencionar la cuadrilla de P16
 alza a esa partida. Si las condiciones son comunes usa una fila sin personas. Si difieren,
 una por dotación con personas. Si solo cambia la dotación omite supuestos, el servidor hereda
 las condiciones del mismo hilo. No inventes tasas. En otros_porcentajes enumera solo los
-porcentajes explícitos que miden otros conceptos. Ante dos interpretaciones pide aclaración."""
+porcentajes explícitos que miden otros conceptos. Ante dos interpretaciones pide aclaración.""".replace("P165", frente_demo.PARTIDA)
 
 # Las citas del mensaje solo se validan en planificación. No pasan al motor ni a sus hechos.
 TASA = {"type": "number", "minimum": 0, "maximum": 1000}
@@ -19,7 +20,7 @@ LITERAL = {"type": "string", "maxLength": 180}
 CAMPOS = {
     "personas": {"type": "integer", "minimum": 0, "maximum": 100000},
     "alza_materiales": TASA,
-    "alcance": {"type": "string", "enum": ["obra", "P165"]},
+    "alcance": {"type": "string", "enum": ["obra", frente_demo.PARTIDA]},
     "texto_alza": LITERAL,
     "texto_alcance": LITERAL,
 }
@@ -67,7 +68,7 @@ def validar(plan):
             or "alza_materiales" in fila
             and not tasa(fila["alza_materiales"])
             or "alcance" in fila
-            and fila["alcance"] not in ("obra", "P165")
+            and fila["alcance"] not in ("obra", frente_demo.PARTIDA)
         ):
             raise ValueError("Condiciones fuera del alcance autorizado.")
         for k in ("texto_alza", "texto_alcance"):
@@ -93,7 +94,7 @@ class Condiciones:
         if (
             not isinstance(datos, dict)
             or datos.get("personas") != n
-            or datos.get("partida") != "P165"
+            or datos.get("partida") != frente_demo.PARTIDA
             or not tasa(datos.get("alza_materiales_pct"))
             or datos["alza_materiales_pct"] != self.alza_materiales
             or datos.get("alcance") != self.alcance
@@ -105,7 +106,7 @@ class Condiciones:
             # incluye importes sin alza que nunca deben pasar por la nueva proyección.
             return {
                 "personas": n,
-                "partida": "P165",
+                "partida": frente_demo.PARTIDA,
                 "alza_aplicada": False,
                 "motivo": datos.get("motivo", "No se pudo comprobar el ajuste de materiales."),
             }

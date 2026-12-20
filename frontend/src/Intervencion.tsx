@@ -1,3 +1,4 @@
+import { Nombre, useNombres } from './Nombres'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { type Obra, ErrorGestion, gestionar } from './carteraDatos'
 import { fecha, numero, pesos, pesosConSigno, retraso, textoLocal } from './formato'
@@ -133,6 +134,7 @@ function Comparacion({ plan, a, r }: { plan: Informe; a: Principal; r?: Resultad
       efecto.current?.focus({ preventScroll: true })
     }
   }, [r])
+  const nombres = useNombres()
   const filas = [
     ['Entrega', fecha(plan.entrega, true), r && fecha(r.entrega, true)],
     ['Plazo', retraso(plan.atraso), r && retraso(r.atraso)],
@@ -164,7 +166,7 @@ function Comparacion({ plan, a, r }: { plan: Informe; a: Principal; r?: Resultad
                   ? 'Recortar ' +
                     dias(r.reducir) +
                     ' en ' +
-                    r.partida +
+                    nombres(r.partida) +
                     ' adelantaría la obra solo ' +
                     dias(Math.abs(r.dias)) +
                     '.'
@@ -173,7 +175,7 @@ function Comparacion({ plan, a, r }: { plan: Informe; a: Principal; r?: Resultad
                 <>
                   {' '}
                   <b>
-                    {r.nuevas.join(', ')} {r.nuevas.length === 1 ? 'queda' : 'quedan'} sin holgura.
+                    {nombres(r.nuevas.join(', '))} {r.nuevas.length === 1 ? 'queda' : 'quedan'} sin holgura.
                   </b>
                 </>
               )}
@@ -271,7 +273,7 @@ function Autorizar({
   return (
     <details className="b54-origen b54-aprobar">
       <summary>
-        Autorizar intervención en {r.partida} con tope de {pesos(r.tope)}
+        Autorizar intervención en <Nombre>{r.partida}</Nombre> con tope de {pesos(r.tope)}
       </summary>
       <form onSubmit={enviar}>
         <fieldset className="b54" disabled={guardando}>
@@ -427,7 +429,7 @@ function Simulador({
           </div>
         )}
         <form onSubmit={simular}>
-          <h3>Supuestos de {a.partida}</h3>
+          <h3>Supuestos de <Nombre>{a.partida}</Nombre></h3>
           <small>{dias(holgura)} de holgura</small>
           <label htmlFor="iv-dias">Días a recortar</label>
           <div className="iv-reducir">
@@ -586,7 +588,7 @@ export function Intervencion({ obra, cuenta, recargar, investigar, admin }: Prop
         <div className="b54-fila" key={t.decision.id}>
           <div>
             <b>
-              Tarea #{t.decision.id} en {t.partida}.{' '}
+              Tarea #{t.decision.id} en <Nombre>{t.partida}</Nombre>.{' '}
               {t.cierre
                 ? t.cierre.datos.estado
                 : t.actas.length
@@ -608,8 +610,8 @@ export function Intervencion({ obra, cuenta, recargar, investigar, admin }: Prop
           <Plano />
           <div>
             <span>{a.motivo}</span>
-            <h2>{a.actividad} ({a.partida})</h2>
-            <p>{textoLocal(a.paso)}</p>
+            <h2>{a.actividad}</h2>
+            <p><Nombre>{textoLocal(a.paso)}</Nombre></p>
           </div>
           <button className="vbtn" onClick={() => abrir(true)}>
             {a.alternativa.saldo ? 'Comparar alternativas' : 'Revisar partida'}{' '}
@@ -629,7 +631,7 @@ export function Intervencion({ obra, cuenta, recargar, investigar, admin }: Prop
           kind="iv-modal"
         >
           <p className="iv-paso">
-            {textoLocal(a.detalle)} <b>{textoLocal(a.paso)}</b>
+            <Nombre>{textoLocal(a.detalle)}</Nombre> <b><Nombre>{textoLocal(a.paso)}</Nombre></b>
           </p>
           {a.alternativa.saldo ? (
             plan.tareas.some((t) => t.partida === a.partida && !t.cierre) ? (
@@ -657,18 +659,18 @@ export function Intervencion({ obra, cuenta, recargar, investigar, admin }: Prop
               {a.grail ? 'completada' : 'pendiente'} (revisión {plan.revision}).
             </p>
             {a.verificar.map((t) => (
-              <p key={t}>{textoLocal(t)}</p>
+              <p key={t}><Nombre>{textoLocal(t)}</Nombre></p>
             ))}
             {Object.entries(a.gemelos).map(([rol, dato]) => (
               <p key={rol}>
-                <b>{rol}</b> {textoLocal(dato)}
+                <b>{rol}</b> <Nombre>{textoLocal(dato)}</Nombre>
               </p>
             ))}
           </details>
           <footer>
             <p>La simulación no modifica el programa ni autoriza gastos.</p>
             <button className="vbtn" onClick={() => investigar(obra, a.partida)}>
-              Investigar {a.partida} <I name="ArrowUpRight" size={16} />
+              Investigar <Nombre>{a.partida}</Nombre> <I name="ArrowUpRight" size={16} />
             </button>
           </footer>
         </Modal>

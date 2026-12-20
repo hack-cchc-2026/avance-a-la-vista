@@ -27,9 +27,9 @@ export function revision(p: Panel) {
     : p.vencida
       ? 'La oferta venció'
       : sinRefuerzo(p)
-        ? 'El refuerzo de P165 no adelanta la entrega.'
+        ? `El refuerzo de ${p.calculo.frente} no adelanta la entrega.`
         : !simulable
-          ? 'P165 terminada. No corresponde reforzar.'
+          ? `${p.calculo.frente} terminada. No corresponde reforzar.`
           : ''
   return { cantidad, siguiente, completa, habilitada, pendiente, proyectada, sugerida, motivoBloqueo }
 }
@@ -46,6 +46,7 @@ export function resultado(e: Escenario) {
 }
 export function mensajeController(p: Panel) {
   const r = revision(p)
+  const mayor = Math.max(...p.calculo.dotaciones)
   const medida = p.activo.personas
   const caso = p.investigacion
   if (p.estado.control)
@@ -56,7 +57,7 @@ export function mensajeController(p: Panel) {
     }
   if (caso.fase === 'Cambio de ruta' || caso.fase === 'Sin refuerzo')
     return {
-      titulo: caso.partida ? caso.partida + ' fija la entrega' : 'Sin mejora de plazo',
+      titulo: caso.partida ? 'La entrega depende de ' + caso.partida : 'Sin mejora de plazo',
       detalle: textoLocal(caso.recomendacion),
       accion: 'Revisar la ruta con el Controller',
     }
@@ -68,7 +69,7 @@ export function mensajeController(p: Panel) {
     }
   if (caso.fase === 'Investigar capacidad' && caso.tareas[0])
     return {
-      titulo: 'Evaluar el refuerzo de P165',
+      titulo: `Evaluar el refuerzo de ${p.calculo.frente}`,
       detalle: caso.tareas[0].pregunta,
       accion: 'Consultar a Terreno',
     }
@@ -92,7 +93,7 @@ export function mensajeController(p: Panel) {
     }
   if (!p.activo.dias)
     return {
-      titulo: 'P165 terminada',
+      titulo: `${p.calculo.frente} terminada`,
       detalle: 'Revisa las partidas críticas del cierre actual.',
       accion: 'Revisar ruta crítica',
     }
@@ -123,9 +124,9 @@ export function mensajeController(p: Panel) {
       detalle: r.siguiente.titulo + ' (' + r.siguiente.origen + ')',
       accion: 'Revisar con el Controller',
     }
-  if (medida === 12)
+  if (medida === mayor)
     return {
-      titulo: atraso ? 'La meta sigue en riesgo' : 'Validar la propuesta de 12 personas',
+      titulo: atraso ? 'La meta sigue en riesgo' : `Validar la propuesta de ${mayor} personas`,
       detalle: atraso
         ? 'Entrega el ' +
           fecha(p.activo.entrega) +
@@ -143,11 +144,11 @@ export function mensajeController(p: Panel) {
         (p.criticas.join(' y ') || 'Ninguna') +
         '. ' +
         (atraso ? 'Revisa la nueva fecha de entrega.' : 'En fecha.'),
-      accion: medida === 8 ? 'Comparar 8 y 12 personas' : 'Comparar escenarios',
+      accion: medida > Math.min(...p.calculo.dotaciones) && medida < mayor ? `Comparar ${medida} y ${mayor} personas` : 'Comparar escenarios',
     }
   }
   return {
-    titulo: atraso ? 'Evaluar el refuerzo de P165' : 'Revisar la dotación disponible',
+    titulo: atraso ? `Evaluar el refuerzo de ${p.calculo.frente}` : 'Revisar la dotación disponible',
     detalle: 'En la ruta crítica, ' + (p.criticas.join(' y ') || 'Ninguna') + '.',
     accion: caso.tareas.length ? 'Revisar con el Controller' : 'Comparar escenarios',
   }

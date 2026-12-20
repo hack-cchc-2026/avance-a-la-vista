@@ -1,4 +1,5 @@
 """Arranque sin importar el motor hasta disponer de la línea base de la demo."""
+import csv
 import hashlib
 import json
 import os
@@ -28,15 +29,16 @@ ARCHIVOS = {
     "datos/gastos_generales_reales.csv": "c5a9b56c9546654c1385ab16978113a529f932ecaad30a94180f5b6f05704a55",
     "datos/horas_partida.csv": "bfd2bdca4ef8660466db16e5865ee19a5d8af0dd875c71c5b439d0fbc3b54be0",
     "datos/inventario.example.csv": "229dfd6b3f94ca906dfe596fa00a5ab5e1d2a35eacc88e7f36a5753d8a057ae4",
-    "datos/obras.example.csv": "2e4d5f33d90326c3b6610c0c372f6ec39e9e92c6a98f2454adfd566a0a218c13",
+    "datos/obras.example.csv": "219520f0258035667929b247f0e542dd5a8c4f5337f627e484ca6d000a6780dd",
     "datos/oc_detalle.example.csv": "c07bfa21cfbcb792f7af54c96d5f1d4d03801a68442398ef19a67dfcc14b9278",
-    "datos/partidas.example.csv": "9ec223533b399e358144630d42689e6295d46f46477edaca2f5ea1426ce88b8b",
+    "datos/partidas.example.csv": "6351084eb4cd1569854419ce8f1cd155254db2e992eae16dd0ecfe7ccd4cf09c",
     "datos/plan_cortes.example.csv": "53bd682e3814abd58b78f8c2eb5ef49a6f68691734cca6ad133c1e25cb6da03c",
     "datos/presupuesto_financiero.example.csv": "a27a8e60ef5bdb5cadc7d4df5e72b38648fe31117f7ebecfb74fb0154ae60455",
     "datos/programa.example.csv": "5847c0331023b8803e247a0ca8489aa9ccfd6e88f20aa5e89752504878c6608f",
     "datos/soporte/dependencias_cpm.csv": "ad97c1d41640fc421801c58d5c40721d2afe684945210727d1cd1d135f7614be",
+    "datos/soporte/nombres.csv": "436416334783681f85b6569f6091c833b4f64941a9bca73a9d74f985c30dca52",
     "datos/soporte/ofertas_refuerzo.csv": "c254843aca0d71471b41207a54437714e318a3f44d7f0945a2ed9cc2f24325d3",
-    "datos/soporte/supuestos_ruta.csv": "281d82f4621e82584a1e13acdd44ac11e93acf8250e108b2e26ba982ab1f7583",
+    "datos/soporte/supuestos_ruta.csv": "75ce0e1c0765f075b4b8b6048981abd13df0390c95a40eecfcf66b114d0f6b26",
     "datos/soporte/tarifas_extension.csv": "2585ff2e38ab2e1cc31af7f37337a4798bdf62cf059a82ec53c45d6a1cb302fb",
     "datos/turno_eventos.example.csv": "6c61cb93c661b8c5f9de2938870c9d906e2c5099dacb14a346f2ef0d4c7a180c",
     "ejemplos/01_avance.csv": "ba2416ea04194f3963e89fe9a3a78538d4307e94fbbbbeac18a4b1d8b6d6fbfe",
@@ -77,6 +79,12 @@ def respuesta(obj, codigo=200):
     return codigo, "application/json", json.dumps(obj).encode(), None
 
 
+def nombre_obra():
+    """El nombre inicial es un dato de la obra. La ficha guardada por el usuario tiene prioridad."""
+    with (raiz()/"datos"/"obras.example.csv").open(encoding="utf-8-sig", newline="") as archivo:
+        return next(csv.DictReader(archivo))["nombre"]
+
+
 def ficha(cambios=None):
     db = os.environ.get("OBRA_DB", str(ROOT/"ensayos.sqlite3"))
     with closing(sqlite3.connect(db)) as con, con:
@@ -86,7 +94,7 @@ def ficha(cambios=None):
             id INTEGER PRIMARY KEY, nombre TEXT, ubicacion TEXT, responsable TEXT, revision INTEGER)""")
         registro = con.execute("SELECT nombre,ubicacion,responsable,revision FROM ficha_obra WHERE id=1").fetchone()
         campos = ("nombre","ubicacion","responsable")
-        actual = dict(zip((*campos,"revision"),registro or ("Centro de servicios · simulación 01","","",0)))
+        actual = dict(zip((*campos,"revision"),registro or (nombre_obra(),"","",0)))
         if cambios is None:
             return actual
         if not isinstance(cambios,dict) or set(cambios)!=set(actual):

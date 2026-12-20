@@ -200,7 +200,7 @@ function ArchivoActual({ p, irChat, actualizar, lector }: Props) {
                   Cómo redactar el acta <I name="ChevronDown" size={17} />
                 </summary>
                 <p>
-                  Indica el código de partida y la medida en cada línea. Por ejemplo, «P165.
+                  Indica el código de partida y la medida en cada línea. Por ejemplo, «P01.
                   Terreno confirma 8 personas».
                 </p>
                 <p>
