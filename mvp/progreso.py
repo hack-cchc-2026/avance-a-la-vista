@@ -12,7 +12,7 @@ def clave(args):
     filtros.setdefault("modo", "cascade")
     filtros.pop("limite", None)
     if "consulta" in filtros:
-        filtros["consulta"] = tuple(re.findall(r"\w+|[-+/<>=]", normalizar(filtros["consulta"])))
+        filtros["consulta"] = tuple(re.findall(r"\w+|(?<=\d)[.,](?=\d)|[-+/<>=]", normalizar(filtros["consulta"])))
     if "entidad" in filtros:
         filtros["entidad"] = filtros["entidad"].strip().upper()
     return tuple(sorted(filtros.items()))

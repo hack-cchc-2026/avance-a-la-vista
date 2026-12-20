@@ -72,3 +72,7 @@ class Progreso(unittest.TestCase):
         self.assertEqual(self.leer.call_count, 1)
         self.assertEqual(r["parcial"], "fuentes")
         self.assertEqual(r["recuperacion"]["duplicadas_evitadas"], 2)
+
+    def test_no_confundir_decimal_con_miles(self):
+        self.assertNotEqual(progreso.clave(dict(consulta="1,500 m²")),
+                            progreso.clave(dict(consulta="1.500 m²")))
