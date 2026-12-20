@@ -63,7 +63,7 @@ class Recuperar(unittest.TestCase):
     @patch("supervisor_grail.habilitado", False)
     def test_desactivada_conserva_lecturas_y_distingue_escritura_real(self):
         parcial = dict(OCHO, pendientes=1, estado="parcial")
-        for rol in ("buscar_grail", "reconstruir_actas", "conciliar_inventario", "consultar_avance_corte"):
+        for rol in ("buscar_grail", "reconstruir_actas", "conciliar_inventario", "consultar_avance_corte", "consultar_parte_personal"):
             self.assertEqual(bloqueos.clasificar(rol, memoria(estado="pendiente")), "memoria_desactivada")
         self.assertEqual(bloqueos.clasificar("buscar_grail", parcial), "memoria_desactivada")
         self.assertEqual(bloqueos.clasificar("buscar_grail", dict(parcial, escribiendo=True)), "sincronizacion")

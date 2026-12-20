@@ -66,7 +66,8 @@ def clasificar(nombre, datos):
         return "filtrado"
     if estado in {"no_disponible", "inconsistente", "desactualizada", "sin memoria verificada disponible"}:
         return "no_disponible"
-    if nombre == "consultar_avance_corte" and estado == "pendiente" and supervisor_grail.habilitado is False:
+    if (nombre in ("consultar_avance_corte", "consultar_parte_personal")
+            and estado == "pendiente" and supervisor_grail.habilitado is False):
         return "memoria_desactivada"
     if nombre in ("buscar_grail", "reconstruir_actas", "conciliar_cambios", "conciliar_retrabajo", "comparar_despachos", "conciliar_estado_pago", "conciliar_inventario"):
         if datos.get("filtrado"):
