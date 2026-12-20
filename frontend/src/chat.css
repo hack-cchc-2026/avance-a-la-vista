@@ -132,12 +132,6 @@ main.marco-chat {
   align-items: center;
   gap: 8px;
 }
-.ch-rotulo span {
-  width: 8px;
-  height: 8px;
-  background: var(--ok);
-  border-radius: 50%;
-}
 .ch-indicadores {
   display: grid;
   gap: 12px;

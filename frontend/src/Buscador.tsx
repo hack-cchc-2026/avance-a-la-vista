@@ -122,15 +122,15 @@ function opciones(panel: Panel) {
       const estado = panel.respaldos[r.clave] ? 'Confirmado' : 'Pendiente'
       agregar(
         { tipo: 'respaldo', clave: r.clave },
-        'Respaldo · ' + r.origen,
-        r.titulo + ' · ' + estado,
+        'Respaldo de ' + r.origen,
+        r.titulo + ' (' + estado + ')',
         'ClipboardCheck',
         ['controller', 'validaciones', r.clave, sinonimos[r.clave]].join(' '),
       )
     }
   }
   for (const p of panel.partidas) {
-    const critica = panel.criticas.includes(p.id) ? ' · Crítica' : ''
+    const critica = panel.criticas.includes(p.id) ? ', crítica' : ''
     const alias = [
       p.id,
       p.id.slice(1),
@@ -140,7 +140,7 @@ function opciones(panel: Panel) {
     agregar(
       { tipo: 'partida', id: p.id },
       p.actividad,
-      p.zona + ' · ' + p.estado + critica,
+      p.zona + ', ' + p.estado + critica,
       'Layers',
       alias,
     )
@@ -227,7 +227,6 @@ export function Buscador({
   return (
     <Modal
       title="Buscar en la obra"
-      sub={'DEMO-01 · ' + panel.activo.id + ' · v' + panel.version}
       close={cerrar}
       kind="bo-dialog"
     >

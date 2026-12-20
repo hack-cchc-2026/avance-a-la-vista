@@ -108,22 +108,22 @@ function Informe({ p, diferencia }: { p: Panel; diferencia: number | null }) {
           <I name={señal.icono} size={18} /> {señal.texto}
         </span>
         <span className="microtitle">
-          {partida && partida !== 'P165' ? 'Ruta · ' + partida : 'P165'}
-          {!alternativa && (!partida || partida === 'P165') && ' · ' + p.activo.personas + ' personas'}
+          {partida && partida !== 'P165' ? 'Ruta crítica en ' + partida : 'P165'}
+          {!alternativa && (!partida || partida === 'P165') && ' con ' + p.activo.personas + ' personas'}
         </span>
       </div>
       <h2 aria-live="polite" aria-atomic="true">
-        {alternativa ? 'Entrega proyectada · H05' : fase}
+        {alternativa ? 'Entrega proyectada (H05)' : fase}
       </h2>
       {alternativa ? (
         <>
           <dl className="inv-plazos">
             <div>
-              <dt>Vigente · {p.activo.personas} personas</dt>
+              <dt>Con {p.activo.personas} personas (actual)</dt>
               <dd>{fecha(caso.entrega, true)}</dd>
             </div>
             <div>
-              <dt>Si hay {alternativa.personas} personas</dt>
+              <dt>Con {alternativa.personas} personas</dt>
               <dd>{fecha(alternativa.entrega, true)}</dd>
             </div>
           </dl>
@@ -142,7 +142,7 @@ function Informe({ p, diferencia }: { p: Panel; diferencia: number | null }) {
               <dd>{pesos(caso.utilidad)}</dd>
             </div>
             <div>
-              <dt>Entrega de obra · H05</dt>
+              <dt>Entrega prevista (H05)</dt>
               <dd>{fecha(caso.entrega, true)}</dd>
             </div>
           </dl>
@@ -250,8 +250,8 @@ function Solicitud({
       {capacidad && propuesta && (
         <div className="inv-nota" id="inv-consecuencia">
           <I name="Info" size={17} />
-          Guardar «Sí» confirma el respaldo de personal y cambia la simulación de{' '}
-          {p.activo.personas} a {propuesta} personas.
+          Guardar «Sí» confirma el personal y simula el cambio de {p.activo.personas} a{' '}
+          {propuesta} personas.
         </div>
       )}
       <label>
@@ -272,12 +272,12 @@ function Solicitud({
       </small>
       {p.investigacion.tareas.length > 1 && (
         <small className="aviso-borrador" id={'borradores-' + clave}>
-          Guardar crea una versión y descarta los borradores de otros roles.
+          Guardar descarta los borradores de los otros roles.
         </small>
       )}
       <div className="juntos">
         <button type="button" className="linkbtn" onClick={() => gemelo(partida, t.rol)}>
-          Ver gemelo <I name="ArrowUpRight" size={16} />
+          Ver gemelo
         </button>
         <button
           type="submit"
@@ -292,7 +292,6 @@ function Solicitud({
             : capacidad && respuesta === 'si'
               ? 'Confirmar y simular ' + propuesta + ' personas'
               : 'Guardar respuesta'}
-          <I name="Check" size={17} />
         </button>
       </div>
     </form>
@@ -336,8 +335,7 @@ function Cierre({
                 <strong>{origen}</strong>
                 <small>{p.condiciones[clave]}</small>
               </span>
-              <span className="sr-only">Confirmado · Ver gemelo</span>
-              <I name="ArrowUpRight" size={16} />
+              <span className="sr-only">Confirmado. Ver gemelo</span>
             </button>
           </li>
         ))}
@@ -408,13 +406,13 @@ function Cierre({
             className={bloqueo ? 'linkbtn' : 'vbtn primary'}
             onClick={() => verPartida(partida)}
           >
-            Ver partida {partida} <I name="ArrowUpRight" size={16} />
+            Ver partida {partida}
           </button>
           <button
             className={bloqueo ? 'vbtn primary' : 'linkbtn'}
             onClick={() => gemelo(partida, 'direccion')}
           >
-            Ver gemelo de Dirección <I name="ArrowUpRight" size={16} />
+            Ver gemelo de Dirección
           </button>
         </div>
       </div>
@@ -432,11 +430,11 @@ function Cierre({
         </button>
       ) : fase === 'Oferta vencida' && partida ? (
         <button className="vbtn primary" onClick={() => gemelo(partida, 'administracion')}>
-          Ver gemelo de Administración <I name="ArrowUpRight" size={16} />
+          Ver gemelo de Administración
         </button>
       ) : fase === 'Sin refuerzo' && partida ? (
         <button className="vbtn primary" onClick={() => verPartida(partida)}>
-          Ver partida {partida} <I name="ArrowUpRight" size={16} />
+          Ver partida {partida}
         </button>
       ) : (
         <button className="vbtn primary" onClick={bitacora}>
@@ -521,10 +519,10 @@ function Antecedentes({ p, conAlertas }: { p: Panel; conAlertas: boolean }) {
       {conAlertas && <Alertas alertas={alertas} />}
       {revision && (
         <section className="inv-indice">
-          <h2>Índice simulado de P165 · Promesa v{revision.emision}</h2>
+          <h2>Índice de plazo simulado para P165</h2>
           <dl className="inv-cifras">
             <div>
-              <dt>Al emitir</dt>
+              <dt>Al emitir la promesa (cierre {revision.emision})</dt>
               <dd>{indice(revision.inicial)}</dd>
             </div>
             <div>
@@ -620,7 +618,7 @@ export function Investigacion(props: Props) {
               </div>
               {frente && (
                 <p>
-                  {frente.id} · {frente.actividad}
+                  {frente.actividad} ({frente.id})
                 </p>
               )}
             </header>
@@ -641,9 +639,8 @@ export function Investigacion(props: Props) {
               <Cierre {...props} diferencia={diferencia} />
             )}
             <footer className="juntos">
-              <small>Roles simulados. Solo jefatura decide.</small>
               <button className={lista ? 'vbtn primary' : 'linkbtn'} onClick={decision}>
-                {lista ? 'Revisar para decidir' : 'Ver decisión'} <I name="ArrowRight" size={16} />
+                {lista ? 'Revisar para decidir' : 'Ver decisión'}
               </button>
             </footer>
           </section>

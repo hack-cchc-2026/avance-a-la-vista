@@ -206,7 +206,7 @@ async function prueba() {
           assert.equal(await permiso.isChecked(), false)
           assert(await enviar.isDisabled())
           assert.equal(await dialogo.locator('.ic-hechos').innerText(), hechos)
-          await dialogo.getByText(/Consulta asistida · 42 tokens/).waitFor()
+          await dialogo.getByText(/Consulta asistida, 42 tokens/).waitFor()
           await dialogo.getByText(/\[E1\]/).waitFor()
         }
       } finally {

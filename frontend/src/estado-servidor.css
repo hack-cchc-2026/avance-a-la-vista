@@ -25,34 +25,8 @@
 .srv-detalle .srv-error {
   color: var(--error);
 }
-.ch-dialogo > .estado52 {
-  flex: none;
-  width: min(calc(100% - 2 * var(--ch-gutter)), var(--ch-width));
-  margin-inline: auto;
-  padding-bottom: env(safe-area-inset-bottom);
-}
-@media (width < 768px) {
-  .ch-dialogo:has(> .estado52) .ch-pie {
-    padding-bottom: 0;
-  }
-}
-@media (min-width: 768px) {
-  .espacio51 .ch-dialogo > .estado52 {
-    display: none;
-  }
-}
-.ct-contenido > .estado52,
-.otras-vistas + .estado52 {
-  margin-top: 20px;
-}
-.rail51 .pie51 .srv-id {
-  margin-top: 8px;
-  font-size: var(--texto-control);
-  font-weight: 500;
-  color: var(--on-slate);
-}
-.rail51 .pie51 .srv-id[data-estado='error'] {
-  color: var(--warning-on-dark);
+.v5-menu .srv-id[data-estado="error"] {
+  color: var(--error);
 }
 .espacio51 .rail51 nav {
   min-height: 0;
@@ -80,9 +54,6 @@
   }
   .espacio51 .rail51 .pie51 {
     padding-block: 6px;
-  }
-  .espacio51 .rail51 .pie51 .srv-id {
-    margin-top: 0;
   }
 }
 

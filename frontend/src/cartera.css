@@ -11,7 +11,7 @@
 }
 .ct .vbtn {
   white-space: normal;
-  padding-block: 9px;
+  padding-block: 8px;
 }
 .ct :is(.vbtn, .linkbtn, nav button) {
   transition:
@@ -20,8 +20,6 @@
     transform 0.16s var(--ease);
 }
 .ct-marca,
-.ct-linea,
-.ct-local,
 .ct-barra > div,
 .ct-perfil,
 .ct-titulo,
@@ -33,42 +31,40 @@
 .ct-exito {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
 }
 .ct-marca {
   white-space: nowrap;
   letter-spacing: -0.04em;
 }
 .ct-marca img {
-  margin-left: -10px;
+  margin-left: -8px;
   width: 44px;
   flex: none;
 }
 .ct-marca strong {
-  font-size: 1.52rem;
+  font-size: 1.5rem;
   line-height: 1;
-}
-.ct-marca span {
-  color: var(--muted);
-  padding-left: 14px;
-  border-left: 1px solid var(--field-edge);
-  margin-left: 4px;
-  font-size: 1.04rem;
-  letter-spacing: -0.02em;
 }
 .ct-acceso {
   display: grid;
-  grid-template-columns: minmax(420px, 44fr) 56fr;
-  background: white;
+  grid-template-columns: minmax(400px, 46fr) minmax(0, 54fr);
+  background: var(--surface);
 }
 .ct-ingreso {
-  width: min(100% - 80px, 410px);
+  width: min(calc(100% - 80px), 408px);
   margin-inline: auto;
   padding-block: clamp(28px, 5vh, 64px);
+  align-self: center;
   display: grid;
-  grid-template-rows: auto 1fr auto;
-  align-items: center;
-  gap: 42px;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 32px;
+}
+.ct-ingreso .ct-marca img {
+  display: none;
+}
+.ct-ingreso .ct-marca {
+  color: var(--navy);
 }
 .ct-ingreso h1,
 .ct-titulo h1 {
@@ -78,29 +74,16 @@
 }
 .ct-ingreso h1 + p {
   margin-top: 12px;
-  font-size: 1.05rem;
+  font-size: var(--texto-cuerpo);
+  color: var(--mid);
 }
 .ct-ingreso .ct-pila {
   margin-top: 28px;
 }
 #root .ct-ingreso .vbtn {
-  min-height: 50px;
-  margin-top: 6px;
-  font-size: 1.025rem;
-}
-.ct-local {
-  font-size: var(--texto-secundario);
-  color: var(--muted);
-  gap: 7px;
-}
-.ct-pliego {
-  position: relative;
-  isolation: isolate;
-  color: white;
-  background: var(--fondo-plano);
-}
-.ct-pliego :focus-visible {
-  outline-color: white;
+  min-height: 48px;
+  margin-top: 4px;
+  font-size: var(--texto-cuerpo);
 }
 
 .ct-ancho {
@@ -113,18 +96,28 @@
 }
 .ct-barra > div {
   justify-content: space-between;
-  gap: 24px;
+  flex-wrap: wrap;
+  gap: 0 16px;
+}
+.ct-barra nav {
+  flex-wrap: wrap;
+  max-width: 100%;
 }
 .ct-barra nav button {
-  height: 76px;
-  white-space: nowrap;
+  min-height: 48px;
+  height: auto;
+  padding-block: 24px;
+  white-space: normal;
   font-size: var(--texto-cuerpo);
+}
+.ct-barra nav button:focus-visible {
+  outline-offset: -4px;
 }
 .ct-barra nav button[aria-current] {
   box-shadow: inset 0 -3px var(--amber);
 }
 .ct-perfil {
-  gap: 18px;
+  gap: 16px;
 }
 .ct-perfil > div {
   display: grid;
@@ -161,40 +154,30 @@
 }
 .ct-titulo .vbtn {
   flex: none;
+  max-width: 100%;
 }
 .ct-demo {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
-  gap: 24px;
+  gap: 16px;
   background: var(--surface);
   border: 1px solid var(--edge);
   border-radius: var(--radius);
-  padding: clamp(18px, 2.4vw, 32px);
-}
-.ct-demo .plano {
-  width: 104px;
-  color: var(--navy);
-  --glow: var(--amber);
+  padding: clamp(16px, 2vw, 24px);
 }
 .ct-demo h2 {
-  font-size: clamp(1.375rem, 2vw, 1.75rem);
-  letter-spacing: -0.025em;
+  font-size: 1.25rem;
 }
-.ct-demo .ct-linea {
-  flex-wrap: wrap;
-  gap: 4px 12px;
+.ct-demo p {
+  margin-top: 4px;
   color: var(--muted);
-  font-size: var(--texto-control);
-  margin-block: 8px;
 }
-.ct-demo .ct-linea span {
-  font-weight: 500;
-  color: var(--accent-text);
-}
-.ct-demo button {
-  gap: 12px;
-  padding-inline: 20px;
+.ct-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  color: var(--muted);
 }
 .ct-grupo {
   margin-top: 32px;
@@ -204,11 +187,11 @@
   align-items: baseline;
   gap: 12px;
   margin-bottom: 16px;
-  font-size: 1.3rem;
+  font-size: 1.25rem;
 }
 .ct-grupo h2 span {
   color: var(--muted);
-  font: 500 0.93rem var(--mono);
+  font: 500 var(--texto-secundario) var(--mono);
 }
 .ct-tarjeta,
 .ct-lista,
@@ -216,18 +199,17 @@
   background: var(--surface);
   border: 1px solid var(--edge);
   border-radius: var(--radius);
-  box-shadow: var(--shadow);
 }
 .ct-tarjeta {
-  padding: clamp(18px, 2.4vw, 32px);
+  padding: clamp(16px, 2.4vw, 32px);
 }
 .ct-vacia {
   border-top: 1px solid var(--edge);
   padding-top: 16px;
-  max-width: 70ch;
+  color: var(--muted);
 }
 .ct-dato h3 {
-  font-size: 1.2rem;
+  font-size: 1.125rem;
 }
 .ct-fila,
 .ct-cambio {
@@ -237,7 +219,7 @@
   gap: 20px;
 }
 .ct-fila {
-  padding: 24px clamp(18px, 2.4vw, 32px);
+  padding: 24px clamp(16px, 2.4vw, 32px);
 }
 .ct-fila + .ct-fila,
 .ct-cambio + .ct-cambio {
@@ -279,6 +261,10 @@
   padding-inline: 4px;
   color: var(--navy);
 }
+.ct-fila .linkbtn {
+  min-height: 44px;
+  white-space: normal;
+}
 .ct .linkbtn:hover {
   text-decoration: underline;
   text-underline-offset: 4px;
@@ -304,10 +290,10 @@
 .ct-campo :is(input, select) {
   width: 100%;
   min-width: 0;
-  min-height: 46px;
-  padding: 9px 12px;
+  min-height: 48px;
+  padding: 8px 12px;
   border: 1px solid var(--control-edge);
-  border-radius: 9px;
+  border-radius: 8px;
   background: white;
   font-weight: 400;
   font-size: var(--texto-cuerpo);
@@ -336,7 +322,7 @@
   position: relative;
 }
 .ct-secreto input {
-  padding-right: 80px;
+  padding-right: 5.5rem;
 }
 .ct-secreto button {
   position: absolute;
@@ -350,10 +336,18 @@
 .ct-secreto button:hover {
   text-decoration: underline;
 }
+.ct-secreto button:focus-visible {
+  outline-offset: -4px;
+  border-radius: 8px;
+}
 .ct-cuenta {
   max-width: 580px;
   margin-inline: auto;
-  padding: clamp(20px, 4vw, 42px);
+  padding: clamp(16px, 4vw, 40px);
+}
+.ct-contenido:has(.ct-cuenta) > .estado52 {
+  max-width: 580px;
+  margin-inline: auto;
 }
 .ct-cuenta h1 {
   font-size: 2rem;
@@ -377,7 +371,7 @@
 }
 .ct-error,
 .ct-exito {
-  padding: 13px 16px;
+  padding: 12px 16px;
   border-radius: 10px;
   margin-bottom: 16px;
   align-items: flex-start;
@@ -419,16 +413,24 @@
   border-top: 1px solid var(--edge);
 }
 .ct-partida summary {
-  padding-block: 10px;
+  min-height: 44px;
+  padding-block: 8px;
   font-size: var(--texto-cuerpo);
 }
 .ct-partida summary strong {
   flex: 1;
 }
-.ct-partida summary span {
+.ct-partida .ct-actividad {
+  margin-left: 12px;
+  font-weight: 500;
+}
+.ct-partida summary > span {
   color: var(--muted);
   font-size: var(--texto-control);
-  font-weight: 500;
+}
+.ct-holgura {
+  display: inline-block;
+  margin-left: 12px;
 }
 .ct-partida .ct-campos {
   margin-block: 16px;
@@ -453,11 +455,11 @@
 .ct-guardar {
   position: sticky;
   bottom: 12px;
-  padding: 12px 18px;
-  box-shadow: 0 4px 20px #1e335515;
+  padding: 12px 16px;
+  box-shadow: var(--shadow);
 }
 .ct-cambio {
-  padding: 14px 0;
+  padding: 12px 0;
   grid-template-columns: 1fr 1fr 1fr minmax(195px, 1fr);
 }
 
@@ -466,11 +468,14 @@
     width: calc(100% - 48px);
   }
   .ct-barra > div {
-    flex-wrap: wrap;
     gap: 0;
   }
+  .ct-barra nav {
+    order: 3;
+    width: 100%;
+  }
   .ct-barra nav button {
-    height: 48px;
+    padding-block: 8px;
   }
   .ct-barra .ct-marca {
     min-height: 68px;
@@ -494,13 +499,14 @@
 }
 @media (max-width: 780px) {
   .ct-acceso {
-    grid-template-columns: 1fr;
-    grid-template-rows: 1fr auto;
+    grid-template-columns: minmax(0, 1fr);
+    align-content: center;
+    padding-block: 16px 32px;
   }
   .ct-ingreso {
-    width: min(100% - 48px, 460px);
-    padding-block: 24px;
-    gap: 28px;
+    width: min(calc(100% - 48px), 408px);
+    padding-block: 0;
+    gap: 24px;
   }
   .ct-ingreso h1 + p {
     margin-top: 8px;
@@ -509,12 +515,6 @@
   .ct-ingreso .ct-pila {
     margin-top: 20px;
     gap: 16px;
-  }
-  .ct-demo {
-    grid-template-columns: minmax(0, 1fr) auto;
-  }
-  .ct-demo .plano {
-    display: none;
   }
   .ct-titulo .ct-acciones {
     justify-content: flex-start;
@@ -531,9 +531,6 @@
   .ct-ancho {
     width: calc(100% - 32px);
   }
-  .ct-barra .ct-marca span {
-    display: none;
-  }
   .ct-barra .ct-marca img {
     width: 36px;
   }
@@ -542,7 +539,7 @@
     gap: 6px;
   }
   .ct-barra .ct-marca strong {
-    font-size: 1.3rem;
+    font-size: 1.25rem;
   }
   .ct-barra nav button {
     font-size: var(--texto-secundario);
@@ -571,8 +568,7 @@
     padding-inline: 12px;
   }
   .ct-demo {
-    grid-template-columns: 1fr;
-    gap: 16px;
+    grid-template-columns: minmax(0, 1fr);
   }
   .ct-fila {
     gap: 16px 12px;
@@ -582,8 +578,14 @@
     grid-template-columns: 1fr auto;
     gap: 4px 12px;
   }
-  .ct-partida summary span {
+  .ct-partida summary > span {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 12px;
     grid-column: 1;
+  }
+  .ct-holgura {
+    margin-left: 0;
   }
   .ct-partida summary .ico {
     grid-column: 2;
@@ -630,12 +632,6 @@
   .ct-ingreso h1 {
     font-size: 1.85rem;
   }
-  .ct-ingreso .ct-marca span {
-    font-size: var(--texto-secundario);
-  }
-  .ct-ingreso {
-    gap: 22px;
-  }
 }
 @media (max-width: 360px) {
   .ev-obras .ct-fila .ct-acciones .ico {
@@ -653,7 +649,7 @@
   }
 }
 
-/* Acceso · Plano flotante. La marca estática respalda el lienzo. */
+/* Plano flotante sobre blanco, con la marca estática de respaldo. */
 .ct-vidrio {
   display: grid;
   place-items: center;
@@ -668,10 +664,10 @@
   top: 8%;
   height: 84%;
   width: 1px;
-  background: linear-gradient(transparent, #dbe3ec 24% 76%, transparent);
+  background: var(--edge);
 }
 .ct-sello {
-  width: min(51vw, 79svh, 780px);
+  width: min(100%, 76svh, 720px);
   aspect-ratio: 1;
   position: relative;
   display: grid;
@@ -688,28 +684,16 @@
   display: none;
 }
 @media (max-width: 780px) {
-  .ct-acceso {
-    grid-template-rows: auto 1fr;
-  }
   .ct-vidrio {
     grid-row: 1;
-    margin-top: 12px;
   }
-  .ct-vidrio::before,
-  .ct-ingreso .ct-marca img {
+  .ct-vidrio::before {
     display: none;
   }
   .ct-sello {
     width: clamp(92px, 17svh, 158px);
   }
-  .ct-ingreso {
-    padding-top: 0;
-    grid-template-rows: auto auto 1fr;
-    align-items: start;
-    gap: 22px;
-  }
-  .ct-ingreso .ct-marca,
-  .ct-local {
+  .ct-ingreso .ct-marca {
     justify-content: center;
   }
 }

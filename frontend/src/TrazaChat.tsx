@@ -27,7 +27,7 @@ const herramientas: Record<string, string> = {
   ACTAS: 'Contradicciones documentales',
   PROMESAS: 'Promesas',
 }
-const firma = (clave: string) => clave + ' · ' + (Object.hasOwn(herramientas, clave) ? herramientas[clave] : 'Fuente')
+const firma = (clave: string) => (Object.hasOwn(herramientas, clave) ? herramientas[clave] : 'Fuente') + ' (' + clave + ')'
 const segundos = (ms: number) => numero(ms / 1000) + ' s'
 function valor(k: string, v: unknown) {
   if (v === null || v === undefined) return 'Sin dato'
@@ -94,7 +94,7 @@ function TablaDotaciones({ base, filas, alza }: {
           ))}
         </tbody>
       </table>
-      <div className="referencia55">Neto frente a {base} personas · CLP sin IVA{alza !== null && <> · {alza || 'Sin alza de materiales'}</>}</div>
+      <div className="referencia55">Neto frente a {base} personas en CLP sin IVA{alza !== null && <>. {alza || 'Sin alza de materiales'}</>}</div>
     </div>
   )
 }
@@ -180,8 +180,7 @@ function Comparar({ tabla, texto }: { tabla?: Comparativa; texto: string }) {
         alza={extra != null ? 'Con alza' : null}
       />
       {tabla.parciales?.map(f => (
-        <p key={f.personas}>{f.personas} personas · Simulación · {fecha(f.entrega, true)} ·
-          {f.atraso} días de atraso · Extensión {pesos(f.extension)} · Utilidad pendiente de cotización</p>
+        <p key={f.personas}>Simulación con {f.personas} personas para el {fecha(f.entrega, true)} ({f.atraso} {f.atraso === 1 ? 'día' : 'días'} de atraso). La extensión costaría {pesos(f.extension)}. Utilidad pendiente de cotización.</p>
       ))}
       <details className="cuentas55">
         <summary>
@@ -191,7 +190,7 @@ function Comparar({ tabla, texto }: { tabla?: Comparativa; texto: string }) {
           {filas.map((f) => (
             <div key={f.personas}>
               <b>
-                {f.personas} personas{f.personas === base ? ' · Actual' : ''}
+                {f.personas} personas{f.personas === base ? ' (actual)' : ''}
               </b>
               <span>{extra != null ? 'Utilidad sin alza' : 'Utilidad'}</span>
               <strong>{pesos(f.utilidad)}</strong>
@@ -214,7 +213,7 @@ function Comparar({ tabla, texto }: { tabla?: Comparativa; texto: string }) {
                   <span>Neto frente a {base}</span>
                   <b>{pesosConSigno(f.neto)}</b>
                   <small>
-                    Extensión evitada {pesos(f.extension_evitada)} · Refuerzo adicional{' '}
+                    Extensión evitada {pesos(f.extension_evitada)}, refuerzo adicional{' '}
                     {pesos(f.refuerzo_adicional)}
                   </small>
                 </>
@@ -305,13 +304,16 @@ function Sintesis({ r, eventos }: { r: ResultadoChat; eventos: Evento[] }) {
           aria-label={'Evidencia ' + activa}
           onKeyDown={e => { if (e.key === 'Escape') { e.stopPropagation(); cerrar() } }}>
           <button type="button" className="linkbtn" onClick={cerrar}>Volver a la respuesta</button>
-          <strong>{activa} · {paso.solicitud.herramienta?.replaceAll('_', ' ')} · Ronda {paso.ronda}</strong>
+          <strong>[{activa}] {paso.solicitud.herramienta?.replaceAll('_', ' ')} (ronda {paso.ronda})</strong>
           {!!paso.hechos?.length && <section aria-label="Hechos vinculados a la respuesta">
             <b>Hechos vinculados a la respuesta</b>
             {paso.hechos.map((hecho, i) => (
               <details key={i}>
-                <summary>{[hecho.partida, String(hecho.indicador).replaceAll('_',' '), hecho.valor,
-                  hecho.unidad, hecho.corte].filter(Boolean).map(String).join(' · ')}</summary>
+                <summary>
+                  {[hecho.partida, String(hecho.indicador).replaceAll('_', ' '), hecho.valor, hecho.unidad]
+                    .filter(v => v != null && v !== '').map(String).join(' ')}
+                  {hecho.corte ? ' (' + hecho.corte + ')' : ''}
+                </summary>
                 <Evidencia datos={hecho} />
               </details>
             ))}
@@ -322,8 +324,8 @@ function Sintesis({ r, eventos }: { r: ResultadoChat; eventos: Evento[] }) {
           </>}
           {Object.entries(paso.datos).map(([k, datos]) => (
             <div key={k}>
-              <b>{firma(k)} · {k === 'S05' ? 'Cálculo simulado' : k === 'GRAIL' ? 'Antecedentes registrados' : 'Datos consultados'}</b>
-              {typeof datos.supuestos === 'string' && <p>Supuestos · {datos.supuestos}</p>}
+              <b>{firma(k)}{k === 'S05' && ' (cálculo simulado)'}</b>
+              {typeof datos.supuestos === 'string' && <p><strong>Supuestos</strong> {datos.supuestos}</p>}
               {k === 'GRAIL' && Array.isArray(datos.evidencias)
                 ? <Hallazgos datos={datos} /> : <Evidencia datos={datos} />}
             </div>
@@ -333,20 +335,20 @@ function Sintesis({ r, eventos }: { r: ResultadoChat; eventos: Evento[] }) {
       {comparacion?.tabla && <TablaDotaciones {...comparacion.tabla} />}
       {!!r.suficiencia?.length && (
         <details className="ch-objetivos" open={!!r.parcial}>
-          <summary>Objetivos con respaldo · {r.suficiencia.filter(m => m.estado === 'confirmada').length} de {r.suficiencia.length}</summary>
+          <summary>Objetivos con respaldo ({r.suficiencia.filter(m => m.estado === 'confirmada').length} de {r.suficiencia.length})</summary>
           {r.suficiencia.map(m => (
-            <p key={m.id}><strong>{m.id} · {m.objetivo}</strong><br />
-              {m.detalle}{m.referencias.length ? ' · ' + m.referencias.join(', ') : ''}</p>
+            <p key={m.id}><strong>[{m.id}] {m.objetivo}</strong><br />
+              {m.detalle}{m.referencias.length ? ' [' + m.referencias.join(', ') + ']' : ''}</p>
           ))}
         </details>
       )}
       <div className="ch-balance">
         {r.parcial ? (
-          <span>Investigación parcial · límite de {r.parcial}</span>
+          <span>Investigación parcial por límite de {r.parcial}</span>
         ) : !comparacion?.aviso && (
           <span>{r.aclaracion ? 'Aclaración solicitada' : 'Cifras y referencias comprobadas'}</span>
         )}
-        {!!r.cobertura?.length && <span>Dotaciones evaluadas · {r.cobertura.join(', ')} personas</span>}
+        {!!r.cobertura?.length && <span>Se evaluaron {r.cobertura.join(', ')} personas</span>}
         {correcciones > 0 && <span>{correcciones} {correcciones === 1 ? 'corrección' : 'correcciones'}</span>}
       </div>
     </>
@@ -355,35 +357,33 @@ function Sintesis({ r, eventos }: { r: ResultadoChat; eventos: Evento[] }) {
 function titulo(e: Evento): string {
   switch (e.tipo) {
     case 'cierre':
-      return 'Cierre v' + e.version + ' · Ensayo ' + e.ensayo
+      return 'Cierre ' + e.version + ' del ensayo ' + e.ensayo
     case 'documento':
       return (
         (e.clase === 'texto' ? 'Lectura de acta' : 'Planilla sin aplicar') +
-        ' · ' +
+        ' (' +
         e.fragmentos +
-        ' ref.'
+        ' ref.)'
       )
     case 'cobertura':
-      return 'Dotaciones solicitadas · ' + e.escenarios?.join(', ') + ' personas'
+      return 'Simular con ' + e.escenarios?.join(', ') + ' personas'
     case 'contraste':
       return (
-        'Comparación con GRAIL · ' +
-        e.cantidad +
-        (e.cantidad === 1 ? ' diferencia' : ' diferencias')
+        e.cantidad + (e.cantidad === 1 ? ' diferencia' : ' diferencias') + ' con la memoria de obra'
       )
     case 'consulta':
-      return 'Consultando fuentes · Ronda ' + e.ronda
+      return 'Consultando fuentes en la ronda ' + e.ronda
     case 'proveedor':
     case 'respuesta':
       return 'Respuesta recibida'
     case 'plan':
       if (e.partida === 'buscar_grail') return 'Buscar antecedentes en GRAIL'
-      return 'Selección para ' + e.partida + ' · ' + e.herramientas?.join(', ')
+      return 'Selección para ' + e.partida + (e.herramientas?.length ? ' (' + e.herramientas.join(', ') + ')' : '')
     case 'herramienta':
-      if (e.codigo === 'GRAIL') return 'GRAIL · Consulta de memoria'
-      return firma(e.codigo ?? '') + ' · ' + e.partida
+      if (e.codigo === 'GRAIL') return 'Consulta de memoria (GRAIL)'
+      return firma(e.codigo ?? '') + (e.partida ? ' para ' + e.partida : '')
     case 'suficiencia':
-      return 'Revisión de objetivos pendientes · Ronda ' + e.ronda
+      return 'Revisión de objetivos pendientes en la ronda ' + e.ronda
     case 'verificacion':
       return 'Comprobación de cifras y fuentes'
     case 'correccion':
@@ -400,7 +400,7 @@ function ConsultaGrail({ evento, respuesta }: { evento: Evento; respuesta?: Resu
   )?.solicitud
   return <>
     {solicitud && <>
-      <b>{evento.referencia} · {respuesta?.texto.includes('[' + evento.referencia + ']')
+      <b>[{evento.referencia}] {respuesta?.texto.includes('[' + evento.referencia + ']')
         ? 'Citada en la respuesta' : 'Consultada sin cita directa'}</b>
       {solicitud.argumentos && Object.keys(solicitud.argumentos).length
         ? <Evidencia datos={solicitud.argumentos} /> : <p>Antecedentes recientes, sin filtros.</p>}
@@ -460,14 +460,14 @@ export function Intercambio({
           OdinIA <span>Cálculo local sin IA</span>
         </div>
         {t.version !== version && (
-          <p className="ao-nota">Cierre anterior · vuelve a consultar para actualizar.</p>
+          <p className="ao-nota">Cierre anterior. Vuelve a consultar para actualizar.</p>
         )}
         {vivo && <p role="status">Consultando el motor…</p>}
         {t.error && <p role="alert">{avisoChat(t.error)}</p>}
         {t.bloques?.map((b, i) => (
           <div key={i} className="b54-respuesta">
             <Comparar tabla={b.comparativa} texto={b.texto} />
-            <small>Fuente · {b.fuente}</small>
+            <small><strong>Fuente</strong> {b.fuente}</small>
           </div>
         ))}
         {repetir && (
@@ -560,7 +560,7 @@ export function Intercambio({
                 Cálculo coincidente con el motor
               </small>
               <div className="ch-desglose">
-                Extensión evitada {pesos(o.extension)} · Refuerzo adicional {pesos(o.refuerzo)}
+                Extensión evitada {pesos(o.extension)}, refuerzo adicional {pesos(o.refuerzo)}
               </div>
             </div>
           )}
@@ -584,7 +584,7 @@ export function Intercambio({
           {r.citas?.map((c) => (
             <blockquote key={c.id}>
               <strong>
-                {c.id} · {c.origen}
+                [{c.id}] {c.origen}
               </strong>
               {c.texto}
             </blockquote>
@@ -610,7 +610,7 @@ export function Intercambio({
             <I name="ChevronDown" size={16} />
           </summary>
           <p>
-            Cierre {t.version} · {consultas} {consultas === 1 ? 'llamada' : 'llamadas'} · {segundos(r.ms)}
+            Cierre {t.version} ({consultas} {consultas === 1 ? 'llamada' : 'llamadas'} en {segundos(r.ms)})
           </p>
           {o && (
             <Evidencia datos={{ Estimación: pesos(o.deepseek ?? o.neto), Motor: pesos(o.motor) }} />
@@ -619,7 +619,7 @@ export function Intercambio({
             <div key={i}>
               <b>
                 {typeof p.solicitud.referencia === 'string' && '[' + p.solicitud.referencia + '] '}
-                Ronda {p.ronda} · {p.solicitud.herramienta?.replaceAll('_', ' ') || p.solicitud.partida}
+                Ronda {p.ronda} ({p.solicitud.herramienta?.replaceAll('_', ' ') || p.solicitud.partida})
               </b>
               {Object.entries(p.datos).map(([k, d]) => (
                 <details key={k}>
@@ -634,7 +634,7 @@ export function Intercambio({
           ))}
           {r.nativo && r.llamadas.length > 0 && <details>
             <summary>Registro de llamadas</summary>
-            {r.llamadas.map((l,i) => <p key={i}>{l.modelo} · {l.tokens ?? 'Sin datos'} tokens</p>)}
+            {r.llamadas.map((l,i) => <p key={i}>{l.modelo} ({l.tokens == null ? 'Tokens sin informar' : numero(l.tokens) + ' tokens'})</p>)}
           </details>}
         </details>
       )}

@@ -23,9 +23,9 @@ export function Comparador({ panel, vista, ver }: Consulta) {
     <>
       <div className="dc-flex cp-head">
         <h2 id="titulo-comparador">Utilidad proyectada al cierre</h2>
-        <span className="dc-note">Meta · {fecha(panel.calculo.objetivo, true)}</span>
+        <span className="dc-note">Meta de entrega {fecha(panel.calculo.objetivo, true)}</span>
       </div>
-      <p className="dc-note cp-note">Consultar la ruta de una alternativa conserva la dotación y los respaldos actuales.</p>
+      <p className="dc-note cp-note">Comparar conserva la dotación y los respaldos actuales.</p>
       <div className="cp-options" role="group" aria-label="Comparar escenarios de P165">
         {escenarios.map((e) => {
           const actual = e.id === activo.id
@@ -84,13 +84,11 @@ export function Comparador({ panel, vista, ver }: Consulta) {
         })}
       </div>
       <div className="cp-readout" role="status">
-        <span>
-          <b>
-            {vista.personas} personas
-          </b>{' '}
-          · Costo final <bdi className="numero">{pesos(vista.costo)}</bdi>
+        <span className="cp-costes">
+          <b>{vista.personas} personas</b>
+          <span>Costo final <bdi className="numero">{pesos(vista.costo)}</bdi></span>
           {vista.margen != null && (
-            <> · Margen <bdi className="numero">{vista.margen.toFixed(2).replace('.', ',')} %</bdi></>
+            <span>Margen <bdi className="numero">{vista.margen.toFixed(2).replace('.', ',')} %</bdi></span>
           )}
         </span>
         {cambio && (
@@ -98,8 +96,8 @@ export function Comparador({ panel, vista, ver }: Consulta) {
             <I name={cambio.dias === 0 ? 'Route' : 'GitFork'} size={20} />
             <div>
               <b>
-                De {activo.personas} a {vista.personas} personas ·{' '}
-                <bdi className="numero">{pesosConSigno(cambio.utilidad)}</bdi> de utilidad ·{' '}
+                De {activo.personas} a {vista.personas} personas,{' '}
+                <bdi className="numero">{pesosConSigno(cambio.utilidad)}</bdi> de utilidad y{' '}
                 {respectoAlPlazo(cambio.dias).toLowerCase()}
               </b>
               <span className="cp-costes">

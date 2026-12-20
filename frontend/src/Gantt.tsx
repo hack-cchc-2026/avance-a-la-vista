@@ -73,7 +73,7 @@ export function Gantt({
       </div>
       <div className="dc-flex gt-status" role="status">
         <b>
-          {vista.personas} personas · {fecha(vista.entrega, true)} · {retraso(vista.atraso)}
+          Con {vista.personas} personas, entrega el {fecha(vista.entrega, true)} ({retraso(vista.atraso)})
         </b>
         <span>Meta {fecha(calculo.objetivo, true)}</span>
       </div>
@@ -130,7 +130,7 @@ export function Gantt({
                   <span className="gt-dates">
                     <time dateTime={t.desde}>{fecha(t.desde, anio(t.desde))}</time> –{' '}
                     <time dateTime={t.hasta}>{fecha(t.hasta, anio(t.hasta))}</time>
-                    <span className="sr-only"> · {t.dias} días</span>
+                    <span className="sr-only">, {t.dias} {t.dias === 1 ? 'día' : 'días'}</span>
                   </span>
                 </li>
               )

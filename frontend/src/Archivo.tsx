@@ -97,12 +97,7 @@ function ArchivoActual({ p, irChat, actualizar, lector }: Props) {
   return (
     <section className="ad-archivo stack" aria-label="Archivo del ensayo">
       <header className="ad-linea">
-        <div>
-          <div className="eyebrow">
-            Ensayo {ensayo}
-          </div>
-          <h1>Memoria documental</h1>
-        </div>
+        <h1>Memoria documental</h1>
         <div className="ad-acciones">
           <button
             className="vbtn"
@@ -133,12 +128,9 @@ function ArchivoActual({ p, irChat, actualizar, lector }: Props) {
             <div className="ad-resumen">
               <div>
                 <h2>
-                  {cantidad(docs.length, 'documento')} · {cantidad(diferencias, 'diferencia')}
+                  {cantidad(docs.length, 'documento')}, {cantidad(diferencias, 'diferencia')}
                 </h2>
-                <p>
-                  Se compara la misma medida por partida y fecha.{' '}
-                  {diferencias > 0 && 'Jefatura debe revisar las diferencias.'}
-                </p>
+                {diferencias > 0 && <p>Jefatura debe revisar las diferencias por partida y fecha.</p>}
               </div>
               <span role="status">
                 <I name={pendientes ? 'Clock3' : 'ShieldCheck'} />
@@ -187,17 +179,18 @@ function ArchivoActual({ p, irChat, actualizar, lector }: Props) {
                     <I name={d.tipo === 'acta' ? 'FileText' : 'FileSpreadsheet'} size={21} />
                     <span>
                       <b>
-                        v{d.version} · {d.nombre}
+                        {d.nombre}
                       </b>
                       <small>
-                        {fecha(d.corte, true)} · {cantidad(d.hechos.length, 'hecho')}
+                        {fecha(d.corte, true)}, {cantidad(d.hechos.length, 'hecho')}
                       </small>
                       <small className="ad-estado" data-verificado={d.verificado}>
-                        GRAIL · {d.verificado ? 'Verificación completa' : 'Verificación pendiente'}
+                        {d.verificado ? 'Verificación completa' : 'Verificación pendiente'}
                       </small>
                     </span>
                     <I name="ChevronDown" size={18} />
                   </summary>
+                  <p>Archivado en el cierre {d.version} del ensayo {ensayo}</p>
                   <Hechos p={p} doc={d} fragmentos={d.fragmentos} />
                   <Referencias fragmentos={d.fragmentos} />
                 </details>
@@ -207,7 +200,7 @@ function ArchivoActual({ p, irChat, actualizar, lector }: Props) {
                   Cómo redactar el acta <I name="ChevronDown" size={17} />
                 </summary>
                 <p>
-                  Indica el código de partida y la medida en cada línea. Por ejemplo, «P165 ·
+                  Indica el código de partida y la medida en cada línea. Por ejemplo, «P165.
                   Terreno confirma 8 personas».
                 </p>
                 <p>

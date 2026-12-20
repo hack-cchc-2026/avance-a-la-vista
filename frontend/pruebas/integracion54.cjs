@@ -146,8 +146,7 @@ async function probar() {
     for (const n of [1, 2]) await semana(id, 'ruta', n)
     await p.goto(base)
     await p
-      .locator('.ct-fila')
-      .filter({ hasText: 'Ensayo semanal ' + id + ' ·' })
+      .locator('.ct-fila[aria-labelledby="obra-' + id + '"]')
       .getByRole('button', { name: 'Ver evolución' })
       .click()
     await clic('Comparar alternativas')
@@ -166,7 +165,7 @@ async function probar() {
     const { tarea } = await envio('Aprobar y crear tarea', 'decision')
     await clic('Revisar tarea')
     await clic('Actas')
-    await p.getByText('Tarea #' + tarea + ' · ELE', { exact: true }).waitFor()
+    await p.getByText('Tarea #' + tarea + ' en ELE', { exact: true }).waitFor()
     const registro = await acta(
       'ELE. Avance validado 46 un.\nELE. Costo real 5888000 CLP.',
       '2030-01-27',
@@ -185,15 +184,14 @@ async function probar() {
     await campo('respaldo').fill('Folio de ensayo 34')
     await campo('motivo').fill('Ocho firmas de ingreso')
     assert.equal((await envio('Registrar resolución')).conflictos[0].estado, 'resuelta')
-    await p.getByText('Historial de diferencias · 1').click()
+    await p.getByText('Historial de diferencias (1)').click()
     await foto('resolucion')
     console.log('✓ B2 · Actas 8 y 12, solicitud interna y resolución con respaldo')
     const otra = (await post('semanal', { accion: 'crear', escenario: 'recuperacion' })).id
     const promesas = async () => {
       await p.goto(base)
       await p
-        .locator('.ct-fila')
-        .filter({ hasText: 'Ensayo semanal ' + otra + ' ·' })
+        .locator('.ct-fila[aria-labelledby="obra-' + otra + '"]')
         .getByRole('button', { name: 'Controller', exact: true })
         .click()
       await p.getByRole('combobox', { name: 'Partida', exact: true }).selectOption('EST')

@@ -41,10 +41,10 @@ async function ensayo() {
   const ver = (t) => p.getByText(t, { exact: true }).first().waitFor()
   const estado = async () => (await p.request.get(url + '/api/estado')).json()
   const version = async (v) => {
-    await p.locator('.contexto[data-version="' + v + '"]').waitFor()
-    const contexto = p.locator('.contexto .actual')
-    assert(await contexto.isVisible())
-    assert.equal((await contexto.innerText()).trim(), 'Datos simulados')
+    const cabecera = p.locator('.superior51[data-version="' + v + '"]')
+    await cabecera.waitFor()
+    assert.match(await cabecera.locator('.obra51').getAttribute('aria-label'), /simula/i)
+    assert.doesNotMatch(await cabecera.innerText(), /Datos simulados|\bv[0-9]+\b/i)
   }
   const foto = async (name, fullPage = true) => {
     if (!vistas) return
@@ -198,7 +198,7 @@ async function ensayo() {
     await p.locator('.contexto-movil').click()
     const corte = p.locator('dialog .detalle-cierre')
     assert(await corte.isVisible())
-    assert((await corte.innerText()).includes('v' + a2.version))
+    assert.match(await corte.innerText(), /12 personas en P165/)
     await p.keyboard.press('Escape')
     await p.setViewportSize({ width: 1366, height: 768 })
     await p.reload()
@@ -245,7 +245,7 @@ async function ensayo() {
     assert.equal(aprobado.estado.decision.meta, 270)
     assert.equal(aprobado.calculo.promesa, 'Contradicha')
     await operar('Avanzar sin acta')
-    await ver('Alerta abierta · Falta el acta')
+    await ver('Falta el acta')
     await foto('11-Sin-acta')
     await click('Bitácora')
     if (process.env.GRAIL === 'SI') {

@@ -6,7 +6,7 @@
   outline-offset: 2px;
 }
 .cp-card .cp-note {
-  margin-top: 5px;
+  margin-top: 4px;
 }
 .cp-options {
   display: grid;
@@ -21,7 +21,7 @@
   padding: clamp(10px, 1.65cqi, 18px);
   gap: 4px;
   background: var(--surface);
-  border-radius: 11px;
+  border-radius: 12px;
   border: 1px solid var(--field-edge);
   font-size: 14px;
   color: var(--mid);
@@ -77,7 +77,7 @@
   color: var(--ink);
   font-weight: 600;
   font-size: clamp(18px, 3.14cqi, 29px);
-  margin-top: 7px;
+  margin-top: 8px;
   overflow-wrap: anywhere;
   line-height: 1.24;
 }
@@ -87,7 +87,7 @@
 }
 .cp-meta {
   border-top: 1px dashed var(--edge-hover);
-  margin-top: 7px;
+  margin-top: 8px;
   padding-top: 8px;
   font-size: 14px;
   width: 100%;
@@ -110,7 +110,7 @@
 }
 .cp-view {
   margin-top: auto;
-  padding-top: 7px;
+  padding-top: 8px;
   font-weight: 500;
   align-items: center;
   color: var(--navy);
@@ -118,7 +118,7 @@
 .cp-readout {
   display: flex;
   flex-direction: column;
-  gap: 3px;
+  gap: 4px;
   font-size: 14px;
   color: var(--mid);
 }
@@ -126,7 +126,7 @@
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 12px 14px;
+  padding: 12px 16px;
   margin-top: 8px;
   border-radius: 10px;
   background: var(--wash);
@@ -175,8 +175,8 @@
   .cp-option {
     display: grid;
     grid-template-columns: 1fr auto;
-    gap: 3px 12px;
-    padding: 11px 13px;
+    gap: 4px 12px;
+    padding: 12px;
   }
   .cp-title {
     justify-content: start;
@@ -195,8 +195,8 @@
     display: grid;
     grid-column: 1/-1;
     grid-template-columns: 1fr 1fr;
-    gap: 3px 16px;
-    padding-top: 5px;
+    gap: 4px 16px;
+    padding-top: 4px;
     margin-top: 4px;
   }
   .cp-meta > span:nth-child(2) {
@@ -207,7 +207,7 @@
   }
   .cp-view {
     grid-column: 1/-1;
-    padding-top: 3px;
+    padding-top: 4px;
   }
 }
 @container (max-width: 390px) {
@@ -234,7 +234,7 @@
     font-size: 13px;
   }
   .cp-option {
-    gap: 3px 5px;
+    gap: 4px;
     padding: 10px;
   }
   .cp-meta > span:nth-child(n + 3) {

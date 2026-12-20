@@ -203,11 +203,11 @@ function Registro({
       {version !== p.version && (
         <div className="pm-cambio" role="alert">
           <p>
-            El cierre pasó de v{version} a v{p.version}. Revisa el avance, la dotación y el tope de costo
+            El cierre cambió. Revisa el avance, la dotación y el tope de costo
             antes de guardar.
           </p>
           <button type="button" className="vbtn" disabled={ocupada} onClick={() => revisar(p.version)}>
-            Usar cierre v{p.version}
+            Usar cierre actual
           </button>
         </div>
       )}
@@ -256,7 +256,7 @@ function Verificacion({ promesa, accion, ocupado }: Omit<Props, 'p'> & { promesa
                 : r.atraso + ' días de atraso'}
         </span>
         <span>
-          Acta {r.acta} · Verificó {r.verificador} · v{promesa.version_cierre}
+          Acta {r.acta} verificada por {r.verificador}
         </span>
       </div>
     )
@@ -297,14 +297,14 @@ function Ficha({ promesa: t, accion, ocupado }: Omit<Props, 'p'> & { promesa: Pr
     <article className="pm-ficha" id={'pm-ficha-' + t.id} tabIndex={-1}>
       <div className="pm-fila">
         <h3>
-          {t.partida} · {numero(t.cantidad)} {unidad(t.unidad)}
+          {numero(t.cantidad)} {unidad(t.unidad)} en {t.partida}
         </h3>
         <span className={'etiqueta ' + (!r ? '' : r.plazo ? 'verde' : 'naranja')}>
           {!r ? 'Pendiente de acta' : r.plazo ? 'En plazo' : 'Fuera de plazo'}
         </span>
       </div>
       <p>
-        {t.responsable} · {t.rol} · v{t.version_emision}
+        {t.responsable} ({t.rol})
       </p>
       <dl className="pm-fechas">
         <div>
@@ -339,10 +339,21 @@ function Ficha({ promesa: t, accion, ocupado }: Omit<Props, 'p'> & { promesa: Pr
         <dl className="pm-datos">
           <div>
             <dt>Emisión</dt>
+            <dd>{fecha(t.emision, true)}</dd>
+          </div>
+          <div>
+            <dt>Revisiones</dt>
             <dd>
-              {fecha(t.emision, true)} · Base v{t.version_base}
+              Base {t.version_base}, emisión {t.version_emision}
+              {t.version_cierre != null && ', cierre ' + t.version_cierre}
             </dd>
           </div>
+          {t.indice != null && t.modelo && (
+            <div>
+              <dt>Modelo de plazo</dt>
+              <dd>{t.modelo}</dd>
+            </div>
+          )}
           <div>
             <dt>Inicio previsto</dt>
             <dd>{fecha(t.necesidad, true)}</dd>
@@ -422,7 +433,7 @@ export function Promesas({ p, accion, ocupado }: Props) {
                   </option>
                   {opciones.map((r) => (
                     <option value={r.id} key={r.id}>
-                      {r.id} · {r.actividad} · {r.zona}
+                      {r.id} {r.actividad}{r.zona && ', ' + r.zona}
                     </option>
                   ))}
                 </select>
@@ -440,7 +451,7 @@ export function Promesas({ p, accion, ocupado }: Props) {
               {abiertas.map((t) => (
                 <button key={t.id} onClick={() => enfocar('pm-ficha-' + t.id)}>
                   <span>
-                    {t.partida} · {numero(t.cantidad)} {unidad(t.unidad)}
+                    {numero(t.cantidad)} {unidad(t.unidad)} en {t.partida}
                   </span>
                   <span>Meta {fecha(t.meta, true)}</span>
                   <I name="ChevronRight" size={16} />
@@ -455,7 +466,7 @@ export function Promesas({ p, accion, ocupado }: Props) {
               Cumplimiento de plazos
             </h2>
             {!p.promesas.length && (
-              <p>Sin promesas registradas. El acta de aceptación permite verificar cada plazo.</p>
+              <p>Sin promesas registradas</p>
             )}
           </div>
           {p.promesas.map((t) => <Ficha key={t.id} promesa={t} accion={accion} ocupado={ocupado} />)}

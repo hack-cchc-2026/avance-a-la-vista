@@ -40,7 +40,7 @@ function useUltimoCorte(id?: number, revision?: number) {
       } catch {
         if (vigente()) {
           actualizar({
-            aviso: 'No se pudo consultar el último corte. El motor validará la fecha al guardar.',
+            aviso: 'No se pudo consultar el último corte. La fecha se validará al guardar.',
           })
         }
       }
@@ -87,7 +87,7 @@ function FechaCorte({
       ? 'Último corte del ' +
         fecha(dia, true) +
         '. Elige una fecha posterior para comparar los resultados.'
-      : 'Al guardar con fecha podrás comparar el avance, los costos y la utilidad entre cortes.'
+      : 'Elige una fecha si quieres comparar este avance con otros cortes.'
   return (
     <div className="ct-corte">
       <div>
@@ -231,15 +231,19 @@ function Partida({
       <summary>
         <strong>
           {codigo || 'Partida ' + (indice + 1)}
-          {actividad && ' · ' + actividad}
+          {actividad && <span className="ct-actividad">{actividad}</span>}
         </strong>
         <span>
-          {calculo
-            ? fecha(calculo.inicio, true) +
-              ' → ' +
-              fecha(calculo.fin, true) +
-              (calculo.holgura ? ' · Holgura de ' + calculo.holgura + ' d' : ' · Crítica')
-            : 'Por calcular'}
+          {calculo ? (
+            <>
+              {fecha(calculo.inicio, true)} al {fecha(calculo.fin, true)}
+              <span className="ct-holgura">
+                {calculo.holgura
+                  ? 'Holgura de ' + calculo.holgura + (calculo.holgura === 1 ? ' día' : ' días')
+                  : 'Crítica'}
+              </span>
+            </>
+          ) : 'Por calcular'}
         </span>
         <I name="ChevronDown" />
       </summary>
@@ -270,7 +274,7 @@ function Partida({
           <input name="unidad" required maxLength={12} defaultValue={original?.unidad ?? 'un'} />
         </label>
         <Entero nombre="cantidad" titulo="Cantidad" min={1} valor={original?.cantidad ?? 1} />
-        <Entero moneda nombre="precio" titulo="Precio unitario · CLP" valor={original?.precio} />
+        <Entero moneda nombre="precio" titulo="Precio unitario (CLP)" valor={original?.precio} />
         <Entero nombre="avance" titulo="Avance en unidades" valor={original?.avance} />
         <Entero
           nombre="dias"
@@ -288,8 +292,8 @@ function Partida({
             valor={original.desfase}
           />
         )}
-        <Entero moneda nombre="real" titulo="Costo real · CLP" valor={original?.real} />
-        <Entero moneda nombre="pendiente" titulo="Costo pendiente · CLP" valor={original?.pendiente} />
+        <Entero moneda nombre="real" titulo="Costo real (CLP)" valor={original?.real} />
+        <Entero moneda nombre="pendiente" titulo="Costo pendiente (CLP)" valor={original?.pendiente} />
         <label className="ct-campo ct-doble">
           Predecesoras separadas por coma
           <input name="pre" placeholder="P01, P02" defaultValue={original?.pre.join(', ')} />
@@ -422,9 +426,9 @@ export function EditorObra({
       <div className="ct-titulo">
         <div>
           {original && (
-            <p>
-              Obra {original.id} · Revisión {original.revision}
-              {original.archivada ? ' · Archivada' : solo ? ' · Solo lectura' : ''}
+            <p className="ct-meta">
+              <span>Obra {original.id}</span>
+              {solo && <span>{original.archivada ? 'Archivada' : 'Solo lectura'}</span>}
             </p>
           )}
           <h1>{original?.nombre ?? 'Nueva obra'}</h1>
@@ -436,7 +440,7 @@ export function EditorObra({
       </div>
       {original?.cchc && (
         <details className="b54-origen">
-          <summary>Línea base CChC · datos de origen</summary>
+          <summary>Línea base CChC</summary>
           <LineaBase datos={original.cchc} />
         </details>
       )}
@@ -496,11 +500,11 @@ export function EditorObra({
                 defaultValue={original?.termino}
               />
             </label>
-            <Entero moneda nombre="contrato" titulo="Venta neta · CLP" valor={original?.contrato} />
+            <Entero moneda nombre="contrato" titulo="Venta neta (CLP)" valor={original?.contrato} />
             <Entero
               moneda
               nombre="generales"
-              titulo="Gastos generales · CLP"
+              titulo="Gastos generales (CLP)"
               valor={original?.generales}
             />
           </div>
@@ -540,7 +544,7 @@ export function EditorObra({
               eliminar={() => eliminar(id)}
             />
           ))}
-          {!filas.length && <p className="ct-vacio">Sin partidas registradas.</p>}
+          {!filas.length && <p className="ct-vacio">Sin partidas</p>}
           {!solo && (
             <FechaCorte
               obra={original}
@@ -584,7 +588,7 @@ export function EditorObra({
               <span>{cambios[h.accion]}</span>
               <span>{h.autor}</span>
               <span>
-                {fecha(h.fecha, true)} · {h.fecha.slice(11)} UTC
+                {fecha(h.fecha, true)}, {h.fecha.slice(11)} UTC
               </span>
             </div>
           ))}

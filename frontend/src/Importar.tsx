@@ -45,7 +45,7 @@ function Carga({ p, archivos, ocupado, subir, revisar, descargar, seleccion }: A
   const consulta = useRef<AbortController | null>(null)
   const total = archivos.reduce((n, f) => n + f.size, 0)
   const bloqueado = ocupado || !!muestra || p.decision !== 'pendiente'
-  const formatos = <span id="formatos-carga">CSV o Excel de una hoja · Hasta 2 MB por archivo</span>
+  const formatos = <span id="formatos-carga">CSV o Excel de una hoja, hasta 2 MB por archivo</span>
   useEffect(() => () => consulta.current?.abort(), [])
   async function usarMuestra(m: (typeof muestras)[number]) {
     if (bloqueado || consulta.current) return
@@ -276,7 +276,7 @@ function Incidencias({ errores = [], avisos = [] }: { errores?: Incidencia[]; av
         <div key={j}>
           <b>
             {i.archivo}
-            {i.fila > 0 ? ' · Fila ' + i.fila : ''}
+            {i.fila > 0 ? ', fila ' + i.fila : ''}
           </b>
           <p>{i.detalle}</p>
         </div>
@@ -304,7 +304,7 @@ function ImpactoCierre({ p, impacto }: { p: Panel; impacto: Impacto }) {
     ['Valor ganado', pesos(a.ev), pesos(b.ev)],
     ['Costo real', pesos(a.ac), pesos(b.ac)],
     ['Costo pendiente', pesos(a.etc), pesos(b.etc)],
-    ['Partidas críticas', a.criticas.join(' · ') || '—', b.criticas.join(' · ') || '—'],
+    ['Partidas críticas', a.criticas.join(', ') || '—', b.criticas.join(', ') || '—'],
     ['Dotación activa', nombreDotacion(p, a.id), nombreDotacion(p, b.id)],
     ['Dotación sugerida', nombreDotacion(p, a.optima), nombreDotacion(p, b.optima)],
   ]
@@ -399,7 +399,7 @@ function FilaCambio({
   function mostrar(n: number | null, origen = false) {
     if (n === null) {
       if (origen && vigente && partida?.dias_restantes != null)
-        return partida.dias_restantes + ' d · auto'
+        return partida.dias_restantes + ' d (automático)'
       return 'Automática'
     }
     if (moneda) return pesos(n)
@@ -475,7 +475,7 @@ function Confirmacion({ a, v }: PropsRevision) {
         <>
           <p role="alert" className="alerta">
             {vieja ? 'El cierre cambió en otra pestaña o vista.' : 'Venció la vista previa.'} Conservamos
-            los archivos. Revisa el cierre v{a.p.version}.
+            los archivos. Vuelve a revisar el cierre vigente.
           </p>
           <button
             id="reintentar-carga"
@@ -552,8 +552,8 @@ function Revision({ a, v }: PropsRevision) {
             <span className="etiqueta naranja">Sin aplicar</span>
           </div>
           <p>
-            {plural(a.archivos.length, 'archivo')} · {plural(v.leidas, 'fila')}{' '}
-            {v.leidas === 1 ? 'leída' : 'leídas'} · Cierre v{v.version}
+            {plural(v.leidas, 'fila')} {v.leidas === 1 ? 'leída' : 'leídas'} en{' '}
+            {plural(a.archivos.length, 'archivo')}
           </p>
         </div>
         <button className="vbtn" disabled={a.ocupado} onClick={a.editar}>
@@ -593,7 +593,7 @@ function Revision({ a, v }: PropsRevision) {
                   <summary>
                     <b>{r.id}</b>
                     <span>
-                      {r.archivo} · Fila {r.fila}
+                      {r.archivo}, fila {r.fila}
                     </span>
                     <I name="ChevronDown" size={16} />
                   </summary>

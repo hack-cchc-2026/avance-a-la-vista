@@ -59,7 +59,7 @@ export function Inicio({ p, elegir, ejemploRuta }: Props & { ejemploRuta: () => 
       </div>
       <Preguntas p={p} elegir={elegir} />
       <button className="ch-ejemplo" onClick={ejemploRuta}>
-        <I name="FileSpreadsheet" size={17} /> Probar con la planilla 04 · Cambio de ruta
+        <I name="FileSpreadsheet" size={17} /> Probar el cambio de ruta con la planilla 04
       </button>
     </div>
   )

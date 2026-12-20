@@ -4,6 +4,7 @@ import { identificar, cuentaId } from './sesion'
 import type { Cuenta } from './carteraDatos'
 import { solicitarApi } from './motor'
 import { I, Modal } from './ui'
+import { VersionServidor } from './EstadoServidor'
 import logo from './assets/simbolo.svg'
 
 export type Acceso = { cuenta: Cuenta; salir: () => void }
@@ -78,7 +79,7 @@ export function Portal({ panel }: { panel: (props: Acceso) => ReactNode }) {
             </button>
           </>
         ) : (
-          <p role="status">Abriendo tu espacio de trabajo…</p>
+          <p role="status">Cargando obras…</p>
         )}
       </main>
     )
@@ -129,11 +130,14 @@ export function CuentaMenu({ cuenta, salir, configurar }: Acceso & { configurar:
   const boton = useRef<HTMLButtonElement>(null)
   useEffect(() => {
     if (!abierto) return
+    // El diálogo de estado se monta en document.body y sigue perteneciendo a este menú.
+    const enEstado = (e: Event) =>
+      e.target instanceof Element && e.target.closest('.srv-detalle')
     const fuera = (e: Event) => {
-      if (!nodo.current?.contains(e.target as Node)) abrir(false)
+      if (!enEstado(e) && !nodo.current?.contains(e.target as Node)) abrir(false)
     }
     const cerrar = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
+      if (e.key === 'Escape' && !enEstado(e)) {
         abrir(false)
         boton.current?.focus()
       }
@@ -152,8 +156,8 @@ export function CuentaMenu({ cuenta, salir, configurar }: Acceso & { configurar:
       <button
         ref={boton}
         aria-label="Cuenta de usuario"
-        title="Cuenta y configuración de obra"
         aria-expanded={abierto}
+        aria-controls={abierto ? 'menu-cuenta' : undefined}
         onClick={() => abrir(!abierto)}
       >
         <span>
@@ -167,10 +171,15 @@ export function CuentaMenu({ cuenta, salir, configurar }: Acceso & { configurar:
         </span>
       </button>
       {abierto && (
-        <div className="v5-menu">
+        <div className="v5-menu" id="menu-cuenta">
           <strong>{cuenta.nombre}</strong>
           <small>{cuenta.rol}</small>
-          {cuenta.rol === 'administrador' && <a href="/?vista=configuracion"><I name="Settings2" />Configuración de OdinIA</a>}
+          {cuenta.rol === 'administrador' && (
+            <a href="/?vista=configuracion">
+              <I name="Settings2" />
+              Configuración de OdinIA
+            </a>
+          )}
           <a href="/?vista=evolucion">
             <I name="ChartNoAxesCombined" />
             Evolución de obras
@@ -189,6 +198,7 @@ export function CuentaMenu({ cuenta, salir, configurar }: Acceso & { configurar:
             <I name="Settings2" />
             Configurar obra
           </button>
+          <VersionServidor />
           <button onClick={salir}>
             <I name="LogOut" />
             Cerrar sesión
@@ -227,7 +237,7 @@ export function FichaObra({ ficha, lector, cerrar, guardar, partidas }: Config) 
   return (
     <Modal
       title="Configurar obra"
-      sub={'DEMO-01 · Ficha ' + borrador.revision}
+      sub="DEMO-01"
       close={() => !ocupado && cerrar()}
     >
       <form
@@ -237,7 +247,11 @@ export function FichaObra({ ficha, lector, cerrar, guardar, partidas }: Config) 
           void enviar(false)
         }}
       >
-        <p>Usa datos simulados. Editar la ficha conserva los plazos y la utilidad del ensayo.</p>
+        {lector ? (
+          <p>Datos simulados en modo de solo lectura</p>
+        ) : (
+          <p>Usa solo datos simulados. Los cambios conservan los plazos y la utilidad del ensayo.</p>
+        )}
         {(['nombre', 'ubicacion', 'responsable'] as const).map((k) => (
           <label key={k}>
             {{ nombre: 'Nombre de la obra', ubicacion: 'Ubicación', responsable: 'Responsable' }[k]}

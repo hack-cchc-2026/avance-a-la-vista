@@ -1,9 +1,7 @@
 import React, { useState } from 'react'
 import { type Panel, type Accion, type Dotacion, type Respaldo, costos } from './motor'
 import { I, Modal, Selector } from './ui'
-import { Modelo } from './Modelo'
 import { Memoria } from './Odin'
-import frente from './assets/frente.webp'
 import { Curva, DetalleCurva } from './Curva'
 import { fecha, numero, pesos, pesosConSigno, retraso, textoLocal } from './formato'
 import { Cifra, ConMontos } from './Cifras'
@@ -26,7 +24,6 @@ function Indicadores({ p }: { p: Panel }) {
   const conserva = Number.isFinite(a.conservada) && a.conservada >= 0 && a.conservada <= 100
   return (
     <section className="valor51" aria-label="Proyección del escenario activo">
-      <div className="base51">P165 con {a.personas} personas</div>
       <div className="cifras51">
         <div>
           <span>Utilidad prevista</span>
@@ -61,13 +58,10 @@ function Indicadores({ p }: { p: Panel }) {
       <div className="meta51">
         {conserva && (
           <span>
-            <i aria-hidden="true">
-              <i style={{ width: a.conservada + '%' }} />
-            </i>
             {numero(Number(a.conservada.toFixed(1)))} % de la utilidad presupuestada
           </span>
         )}
-        <span>Meta contractual · {fecha(p.calculo.objetivo, true)}</span>
+        <span>Meta contractual el {fecha(p.calculo.objetivo, true)}</span>
       </div>
     </section>
   )
@@ -125,8 +119,8 @@ function Controller({
     <section className="siguiente51" aria-label="Nota del Controller">
       <div className="etiqueta51">
         {capacidad
-          ? `${partida} · De ${p.activo.personas} a ${alternativa.personas} personas`
-          : `${partida} · ${responsable}`}
+          ? `Pasar de ${p.activo.personas} a ${alternativa.personas} personas en ${partida}`
+          : `${responsable} (${partida})`}
       </div>
       <h2>
         {impacto && (
@@ -149,16 +143,16 @@ function Controller({
       <p>
         {capacidad && (
           <>
-            Entrega estimada el <b>{fecha(alternativa.entrega, true)}</b>
+            La entrega se proyecta para el <b>{fecha(alternativa.entrega, true)}</b>
             {previa.dias ? ', ' + respectoAlPlazo(previa.dias).toLowerCase() : ''}.
-            Terreno debe confirmar personal y frentes de trabajo.
+            Falta confirmar la cuadrilla y los frentes disponibles.
           </>
         )}
         {!capacidad && alternativa && (
           <b>
-            {alternativa.disponible ? 'Alternativa' : 'Por confirmar'} ·{' '}
+            {alternativa.disponible ? 'Entrega estimada el ' : 'Entrega por confirmar para el '}
             {fecha(alternativa.entrega, true)}
-            {previa && ' · ' + respectoAlPlazo(previa.dias)}.{' '}
+            {previa && ', ' + respectoAlPlazo(previa.dias).toLowerCase()}.{' '}
           </b>
         )}
         {refuerzo?.impacto && (
@@ -188,7 +182,7 @@ function Controller({
           </dl>
           <small>
             Variación proyectada al pasar de {p.activo.personas} a {mostrar.personas}{' '}
-            personas · Corte {fecha(p.calculo.corte, true)} · CLP sin IVA
+            personas, en CLP sin IVA al {fecha(p.calculo.corte, true)}.
           </small>
         </details>
       )}
@@ -236,7 +230,7 @@ function EstadoRespaldos({ p, revisar, lector }: Pick<Props, 'p' | 'revisar' | '
       : undefined
   const otroFrente = sinRefuerzo(p)
   const estado = p.estado.control
-    ? 'Acta del ' + fecha(p.estado.control.fecha) + ' · ' + numero(p.estado.control.avance) + ' m²'
+    ? 'Acta del ' + fecha(p.estado.control.fecha) + ' con ' + numero(p.estado.control.avance) + ' m²'
     : otroFrente
       ? 'Revisar la ruta crítica'
       : p.sinActa
@@ -252,14 +246,14 @@ function EstadoRespaldos({ p, revisar, lector }: Pick<Props, 'p' | 'revisar' | '
             : p.vencida
               ? 'Oferta vencida'
               : r.completa
-                ? 'Completos · Pendiente de aprobación'
+                ? 'Pendiente de aprobación'
                 : !r.proyectada
                   ? 'Proyección pendiente'
                   : !p.optima
                     ? 'Sugerencia pendiente'
                     : !r.sugerida
                       ? 'Revisar la opción de ' + nombreDotacion(p, p.optima)
-                      : r.siguiente.origen + ' · ' + r.siguiente.titulo
+                      : r.siguiente.titulo + ' (' + r.siguiente.origen + ')'
   return (
     <button className="estado-respaldos" onClick={() => revisar(destino)}>
       <span className={r.completa ? 'conteo listo' : 'conteo'}>
@@ -275,7 +269,7 @@ function EstadoRespaldos({ p, revisar, lector }: Pick<Props, 'p' | 'revisar' | '
       <span>
         <b>
           {otroFrente
-            ? 'Entrega · ' + (p.investigacion.partida ?? 'H05')
+            ? 'Entrega de ' + (p.investigacion.partida ?? 'H05')
             : r.pendiente
               ? 'Respaldos de la propuesta'
               : 'Seguimiento de la propuesta'}
@@ -287,42 +281,21 @@ function EstadoRespaldos({ p, revisar, lector }: Pick<Props, 'p' | 'revisar' | '
   )
 }
 export function Resumen({ p, situarChat, ir, accion, ocupado, ficha, revisar, comparar, lector }: Props) {
-  const [modal, ver] = useState<'modelo' | 'fuentes' | null>(null)
-  const [angulo, cambiar] = useState(0)
-  const a = p.activo,
-    m = p.partidas.find((t) => t.id === 'P165')!
-  // La maqueta local representa únicamente la medición original de P165.
-  const maqueta = m.avance === 234 && m.total === 325
-  const destacarMaqueta = maqueta && p.investigacion.partida === m.id
+  const [fuentes, verFuentes] = useState(false)
+  const a = p.activo
+  const m = p.partidas.find((t) => t.id === 'P165')!
   const r = revision(p)
   return (
     <>
       <div className="inicio51">
         <div className="titular51">
-          <div>
-            <h1>Resumen ejecutivo</h1>
-            <p>
-              Corte al {fecha(p.calculo.corte, true)} <span>·</span> CLP sin IVA
-            </p>
-          </div>
+          <h1>Resumen ejecutivo</h1>
           <button className="analizar51" onClick={() => ir('Análisis')}>
             <I name="ChartNoAxesCombined" size={17} /> Ver curva S
           </button>
         </div>
-        <div className={'proyeccion51' + (destacarMaqueta ? '' : ' sin-maqueta')}>
+        <div className="proyeccion51">
           <Indicadores p={p} />
-          {destacarMaqueta && (
-            <button
-              className="maqueta51"
-              aria-label="Ampliar maqueta ilustrativa P165"
-              onClick={() => ver('modelo')}
-            >
-              <img src={frente} width={1400} height={1000} alt="" />
-              <span>
-                Maqueta ilustrativa <I name="Maximize2" size={15} />
-              </span>
-            </button>
-          )}
         </div>
         <Controller p={p} ir={ir} revisar={revisar} comparar={comparar} lector={lector} />
         <div className="ancla55" ref={situarChat} />
@@ -330,11 +303,12 @@ export function Resumen({ p, situarChat, ir, accion, ocupado, ficha, revisar, co
         <details className="detalles51">
           <summary>
             <span><b>Dotación y respaldos de P165</b></span>
+            <span className="dotacion-actual">{a.personas} personas</span>
             <I name="ChevronDown" size={19} />
           </summary>
           <div className="config51">
             <div className="avance51">
-              <small>Estructura metálica · Bloque D</small>
+              <small>Estructura metálica del bloque D</small>
               <button className="linkbtn" onClick={ficha}>
                 Ver partida <I name="ArrowUpRight" size={15} />
               </button>
@@ -342,11 +316,6 @@ export function Resumen({ p, situarChat, ir, accion, ocupado, ficha, revisar, co
                 {numero(m.avance)} de {numero(m.total)} {m.unidad}
               </b>
               {m.total > 0 && <progress aria-label="Avance P165" value={m.avance} max={m.total} />}
-              {maqueta && !destacarMaqueta && (
-                <button className="linkbtn" onClick={() => ver('modelo')} aria-haspopup="dialog">
-                  Ver maqueta ilustrativa P165 <I name="Maximize2" size={16} />
-                </button>
-              )}
             </div>
             {!lector && (
               <div>
@@ -380,20 +349,20 @@ export function Resumen({ p, situarChat, ir, accion, ocupado, ficha, revisar, co
           <span>
             Presupuesto con gastos generales <b>{pesos(p.calculo.presupuesto)}</b>
           </span>
-          <button className="linkbtn" onClick={() => ver('fuentes')}>
+          <button className="linkbtn" onClick={() => verFuentes(true)}>
             <I name="FileStack" size={16} /> Origen de las cifras
           </button>
         </div>
       </div>
-      {modal === 'fuentes' && (
+      {fuentes && (
         <Modal
           title="Origen de las cifras"
-          sub={p.calculo.obra + ' · Corte al ' + fecha(p.calculo.corte, true)}
-          close={() => ver(null)}
+          sub={'Corte al ' + fecha(p.calculo.corte, true)}
+          close={() => verFuentes(false)}
           kind="fuentes53"
         >
           <p>
-            Ensayo {p.estado.ronda} · Cierre v{p.version} · {a.personas} personas · CLP sin IVA
+            {p.calculo.obra} con {a.personas} personas en P165. Montos en CLP sin IVA.
           </p>
           <dl>
             <div>
@@ -426,7 +395,7 @@ export function Resumen({ p, situarChat, ir, accion, ocupado, ficha, revisar, co
             </div>
           </dl>
           <p>
-            La proyección usa datos simulados. El ahorro real queda por conciliar.
+            Datos simulados del ensayo {p.estado.ronda}, cierre {p.version}. El ahorro real queda por conciliar.
           </p>
           <details>
             <summary>Archivos de cálculo</summary>
@@ -444,30 +413,12 @@ export function Resumen({ p, situarChat, ir, accion, ocupado, ficha, revisar, co
           <button
             className="linkbtn"
             onClick={() => {
-              ver(null)
+              verFuentes(false)
               ir('Bitácora')
             }}
           >
             Revisar cambios del ensayo <I name="ArrowRight" size={16} />
           </button>
-        </Modal>
-      )}
-      {modal === 'modelo' && maqueta && (
-        <Modal
-          kind="wide"
-          title="Estructura metálica"
-          sub="P165 / Maqueta ilustrativa"
-          close={() => ver(null)}
-        >
-          <Modelo
-            angulo={angulo}
-            cambiar={cambiar}
-            fuente={() => {
-              ver(null)
-              ficha()
-            }}
-            plan={{ validado_m2: m.avance, plan_m2: m.total, saldo_m2: m.total - m.avance }}
-          />
         </Modal>
       )}
     </>
@@ -481,7 +432,7 @@ export function Analisis({ p }: Pick<Props, 'p'>) {
         <div>
           <h1>Análisis de obra</h1>
           <p>
-            Corte al {fecha(p.calculo.corte, true)} · CLP sin IVA
+            Corte al {fecha(p.calculo.corte, true)}, en CLP sin IVA
           </p>
         </div>
       </div>
@@ -490,7 +441,7 @@ export function Analisis({ p }: Pick<Props, 'p'>) {
         <Modal
           kind="wide"
           title="Curva S de la obra"
-          sub={'Corte / ' + fecha(p.calculo.corte, true)}
+          sub={'Corte al ' + fecha(p.calculo.corte, true)}
           close={() => ver(null)}
         >
           <DetalleCurva costos={costos(p)} />
@@ -505,9 +456,12 @@ export function Bitacora({ p, ir }: { p: Panel; ir: () => void }) {
       <div className="cabecera">
         <div>
           <h1>Bitácora</h1>
-          <p>Últimos 30 eventos de todos los ensayos</p>
+          {p.historial.length >= 30 ? (
+            <p>Últimos 30 eventos de todos los ensayos</p>
+          ) : p.estado.ronda > 1 && p.historial.length > 0 ? (
+            <p>Historial de todos los ensayos</p>
+          ) : null}
         </div>
-        <span className="etiqueta">Cierre v{p.version}</span>
       </div>
       <Memoria p={p} />
       <div className={p.historial.length ? 'sheet bitacora' : 'sheet bitacora sin-eventos'}>
@@ -515,20 +469,16 @@ export function Bitacora({ p, ir }: { p: Panel; ir: () => void }) {
           <div className="empty">
             <I name="History" size={27} />
             <h2>Aún no hay cambios</h2>
-            <p>Prueba otra dotación en P165 para registrar un cambio de escenario.</p>
             <button className="vbtn" onClick={ir}>
-              Ir a Hoy <I name="ArrowRight" size={16} />
+              Ir a Hoy
             </button>
           </div>
         ) : (
           p.historial.map((e) => (
             <article key={e.version}>
-              <span className="etiqueta">v{e.version}</span>
               <div>
                 <h2>{e.operacion}</h2>
-                <p>
-                  <ConMontos texto={e.detalle} />
-                </p>
+                {e.detalle && <p><ConMontos texto={e.detalle} /></p>}
                 {!!e.filas.length && (
                   <details open={e.version === p.version}>
                     <summary>
@@ -542,9 +492,10 @@ export function Bitacora({ p, ir }: { p: Panel; ir: () => void }) {
                   </details>
                 )}
               </div>
-              <time>
-                {fecha(e.fecha, true)} · {e.fecha.slice(11, 19)} UTC
-              </time>
+              <div className="registro-cierre">
+                Cierre {e.version}
+                <time dateTime={e.fecha}>{fecha(e.fecha, true)}, {e.fecha.slice(11, 19)} UTC</time>
+              </div>
             </article>
           ))
         )}

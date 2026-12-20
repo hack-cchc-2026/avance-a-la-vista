@@ -36,8 +36,8 @@ function Brechas({ punto }: { punto: Punto }) {
         return (
           <div key={clave}>
             <span>
-              <span className="sr-only">{nombre} · </span>
-              {sigla} · {corto}
+              <span className="sr-only">{nombre}, </span>
+              {sigla} = {corto}
             </span>
             <b className={v === null ? 'sin-dato' : v < 0 ? 'negative' : v > 0 ? 'favorable' : ''}>
               {desvio(punto, v)}
@@ -224,7 +224,7 @@ export function Curva({ details, costos }: { details: () => void; costos: Costos
         <span>
           Millones de CLP{' '}
           <span className="chart-hint">
-            · {fecha(puntos[0].fecha)} – {fecha(puntos[puntos.length - 1].fecha, true)}
+            del {fecha(puntos[0].fecha)} al {fecha(puntos[puntos.length - 1].fecha, true)}
           </span>
         </span>
         <div className="legend" role="group" aria-label="Series visibles en el gráfico">
@@ -359,7 +359,7 @@ export function Curva({ details, costos }: { details: () => void; costos: Costos
           className={'marker' + (xs[corte] === 100 ? ' extremo' : '')}
           style={{ left: xs[corte] + '%' }}
         >
-          <span>Corte · {fecha(costos.corte)}</span>
+          <span>Corte del {fecha(costos.corte)}</span>
         </div>
         {(i !== corte || abierta) && (
           <div aria-hidden="true" className="chart-cursor" style={{ left: xs[i] + '%' }} />
@@ -408,7 +408,7 @@ export function Curva({ details, costos }: { details: () => void; costos: Costos
           </button>
           <button
             type="button"
-            aria-label={'Volver al corte · Fecha seleccionada ' + fecha(punto.fecha, true)}
+            aria-label={'Volver al corte. Fecha seleccionada ' + fecha(punto.fecha, true)}
             title="Volver al corte"
             onClick={() => elegir(corte, true)}
           >
@@ -493,12 +493,12 @@ export function DetalleCurva({ costos }: { costos: Costos }) {
               <th scope="col">Fecha</th>
               {series.map((s) => (
                 <th key={s.key} scope="col">
-                  {s.label} · {s.sigla}
+                  {s.label} ({s.sigla})
                 </th>
               ))}
               {brechas.map((b) => (
                 <th key={b.clave} scope="col">
-                  {b.nombre} · {b.sigla}
+                  {b.nombre} ({b.sigla})
                 </th>
               ))}
             </tr>
@@ -518,19 +518,19 @@ export function DetalleCurva({ costos }: { costos: Costos }) {
           </tbody>
         </table>
       </div>
-      <h3>Obra completa · {fecha(costos.corte, true)}</h3>
+      <h3>Obra al {fecha(costos.corte, true)}</h3>
       <dl className="pairs">
         {[
           [
-            'Desvío de plazo · EV − PV',
+            'Desvío de plazo (EV − PV)',
             datos.obra.sv_clp === null ? 'Sin dato' : pesos(datos.obra.sv_clp),
           ],
           [
-            'Desvío de costo · EV − AC',
+            'Desvío de costo (EV − AC)',
             datos.obra.cv_clp === null ? 'Sin dato' : pesos(datos.obra.cv_clp),
           ],
-          ['Índice de plazo · EV / PV', datos.spi?.toFixed(3).replace('.', ',') ?? 'Sin dato'],
-          ['Índice de costo · EV / AC', datos.cpi?.toFixed(3).replace('.', ',') ?? 'Sin dato'],
+          ['Índice de plazo (EV / PV)', datos.spi?.toFixed(3).replace('.', ',') ?? 'Sin dato'],
+          ['Índice de costo (EV / AC)', datos.cpi?.toFixed(3).replace('.', ',') ?? 'Sin dato'],
         ].map(([a, b]) => (
           <div key={a}>
             <dt>{a}</dt>

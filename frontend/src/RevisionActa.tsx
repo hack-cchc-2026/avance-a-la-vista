@@ -140,7 +140,7 @@ export function RevisionActa({
     <Modal
       kind="ad-revision"
       title={confirmando ? '¿Archivar esta acta?' : 'Revisar acta'}
-      sub={'Ensayo ' + p.estado.ronda + ' · v' + p.version + ' · Simulación'}
+      sub={'Ensayo ' + p.estado.ronda + ' con datos simulados'}
       close={() => {
         if (!lock.current) cerrar()
       }}
@@ -225,7 +225,7 @@ export function RevisionActa({
               <h3>{cantidad(doc.hechos.length, 'hecho detectado', 'hechos detectados')}</h3>
               {llamadas && (
                 <small>
-                  {cantidad(sugerencias.length, 'propuesta')} ·{' '}
+                  {cantidad(sugerencias.length, 'propuesta')},{' '}
                   {cantidad(descartados ?? 0, 'descartada')}
                 </small>
               )}
@@ -245,7 +245,7 @@ export function RevisionActa({
             />
             {!!doc.contrastes.length && (
               <>
-                <h3>Posibles contradicciones · {doc.contrastes.length}</h3>
+                <h3>Posibles contradicciones ({doc.contrastes.length})</h3>
                 {!!sugerencias.length && (
                   <small>
                     Vista previa con todas las propuestas, incluidas las que aún no seleccionas.
@@ -257,12 +257,12 @@ export function RevisionActa({
             {llamadas ? (
               <details>
                 <summary>
-                  Ver ejecución · {cantidad(llamadas.length, 'llamada')}{' '}
+                  Ver ejecución ({cantidad(llamadas.length, 'llamada')}){' '}
                   <I name="ChevronDown" size={16} />
                 </summary>
                 {llamadas.map((l, i) => (
                   <small key={i}>
-                    {i ? 'Priorización' : 'Extracción'} ·{' '}
+                    {i ? 'Priorización' : 'Extracción'},{' '}
                     {l.tokens == null ? 'Tokens sin informar' : numero(l.tokens) + ' tokens'}
 
                   </small>
@@ -270,7 +270,7 @@ export function RevisionActa({
               </details>
             ) : (
               <div className="ad-externa">
-                <b>Lectura con IA · Opcional</b>
+                <b>Lectura con IA (opcional)</b>
                 {flash ? (
                   <>
                     <p>

@@ -12,9 +12,9 @@ export type Inventario = {
 }
 
 const estados: Record<string, string> = {
-  pendiente: 'Verificación pendiente. La búsqueda aún no tiene evidencia verificada.',
+  pendiente: 'Verificación pendiente. Vuelve a consultar en unos minutos.',
   sin_resultados: 'Sin coincidencias para estos filtros.',
-  no_disponible: 'No se pudo consultar el índice de GRAIL.',
+  no_disponible: 'No se pudo consultar la memoria de obra. Vuelve a intentarlo.',
   inconsistente: 'Las fuentes y el índice no coinciden. Se bloqueó la lectura.',
   desactualizada: 'El cierre cambió durante la búsqueda. Actualiza y vuelve a consultar.',
   parcial: 'Evidencia histórica. Hay cambios sin verificar en el cierre actual.',
@@ -28,15 +28,15 @@ export function Hallazgos({ datos }: { datos: Datos }) {
       <strong>{estados[String(datos.estado)] ?? 'Estado sin confirmar'}</strong>
       {typeof datos.pendientes === 'number' && datos.pendientes > 0 &&
         <p>{datos.pendientes === 1 ? '1 evento pendiente' : datos.pendientes + ' eventos pendientes'}
-          {typeof datos.ultima_version_verificada === 'number' && ' · Última versión verificada v' + datos.ultima_version_verificada}
+          {typeof datos.ultima_version_verificada === 'number' && '. Último cierre verificado ' + datos.ultima_version_verificada}
         </p>}
       {datos.linea_base === 'no_disponible' && <p>No se pudo verificar la línea base.</p>}
       {filas.length > 0 && <p>{filas.length === 1 ? '1 resultado' : filas.length + ' resultados'}
-        {datos.parcial === true && ' · Vista parcial'}</p>}
+        {datos.parcial === true && ' (vista parcial)'}</p>}
       {filas.map((e, i) => (
         <details key={i}>
-          <summary>{String(e.tipo === 'Línea base' ? e.categoria : e.tipo || 'Evidencia')} · v{String(e.version)}</summary>
-          <small>{String(e.fuente)}{Array.isArray(e.filas) && ' · Filas ' + e.filas.join(', ')}</small>
+          <summary>{String(e.tipo === 'Línea base' ? e.categoria : e.tipo || 'Evidencia')} (cierre {String(e.version)})</summary>
+          <small>{String(e.fuente)}{Array.isArray(e.filas) && (e.filas.length === 1 ? ', fila ' : ', filas ') + e.filas.join(', ')}</small>
           {Array.isArray(e.relaciones) && e.relaciones.length > 0 &&
             <ul>{e.relaciones.map((rel: string, j: number) => {
               const [origen, destino, tipo] = String(rel).split('|')
@@ -50,7 +50,7 @@ export function Hallazgos({ datos }: { datos: Datos }) {
                 </div>)}
             </dl>) : <pre>{String(e.contenido ?? '')}</pre>}
           {e.truncado === true && <small>Se muestra un extracto de la fuente.</small>}
-          <small>Observación · {String(e.observacion ?? e.id)}</small>
+          <small>Observación {String(e.observacion ?? e.id)}</small>
         </details>
       ))}
     </div>
@@ -80,7 +80,7 @@ export function Explorador({ inventario, version, ensayo }: {
       if (r.version !== version || r.ensayo !== ensayo) throw Error('Actualiza el archivo para ver el cierre vigente.')
       mostrar(r.resultado)
     } catch (e) {
-      avisar(e instanceof Error ? e.message : 'No se pudo consultar GRAIL.')
+      avisar(e instanceof Error ? e.message : 'No se pudo consultar la memoria de obra.')
     } finally {
       esperar(false)
     }
@@ -94,11 +94,11 @@ export function Explorador({ inventario, version, ensayo }: {
         <span><b>{entidades.length}</b> Partidas en las fuentes</span>
       </div>
       <p role="status">{estado === 'error' ? 'No se pudo verificar el estado de GRAIL. Usa «Actualizar» para reintentar.'
-        : estado !== 'listo' ? 'Consultando el estado de GRAIL…'
-        : recuperando ? 'Reiniciando la sincronización con GRAIL…'
-        : !grail ? 'Sincronización inactiva. Los cambios quedan pendientes hasta que se active GRAIL.'
-        : pendientes || fuentes.some(f => !f.verificado) ? 'GRAIL tiene cambios por verificar. Usa «Actualizar» para ver el avance.'
-        : 'GRAIL al día.'}</p>
+        : estado !== 'listo' ? 'Comprobando las fuentes…'
+        : recuperando ? 'Reanudando la sincronización…'
+        : !grail ? 'Sincronización inactiva. Los cambios quedan pendientes de verificación.'
+        : pendientes || fuentes.some(f => !f.verificado) ? 'Hay cambios por verificar. Pulsa «Actualizar» para ver el avance.'
+        : 'Fuentes al día'}</p>
       <form onSubmit={e => { e.preventDefault(); void consultar() }}>
         <label>Partida
           <select value={entidad} disabled={leyendo} onChange={e => {
@@ -113,10 +113,10 @@ export function Explorador({ inventario, version, ensayo }: {
       {error && <p role="alert">{error}</p>}
       {resultado && <Hallazgos datos={resultado} />}
       <details>
-        <summary>Fuentes de origen · {visibles.length}</summary>
+        <summary>Fuentes de origen ({visibles.length})</summary>
         {visibles.map(f => <div className="gr-fuente" key={f.fuente}>
-          <div><b>{f.nombre}</b><small>{f.fuente} · v{f.version}</small></div>
-          <span>{f.registros} {f.registros === 1 ? 'registro' : 'registros'} · {f.verificado ? 'Verificada' : 'Pendiente'}</span>
+          <div><b>{f.nombre}</b><small>{f.fuente}, cierre {f.version}</small></div>
+          <span>{f.registros} {f.registros === 1 ? 'registro' : 'registros'}, {f.verificado ? 'verificada' : 'pendiente'}</span>
         </div>)}
       </details>
     </section>

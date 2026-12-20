@@ -1,6 +1,6 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { Panel } from './motor'
-import { EstadoServidor, useEstadoServidor } from './EstadoServidor'
+import { useEstadoServidor } from './EstadoServidor'
 import { type Previa, ejemplo } from './carga'
 import { createPortal } from 'react-dom'
 import { I, Modal } from './ui'
@@ -410,7 +410,7 @@ function ChatActual({
   const informacionIA = modal === 'datos' && (
     <Modal
       title="Qué se comparte al enviar"
-      sub="Chat de obra · Solo lectura"
+      sub="Solo lectura"
       close={() => abrir(null)}
     >
       <div className="stack">
@@ -446,7 +446,7 @@ function ChatActual({
             ? 'No se pudo comprobar la conexión con el servidor.'
             : !perfil
               ? 'Un administrador debe configurar la IA para habilitar el chat.'
-              : (servicios.modelo || 'IA configurada') + ' · ' + costoConsulta}
+              : (servicios.modelo || 'IA configurada') + '. ' + costoConsulta}
       </span>
       {perfil ? (
         <button type="button" onClick={() => abrir('datos')} aria-haspopup="dialog">
@@ -537,7 +537,7 @@ function ChatActual({
                     : desplegar
                       ? 'Ocultar respuesta'
                       : 'Ver última respuesta'}
-                  {ultimo.version !== p.version && ' · Cierre anterior'}
+                  {ultimo.version !== p.version && ' (cierre anterior)'}
                   <I name="ChevronDown" size={16} />
                 </button>
               )}
@@ -575,7 +575,6 @@ function ChatActual({
     <>
       <section className="ch-obra">
         <div className="ch-rotulo">
-          <span />
           Cierre del {fecha(p.calculo.corte, true)}
         </div>
         <div className="ch-indicadores">
@@ -593,7 +592,7 @@ function ChatActual({
           }}
         >
           <span>
-            {p.investigacion.partida ?? 'H05'} · {p.investigacion.fase}
+            {p.investigacion.fase} ({p.investigacion.partida ?? 'H05'})
           </span>
           <I name="ArrowRight" size={17} />
         </button>
@@ -808,7 +807,7 @@ function ChatActual({
               ) : impacto ? (
                 <section className="ch-efecto" aria-label="Impacto simulado de la planilla">
                   <div className="ch-rotulo">
-                    <I name="FileSpreadsheet" size={17} /> Simulación local · Sin aplicar
+                    <I name="FileSpreadsheet" size={17} /> Simulación sin aplicar
                   </div>
                   <div className="ch-comparar">
                     <div>
@@ -826,7 +825,7 @@ function ChatActual({
                   </div>
                   <div className="ch-ruta">
                     <I name="Route" size={17} /> Partidas críticas{' '}
-                    <b>{impacto.despues.criticas.join(' · ') || 'Sin partidas críticas'}</b>
+                    <b>{impacto.despues.criticas.join(', ') || 'Sin partidas críticas'}</b>
                   </div>
                 </section>
               ) : (
@@ -953,7 +952,6 @@ function ChatActual({
             {perfil !== false && avisoIA}
           </div>
         )}
-        {visible && <EstadoServidor />}
         {arrastre && (
           <div className="ch-soltar">
             <I name="CloudUpload" size={34} />

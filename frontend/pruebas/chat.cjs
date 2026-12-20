@@ -236,19 +236,26 @@ async function ensayo() {
       assert(!JSON.stringify(body).includes(privado))
     }
     await p.goto(origen + '/demo')
-    await click('Chat')
-    const pie = p.locator('.ch-dialogo .estado52')
-    const servidor = p.locator('.rail51 .srv-id')
+    const cuenta = p.getByRole('button', { name: 'Cuenta de usuario', exact: true })
+    const servidor = p.locator('.v5-menu .srv-id')
+    const abrirCuenta = async () => {
+      if ((await cuenta.getAttribute('aria-expanded')) !== 'true') await cuenta.click()
+      await servidor.waitFor()
+    }
     const soporte = p.getByRole('dialog', { name: 'Estado del sistema' })
-    const abrirSoporte = async (boton, commit) => {
-      await boton.click()
+    const abrirSoporte = async (commit) => {
+      await abrirCuenta()
+      await servidor.click()
       await soporte.getByText(commit, { exact: true }).waitFor()
       assert(await soporte.evaluate((d) => d.scrollWidth <= d.clientWidth))
     }
-    const cerrarSoporte = async (boton) => {
+    const cerrarSoporte = async () => {
       await p.keyboard.press('Escape')
       await soporte.waitFor({ state: 'hidden' })
-      assert(await boton.evaluate((b) => document.activeElement === b))
+      assert(await servidor.evaluate((b) => document.activeElement === b))
+      await p.keyboard.press('Escape')
+      await servidor.waitFor({ state: 'hidden' })
+      assert(await cuenta.evaluate((b) => document.activeElement === b))
     }
     const servicios = async (grail, externo) => {
       for (const [nombre, valor] of [['GRAIL', grail], ['Servicio externo', externo]]) {
@@ -256,20 +263,21 @@ async function ensayo() {
         await fila.getByText(valor, { exact: true }).waitFor()
       }
     }
-    const desdeChat = pie.getByRole('button', { name: 'Estado del sistema' })
-    assert(await desdeChat.isHidden())
-    assert(await servidor.locator('svg').isVisible())
-    assert(await servidor.locator('span').isHidden())
-    await abrirSoporte(servidor, version.commit)
-    await cerrarSoporte(servidor)
+    assert.equal(await p.locator('.rail51 .srv-id').count(), 0)
+    await abrirSoporte(version.commit)
+    await cerrarSoporte()
+    await click('Chat')
+    await boton('Ampliar chat').waitFor()
+    assert.equal(await p.locator('.ch-dialogo .estado52').count(), 0)
     await click('Ampliar chat')
     await campo.waitFor()
     await p.waitForURL(origen + '/demo#chat')
+    await abrirCuenta()
     await servidor.getByText('Estado del sistema').waitFor()
     assert.doesNotMatch(await p.locator('body').innerText(), /abababab|GRAIL inactivo|Servicio externo configurado/)
     assert.doesNotMatch(await servidor.getAttribute('title'), /abababab/)
     assert(await servidor.evaluate((e) => e.getBoundingClientRect().bottom <= innerHeight))
-    await abrirSoporte(servidor, version.commit)
+    await abrirSoporte(version.commit)
     await servicios('Inactivo', 'Configurado')
     // No sobrescribir el portapapeles real durante el ensayo.
     await p.evaluate(() => {
@@ -285,17 +293,18 @@ async function ensayo() {
       delete navigator.clipboard
       delete window.shaCopiado
     })
-    await cerrarSoporte(servidor)
+    await cerrarSoporte()
     await p.setViewportSize({ width: 390, height: 844 })
-    await abrirSoporte(desdeChat, version.commit)
+    await abrirSoporte(version.commit)
     await servicios('Inactivo', 'Configurado')
-    await cerrarSoporte(desdeChat)
+    await cerrarSoporte()
     await p.setViewportSize({ width: 1366, height: 768 })
+    await abrirCuenta()
     const ultimaVersion = version.commit
     version = null
     await p.evaluate(() => window.dispatchEvent(new Event('focus')))
     await servidor.getByText('Estado sin confirmar').waitFor()
-    await abrirSoporte(servidor, ultimaVersion)
+    await abrirSoporte(ultimaVersion)
     await soporte.getByText('Última versión conocida').waitFor()
     await soporte.getByText(/No se pudo consultar el servidor/).waitFor()
     assert.equal(await soporte.locator('dl').count(), 0)
@@ -307,15 +316,16 @@ async function ensayo() {
     assert.equal(await soporte.getByRole('button', { name: 'Copiar identificador' }).count(), 0)
     await soporte.getByRole('button', { name: 'Cerrar' }).click()
     await soporte.waitFor({ state: 'hidden' })
+    await cuenta.click()
     await campo.fill('¿Qué utilidad proyecta la obra?')
     assert(await boton('Enviar').isDisabled())
     await p.getByText(/Un administrador debe configurar la IA para habilitar el chat/).waitFor()
     assert.equal(consultas.length, 0)
     version = { commit: 'cd'.repeat(20), flash: true, grail: true }
     await p.evaluate(() => window.dispatchEvent(new Event('focus')))
-    await abrirSoporte(servidor, version.commit)
+    await abrirSoporte(version.commit)
     await servicios('Activo', 'Configurado')
-    await cerrarSoporte(servidor)
+    await cerrarSoporte()
     assert.doesNotMatch(await p.locator('body').innerText(), /cdcdcdcd/)
     console.log('✓ Versión, servicios, pérdida de conexión y recuperación al volver a la pestaña')
     assert.equal(await p.getByRole('checkbox', { name: /Autorizar envío a/ }).count(), 0)
@@ -337,7 +347,7 @@ async function ensayo() {
     const primera = '¿Qué cambia en la ruta con esta planilla?'
     await enviar('progresivo', primera, lote)
     await ver('Ejecución en vivo')
-    await p.locator('.ch-traza summary').filter({ hasText: 'P02 · Dirección · P040' }).click()
+    await p.locator('.ch-traza summary').filter({ hasText: 'Dirección (P02) para P040' }).click()
     await p
       .locator('dd')
       .filter({ hasText: /^Dirección$/ })
@@ -349,8 +359,8 @@ async function ensayo() {
     await ver(respuestaRuta)
     await ver('Cronología de la ejecución')
     await p.getByText('Ver ejecución y fuentes', { exact: true }).click()
-    await ver('[E1] Ronda 1 · consultar direccion')
-    await ver('[E2] Ronda 1 · leer adjunto')
+    await ver('[E1] Ronda 1 (consultar direccion)')
+    await ver('[E2] Ronda 1 (leer adjunto)')
     await ver('Simulación sin aplicar al consultar')
     await click('Revisar en Importar')
     await boton('Aplicar al cierre').waitFor()
@@ -386,7 +396,7 @@ async function ensayo() {
     await p.locator('.ch-discrepancias').getByText(diferenciaActa, { exact: true }).waitFor()
     const traza = p.locator('.ch-turno').last().locator('.ch-traza').first()
     await traza.locator('summary').first().click()
-    await ver('Comparación con GRAIL · 1 diferencia')
+    await ver('1 diferencia con la memoria de obra')
     await p.locator('blockquote').filter({ hasText: cita }).waitFor()
     await campo.fill('¿Puedo volver a consultarla?')
     assert(!(await permiso.isChecked()))
@@ -461,7 +471,7 @@ async function ensayo() {
     const autorizacion = dialogo.getByRole('checkbox', { name: /Autorizo el envío/ })
     await autorizacion.check()
     await extraer.click()
-    await ver('503 · El servicio no pudo completar la consulta. Revisa los datos y vuelve a intentarlo.')
+    await ver('El servicio no pudo completar la consulta. Revisa los datos y vuelve a intentarlo.')
     assert(!(await autorizacion.isChecked()))
     assert(await extraer.isDisabled())
     await autorizacion.check()
@@ -481,7 +491,7 @@ async function ensayo() {
     await click('Archivar evidencia')
     assert.equal(archivos.length, 0)
     await click('Confirmar archivo')
-    await ver('422 · Archivo simulado sin escritura.')
+    await ver('Archivo simulado sin escritura.')
     assert.deepEqual(archivos, [
       {
         accion: 'archivar',
@@ -637,29 +647,29 @@ async function ensayo() {
     assert(!Object.hasOwn(consultas.at(-1), "previas"))
     assert(!(await almacen()).includes('contenido privado simulado'))
     console.log('✓ El cierre nuevo conserva el historial sin reenviar preguntas anteriores')
-    await ver('Dotaciones evaluadas · 8, 10, 12 personas')
+    await ver('Se evaluaron 8, 10, 12 personas')
     const tabla = p.getByRole('table', { name: 'Proyección por dotación' }).last()
     assert.equal(await tabla.locator('tbody tr').count(), 3)
     assert.match(await tabla.innerText(), /44\.726\.426/)
     assert.match(await tabla.innerText(), /−\$800\.000/)
     assert.match(await tabla.innerText(), /Sin cotización/)
-    await ver('Neto frente a 12 personas · CLP sin IVA · Sin alza de materiales')
+    await ver('Neto frente a 12 personas en CLP sin IVA. Sin alza de materiales')
     const sintesis = p.locator('.ch-texto').filter({ hasText: 'las dotaciones' }).first()
     assert((await sintesis.innerText()).includes('4 sep 2030 $43.926.426. Neto −$800.000'))
     assert((await almacen()).includes('2030-09-04 CLP 43926426'))
     const evidenciaIndice = p.locator('.ch-turno').last().getByRole('button', { name: 'Consultar evidencia E1' })
-    await ver('Objetivos con respaldo · 1 de 1')
+    await ver('Objetivos con respaldo (1 de 1)')
     await evidenciaIndice.click()
     await ver('Muestra sintética')
-    await p.getByText('P165 · indice · 76').click()
+    await p.getByText('P165 indice 76').click()
     await ver('/indice')
     await click('Volver a la respuesta')
     await p.setViewportSize({ width: 360, height: 800 })
     await p.reload()
-    await ver('Objetivos con respaldo · 1 de 1')
+    await ver('Objetivos con respaldo (1 de 1)')
     await evidenciaIndice.click()
     await ver('Muestra sintética')
-    await p.getByText('P165 · indice · 76').click()
+    await p.getByText('P165 indice 76').click()
     await ver('/indice')
     assert.equal(await p.getByText('contenido privado simulado').count(), 0)
     assert(await p.locator('.ch-detalle').evaluate(el => el.scrollWidth <= el.clientWidth))
@@ -681,9 +691,9 @@ async function ensayo() {
     siguiente = { caso: 'nativo', flujo: parcial }
     await click('Enviar')
     const verificarParcial = async () => {
-      await ver('Objetivos con respaldo · 1 de 2')
-      await ver('O2 · Revisar la orden')
-      await ver('Investigación parcial · límite de rondas')
+      await ver('Objetivos con respaldo (1 de 2)')
+      await ver('[O2] Revisar la orden')
+      await ver('Investigación parcial por límite de rondas')
       const turno = p.locator('.ch-turno').last()
       assert.equal(await turno.getByText('Cifras y referencias comprobadas').count(), 0)
       assert.equal(await turno.getByRole('table').count(), 0)
@@ -728,8 +738,8 @@ async function ensayo() {
     await campo.fill('¿Qué plazo está respaldado?')
     siguiente = { caso: 'nativo', flujo: incompleto }
     await click('Enviar')
-    await ver('Investigación parcial · límite de tiempo')
-    await ver('Objetivos con respaldo · 0 de 1')
+    await ver('Investigación parcial por límite de tiempo')
+    await ver('Objetivos con respaldo (0 de 1)')
     const sinDocumento = structuredClone(incompleto)
     sinDocumento.at(-1).discrepancias = ['Diferencia sin documento.']
     await campo.fill('Revisa el plazo sin adjuntos')
@@ -819,7 +829,7 @@ async function ensayo() {
       suficiencia: [{ id: 'O1', objetivo: 'Revisar el acta', detalle: 'Fuente localizada', estado: 'recuperada', referencias: ['E1'] }],
     }
     await consultarActa('Comprueba la orden adjunta.', soloActa)
-    await ver('Investigación parcial · límite de acciones')
+    await ver('Investigación parcial por límite de acciones')
     await p.locator('.ch-turno').last().locator('blockquote').filter({ hasText: fragmento.texto }).waitFor()
     const alterada = { ...referencia, texto: 'Texto ajeno a los fragmentos citados.' }
     const paginaAlterada = {

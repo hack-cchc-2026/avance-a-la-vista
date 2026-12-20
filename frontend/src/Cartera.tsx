@@ -2,7 +2,6 @@ import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { ConfiguracionIA } from './ConfiguracionIA'
 import { I } from './ui'
 import { fetchPanel } from './sesion'
-import { Plano } from './Modelo'
 import logo from './assets/simbolo.svg'
 import { Revelado } from './Revelado'
 import { ImportarCChC } from './ImportarCChC'
@@ -43,7 +42,6 @@ function Marca() {
     <div className="ct-marca">
       <img src={logo} width={48} height={48} alt="" />
       <strong>OdinIA</strong>
-      <span>Control de obra</span>
     </div>
   )
 }
@@ -173,20 +171,15 @@ function Acceso({
           method="post"
         >
           <h1>{inicial ? 'Crear administrador' : 'Iniciar sesión'}</h1>
-          {inicial && <p>La primera cuenta administra las obras y los permisos de este equipo.</p>}
+          {inicial && <p>Esta cuenta administrará las obras y los permisos del equipo.</p>}
           <fieldset disabled={ocupado} className="ct-pila">
             <Identidad registro={inicial} />
             <Aviso error={error} />
-            <button className="vbtn primary">
+            <button className="vbtn primary" type="submit" aria-busy={ocupado}>
               {ocupado ? 'Ingresando…' : inicial ? 'Crear cuenta y entrar' : 'Entrar'}
-              <I name="ArrowRight" />
             </button>
           </fieldset>
         </form>
-        <div className="ct-local">
-          <I name="LockKeyhole" size={16} />
-          Acceso local
-        </div>
       </section>
       <Revelado />
     </main>
@@ -218,17 +211,12 @@ function Demo({
   }, [habilitada])
   return (
     <section className="ct-demo">
-      <Plano />
       <div>
         <h2>{nombre || 'Centro de servicios'}</h2>
-        <p className="ct-linea">
-          DEMO-01 · 200 partidas <span>Datos simulados</span>
-        </p>
-        <p>Compara cuadrillas de 6, 8 y 12 personas en P165.</p>
+        <p>200 partidas con datos simulados</p>
       </div>
-      <button className="vbtn dark" disabled={ocupado} onClick={abrir}>
+      <button className="vbtn" disabled={ocupado} onClick={abrir}>
         {habilitada ? 'Abrir demo' : ocupado ? 'Preparando demo…' : 'Cargar datos demo'}
-        <I name="ArrowRight" size={17} />
       </button>
     </section>
   )
@@ -257,24 +245,27 @@ function MisObras({
   const admin = datos.yo.rol === 'administrador'
   const activas = datos.obras.filter((o) => !o.archivada)
   const historicas = datos.obras.filter((o) => o.archivada)
+  const nombres = new Map<string, number>()
+  for (const obra of datos.obras) nombres.set(obra.nombre, (nombres.get(obra.nombre) ?? 0) + 1)
   const lista = (obras: Obra[]) => (
     <div className="ct-lista ev-obras">
       {obras.map((o) => (
         <article key={o.id} className="ct-fila" aria-labelledby={'obra-' + o.id}>
           <div className="ct-dato">
-            <small>
-              {o.semanal ? 'Ensayo semanal' : 'Obra'} {o.id} · Revisión {o.revision}
-            </small>
-            <h3 id={'obra-' + o.id}>{o.nombre}</h3>
-            <p>
-              {o.ubicacion ? o.ubicacion + ' · ' : ''}
-              {o.partidas.length === 1 ? '1 partida' : o.partidas.length + ' partidas'}
+            {o.semanal && <small>Ensayo semanal</small>}
+            <h3 id={'obra-' + o.id}>
+              {o.nombre}
+              {(nombres.get(o.nombre) ?? 0) > 1 && ' (obra ' + o.id + ')'}
+            </h3>
+            <p className="ct-meta">
+              {o.ubicacion && <span>{o.ubicacion}</span>}
+              <span>{o.partidas.length === 1 ? '1 partida' : o.partidas.length + ' partidas'}</span>
             </p>
             {!o.partidas.length && !o.archivada && (
               <small>
                 {datos.yo.rol === 'lector' || o.semanal
                   ? 'Faltan partidas y fechas para consultar al Controller.'
-                  : 'Agrega partidas y fechas en «Abrir obra» para consultar al Controller.'}
+                  : 'Agrega partidas y fechas para consultar al Controller.'}
               </small>
             )}
           </div>
@@ -295,7 +286,7 @@ function MisObras({
               aria-describedby={'obra-' + o.id}
               onClick={() => ir({ pagina: 'obra', obra: o })}
             >
-              Abrir obra <I name="ArrowRight" size={16} />
+              Abrir obra
             </button>
             {!o.archivada && (
               <button
@@ -371,8 +362,8 @@ function MisObras({
         ) : (
           <p className="ct-vacia">
             {admin
-              ? 'Elige «Nueva obra» para registrar el contrato y las partidas.'
-              : 'El administrador puede asignarte obras desde Usuarios.'}
+              ? 'Sin obras activas. Selecciona «Nueva obra» para empezar.'
+              : 'Pide al administrador que te asigne una obra.'}
           </p>
         )}
       </section>
@@ -496,7 +487,7 @@ function EditorUsuario({
               value={0}
               defaultChecked={cuenta?.obras.includes(0)}
             />
-            DEMO-01 · Datos simulados
+            DEMO-01 (datos simulados)
           </label>
         )}
         {lista.map((o) => (
@@ -507,8 +498,9 @@ function EditorUsuario({
               value={o.id}
               defaultChecked={cuenta?.obras.includes(o.id)}
             />
-            {o.nombre} · {o.id}
-            {o.archivada && ' · Archivada'}
+            <span>
+              {o.nombre} (obra {o.id}){o.archivada && ', archivada'}
+            </span>
           </label>
         ))}
         {!lista.length && !datos.demo && <p>Aún no hay obras para asignar.</p>}
@@ -554,15 +546,16 @@ function Perfil({ yo, cambiar }: { yo: Cuenta; cambiar: (datos: object) => void 
     >
       <div>
         <h1>Mi cuenta</h1>
-        <p>
-          {yo.nombre} · {yo.usuario} · {yo.rol}
+        <p className="ct-meta">
+          <span>{yo.nombre} ({yo.usuario})</span>
+          <span className="ct-rol">{yo.rol}</span>
         </p>
       </div>
       <input name="usuario" autoComplete="username" readOnly hidden value={yo.usuario} />
       <Clave titulo="Contraseña actual" actual />
       <Clave titulo="Contraseña nueva" />
-      <p>Se cerrarán todas tus sesiones. Vuelve a entrar con la contraseña nueva.</p>
-      <button className="vbtn primary">Cambiar contraseña y cerrar sesiones</button>
+      <p>Al guardar se cerrarán todas tus sesiones.</p>
+      <button className="vbtn primary">Cambiar contraseña</button>
     </form>
   )
 }
@@ -749,7 +742,7 @@ function Espacio({
   }
   function archivar(o: Obra) {
     const accion = o.archivada ? 'restaurar' : 'archivar'
-    if (!window.confirm('¿Quieres ' + accion + ' la obra «' + o.nombre + '»?')) return
+    if (!window.confirm('¿Quieres ' + accion + ' la obra ' + o.id + ' «' + o.nombre + '»?')) return
     ejecutar(async () => {
       await gestionar('obra', { id: o.id, revision: o.revision, accion })
       await recargar()
@@ -934,7 +927,7 @@ function Espacio({
             />
           )}
         </fieldset>
-        {pagina !== 'evolucion' && <EstadoServidor />}
+        {pagina === 'perfil' && <EstadoServidor />}
       </main>
     </div>
   )

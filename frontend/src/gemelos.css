@@ -250,11 +250,11 @@
   font-size: 1.05rem;
   padding-bottom: 12px;
 }
-#gm-regla {
-  margin-top: 10px;
-  color: var(--mid);
+#gm-consecuencia:not(:empty) {
+  margin-top: 8px;
+  color: var(--warning);
+  font-weight: 500;
 }
-#gm-consecuencia { color: var(--warning); font-weight: 520 }
 .gm-referencia {
   display: block;
   margin-top: 16px;

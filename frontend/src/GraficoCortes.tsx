@@ -114,7 +114,7 @@ function Trazado({
       aria-valuemin={1}
       aria-valuemax={n}
       aria-valuenow={pos + 1}
-      aria-valuetext={fecha(cortes[pos].fecha, true) + ' · ' + valor(cortes[pos], m)}
+      aria-valuetext={fecha(cortes[pos].fecha, true) + ', ' + valor(cortes[pos], m)}
       onPointerMove={(e) => {
         if (e.pointerType !== 'touch') apuntar(cercania(e.clientX))
       }}
@@ -304,7 +304,7 @@ export function GraficoCortes({
       <div className="ev-leyenda">
         <span>Proyección por corte</span>
         {m === 'entrega' ? (
-          <span>Meta · {fecha(actual.termino, true)}</span>
+          <span>Meta al {fecha(actual.termino, true)}</span>
         ) : (
           <span className="ev-punto">Selección</span>
         )}

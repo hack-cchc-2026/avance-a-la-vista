@@ -141,7 +141,7 @@ function Fuentes({ informe }: { informe: Informe }) {
       {informe.pasos.map((p) => (
         <section className="ic-fuentes" key={p.revision}>
           <h4>
-            {fecha(p.fecha, true)} · Revisión {p.revision}
+            {fecha(p.fecha, true)}, revisión {p.revision}
           </h4>
           {p.citas.length === 0 && <p>Sin referencias para este corte.</p>}
           {p.citas.map((c) => (
@@ -149,9 +149,9 @@ function Fuentes({ informe }: { informe: Informe }) {
               <b>
                 {c.tipo === 'acta' ? 'Acta' : 'Programa'} #{c.evento}
               </b>
-              {c.referencias.length > 0 && <span>{c.referencias.join(' · ')}</span>}
+              {c.referencias.length > 0 && <span>{c.referencias.join(', ')}</span>}
               <small>
-                {c.grail ? 'Verificada en GRAIL · ' + c.grail : 'Local · sin verificar en GRAIL'}
+                {c.grail ? 'Verificada en la memoria, ' + c.grail : 'Verificación pendiente'}
               </small>
             </div>
           ))}
@@ -164,7 +164,7 @@ function Fuentes({ informe }: { informe: Informe }) {
           jefatura.
         </p>
         <p>
-          {informe.nombre} · Obra #{informe.obra} · Análisis #{informe.analisis}
+          {informe.nombre}, Obra #{informe.obra}, Análisis #{informe.analisis}
         </p>
         {informe.actualizado && (
           <p>
@@ -179,7 +179,7 @@ function Fuentes({ informe }: { informe: Informe }) {
         ))}
         {informe.propuesta.length > 0 && (
           <p>
-            Selección del servicio externo ·{' '}
+            Selección del servicio externo,{' '}
             {informe.propuesta.map((rol) => informe.roles[rol] ?? rol).join(' → ')}
           </p>
         )}
@@ -190,7 +190,7 @@ function Fuentes({ informe }: { informe: Informe }) {
         </p>
         {informe.llamadas.map((llamada, i) => (
           <small key={i}>
-            {i + 1}. Consulta asistida ·{' '}
+            {i + 1}. Consulta asistida,{' '}
             {llamada.tokens == null ? 'Consumo sin informar' : numero(llamada.tokens) + ' tokens'}
 
           </small>
@@ -222,7 +222,7 @@ function Resultado({ informe, obra, grail }: { informe: Informe; obra: Obra; gra
         </h3>
         <p>{informe.hipotesis}</p>
         <small>
-          {informe.roles[informe.prioridad]} · {informe.indicio}
+          {informe.roles[informe.prioridad]}, {informe.indicio}
         </small>
       </aside>
       <Cortes informe={informe} unidad={unidad} />
@@ -312,8 +312,8 @@ function Consulta({ obra, cuenta, analisis, tipo, onCerrar, onConflicto }: Props
           anunciar(
             modoVisible(datos.modo) +
               (lector
-                ? ' · Consulta personal, sin cambios en el informe compartido.'
-                : ' · Informe actualizado.')
+                ? '. Consulta personal, sin cambios en el informe compartido.'
+                : '. Informe actualizado.')
           )
         }
       } catch (e) {
@@ -352,7 +352,7 @@ function Consulta({ obra, cuenta, analisis, tipo, onCerrar, onConflicto }: Props
       <header className="ic-barra">
         <div>
           <small>
-            <I name="Layers" size={16} /> Investigación · {informe?.partida ?? '#' + analisis}
+            <I name="Layers" size={16} /> Investigar {informe?.partida ?? '#' + analisis}
           </small>
           <h2 id="titulo-informe-corte">{informe?.titulo ?? 'Análisis de cortes'}</h2>
           <p>
@@ -473,5 +473,5 @@ export function InformeCorte(props: Props) {
 
 function modoVisible(modo: string) {
   if (modo === 'Reglas locales') return modo
-  return modo.includes('reglas locales') ? 'Sin respuesta válida · reglas locales' : 'Consulta asistida'
+  return modo.includes('reglas locales') ? 'Sin respuesta válida. Se usaron reglas locales' : 'Consulta asistida'
 }

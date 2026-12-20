@@ -46,7 +46,7 @@ export function Memoria({ p }: { p: Panel }) {
                   [p.calculo.obra, 'ensayo-' + r.ensayo, p.calculo.corte, 'v' + a.version].join('/'),
             )
           )
-            throw new Error('Los antecedentes de GRAIL no coinciden con este cierre.')
+            throw new Error('Los antecedentes no coinciden con este cierre. Vuelve a consultar la memoria.')
         }
         leer(r)
         if (r.pendientes && ++consultas < 24) temporizador = window.setTimeout(actualizar, 1600)
@@ -65,7 +65,7 @@ export function Memoria({ p }: { p: Panel }) {
     <section className="sheet memoria-obra">
       <div className="juntos">
         <h2>
-          Memoria GRAIL <small>Ensayo {p.estado.ronda}</small>
+          Memoria de la obra
         </h2>
         <span
           role="status"
@@ -86,15 +86,15 @@ export function Memoria({ p }: { p: Panel }) {
           {actual.antecedentes.map((a) => (
             <article key={a.version}>
               <b>
-                v{a.version} · {a.evento}
+                {a.evento} <small>Cierre {a.version} del ensayo {p.estado.ronda}</small>
               </b>
               <p>
-                {a.escenario} · Utilidad <span className="numero">{pesos(a.utilidad)}</span> · Entrega{' '}
+                Escenario {a.escenario} con utilidad de <span className="numero">{pesos(a.utilidad)}</span> y entrega el{' '}
                 {fecha(a.entrega, true)}
               </p>
               <p>
-                Partidas críticas · {a.criticas.join(', ') || 'Ninguna'}
-                {a.partidas.length ? ' · Rectificadas ' + a.partidas.join(', ') : ''}
+                <b>Partidas críticas</b> {a.criticas.join(', ') || 'Ninguna'}
+                {a.partidas.length > 0 && <><br /><b>Rectificadas</b> {a.partidas.join(', ')}</>}
               </p>
             </article>
           ))}

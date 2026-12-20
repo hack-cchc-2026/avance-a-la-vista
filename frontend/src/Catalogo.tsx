@@ -34,7 +34,7 @@ function Editor({ p, cerrar, enviar, ocupado, desactualizada }: Edita) {
     ([k, v]) => v !== '' && Number(v) !== actual[k as keyof typeof campos],
   )
   return (
-    <Modal title={p.actividad} sub={p.id + '  /  Simular cambio'} close={cerrar}>
+    <Modal title={p.actividad} sub={'Simular cambio en ' + p.id} close={cerrar}>
       <form
         className="stack editor-partida"
         onSubmit={(e) => {
@@ -60,10 +60,10 @@ function Editor({ p, cerrar, enviar, ocupado, desactualizada }: Edita) {
           </p>
         ) : (
           <p>
-            Escribe solo los valores nuevos. Los campos vacíos conservan el cierre actual.{' '}
+            Los campos vacíos conservan su valor.{' '}
             {p.id === 'P165'
-              ? 'El motor programa P165 por dotación.'
-              : 'Usa 0 en días para restaurar la duración automática.'}
+              ? 'La duración de P165 depende de la dotación.'
+              : 'Usa 0 para calcular la duración automáticamente.'}
           </p>
         )}
         <div className="edit-grid">
@@ -81,7 +81,7 @@ function Editor({ p, cerrar, enviar, ocupado, desactualizada }: Edita) {
                 onChange={(e) => cambiar({ ...datos, [k]: e.target.value })}
               />
               <small>
-                Actual ·{' '}
+                Actual{' '}
                 <span className="cifra-cat">
                   {actual[k] === null
                     ? p.dias_restantes + ' días'
@@ -178,7 +178,7 @@ function Ficha({
           <div>
             <dt>Holgura</dt>
             <dd>
-              {p.holgura === null ? 'Sin dato' : p.critica ? '0 días · Crítica' : p.holgura + ' días'}
+              {p.holgura === null ? 'Sin dato' : p.critica ? '0 días (crítica)' : p.holgura + ' días'}
             </dd>
           </div>
         </dl>
@@ -282,10 +282,7 @@ export function Catalogo({
   return (
     <>
       <div className="cabecera">
-        <div>
-          <h1>Catálogo de partidas</h1>
-          <p>Revisa el avance y los costos de cada frente de obra.</p>
-        </div>
+        <h1>Catálogo de partidas</h1>
         <div className="renglon">
           <button className="vbtn" onClick={() => descargar('todas')}>
             <I name="Download" />
@@ -386,7 +383,7 @@ export function Catalogo({
                       <span>
                         {x.actividad}
                         <small>
-                          {x.zona} · {x.unidad}
+                          {x.zona} ({x.unidad})
                         </small>
                       </span>
                     </button>
@@ -455,7 +452,7 @@ export function Catalogo({
         </div>
       </div>
       {modo === 'ficha' && (
-        <Modal title="Ficha de partida" sub="Catálogo" close={() => ver(null)} kind="ficha-mobile">
+        <Modal title="Ficha de partida" sub="" close={() => ver(null)} kind="ficha-mobile">
           {ficha}
         </Modal>
       )}

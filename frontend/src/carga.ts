@@ -91,7 +91,7 @@ export async function previsualizar(p: Panel, archivos: File[]): Promise<Previa>
     archivos: lote,
   })
   if (respuesta.version !== p.version)
-    throw new Error('409 · El cierre cambió. Revisa el lote de nuevo.')
+    throw new Error('409 El cierre cambió. Revisa el lote de nuevo.')
   if (!respuesta.errores.length && respuesta.filas.length && !(respuesta.token && respuesta.impacto)) {
     throw new Error('El motor no entregó una vista previa completa. Revisa el lote de nuevo.')
   }

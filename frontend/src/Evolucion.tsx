@@ -36,7 +36,7 @@ function Historial({
     <section className="ev-historial" aria-label="Cortes confirmados">
       <div className="ev-h-cab">
         <h2>Historial de cortes</h2>
-        <span>{actual.origen} · CLP sin IVA</span>
+        <span>{actual.origen} (CLP sin IVA)</span>
       </div>
       <div className="ev-tabla" tabIndex={0} role="region" aria-label="Comparación por fecha">
         <table>
@@ -70,7 +70,7 @@ function Historial({
                     aria-label={'Ver corte del ' + fecha(c.fecha, true)}
                   >
                     {fecha(c.fecha, true)}
-                    <span>v{c.revision}</span>
+                    <span>Revisión {c.revision}</span>
                   </button>
                 </th>
                 <td>{porcentaje(c.avance)}</td>
@@ -83,7 +83,7 @@ function Historial({
                   {fecha(c.entrega, true)}
                   <small>{retraso(c.atraso)}</small>
                 </td>
-                <td>{c.criticas.join(' · ') || '—'}</td>
+                <td>{c.criticas.join(', ') || '—'}</td>
               </tr>
             ))}
           </tbody>
@@ -96,17 +96,16 @@ function Historial({
       )}
       <details key={actual.revision} className="ev-fuentes">
         <summary>
-          <I name="FileStack" size={16} /> Fuentes del {fecha(actual.fecha)} ·{' '}
-          {actual.fuentes.length} <I name="ChevronDown" size={16} />
+          <I name="FileStack" size={16} /> Fuentes del {fecha(actual.fecha)} ({actual.fuentes.length}) <I name="ChevronDown" size={16} />
         </summary>
         {actual.fuentes.length ? (
           <ul>
             {actual.fuentes.map((f) => (
               <li key={f.id}>
                 <span>
-                  {f.partida || 'Programa'} · Entrada #{f.id}
+                  {f.partida || 'Programa'}, registro {f.id}
                 </span>
-                <span>{f.grail ? 'Registrada en GRAIL' : 'Registro local'}</span>
+                <span>{f.grail ? 'En la memoria de obra' : 'Solo en este equipo'}</span>
               </li>
             ))}
           </ul>
@@ -239,8 +238,8 @@ function Lectura({
           <div className="ev-sobretitulo">
             <I name={obra.semanal ? 'FlaskConical' : 'Building2'} size={16} />
             {obra.semanal
-              ? 'Ensayo semanal · Datos simulados'
-              : 'Obra ' + obra.id + ' · Revisión ' + obra.revision}
+              ? 'Ensayo semanal con datos simulados'
+              : 'Obra ' + obra.id}
           </div>
           <div className="ev-cambiar">
             <h1>{nombre(obra)}</h1>
@@ -254,13 +253,13 @@ function Lectura({
                 .filter((o) => !o.archivada)
                 .map((o) => (
                   <option value={o.id} key={o.id}>
-                    {o.nombre} · #{o.id}
+                    {o.nombre} (#{o.id})
                   </option>
                 ))}
             </select>
           </div>
           <p>
-            {obra.ubicacion && <>{obra.ubicacion} · </>}
+            {obra.ubicacion && <>{obra.ubicacion}, </>}
             {cortes.length === 1 ? '1 corte' : cortes.length + ' cortes'}
             {obra.semanal ? ' de 4' : ''}
           </p>
@@ -371,12 +370,8 @@ export function Evolucion({ id, datos, abrir, ficha, investigar, actualizado }: 
         <section className="ev-bienvenida">
           <div>
             <h1>Evolución por corte</h1>
-            <p>
-              Compara la utilidad, el margen y la entrega entre dos fechas. Las alertas muestran qué
-              cambió en terreno y qué queda por verificar.
-            </p>
             {admin ? (
-              <small>El ensayo usa cuatro semanas de datos simulados. DEMO-01 conserva su cierre.</small>
+              <small>Compara cuatro semanas de datos simulados sin cambiar el cierre de DEMO-01.</small>
             ) : (
               <p>Necesitas una obra activa asignada a tu cuenta.</p>
             )}

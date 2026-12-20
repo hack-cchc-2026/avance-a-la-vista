@@ -445,19 +445,6 @@ dialog::backdrop {
 .wide {
   width: min(805px, 95vw);
 }
-.modelo {
-  border-radius: 12px;
-  overflow: hidden;
-}
-.modelo img {
-  width: 100%;
-  object-fit: contain;
-  max-height: 50dvh;
-  animation: pop 0.2s ease;
-}
-.modelo:after {
-  inset: auto 18% 11% 18%;
-}
 .pairs {
   font-size: var(--texto-secundario);
 }
@@ -477,176 +464,6 @@ dialog::backdrop {
 .pairs dd {
   text-align: right;
   font-weight: 600;
-}
-.viewer {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 249px;
-  gap: 28px;
-}
-.model-info {
-  align-self: center;
-  gap: 22px;
-}
-.model-info .progress {
-  margin-top: 13px;
-}
-.model-info .btn {
-  justify-content: space-between;
-}
-.model-info h3 {
-  font-size: 1.3rem;
-}
-.modelo.blueprint {
-  height: clamp(250px, 53vh, 528px);
-  display: grid;
-  place-items: center;
-  border: 1px solid var(--edge);
-  background: radial-gradient(ellipse, var(--surface), var(--wash));
-}
-.modelo.blueprint:before {
-  mask-image: none;
-}
-.modelo img {
-  width: 100%;
-  height: 100%;
-  max-height: none;
-  position: absolute;
-  inset: 0;
-  object-fit: contain;
-  user-select: none;
-  pointer-events: none;
-}
-.modelo[data-magnified='true'] {
-  touch-action: none;
-  cursor: grab;
-}
-.modelo[data-magnified='true']:active {
-  cursor: grabbing;
-}
-.model-tag {
-  position: absolute;
-  left: 10px;
-  top: 10px;
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  padding: 6px 10px;
-  background: var(--surface);
-  border-radius: 7px;
-  color: var(--mid);
-  font-size: var(--texto-control);
-}
-.viewer-controls,
-.zoom-box {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-}
-.viewer-controls {
-  margin-top: 14px;
-}
-.viewer-controls .selector {
-  min-width: 260px;
-}
-.zoom-box {
-  gap: 4px;
-  border: 1px solid var(--edge);
-  border-radius: 10px;
-  padding: 2px;
-}
-.zoom-box .iconBtn:disabled {
-  opacity: 0.38;
-}
-.zoom-box output {
-  min-width: 50px;
-  text-align: center;
-  color: var(--navy);
-  font-weight: 500;
-}
-@media (max-width: 864px) {
-  .viewer {
-    grid-template-columns: 1fr;
-    gap: 18px;
-  }
-  .model-info {
-    gap: 14px;
-  }
-  .modelo.blueprint {
-    height: clamp(205px, 40vh, 370px);
-  }
-  .model-info .measure-total b {
-    font-size: 1.6rem;
-  }
-  .model-info .eyebrow {
-    margin: 0;
-  }
-  .model-tag {
-    font-size: 0.77rem;
-    top: 4px;
-    left: 4px;
-    padding: 3px 5px;
-  }
-}
-@media (max-width: 550px) {
-  .viewer-controls {
-    display: grid;
-    grid-template-columns: 1fr;
-    justify-items: center;
-  }
-  .viewer-controls .selector,
-  .zoom-box {
-    width: 100%;
-  }
-  .showroom .dialog-inner {
-    padding-inline: 15px;
-  }
-  .showroom .dialog-inner > header {
-    margin-bottom: 16px;
-  }
-  .showroom #dlg-title {
-    font-size: 1.28rem;
-  }
-}
-
-.plane-switch {
-  width: 100%;
-  min-height: 45px;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-size: var(--texto-secundario);
-  font-weight: 500;
-  border-block: 1px solid var(--edge);
-  padding: 8px 0;
-}
-.plane-switch i {
-  position: relative;
-  margin-left: auto;
-  width: 34px;
-  height: 20px;
-  border-radius: 12px;
-  background: var(--muted);
-}
-.plane-switch i:before {
-  content: '';
-  width: 14px;
-  height: 14px;
-  position: absolute;
-  left: 3px;
-  top: 3px;
-  background: white;
-  border-radius: 50%;
-  transition: transform 0.16s var(--ease);
-}
-.plane-switch[aria-checked='true'] i {
-  background: var(--cta);
-}
-.plane-switch[aria-checked='true'] i:before {
-  transform: translateX(14px);
-}
-.model-info {
-  gap: 15px;
 }
 .graph path,
 .point {
@@ -1016,7 +833,6 @@ footer.marco {
   opacity: 0.69;
   mask-image: linear-gradient(225deg, black 20%, transparent 76%);
 }
-.maqueta51::before,
 .plano-azul::before {
   content: '';
   position: absolute;
@@ -1845,7 +1661,7 @@ footer.marco {
 }
 .bitacora article {
   display: grid;
-  grid-template-columns: 48px 1fr auto;
+  grid-template-columns: minmax(0, 1fr) auto;
   padding: 22px 0;
   align-items: start;
   gap: 15px;
@@ -1854,8 +1670,13 @@ footer.marco {
 .bitacora article + article {
   border-top: 1px solid var(--edge);
 }
-.bitacora .etiqueta {
-  justify-content: center;
+.registro-cierre {
+  display: grid;
+  gap: 3px;
+  text-align: right;
+  color: var(--muted);
+  font-size: var(--texto-control);
+  font-variant-numeric: tabular-nums;
 }
 .bitacora p {
   margin-top: 4px;
@@ -2195,12 +2016,6 @@ footer.marco {
   .cambio {
     gap: 7px;
   }
-  .viewer {
-    grid-template-columns: 1fr;
-  }
-  .modelo.blueprint {
-    height: 40vh;
-  }
 }
 @media (max-width: 760px) {
   .cabecera {
@@ -2253,11 +2068,14 @@ footer.marco {
     gap: 8px;
   }
   .bitacora article {
-    grid-template-columns: 43px 1fr;
-    gap: 7px 14px;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
   }
-  .bitacora time {
-    grid-column: 2;
+  .registro-cierre {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 16px;
+    text-align: left;
   }
   .cabecera p {
     font-size: var(--texto-secundario);
@@ -2625,12 +2443,6 @@ footer.marco {
   }
   .chart-foot .cut-key + button {
     flex: 1.35;
-  }
-  .viewer-controls {
-    flex-wrap: wrap;
-  }
-  .viewer-controls .selector {
-    width: 100%;
   }
   .flotante {
     bottom: 15px;

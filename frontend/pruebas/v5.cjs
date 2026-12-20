@@ -217,7 +217,7 @@ async function probar() {
     )
     await peticion('ficha', 'Guardar ficha')
     await p.reload()
-    await texto('Centro de servicios · Norte')
+    await texto('Simulación de Centro de servicios · Norte')
     await captura(
       '04-Hoy',
       [
@@ -276,7 +276,7 @@ async function probar() {
       await clic('Revisar acta')
       assert.equal(await p.getByLabel('Fecha de referencia').inputValue(), '2030-04-15')
       if (i === 2) {
-        await texto('Posibles contradicciones · 2')
+        await texto('Posibles contradicciones (2)')
         await captura('06-Lectura')
       }
       await clic('Archivar evidencia')

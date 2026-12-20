@@ -6,7 +6,7 @@ export function Metas({ v }: { v: Vista }) {
   const g = v.indice.productividad
   return <>
     {g.unidad && <>
-      <label className="ct-campo">Productividad · especialidad opcional
+      <label className="ct-campo">Productividad (especialidad opcional)
         <select name="especialidad" value={tipo} onChange={e => seleccionar(e.target.value)}>
           <option value="">Sin meta de rendimiento</option>
           {g.tipos.map(t => <option key={t}>{t}</option>)}
@@ -21,7 +21,7 @@ export function Metas({ v }: { v: Vista }) {
         </label>
       </div>}
     </>}
-    <label className="ct-campo">Material crítico y cantidad · opcional
+    <label className="ct-campo">Material crítico y cantidad (opcional)
       <input name="material" minLength={2} maxLength={120} />
     </label>
     <label className="ct-campo">Fecha necesaria en obra<input name="necesidad" type="date" /></label>
@@ -41,9 +41,9 @@ const nombres = { despacho: 'Despacho', recepcion_parcial: 'Recepción parcial',
 function Suministro({ f, v, lector, enviar, editar }: Props & { f: Material }) {
   const [hito, elegir] = useState('')
   return <section className="b54 b54-tarea">
-    <h3>Abastecimiento · Promesa #{f.promesa}</h3>
-    <p>{f.material} · Necesario el {f.necesidad} · Pedido {f.pedido_confirmado ? 'confirmado' : 'sin confirmar'} al emitir</p>
-    {f.hitos.map(h => <small key={h.hito}>{h.fecha} · {nombres[h.hito]}</small>)}
+    <h3>Abastecimiento de la promesa #{f.promesa}</h3>
+    <p>{f.material} para el {f.necesidad}. Pedido {f.pedido_confirmado ? 'confirmado' : 'sin confirmar'} al emitir</p>
+    {f.hitos.map(h => <small key={h.hito}>{h.fecha}, {nombres[h.hito]}</small>)}
     <b>{f.cumple === null ? 'Disponibilidad total pendiente' : f.estado}</b>
     <small>Índice pendiente de validación independiente en terreno.</small>
     {!lector && f.cumple === null && (v.corte && v.corte > f.emision ?
@@ -69,9 +69,9 @@ export function Mediciones(props: Props) {
   const d = r?.datos.productividad
   return <>
     {r && d && <section className="b54 b54-tarea">
-      <h3>Productividad · Promesa #{r.id}</h3>
-      <p>{d.tipo} · Meta {d.meta} {d.unidad}/HH · Previo {d.previo} {d.unidad}/HH</p>
-      <small>{d.indice == null ? d.aviso : 'Probabilidad experimental al emitir · ' + d.indice + ' %'}</small>
+      <h3>Productividad de la promesa #{r.id}</h3>
+      <p>{d.tipo}. Meta {d.meta} {d.unidad}/HH frente a {d.previo} {d.unidad}/HH</p>
+      <small>{d.indice == null ? d.aviso : 'Probabilidad experimental al emitir de ' + d.indice + ' %'}</small>
       {!lector && (v.corte && r.datos.corte && v.corte > r.datos.corte ?
         <form data-accion="productividad" onSubmit={enviar} onChange={editar}>
           <input type="hidden" name="promesa" value={r.id} />

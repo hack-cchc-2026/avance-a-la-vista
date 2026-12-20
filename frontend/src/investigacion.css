@@ -28,7 +28,7 @@
 .inv-grid small {
   display: block;
   font-size: 0.875rem;
-  font-weight: 425;
+  font-weight: 400;
   color: var(--muted);
 }
 .investigacion .vbtn,
@@ -43,8 +43,7 @@
   --inv-senal: var(--warning-on-dark);
   padding: var(--inv-pad);
   border: 0;
-  border-top: 3px solid var(--inv-senal);
-  background: var(--fondo-controller);
+  background: var(--deep);
 }
 .inv-informe[data-tono='listo'] {
   --inv-senal: var(--ok-on-dark);
@@ -53,7 +52,7 @@
   --inv-senal: var(--error-on-dark);
 }
 .inv-grid .inv-informe .plano {
-  opacity: 0.36;
+  opacity: 0.15;
 }
 .inv-contexto,
 .inv-senal,
@@ -74,6 +73,7 @@
   font-weight: 600;
 }
 .inv-informe .microtitle {
+  text-transform: none;
   font-size: 0.875rem;
   letter-spacing: normal;
 }
@@ -83,7 +83,7 @@
   line-height: 1.15;
 }
 .inv-informe p {
-  font-size: 1.045rem;
+  font-size: 1rem;
   line-height: 1.45;
   max-width: 62ch;
 }
@@ -106,7 +106,7 @@
 }
 .inv-informe dd {
   font-size: clamp(1.3rem, 2vw, 1.85rem);
-  font-weight: 555;
+  font-weight: 600;
   letter-spacing: -0.03em;
   line-height: 1.25;
   font-variant-numeric: tabular-nums;
@@ -157,7 +157,8 @@
   margin-top: 4px;
 }
 .inv-tareas > footer {
-  padding-block: 12px;
+  justify-content: flex-end;
+  padding-block: 8px;
 }
 .inv-solicitud,
 .inv-respaldos li,
@@ -229,14 +230,14 @@
 }
 .inv-solicitud form > p {
   color: var(--ink);
-  font-size: 1.06rem;
+  font-size: 1.0625rem;
   line-height: 1.4;
-  font-weight: 485;
+  font-weight: 500;
 }
 .inv-solicitud form > label {
   color: var(--mid);
   font-size: 0.92rem;
-  font-weight: 530;
+  font-weight: 500;
   display: grid;
   gap: 6px;
   min-width: 0;
@@ -250,7 +251,7 @@
   min-height: 44px;
   font-size: 1rem;
   color: var(--ink);
-  font-weight: 425;
+  font-weight: 400;
 }
 .inv-solicitud fieldset {
   min-width: 0;

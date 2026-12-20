@@ -29,7 +29,7 @@ type Firma = { tipo: Resolucion; version: number; propuesta: string }
 const estadoRespuesta = {
   pendiente: 'Pendiente',
   si: 'Confirmado',
-  no: 'No · Bloqueado',
+  no: 'Bloqueado',
   desconocido: 'Por verificar',
 }
 
@@ -57,7 +57,7 @@ function Impacto({ panel }: { panel: Panel }) {
           {utilidad > 0 ? '+' : ''}
           {pesos(utilidad)}
         </strong>{' '}
-        de utilidad · {plazo}
+        de utilidad ({plazo})
       </p>
       {impacto.antes.id !== impacto.despues.id && (
         <div className="costes-refuerzo">
@@ -124,7 +124,7 @@ function PruebaRendimiento({
       <div className="dc-flow">
         {distinta ? (
           <p className="dc-alert" role="alert">
-            Cambió el cierre. Actualiza el panel y vuelve a probar con la nueva versión.
+            Cambió el cierre. Actualiza el panel y vuelve a probar.
           </p>
         ) : fallo ? (
           <p className="dc-alert" role="alert">
@@ -254,19 +254,19 @@ function Ruta({ panel, vista, ver, verPartida }: Consulta & Pick<Props, 'verPart
         </div>
         {sinRefuerzo(panel) ? (
           <p>
-            Entrega proyectada · {recepcion(activo.entrega)} · {retraso(activo.atraso)}
+            Entrega prevista para el {recepcion(activo.entrega)} ({retraso(activo.atraso)})
           </p>
         ) : activo.dias > 0 ? (
           <p>
-            Meta a tres turnos <b className="numero">{numero(activo.meta)} m²</b>
+            Meta a tres turnos <b className="numero">{numero(activo.meta)} m²</b>.
             {revision !== null && obs !== null ? (
               <>
                 {' '}
-                · Al ritmo observado <b className="numero">{numero(revision)} m²</b> ({numero(obs)}{' '}
+                Al ritmo observado <b className="numero">{numero(revision)} m²</b> ({numero(obs)}{' '}
                 h/m²).
               </>
             ) : (
-              ' · Rendimiento sin medir.'
+              ' Rendimiento sin medir.'
             )}
           </p>
         ) : (
@@ -303,19 +303,18 @@ function Seguimiento({ panel, accion, ocupado, controller, lector }: Omit<Props,
       <p className="dc-motive">
         <ConMontos texto={panel.motivo} />
       </p>
-      <span className="dc-note">{registro?.rol} · Motivo registrado en bitácora</span>
+      <span className="dc-note">
+        {registro?.rol && 'Decisión de ' + registro.rol + '. '}Motivo en bitácora
+      </span>
       {aprobada ? (
         <>
           <div className="dc-review">
-            <h3>
-              {control ? 'Acta registrada' : '1 tarea'} ·{' '}
-              {registro?.responsable ?? 'Responsable por confirmar'}
-            </h3>
+            <h3>{control ? 'Acta registrada' : 'Tarea asignada'}</h3>
+            <p>{registro?.responsable ?? 'Responsable por confirmar'}</p>
             {control ? (
               <p>
-                Avance al <time dateTime={control.fecha}>{fecha(control.fecha, true)}</time>
-                {' · '}
-                {numero(control.avance)} m²
+                Avance de {numero(control.avance)} m² al{' '}
+                <time dateTime={control.fecha}>{fecha(control.fecha, true)}</time>
               </p>
             ) : (
               <p>
@@ -329,7 +328,7 @@ function Seguimiento({ panel, accion, ocupado, controller, lector }: Omit<Props,
                 .
               </p>
             )}
-            {registro?.meta !== undefined && <b>Meta acumulada · {numero(registro.meta)} m²</b>}
+            {registro?.meta !== undefined && <b>Meta acumulada de {numero(registro.meta)} m²</b>}
             {registro?.tarea_id && (
               <div className="dc-receipt">
                 Tarea <span className="numero">{registro.tarea_id}</span>
@@ -340,7 +339,7 @@ function Seguimiento({ panel, accion, ocupado, controller, lector }: Omit<Props,
             <div className="dc-alert" role="alert">
               <I name="Bell" />
               <div>
-                <h3>Alerta abierta · Falta el acta</h3>
+                <h3>Falta el acta</h3>
                 <p>Solicitar la medición en terreno. Ahorro por conciliar.</p>
               </div>
             </div>
@@ -458,7 +457,7 @@ function Respaldos({
               {investigacion.partida ? 'Revisar ' + investigacion.partida : 'Revisar programa'}
             </h2>
             {optima && <p>Menor costo con {nombreDotacion(panel, optima)}</p>}
-            <p>Entrega proyectada · {recepcion(activo.entrega)}</p>
+            <p>Entrega prevista para el {recepcion(activo.entrega)}</p>
           </>
         ) : (
           <>
@@ -501,7 +500,7 @@ function Respaldos({
             {!sinEfecto && (
               <>
                 <div className="dc-flex">
-                  <h2>{jefatura ? 'Respaldos · Solo lectura' : 'Respaldos por rol'}</h2>
+                  <h2>{jefatura ? 'Respaldos (solo lectura)' : 'Respaldos por rol'}</h2>
                   <b className="dc-count" aria-live="polite">
                     {confirmados} de 4
                   </b>
@@ -628,7 +627,7 @@ function Respaldos({
       {!lector && firma && (
         <Modal
           title={aprobando ? 'Aprobar propuesta' : 'Rechazar propuesta'}
-          sub={'Jefatura · Propuesta ' + firma.propuesta}
+          sub={'Propuesta ' + firma.propuesta + ' para jefatura'}
           close={() => !ocupado && solicitar(null)}
         >
           <form className="dc-flow" onSubmit={resolver}>
@@ -639,16 +638,17 @@ function Respaldos({
               </div>
             ) : (
               <div className="dc-review">
-                <h3>
-                  {activo.id} · {activo.personas} personas · {recepcion(activo.entrega)} ·{' '}
-                  {moneda(activo.utilidad)}
-                </h3>
+                <h3>{activo.personas} personas en P165</h3>
+                <p>
+                  Entrega prevista para el {recepcion(activo.entrega)} con {moneda(activo.utilidad)}{' '}
+                  de utilidad.
+                </p>
                 <p>
                   {aprobando
                     ? 'Se creará una tarea para verificar el avance en terreno.'
                     : 'Se cerrará la propuesta sin crear una tarea.'}
                 </p>
-                {aprobando && <b>Meta acumulada · {numero(activo.meta)} m²</b>}
+                {aprobando && <b>Meta acumulada de {numero(activo.meta)} m²</b>}
                 {aprobando && activo.atraso > 0 && (
                   <p className="dc-caution">
                     La medida deja {retraso(activo.atraso)} respecto al{' '}
@@ -672,7 +672,7 @@ function Respaldos({
                 disabled={ocupado || !vigente}
                 placeholder="Indica la evidencia o restricción que respalda tu decisión."
               />
-              <span className="dc-note">Mínimo 5 caracteres · {motivo.length} de 300</span>
+              <span className="dc-note">{motivo.length} de 300 caracteres (mínimo 5)</span>
             </label>
             {fallo && vigente && (
               <p role="alert" className="dc-caution">
@@ -726,11 +726,11 @@ export function Decision(props: Props) {
         <div>
           <h1>Decisión de dotación</h1>
           <p>
-            P165 · {partida?.actividad} · {partida?.zona}
+            P165 {partida?.actividad}{partida?.zona && ', ' + partida.zona}
           </p>
         </div>
         {lector ? (
-          <span className="etiqueta">Solo lectura · {personas} personas</span>
+          <span className="etiqueta">{personas} personas (solo lectura)</span>
         ) : (
           <div className="dc-team">
             <div>

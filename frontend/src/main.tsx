@@ -36,7 +36,6 @@ import { solicitarApi } from './motor'
 import './v5.css'
 import './espacio51.css'
 import './consulta55.css'
-import { VersionServidor } from './EstadoServidor'
 type Vista = keyof typeof vistas | 'Chat'
 const grupos: [string, Vista[]][] = [
   ['Obra', ['Resumen', 'Chat', 'Análisis', 'Partidas', 'Importar']],
@@ -115,7 +114,6 @@ function Navegacion({
           <I name="Building2" size={18} />
           <span>Mis obras</span>
         </a>
-        <VersionServidor />
       </div>
     </aside>
   )
@@ -129,7 +127,7 @@ function Plazo({ dias }: { dias: number | null }) {
       }
     >
       <I name={dias === 0 ? 'CircleCheck' : 'Clock3'} size={15} />
-      <span className="plazo-largo">Plazo · {texto}</span>
+      <span className="plazo-largo">{texto}</span>
       <span className="plazo-corto">
         {dias === null ? 'Sin fecha' : dias === 0 ? 'En fecha' : dias + ' d de atraso'}
       </span>
@@ -181,6 +179,42 @@ function App(acceso: Acceso) {
     </main>
   )
 }
+// El nombre de la demo ya suele incluir el número de simulación.
+function nombreEnsayo(nombre: string) {
+  const obra = nombre.replace(/\s*·\s*simulación( \d+)?$/i, ' (simulación$1)')
+  return obra.length <= 40 && /\bsimula(?:ción|d[ao]s?)\b/i.test(obra)
+    ? obra
+    : 'Simulación de ' + nombre.replace(/\s*·\s*simulación( \d+)?$/i, '')
+}
+
+function BotonBuscar({ abrir }: { abrir: () => void }) {
+  const [oculto, ocultar] = useState(false)
+  useEffect(() => {
+    if (oculto) return
+    function descartar(e: KeyboardEvent) {
+      if (e.key === 'Escape') ocultar(true)
+    }
+    document.addEventListener('keydown', descartar)
+    return () => document.removeEventListener('keydown', descartar)
+  }, [oculto])
+  const atajo = /Mac|iPhone|iPad/.test(navigator.platform) ? '⌘ K' : 'Ctrl K'
+  return (
+    <button
+      className="lupa51"
+      aria-label="Buscar en la obra"
+      aria-keyshortcuts="Control+K Meta+K"
+      aria-haspopup="dialog"
+      onPointerEnter={() => ocultar(false)}
+      onFocus={() => ocultar(false)}
+      onClick={() => { ocultar(true); abrir() }}
+    >
+      <I name="Search" size={18} />
+      <span>Buscar</span>
+      {!oculto && <kbd aria-hidden="true">{atajo}</kbd>}
+    </button>
+  )
+}
+
 function PanelObra({
   inicial,
   cuenta,
@@ -197,7 +231,7 @@ function PanelObra({
   const [vista, ver] = useState<Vista>(() => (location.hash === '#chat' ? 'Chat' : 'Resumen'))
   useEffect(() => {
     const titulo = document.title
-    document.title = nombreVista(vista) + ' · OdinIA'
+    document.title = nombreVista(vista) + ' — OdinIA'
     return () => { document.title = titulo }
   }, [vista])
   const [compacta, plegar] = useState(false)
@@ -280,7 +314,7 @@ function PanelObra({
   const lock = useRef(false)
   const [busqueda, buscar] = useState(false)
   const [cambio, proponer] = useState<{ version: number; personas: Dotacion } | null>(null)
-  const esApple = /Mac|iPhone|iPad/.test(navigator.platform)
+  const obra = nombreEnsayo(ficha.nombre || p.calculo.obra)
   useEffect(() => {
     function atajo(e: KeyboardEvent) {
       if ((e.ctrlKey || e.metaKey) && !e.altKey && e.key.toLowerCase() === 'k') {
@@ -436,7 +470,7 @@ function PanelObra({
       }
       if (e instanceof DOMException)
         texto = 'No se pudo completar la operación. Consulta el cierre antes de reintentar.'
-      fallo(texto)
+      fallo(texto.replace(/^409[. ]+/, ''))
       return false
     } finally {
       lock.current = false
@@ -480,7 +514,7 @@ function PanelObra({
         aviso('Nuevo ensayo listo. Se conservó la bitácora.')
       } else if (a.accion === 'dotacion') {
         proponer(null)
-        aviso(resultado(sig.activo) + (revision(p).cantidad ? ' · Respaldos reiniciados' : ''))
+        aviso(resultado(sig.activo) + (revision(p).cantidad ? '. Se reiniciaron los respaldos.' : ''))
       } else if (
         a.accion === 'investigar' ||
         a.accion === 'responder_gemelo' ||
@@ -492,9 +526,9 @@ function PanelObra({
         ir('Decisión', 'propuesta-actual')
         aviso(
           sig.repetida && sig.recibo
-            ? 'Decisión recuperada · ' +
+            ? 'Decisión recuperada. ' +
                 (sig.recibo.tarea_id || sig.recibo.propuesta_id) +
-                ' · Sin duplicar el registro'
+                '. El registro se conservó.'
             : sig.historial[0]?.operacion
         )
       }
@@ -538,7 +572,7 @@ function PanelObra({
       guardarBlob(archivo, nombre)
       descargar('')
       aviso(
-        'Plantilla preparada · ' + datos.length + (datos.length === 1 ? ' partida' : ' partidas')
+        'Plantilla preparada para ' + datos.length + (datos.length === 1 ? ' partida' : ' partidas')
       )
     })
   }
@@ -563,7 +597,7 @@ function PanelObra({
           bloqueado={!!ocupado}
         />
         <div className="area51">
-          <header className="superior51">
+          <header className="superior51" data-version={p.version}>
             <button
               className="plegar51"
               title={compacta ? 'Expandir navegación' : 'Contraer navegación'}
@@ -575,32 +609,16 @@ function PanelObra({
             </button>
             <button
               className="obra51"
-              aria-label={`Configurar obra, ${ficha.nombre || p.calculo.obra}`}
-              title={ficha.nombre}
+              aria-label={`Configurar obra, ${obra}`}
+              title={obra}
               onClick={() => configurar(true)}
             >
               <img src={logo} alt="" />
-              <span>{ficha.nombre || p.calculo.obra}</span>
+              <span>{obra}</span>
               <I name="Settings2" size={15} />
             </button>
-            <div className="contexto" data-version={p.version}>
-              <span className="actual">
-                <i /> <span>Datos simulados</span>
-              </span>
-            </div>
             <div className="acciones51">
-              <button
-                className="lupa51"
-                aria-label="Buscar en la obra"
-                aria-keyshortcuts="Control+K Meta+K"
-                aria-haspopup="dialog"
-                title="Buscar partidas, zonas y respaldos"
-                onClick={() => buscar(true)}
-              >
-                <I name="Search" size={18} />
-                <span>Buscar</span>
-                <kbd>{esApple ? '⌘ K' : 'Ctrl K'}</kbd>
-              </button>
+              <BotonBuscar abrir={() => buscar(true)} />
               <button
                 ref={botonChat}
                 className="conversar51"
@@ -639,7 +657,7 @@ function PanelObra({
               <CuentaMenu cuenta={cuenta} salir={salir} configurar={() => configurar(true)} />
             </div>
           </header>
-          <ContextoMovil p={p} obra={ficha.nombre || p.calculo.obra} mostrarCorte={vista === 'Resumen'}>
+          <ContextoMovil p={p} obra={obra} mostrarPlazo={vista !== 'Resumen'}>
             <Plazo dias={p.activo.atraso} />
           </ContextoMovil>
           <main
@@ -652,7 +670,7 @@ function PanelObra({
             {lector && (
               <p className="aviso-motor v5-lectura">
                 <I name="LockKeyhole" size={16} />
-                Solo lectura · Puedes consultar esta obra y comparar alternativas.
+                Solo lectura. Puedes comparar alternativas.
               </p>
             )}
             {configuracion && (
@@ -893,7 +911,7 @@ function PanelObra({
       {descarga && (
         <Modal
           title={descarga === 'todas' ? 'Catálogo completo' : 'Plantilla de ' + descarga}
-          sub={'Descargar / Cierre v' + p.version}
+          sub={'Cierre ' + p.version}
           close={() => descargar('')}
         >
           <div className="stack">

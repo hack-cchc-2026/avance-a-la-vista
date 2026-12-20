@@ -172,15 +172,12 @@ function Evidencia({ ficha, panel, verSolicitud }: {
         {ficha.historial.length > 0 && (
           <details>
             <summary>
-              <I name="History" size={16} /> Ver historial de GRAIL <I name="ChevronDown" size={16} />
+              <I name="History" size={16} /> Ver historial <I name="ChevronDown" size={16} />
             </summary>
             <p>Puede incluir respuestas de una propuesta anterior.</p>
             {ficha.historial.map((h) => (
               <p key={h.version}>
-                <strong>
-                  v{h.version} · {h.estado}
-                </strong>{' '}
-                · {h.observacion}
+                <strong>{h.estado} (cierre {h.version})</strong> {h.observacion}
               </p>
             ))}
           </details>
@@ -238,9 +235,8 @@ function Responder({
         <OpcionesRespuesta
           valor={respuesta}
           elegir={(valor) => editar({ respuesta: valor, referencia })}
-          descripcion="gm-regla gm-consecuencia"
+          descripcion="gm-consecuencia"
         />
-        <p id="gm-regla">Roles simulados. Solo jefatura decide.</p>
         <p id="gm-consecuencia" role="status">
           {respuesta === 'no'
             ? 'El respaldo quedará bloqueado.'
@@ -261,12 +257,12 @@ function Responder({
             aria-describedby="gm-ayuda"
           />
         </label>
-        <p id="gm-ayuda">Solo datos simulados · De 2 a 120 caracteres</p>
+        <p id="gm-ayuda">Usa datos simulados de 2 a 120 caracteres.</p>
       </fieldset>
       {otros.length > 0 && (
         <p className="aviso-borrador" id="gm-borradores" role="status">
           <I name="CircleAlert" size={17} />
-          Al guardar, cambiará la versión y se perderán los borradores de {otros.join(', ')}.
+          Guardar descarta los borradores de {otros.join(', ')}.
         </p>
       )}
       <div className="gm-pie">
@@ -279,7 +275,7 @@ function Responder({
           disabled={ocupado || !!falta}
           aria-describedby={otros.length ? 'gm-falta gm-borradores' : 'gm-falta'}
         >
-          <I name="ClipboardCheck" size={17} /> Guardar respuesta
+          Guardar respuesta
         </button>
       </div>
     </form>
@@ -379,7 +375,7 @@ function Fichas({
       .then((r) => {
         if (!vigente) return
         if (r.version !== version || r.ensayo !== ronda || r.partida !== partida)
-          throw new Error('El cierre cambió. Recarga la página para revisar la versión vigente.')
+          throw new Error('El cierre cambió. Recarga la página para revisar los datos actuales.')
         mostrar(r)
       })
       .catch((e) => {
@@ -415,7 +411,7 @@ function Fichas({
             : !error &&
               vista && (
                 <>
-                  Verificación de fuentes en GRAIL · <b>{vista.memoria}</b>
+                  Memoria de obra <b>{vista.memoria.toLocaleLowerCase('es-CL')}</b>
                 </>
               )}
         </p>
@@ -462,7 +458,7 @@ function Fichas({
               {consultar && (
                 <section className="sheet gm-paso">
                   <h2>
-                    {capacidad ? capacidad.pregunta : ruta ? 'Ruta crítica · ' + ruta : 'Ruta crítica'}
+                    {capacidad ? capacidad.pregunta : ruta ? 'Ruta crítica en ' + ruta : 'Ruta crítica'}
                   </h2>
                   {capacidad && (
                     <p>
@@ -526,12 +522,9 @@ export function Gemelos({
   return (
     <div className="gm-page">
       <div className="cabecera">
-        <div>
-          <h1 ref={titulo} tabIndex={-1}>
-            Gemelos de obra
-          </h1>
-          <p>Evidencia por rol simulado</p>
-        </div>
+        <h1 ref={titulo} tabIndex={-1}>
+          Gemelos de obra
+        </h1>
         <button className="vbtn" onClick={() => controller()}>
           Ver investigación <I name="ArrowRight" size={17} />
         </button>
@@ -542,14 +535,14 @@ export function Gemelos({
           <select value={partida} onChange={(e) => seleccionar(e.target.value)} disabled={ocupado}>
             {p.partidas.map((r) => (
               <option key={r.id} value={r.id}>
-                {r.id} · {r.actividad} · {r.zona}
+                {r.id} {r.actividad}{r.zona && ', ' + r.zona}
               </option>
             ))}
           </select>
         </label>
         {partida === 'P165' && sinRefuerzo(p) ? (
           <p>
-            <I name="GitFork" size={17} /> Solo consulta · {p.investigacion.fase}
+            <I name="GitFork" size={17} /> {p.investigacion.fase} (solo consulta)
           </p>
         ) : partida === 'P165' ? (
           <p className="gm-conteo" role="status">
