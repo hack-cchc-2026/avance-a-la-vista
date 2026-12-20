@@ -311,7 +311,9 @@ def ejecutar(db, panel_fn, b, usuario, autorizar):
             "Revisa el adjunto autorizado en páginas de diez fragmentos, desde 1. "
             "La planilla es una simulación sin aplicar. Contrasta las discrepancias con la obra.",
             dict(desde=dict(type="integer", minimum=1, maximum=len(fragmentos))), (), leer_adjunto, "DOC")
-    for e in investigar(pregunta, historial, catalogo, vigente, anterior=anterior):
+    ausentes = clasificacion_partidas.validar_codigos(pregunta, (p["id"] for p in panel["calculo"]["partidas"]))
+    for e in clasificacion_partidas.investigar_con_catalogo(
+            investigar, pregunta, historial, catalogo, vigente, ausentes, anterior=anterior):
         if e["tipo"] == "herramienta" and e.get("codigo") == "DOC":
             # El modelo recibe la página autorizada. La traza pública solo conserva su procedencia.
             e = dict(e, datos={k:v for k,v in e["datos"].items() if k!="fragmentos"})

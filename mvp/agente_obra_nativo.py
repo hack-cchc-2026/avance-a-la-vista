@@ -49,7 +49,7 @@ def resumen(o):
                 costo_clp=o["costo"], criticas=[p["codigo"] for p in o["partidas"] if not p["holgura"]])
 
 
-def capacidades(sid, oid, revision, *, texto_partida=None):
+def capacidades(sid, oid, revision, *, texto_partida=None, pregunta=None):
     def leer(con):
         usuario = gestion.actual(con, sid)
         gestion.permitir(usuario, "Inicia sesión.", 401)
@@ -248,6 +248,9 @@ def capacidades(sid, oid, revision, *, texto_partida=None):
             "Indicador: subcontrato_clp, importe contratado en CLP. El verificador lo extrae del "
             "contrato vigente si identifica el código, folio y monto en el mismo documento. "
             "Indicador en_taller en puntos si Terreno identifica el tramo sin montaje confirmado.")
+    if pregunta:
+        ausentes = clasificacion_partidas.validar_codigos(pregunta, (p["codigo"] for p in obra["partidas"]))
+        return catalogo, vigente, ausentes
     return catalogo, vigente
 
 
@@ -257,11 +260,12 @@ def transmitir(b, sid):
     exigir(isinstance(pregunta, str) and 0 < len(pregunta.strip()) <= 800, "Revisa la pregunta.")
     oid, revision = numero(b.get("id"), 1), numero(b.get("revision"), 1)
     partida = cadena(b.get("partida"), 1, 20) if b.get("compartir_texto") is True else None
-    catalogo, vigente = capacidades(sid, oid, revision, texto_partida=partida)
+    catalogo, vigente, ausentes = capacidades(sid, oid, revision, texto_partida=partida, pregunta=pregunta)
 
     def flujo():
         try:
-            for e in investigar(pregunta, [], catalogo, vigente):
+            for e in clasificacion_partidas.investigar_con_catalogo(
+                    investigar, pregunta, [], catalogo, vigente, ausentes):
                 yield (json.dumps(dict(e, obra=oid, revision=revision))+"\n").encode()
             return
         except gestion.Acceso as exc:
