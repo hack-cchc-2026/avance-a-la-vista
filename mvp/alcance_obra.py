@@ -10,7 +10,11 @@ GUIA = """Para metas numéricas incluye el indicador y la unidad conocida. Si se
 fecha concreta usa fecha ISO. Reserva folio para el folio del documento. El código de una
 no conformidad, una orden o un subcontrato va en identificador. Una pregunta por el alcance
 de un acta, incluida una posible exclusión de cantidades, puede resolverse con la propia acta.
-Solo añade una meta de medición si se pide una cantidad. Para un estado solicitado usa estado.
+Solo añade una meta de medición si se pide una cantidad. El campo estado es un
+filtro previo sobre un hecho estructurado, por ejemplo una medición aceptada. Si se pregunta
+por el contenido de un documento, su alcance, el resultado de un cierre o si hubo recepción,
+ese resultado es una incógnita. En esas metas cualitativas omite estado e indicador. Busca el
+documento por su identificador y cita por separado cada conclusión y sus límites.
 Omite filtros desconocidos. El valor de un subcontrato exige una meta con
 indicador subcontrato_clp, la partida y solo buscar_grail. Busca el contrato y su código en
 las actas. Ni presupuesto ni pagos acreditan el importe contratado.

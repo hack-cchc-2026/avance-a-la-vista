@@ -108,6 +108,29 @@ class Citas(unittest.TestCase):
                 contrastar(meta, error, fila)
         self.assertNotEqual(contrastar(dict(meta,indicador="aceptado"), texto, fila)[0], "confirmada")
 
+    def test_alcance_y_exclusiones_de_un_acta_no_demuestran_una_recepcion(self):
+        meta = dict(herramientas=["buscar_grail"], partida="W2-002", identificador="NC-2")
+        metas = [dict(meta, objetivo=o) for o in ("Alcance", "Resultado del cierre", "Recepción de cantidades")]
+        fila = acta("D18", partida="W2-002",
+                    contenido="Registro NC-2 de W2-002. Se repuso señalización, sin recepción de cantidades.",
+                    ubicacion=dict(corte=FECHA, ref="F4", folio="D18", asunto="Calidad"))
+        datos = dict(estado="verificada", evidencias=[fila])
+        herramienta = harness.Herramienta("Actas", dict(entidad=dict(type="string")), ("entidad",),
+                                          lambda entidad: datos, "GRAIL")
+        catalogo = dict(buscar_grail=herramienta, cierre=harness.Herramienta("Cierre", {}, (), Mock(), "C01"),
+                        simular_programa=harness.Herramienta("Programa", {}, (), Mock(), "S05"))
+        texto = ("NC-2 de W2-002 cubre señalización [E1]. Se repuso la señalización según D18 [E1]. "
+                 "El acta excluye la recepción de cantidades [E1].")
+        turnos = [plan(*metas), conforme(3), llamadas(peticion("a","buscar_grail",entidad="W2-002")), fin(texto)]
+        with patch("gateway.turno", side_effect=turnos):
+            r = list(harness.investigar("¿Qué cubre NC-2, qué se cerró y hubo recepción?", [], catalogo,
+                                         lambda: None))[-1]
+        self.assertEqual(r["texto"], texto)
+        self.assertEqual([o["estado"] for o in r["suficiencia"]], ["solo_cita"] * 3)
+        for campo in (dict(estado="cerrado"), dict(indicador="aceptado")):
+            exigente = dict(metas[2], id="O3", **campo)
+            self.assertEqual(contrastar(exigente, texto, fila)[0], "sin_hecho")
+
     def test_presupuesto_no_confirma_el_subcontrato_con_o_sin_coincidencia(self):
         meta = dict(id="O1", objetivo="Verificar el valor vigente del subcontrato de la partida INST.",
                     herramientas=["consultar_administracion"], partida="INST")
