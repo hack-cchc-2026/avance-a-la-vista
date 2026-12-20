@@ -71,6 +71,11 @@ CONCEPTOS = {
     (3, 1): (r"\bsc-9\b", "contrat", r"\b(?:480000000 clp|480 millones)\b"),
     (3, 4): (r"\b85 puntos? instalad|instal\w* (?:en obra )?(?:son |de )?85 puntos?",),
     (3, 5): (r"\b75 puntos? (?:acept|recibid)|(?:acept|recib)\w* (?:son |de )?75 puntos?",),
+    (3, 11): ("no |falta|pendiente", "recepcion|acta|ito|firma"),
+    (3, 13): ("no |sin ", "abono|pago|transfer|giro"),
+    (4, 9): ("gastos generales", "no (?:se )?(?:increment|aument)|mantien|sin (?:increment|aument)"),
+    (4, 11): ("no |sin |falta", "minuta|firm", "ingreso|reconoc|contrato"),
+    (6, 21): ("no |sin ", "uso|usaron|utiliz|aplic", "v1|copia"),
     (3, 12): (r"\b80 puntos? (?:acept|recibid)|(?:acept|recib)\w* (?:son |de )?80 puntos?",),
     (5, 2): (r"\b2 dias?\b|dos dias", "suministro|oc-t|contractual"),
     (5, 13): ("segunda entrega|segundo despacho", "pendiente|falta|sin confirm|confirmar"),
@@ -113,8 +118,6 @@ def contenido(r, texto):
         # Excluir el opuesto explícito y números incrustados en otro valor o en un folio.
         if re.search(r"\b(?:no|sin|excepto) (?:es |son |fue )?" + re.escape(esperado) + r"(?!\w)", t):
             return False
-        if esperado == "no":
-            return t == "no" or t.startswith("no ")
         return bool(re.search(r"(?<![\w-])" + re.escape(esperado) + r"(?!\w)", t))
     return all(re.search(p, t) for p in patrones)
 
@@ -135,12 +138,13 @@ def fuentes(datos):
 
 def revisar_chat(resultado, localizadores, marcas):
     pasos = {p["referencia"]: json.loads(p["dato"]) for p in resultado.get("pasos", [])}
-    validas = bool(marcas) and marcas == set(resultado.get("referencias", [])) and marcas <= pasos.keys()
+    validas = bool(marcas) and marcas <= set(resultado.get("referencias", [])) and marcas <= pasos.keys()
     recuperados, citados, citables = set(), set(), set()
     for ref, datos in pasos.items():
         for evento, fragmento, folio in fuentes(datos):
             if localizadores.get((evento, fragmento)) != folio or not folio:
-                validas = False
+                if ref in marcas:
+                    validas = False
                 continue
             recuperados.add(folio)
             citables.add((ref, evento, fragmento, folio))
@@ -148,15 +152,21 @@ def revisar_chat(resultado, localizadores, marcas):
                 citados.add(folio)
         if ref in marcas and "C02" in datos and datos["C02"].get("numero_corte"):
             citados.add(f"corte-{datos['C02']['numero_corte']}.json")
+    # En una parcial, el balance puede enumerar fuentes que el texto publicado no cita.
+    documentales = {k for k in marcas if "GRAIL" in pasos.get(k, {})}
     for f in resultado.get("citas_actas", []):
-        if f["cita"] not in marcas or (f["cita"], f["acta"], f["ref"], f["folio"]) not in citables:
+        if f["cita"] not in marcas:
+            continue
+        if (f["cita"], f["acta"], f["ref"], f["folio"]) not in citables:
             validas = False
         else:
             citados.add(f["folio"])
+            documentales.discard(f["cita"])
+    validas = validas and not documentales
     return recuperados, citados, validas, [pasos[k] for k in marcas if k in pasos]
 
 
-def evaluar(r, paquete, ruta, resultado, localizadores, estado):
+def evaluar(r, paquete, ruta, resultado, localizadores, estado, anteriores=()):
     texto = resultado.get("conclusion", "")
     marcas = set(CITA.findall(texto))
     esperados = {f for f in r["fuentes"] if FOLIO.fullmatch(f)}
@@ -165,6 +175,7 @@ def evaluar(r, paquete, ruta, resultado, localizadores, estado):
         raise ValueError("Fuentes de referencia incompatibles con la fase.")
     if ruta == "integrado":
         recuperados, citados, validas, pasos = revisar_chat(resultado, localizadores, marcas)
+        recuperados.update(anteriores)
     else:
         recuperados, citados, pasos = visibles, marcas, []
         validas = bool(marcas) and marcas <= visibles | {"corte-4.json"}

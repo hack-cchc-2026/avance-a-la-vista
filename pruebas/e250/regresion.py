@@ -151,7 +151,7 @@ class Comparacion(lote.Serie):
 
     def comparar(self, pendiente, ruta, chat, partida, anteriores):
         self.ruta = ruta
-        self.localizadores, self.resultado = {}, {}
+        self.localizadores, self.resultado, self.recuperados = {}, {}, set()
         self.cobertura, self.modelos = False, set()
 
         def consultar(pregunta):
@@ -181,9 +181,15 @@ class Comparacion(lote.Serie):
             self.modelos.add(modelo)
         return r
 
+    def al_recuperar(self, codigo, datos):
+        # Conservar la recuperación aunque falle la verificación posterior de la respuesta.
+        for evento, ref, folio in pauta.fuentes({codigo: datos}):
+            if folio and self.localizadores.get((evento, ref)) == folio:
+                self.recuperados.add(folio)
+
     def finalizar(self, estado, motivo, ms):
         evaluacion = pauta.evaluar(
-            self.pauta, self.paquete, self.ruta, self.resultado, self.localizadores, estado
+            self.pauta, self.paquete, self.ruta, self.resultado, self.localizadores, estado, self.recuperados
         )
         evaluacion["cobertura"] = self.cobertura
         evaluacion["modelos_informados"] = sorted(self.modelos)

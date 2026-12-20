@@ -94,6 +94,8 @@ def causa(exc):
 
 
 class Serie:
+    al_recuperar = None
+
     def __init__(self, db, perfil, clave, max_llamadas, notificar=print):
         self.db = db
         self.perfil, self.clave = perfil, clave
@@ -199,7 +201,7 @@ class Serie:
         self.fallo = None
         inicio = time.monotonic()
         with patch.object(gateway, "_enviar", self.solicitar):
-            estado, motivo = medir(consultar, caso.pregunta)
+            estado, motivo = medir(consultar, caso.pregunta, self.al_recuperar)
         ms = round(1000 * (time.monotonic() - inicio))
         if estado == "pendiente" and not self.fallo:
             self.fallo = motivo
@@ -216,7 +218,7 @@ class Serie:
         self.actualizar("estado=?, causa=?, ms=?", estado, motivo, ms)
 
 
-def medir(consultar, pregunta):
+def medir(consultar, pregunta, al_recuperar=None):
     """Conservar solo la fase y el código del rechazo. Nunca el contenido de la excepción."""
     investigar = harness.investigar
     fase = "plan_invalido"
@@ -224,6 +226,8 @@ def medir(consultar, pregunta):
     def observar(*args, **kwargs):
         nonlocal fase
         for evento in investigar(*args, **kwargs):
+            if al_recuperar and evento["tipo"] == "herramienta":
+                al_recuperar(evento["codigo"], evento["datos"])
             if evento["tipo"] in ("objetivos", "plan", "herramienta"):
                 fase = "herramienta_rechazada"
             elif evento["tipo"] == "verificacion":

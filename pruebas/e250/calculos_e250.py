@@ -40,7 +40,7 @@ OPERACIONES = {
     ast.Mult: operator.mul,
     ast.Div: operator.truediv,
 }
-ECUACION = re.compile(r"(?<![\w.,])([()0-9+*/. ×÷−-]{3,160})[ ]*=[ ]*([^\n\[]+)")
+ECUACION = re.compile(r"(?<![\w.,])([(0-9][()0-9+*/ ×÷−-]{2,159})[ ]*=[ ]*([^\n\[]+)")
 UNIDADES = {"%": r"%|por ciento", "CLP": r"clp|pesos", "t": r"t|toneladas?", "m²": r"m[²2]|metros cuadrados"}
 
 
@@ -150,7 +150,10 @@ def motor(r, paquete, datos, valor, unidad, texto):
         )
         return (
             pago.get(campo) == valor
-            and bool(re.search(concepto, texto))
+            and any(
+                re.search(concepto, frase) and contiene(frase, valor, unidad)
+                for frase in re.split(r"[.;\n]", texto)
+            )
             and all(pago.get(k) == v for k, v in esperados.items())
         )
     if obra == 2:
