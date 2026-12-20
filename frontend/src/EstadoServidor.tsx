@@ -1,6 +1,7 @@
-import { useRef, useSyncExternalStore } from 'react'
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { createPortal } from 'react-dom'
 import { fetchPanel } from './sesion'
+import { I } from './ui'
 import './estado-servidor.css'
 
 export type Servicios = {
@@ -87,82 +88,132 @@ function suscribir(notificar: () => void) {
 const leer = () => datos
 const sinSuscripcion = () => () => {}
 
+export { actualizar as actualizarEstadoServidor }
+
 export function useEstadoServidor(activo = true) {
   return useSyncExternalStore(activo ? suscribir : sinSuscripcion, leer)
 }
 
-export function VersionServidor() {
-  const { estado, commit } = useEstadoServidor()
+function CopiarVersion({ commit }: { commit: string }) {
+  const [aviso, informar] = useState('')
+  async function copiar() {
+    try {
+      await navigator.clipboard.writeText(commit)
+      informar('Identificador copiado')
+    } catch {
+      informar('No se pudo copiar. Selecciona el identificador y cópialo manualmente.')
+    }
+  }
+  return (
+    <>
+      <code>{commit}</code>
+      <div className="srv-copia">
+        <button type="button" className="vbtn" onClick={copiar}>
+          Copiar identificador
+        </button>
+        <span role="status">{aviso}</span>
+      </div>
+    </>
+  )
+}
+
+function DetalleServidor({ servicios, cerrar }: { servicios: Servicios; cerrar: () => void }) {
+  const { estado, commit, grail, flash, recuperando } = servicios
   const detalle = useRef<HTMLDialogElement>(null)
-  if (!commit)
-    return (
-      <span className="srv-id" title="El servidor no informa una revisión de Git.">
-        <span>Servidor</span>
-        <code>{estado === 'listo' ? 'Sin SHA' : '—'}</code>
-      </span>
-    )
+  useEffect(() => {
+    detalle.current?.showModal()
+  }, [])
+  return (
+    <dialog
+      className="srv-detalle"
+      ref={detalle}
+      aria-label="Estado del sistema"
+      onClose={cerrar}
+      onCancel={(e) => e.stopPropagation()}
+      onClick={(e) => {
+        if (e.target === e.currentTarget) e.currentTarget.close()
+      }}
+    >
+      <div>
+        <header>
+          <h2>Estado del sistema</h2>
+          <button
+            type="button"
+            className="iconBtn"
+            aria-label="Cerrar"
+            onClick={() => detalle.current?.close()}
+          >
+            <I name="X" size={20} />
+          </button>
+        </header>
+        <div aria-live="polite">
+          {estado === 'listo' ? (
+            <>
+              <dl>
+                <div>
+                  <dt>GRAIL</dt>
+                  <dd>{recuperando ? 'Reiniciando' : grail ? 'Activo' : 'Inactivo'}</dd>
+                </div>
+                <div>
+                  <dt>Servicio externo</dt>
+                  <dd>{flash ? 'Configurado' : 'Inactivo'}</dd>
+                </div>
+              </dl>
+              <p>
+                {grail && !recuperando && 'GRAIL verifica los respaldos al investigar. '}
+                Consultar el estado no envía información a la IA.
+              </p>
+            </>
+          ) : estado === 'error' ? (
+            <p className="srv-error">
+              Estado sin confirmar. No se pudo consultar el servidor. Revisa la conexión.
+            </p>
+          ) : (
+            <p>Consultando servicios…</p>
+          )}
+          {(commit || estado === 'listo') && (
+            <h3>{estado === 'error' ? 'Última versión conocida' : 'Versión del servidor'}</h3>
+          )}
+          {estado === 'listo' && !commit && <p>Identificador no disponible</p>}
+        </div>
+        {commit && <CopiarVersion key={commit} commit={commit} />}
+      </div>
+    </dialog>
+  )
+}
+
+export function VersionServidor() {
+  const servicios = useEstadoServidor()
+  const [abierto, abrir] = useState(false)
+  const error = servicios.estado === 'error'
+  const etiqueta = error ? 'Estado sin confirmar' : 'Estado del sistema'
   return (
     <>
       <button
         className="srv-id"
         type="button"
-        title={commit}
+        title={etiqueta}
+        aria-label={etiqueta}
         aria-haspopup="dialog"
-        onClick={() => detalle.current?.showModal()}
+        data-estado={servicios.estado}
+        onClick={() => abrir(true)}
       >
-        <span>{estado === 'error' ? 'Último servidor' : 'Servidor'}</span>
-        <code>{commit.slice(0, 8)}</code>
+        <I name={error ? 'TriangleAlert' : 'Info'} />
+        <span role="status">{etiqueta}</span>
       </button>
-      {createPortal(
-        <dialog className="srv-detalle" ref={detalle} aria-label="Versión del servidor">
-          <form method="dialog">
-            <h2>Versión del servidor</h2>
-            <p>
-              {estado === 'error'
-                ? 'Última revisión conocida. No se pudo actualizar la conexión.'
-                : 'Revisión de Git que informó el servidor al iniciar.'}
-            </p>
-            <code>{commit}</code>
-            <button className="vbtn dark" type="submit">
-              Cerrar
-            </button>
-          </form>
-        </dialog>,
-        document.body
-      )}
+      {abierto &&
+        createPortal(
+          <DetalleServidor servicios={servicios} cerrar={() => abrir(false)} />,
+          document.body
+        )}
     </>
   )
 }
 
 export function EstadoServidor() {
-  const { estado, grail, flash, recuperando } = useEstadoServidor()
   return (
-    <div className="estado52" role="status" aria-label="Estado del servidor">
-      <div className="estado52-interior">
-        {estado === 'listo' ? (
-          <>
-            <span
-              className="estado52-servicio"
-              data-activo={grail}
-              title="La verificación de los respaldos se comprueba en cada investigación."
-            >
-              GRAIL {recuperando ? 'reiniciando' : grail ? 'activo' : 'inactivo'}
-            </span>
-            <span
-              className="estado52-servicio"
-              data-activo={flash}
-              title="La configuración se verifica en el servidor sin contactar con el servicio externo."
-            >
-              Servicio externo {flash ? 'configurado' : 'inactivo'}
-            </span>
-          </>
-        ) : (
-          <span className="estado52-servicio" data-activo={false}>
-            {estado === 'error' ? 'Estado sin confirmar' : 'Consultando servicios…'}
-          </span>
-        )}
-        <VersionServidor />
-      </div>
+    <div className="estado52">
+      <VersionServidor />
     </div>
   )
 }

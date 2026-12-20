@@ -59,7 +59,7 @@ export function ConfiguracionIA({ guardado }: { guardado: () => void }) {
         informar('Catálogo recibido. Selecciona un modelo de chat o escribe su identificador.')
       } else if (accion === 'probar') {
         await gestionar('ia', datos)
-        informar('Prueba correcta. ' + modelo + ' respondió con JSON válido. La configuración activa sigue igual.')
+        informar('Prueba correcta. ' + modelo + ' respondió correctamente. La configuración activa sigue igual.')
       } else {
         const r = await gestionar<Perfil>('ia', accion === 'restaurar' ? { accion, revision: actual.revision } : datos)
         cargar(r)
@@ -75,7 +75,7 @@ export function ConfiguracionIA({ guardado }: { guardado: () => void }) {
   const misma = actual && actual.base === base.trim()
   return (
     <section className="ia-config">
-      <div className="ct-titulo"><div><p>Administración · Todas las obras</p><h1>Configuración de OdinIA</h1></div></div>
+      <div className="ct-titulo"><div><h1>Configuración de OdinIA</h1></div></div>
       {!actual ? <p role="status">{error || 'Consultando configuración…'}</p> : !actual.habilitado ?
         <p>Servidor en modo local. Inícialo con <code>--habilitar-proveedor</code> para conectar una API.</p> :
         <div className="ia-columnas">
@@ -85,12 +85,12 @@ export function ConfiguracionIA({ guardado }: { guardado: () => void }) {
               <input type="url" autoComplete="off" placeholder="https://api.example.com/v1" value={base}
                 onChange={e => { url(e.target.value); clave(''); listar([]); elegir('') }} />
             </label>
-            <label>Bearer
-              <input type="password" autoComplete="new-password" spellCheck={false} value={bearer}
+            <label>Clave de acceso
+              <input type="password" autoComplete="new-password" spellCheck={false} aria-describedby="ayuda-clave-ia" value={bearer}
                 placeholder={misma && actual.configurada ? '••••••••  Conservar credencial' : 'Pega el token de la API'}
                 onChange={e => { clave(e.target.value); listar([]) }} />
             </label>
-            <small>{misma && actual.configurada ? 'Deja el campo vacío para conservar el bearer actual.' :
+            <small id="ayuda-clave-ia">{misma && actual.configurada ? 'Deja el campo vacío para conservar la clave actual.' :
               'Al cambiar de API debes introducir otra credencial. Es opcional en localhost.'}</small>
             <div className="ia-modelo">
               <label>Modelo
@@ -128,8 +128,8 @@ export function ConfiguracionIA({ guardado }: { guardado: () => void }) {
             <dl>
               <dt>Modelo activo</dt><dd>{actual.modelo || 'Sin definir'}</dd>
               <dt>API</dt><dd>{actual.base || 'Sin definir'}</dd>
-              <dt>Bearer</dt><dd>{actual.configurada ? 'Configurado · ' + actual.origen : 'Sin credencial'}</dd>
-              <dt>Origen del perfil</dt><dd>{actual.personalizada ? 'SQLite local' : 'Configuración del servidor'}</dd>
+              <dt>Clave de acceso</dt><dd>{actual.configurada ? 'Configurada (' + actual.origen + ')' : 'Sin credencial'}</dd>
+              <dt>Origen del perfil</dt><dd>{actual.personalizada ? 'Perfil personalizado del servidor' : 'Configuración del servidor'}</dd>
             </dl>
             <p>El modelo se usa en el chat, el Controller y el análisis documental. Los cambios se aplican a todos los usuarios.</p>
             {actual.personalizada && <button type="button" className="vbtn" disabled={!!tarea} onClick={() => ejecutar('restaurar')}>Restaurar perfil inicial</button>}

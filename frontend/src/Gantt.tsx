@@ -46,6 +46,8 @@ export function Gantt({
   const criticas = vista.criticas ?? (activo.id === vista.id ? panel.criticas : null)
   const otros = vista.frentes ?? []
   const filas = [...vista.ruta, ...otros]
+  // Una cadena distinta se dibuja de inmediato, sin interpolar entre funciones distintas.
+  const cadena = filas.map(t => t.id + ('critica' in t ? (t.critica ? '-par' : '-hol') : '')).join('/')
   const anio = (iso: string) => iso.slice(0, 4) !== calculo.objetivo.slice(0, 4)
   return (
     <div
@@ -56,9 +58,15 @@ export function Gantt({
       role="region"
     >
       <div className="dc-flex">
-        <h2>Ruta a la recepción</h2>
+        <div>
+          <h2>Ruta a la recepción</h2>
+          <p className="dc-note" id="gt-consulta">
+            Solo consulta. La dotación activa es de {activo.personas} personas.
+          </p>
+        </div>
         <Selector
           aria="Consultar ruta por dotación"
+          descripcion="gt-consulta"
           current={vista.personas}
           labels={escenarios.map((e) => e.personas + ' pers.')}
           values={escenarios.map((e) => e.personas)}
@@ -67,7 +75,7 @@ export function Gantt({
       </div>
       <div className="dc-flex gt-status" role="status">
         <b>
-          {vista.id} · {fecha(vista.entrega, true)} · {retraso(vista.atraso)}
+          Con {vista.personas} personas, entrega el {fecha(vista.entrega, true)} ({retraso(vista.atraso)})
         </b>
         <span>Meta {fecha(calculo.objetivo, true)}</span>
       </div>
@@ -84,7 +92,7 @@ export function Gantt({
             </div>
             <span>Inicio y término</span>
           </div>
-          <ol className="dc-path" aria-label={'Ruta y frentes en paralelo de ' + vista.id}>
+          <ol key={panel.version + ':' + cadena} className="dc-path" aria-label={'Ruta y frentes en paralelo con ' + vista.personas + ' personas'}>
             {filas.map((t, indice) => {
               const adicional = 'critica' in t
               const estado = adicional ? (t.critica ? 'paralela' : 'holgura') : undefined
@@ -124,7 +132,7 @@ export function Gantt({
                   <span className="gt-dates">
                     <time dateTime={t.desde}>{fecha(t.desde, anio(t.desde))}</time> –{' '}
                     <time dateTime={t.hasta}>{fecha(t.hasta, anio(t.hasta))}</time>
-                    <span className="sr-only"> · {t.dias} días</span>
+                    <span className="sr-only">, {t.dias} {t.dias === 1 ? 'día' : 'días'}</span>
                   </span>
                 </li>
               )
@@ -154,6 +162,9 @@ export function Gantt({
                 ),
               )}
       </div>
+      {verPartida && !!criticas?.length && vista.personas !== activo.personas && (
+        <p className="dc-note">Las fichas muestran el cierre activo de {activo.personas} personas.</p>
+      )}
       {otros.some((t) => t.critica) && (
         <p className="dc-note">
           Las partidas críticas en paralelo también deben terminar a tiempo para mantener la

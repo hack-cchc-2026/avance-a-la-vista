@@ -1,17 +1,17 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { Panel } from './motor'
-import { EstadoServidor, useEstadoServidor } from './EstadoServidor'
+import { useEstadoServidor } from './EstadoServidor'
 import { type Previa, ejemplo } from './carga'
 import { createPortal } from 'react-dom'
 import { I, Modal } from './ui'
-import { fecha, pesos } from './formato'
+import { fecha, pesos, pesosConSigno } from './formato'
 import { guardarBlob } from './Importar'
-import { Plano } from './Modelo'
-import { prepararAdjunto, VistaAdjunto, type Adjunto } from './AdjuntoChat'
+import { originalesAdjunto, prepararAdjunto, VistaAdjunto, type Adjunto } from './AdjuntoChat'
 import { fetchPanel, cuentaId } from './sesion'
 import {
   conversar,
   exportarHilo,
+  filtroHistorial,
   avisoChat,
   leerHilos,
   prefijoChat,
@@ -36,11 +36,12 @@ type Props = {
   abrirArchivo?: () => void
   preguntaExterna?: { texto: string; id: number }
   lector?: boolean
-  ir: (destino: 'Controller' | 'Resumen' | 'Gemelos' | 'Decisión') => void
+  ir: (destino: 'Controller' | 'Resumen' | 'Gemelos' | 'Decisión', ancla?: 'comparador') => void
   informe: () => void
   actualizar: () => Promise<void>
   revisar: (previa: Previa, lote: File[]) => void
 }
+const costoConsulta = 'Hasta 11 llamadas con costo por consulta.'
 const preguntaDoc =
   'Analiza el adjunto, contrasta con los gemelos e identifica riesgos y próximos pasos.'
 // La traza con modelo y consumo solo se muestra en la sesión que la recibió.
@@ -93,7 +94,7 @@ function ChatActual({
   const [permiso, autorizar] = useState(false)
   const [expirado, vencer] = useState(false)
   const [arrastre, resaltar] = useState(false)
-  const [modal, abrir] = useState<'historial' | 'eliminar' | 'datos' | null>(null)
+  const [modal, abrir] = useState<'historial' | 'eliminar' | 'datos' | 'preguntas' | null>(null)
   const [pendiente, bajar] = useState(false)
   const servicios = useEstadoServidor(visible)
   const perfil = servicios.estado === 'cargando' ? null : servicios.flash
@@ -105,10 +106,8 @@ function ChatActual({
     mostrarRespuesta(false)
   }, [p.version])
   useEffect(() => {
-    if (perfil === false) {
-      autorizar(false)
-    }
-  }, [perfil])
+    autorizar(false)
+  }, [perfil, servicios.modelo])
   const campo = useRef<HTMLTextAreaElement>(null),
     archivo = useRef<HTMLInputElement>(null)
   const log = useRef<HTMLDivElement>(null),
@@ -211,7 +210,7 @@ function ChatActual({
       const guardado = localStorage.getItem(claveHilo(cuenta, h))
       if (base !== undefined) return guardado === base
       // Los hilos anteriores conservaban también los datos de consumo.
-      const visible = guardado && JSON.stringify(JSON.parse(guardado, filtroChat))
+      const visible = guardado && JSON.stringify(JSON.parse(guardado, filtroHistorial))
       return visible === serializarHilo(h) || visible === JSON.stringify(h, filtroChat)
     } catch {
       return base === null
@@ -331,7 +330,8 @@ function ChatActual({
         (e) => {
           registro.eventos = [...registro.eventos, e]
           cambiar({ ...registro })
-        }
+        },
+        originalesAdjunto(adjunto)
       )
       if (control.signal.aborted) throw new CambioCierre('El cierre cambió. Vuelve a consultar.')
       registro.respuesta = r
@@ -393,7 +393,7 @@ function ChatActual({
       value={borrador}
       maxLength={800}
       aria-label="Mensaje para OdinIA"
-      aria-describedby={perfil === true ? undefined : "ch-limite"}
+      aria-describedby={!resumen && perfil === false ? 'ch-sin-ia' : 'ch-limite'}
       ref={campo}
       onChange={(e) => editar(e.currentTarget.value)}
       onKeyDown={(e) => {
@@ -411,8 +411,83 @@ function ChatActual({
       }
     />
   )
-  const avisoEnvio = perfil === null ? 'Consultando servicios…'
-    : !perfil ? 'IA no disponible. Revisa la configuración con el administrador.' : null
+  const informacionIA = modal === 'datos' && (
+    <Modal
+      title="Qué se comparte al enviar"
+      sub="Solo lectura"
+      close={() => abrir(null)}
+    >
+      <div className="stack">
+        <p>
+          El servicio externo recibe la pregunta
+          completa, hasta 20 turnos asistidos de este hilo y cierre guardados en el servidor, y
+          datos seleccionados de las herramientas.
+        </p>
+        <p>
+          Las planillas comparten el impacto y los cambios. Para las actas se requiere tu
+          autorización en cada consulta y para la extracción de hechos. Las citas quedan en el
+          historial local y su descarga.
+        </p>
+        <p>
+          El archivo queda en el servidor local. La IA puede recibir los hechos verificados y
+          las diferencias de la memoria de obra si la consulta los requiere.
+        </p>
+        <p>
+          Usa solo datos simulados. {costoConsulta} Si la conexión se corta debes volver a preguntar.
+        </p>
+        <button className="vbtn dark" onClick={() => abrir(null)}>
+          Entendido
+        </button>
+      </div>
+    </Modal>
+  )
+  const avisoIA = (
+    <div className="aviso-ia">
+      <span id="ch-limite" role="status">
+        {perfil === null
+          ? 'Consultando disponibilidad de IA…'
+          : servicios.estado === 'error'
+            ? 'No se pudo comprobar la conexión con el servidor.'
+            : !perfil
+              ? 'Un administrador debe configurar la IA para habilitar el chat.'
+              : (servicios.modelo || 'IA configurada') + '. ' + costoConsulta}
+      </span>
+      {perfil ? (
+        <button type="button" onClick={() => abrir('datos')} aria-haspopup="dialog">
+          <I name="Info" size={15} /> Qué se envía
+        </button>
+      ) : null}
+    </div>
+  )
+  const atajos = (
+    <>
+      <Preguntas p={p} elegir={elegir} breve />
+      {p.sugerencias.length > 0 && (
+        <button
+          type="button"
+          className="preguntas55"
+          aria-haspopup="dialog"
+          onClick={() => abrir('preguntas')}
+        >
+          <I name="ListChecks" size={16} /> Preguntas del corte
+        </button>
+      )}
+      {modal === 'preguntas' && (
+        <Modal title="Preguntas del corte" sub={fecha(p.calculo.corte, true)} close={() => abrir(null)}>
+          <div className="lista-preguntas55">
+            <Preguntas
+              p={p}
+              elegir={(texto) => {
+                abrir(null)
+                elegir(texto)
+                requestAnimationFrame(() => campo.current?.focus())
+              }}
+            />
+          </div>
+        </Modal>
+      )}
+    </>
+  )
   const problema = aviso && (
     <div className="ch-error" role="alert">
       <span>{aviso}</span>
@@ -450,15 +525,11 @@ function ChatActual({
                 <I name={ocupado ? 'LoaderCircle' : 'ArrowUp'} size={20} />
               </button>
             </form>
-            {avisoEnvio && <div id="ch-limite" className="limite55">{avisoEnvio}</div>}
+            {avisoIA}
+            {informacionIA}
             <div className="debajo55">
-              <Preguntas p={p} elegir={elegir} breve />
-              <button className="abrir55" onClick={ampliar}>
-                <I name="Maximize2" size={15} /> Abrir chat
-              </button>
-            </div>
-            {ultimo && (
-              <div className="ultimo55">
+              {atajos}
+              {ultimo && (
                 <button
                   className="plegar55"
                   aria-expanded={desplegar}
@@ -470,9 +541,16 @@ function ChatActual({
                     : desplegar
                       ? 'Ocultar respuesta'
                       : 'Ver última respuesta'}
-                  {ultimo.version !== p.version && ' · Cierre anterior'}
+                  {ultimo.version !== p.version && ' (cierre anterior)'}
                   <I name="ChevronDown" size={16} />
                 </button>
+              )}
+              <button className="abrir55" onClick={ampliar}>
+                <I name="Maximize2" size={16} /> Abrir chat
+              </button>
+            </div>
+            {ultimo && (
+              <div className="ultimo55">
                 {desplegar && (
                   <Intercambio
                     t={ultimo}
@@ -499,18 +577,16 @@ function ChatActual({
   }
   const panel = (
     <>
-      <section className="ch-obra plano-azul">
-        <Plano />
+      <section className="ch-obra">
         <div className="ch-rotulo">
-          <span />
-          Cierre vigente · v{p.version}
+          Cierre del {fecha(p.calculo.corte, true)}
         </div>
         <div className="ch-indicadores">
           <div>
             Utilidad prevista<b>{pesos(p.activo.utilidad)}</b>
           </div>
           <div>
-            Entrega H05<strong>{fecha(p.activo.entrega, true)}</strong>
+            Entrega proyectada<strong>{fecha(p.activo.entrega, true)}</strong>
           </div>
         </div>
         <button
@@ -520,7 +596,7 @@ function ChatActual({
           }}
         >
           <span>
-            {p.investigacion.partida ?? 'H05'} · {p.investigacion.fase}
+            {p.investigacion.fase} ({p.investigacion.partida ?? 'H05'})
           </span>
           <I name="ArrowRight" size={17} />
         </button>
@@ -532,7 +608,7 @@ function ChatActual({
             Nueva conversación
           </button>
         )}
-        <div className="ch-rotulo">Historial · Ensayo {ensayo}</div>
+        <div className="ch-rotulo">Historial</div>
         <div className="ch-lista">
           {hilos.map((h) => (
             <button
@@ -549,7 +625,7 @@ function ChatActual({
             <p>
               {lector
                 ? 'No hay conversaciones de tu cuenta en este ensayo.'
-                : 'Las conversaciones de tu cuenta se guardarán en este navegador.'}
+                : 'Aquí verás tus conversaciones guardadas en este navegador.'}
             </p>
           )}
         </div>
@@ -627,12 +703,12 @@ function ChatActual({
           >
             <I name={lateral ? 'History' : 'PanelLeft'} />
           </button>
-          {lateral ? <h2>Chat de obra</h2> : <h1>Chat con OdinIA</h1>}
-          {(lector || !habilitado) && (
-            <span className="ch-modelo">
-              {lector ? 'Solo lectura' : perfil === false ? 'IA no disponible' : 'Consultando…'}
-            </span>
+          {lateral ? <h2>Chat de obra</h2> : (
+            <h1>Chat <span className="titulo55">con OdinIA</span><span className="corto55">IA</span></h1>
           )}
+          <span className="ch-modelo">
+            {lector ? 'Solo lectura' : 'Corte al ' + fecha(p.calculo.corte, true)}
+          </span>
           <div className="ch-herramientas">
             {hilo && (
               <>
@@ -697,10 +773,10 @@ function ChatActual({
         </div>
         {problema}
         {perfil === false && !lector && (
-          <div className="ch-error local51" role="status">
+          <div className="ch-error local51" id="ch-sin-ia" role="status">
             {servicios.estado === 'error'
               ? 'No se pudo consultar el estado del servidor.'
-              : 'El chat requiere un proveedor de IA configurado.'}
+              : 'Un administrador debe configurar la IA para habilitar el chat.'}
             <button onClick={informe}>Revisar localmente</button>
           </div>
         )}
@@ -735,14 +811,13 @@ function ChatActual({
               ) : impacto ? (
                 <section className="ch-efecto" aria-label="Impacto simulado de la planilla">
                   <div className="ch-rotulo">
-                    <I name="FileSpreadsheet" size={17} /> Simulación local · Sin aplicar
+                    <I name="FileSpreadsheet" size={17} /> Simulación sin aplicar
                   </div>
                   <div className="ch-comparar">
                     <div>
                       Variación de utilidad
                       <strong data-riesgo={impacto.utilidad < 0}>
-                        {impacto.utilidad > 0 ? '+' : ''}
-                        {pesos(impacto.utilidad)}
+                        {pesosConSigno(impacto.utilidad)}
                       </strong>
                     </div>
                     <div>
@@ -754,7 +829,7 @@ function ChatActual({
                   </div>
                   <div className="ch-ruta">
                     <I name="Route" size={17} /> Partidas críticas{' '}
-                    <b>{impacto.despues.criticas.join(' · ') || 'Sin partidas críticas'}</b>
+                    <b>{impacto.despues.criticas.join(', ') || 'Sin partidas críticas'}</b>
                   </div>
                 </section>
               ) : (
@@ -771,7 +846,7 @@ function ChatActual({
                 </div>
               )
             ) : (
-              <div className="ch-mensajes">
+              <div className="ch-mensajes" key={hilo?.id}>
                 {hilo?.turnos.map((t, i) => (
                   <Intercambio
                     key={i}
@@ -800,9 +875,7 @@ function ChatActual({
         {!lector && (
           <div className="ch-pie">
             <div className="ch-adjuntos">
-              {hilo && !turno && !adjunto && !leyendo && Boolean(p.sugerencias.length) && (
-                <Preguntas p={p} elegir={elegir} breve />
-              )}
+              {hilo && !turno && !adjunto && !leyendo && p.sugerencias.length > 0 && atajos}
               {leyendo && (
                 <div className="ch-leyendo" role="status">
                   Validando en el servidor local…
@@ -880,16 +953,9 @@ function ChatActual({
                 </button>
               </div>
             </form>
-            <div className="ch-privacidad" id="ch-limite">
-              {avisoEnvio && <span>{avisoEnvio}</span>}
-              <button type="button" onClick={() => abrir('datos')}>
-                <I name="Info" size={14} />
-                Qué se envía
-              </button>
-            </div>
+            {perfil !== false && avisoIA}
           </div>
         )}
-        {visible && <EstadoServidor />}
         {arrastre && (
           <div className="ch-soltar">
             <I name="CloudUpload" size={34} />
@@ -902,6 +968,7 @@ function ChatActual({
           ? 'Respuesta disponible en el chat.'
           : ''}
       </span>
+      {informacionIA}
       {modal === 'historial' && (
         <Modal
           title="Cierre y conversaciones"
@@ -931,37 +998,6 @@ function ChatActual({
                 Eliminar del navegador
               </button>
             </div>
-          </div>
-        </Modal>
-      )}
-      {modal === 'datos' && (
-        <Modal
-          title="Qué se comparte al enviar una pregunta"
-          sub="Chat de obra · Solo lectura"
-          close={() => abrir(null)}
-        >
-          <div className="stack">
-            <p>
-              El servicio externo recibe la pregunta
-              completa, hasta 20 turnos asistidos de este hilo y cierre guardados en el servidor, y
-              datos seleccionados de las herramientas.
-            </p>
-            <p>
-              Las planillas comparten el impacto y los cambios. Para las actas se requiere tu
-              autorización en cada consulta y para la extracción de hechos. Las citas quedan en el
-              historial local y su descarga.
-            </p>
-            <p>
-              El archivo queda en el servidor local. La IA puede recibir los hechos verificados y
-              las diferencias de GRAIL si la consulta los requiere.
-            </p>
-            <p>
-              Usa solo datos simulados. Cada consulta puede generar hasta ocho
-              llamadas con costo. Si la conexión se corta debes volver a preguntar.
-            </p>
-            <button className="vbtn dark" onClick={() => abrir(null)}>
-              Entendido
-            </button>
           </div>
         </Modal>
       )}

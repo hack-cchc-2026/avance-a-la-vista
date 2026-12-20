@@ -41,9 +41,10 @@ async function ensayo() {
   const ver = (t) => p.getByText(t, { exact: true }).first().waitFor()
   const estado = async () => (await p.request.get(url + '/api/estado')).json()
   const version = async (v) => {
-    await p.locator('.contexto[data-version="' + v + '"]').waitFor()
-    if (p.viewportSize().width >= 768) assert(await p.locator('.contexto .actual b').isVisible())
-    assert.equal(await p.locator('.contexto .actual b').textContent(), 'v' + v)
+    const cabecera = p.locator('.superior51[data-version="' + v + '"]')
+    await cabecera.waitFor()
+    assert.match(await cabecera.locator('.obra51').getAttribute('aria-label'), /simula/i)
+    assert.doesNotMatch(await cabecera.innerText(), /Datos simulados|\bv[0-9]+\b/i)
   }
   const foto = async (name, fullPage = true) => {
     if (!vistas) return
@@ -106,7 +107,7 @@ async function ensayo() {
     return r
   }
   async function responder(respuesta = 'si', referencia = 'Respaldo simulado', avance) {
-    const form = p.locator('.inv-solicitud[open] form')
+    const form = p.locator('.inv-solicitud form:visible')
     if (avance != null) await form.locator('input[name=avance]').fill(String(avance))
     else
       await form
@@ -119,7 +120,7 @@ async function ensayo() {
   async function preguntar(tema, captura = false) {
     const antes = await estado()
     const previas = trafico.length
-    await click('Consultar al Controller')
+    await click(await p.locator('main[aria-label="Análisis"]').isVisible() ? 'Chat IA' : 'Preguntar en Chat IA')
     const campo = p.getByRole('textbox', { name: 'Mensaje para OdinIA' })
     await campo.fill(tema)
     assert(await boton('Enviar').isDisabled())
@@ -197,7 +198,7 @@ async function ensayo() {
     await p.locator('.contexto-movil').click()
     const corte = p.locator('dialog .detalle-cierre')
     assert(await corte.isVisible())
-    assert((await corte.innerText()).includes('v' + a2.version))
+    assert.match(await corte.innerText(), /12 personas en P165/)
     await p.keyboard.press('Escape')
     await p.setViewportSize({ width: 1366, height: 768 })
     await p.reload()
@@ -227,14 +228,14 @@ async function ensayo() {
     await p.keyboard.press('Escape')
     assert.equal((await estado()).version, a2.version)
     await click('Jefatura')
-    assert(await boton('Aprobar A2').isDisabled())
+    assert(await boton('Aprobar 12 personas').isDisabled())
     await click('Controller')
     for (let k = 0; k < 4; k++) await responder('si', 'Respaldo simulado ' + k)
     await click('Revisar para decidir')
     await ver('4 de 4')
     await ver('Contradicha')
     await click('Jefatura')
-    await click('Aprobar A2')
+    await click('Aprobar 12 personas')
     await p
       .locator('dialog textarea')
       .fill('Ensayo sintético. El refuerzo recupera cuatro días y quedan tres de atraso.')
@@ -244,7 +245,7 @@ async function ensayo() {
     assert.equal(aprobado.estado.decision.meta, 270)
     assert.equal(aprobado.calculo.promesa, 'Contradicha')
     await operar('Avanzar sin acta')
-    await ver('Alerta abierta · Falta el acta')
+    await ver('Falta el acta')
     await foto('11-Sin-acta')
     await click('Bitácora')
     if (process.env.GRAIL === 'SI') {
@@ -294,7 +295,7 @@ async function ensayo() {
     await confirmar()
     await click('Decisión')
     await ver('Revisar P040')
-    await ver('Sugerida · A0 por costo')
+    await ver('Menor costo con 6 personas')
     await click('Controller')
     assert((await estado()).calculo.criticas.includes('P040'))
     await preguntar('Comparar dotaciones de P165')
@@ -310,7 +311,7 @@ async function ensayo() {
     await click('Decisión')
     assert(await boton('12').isDisabled())
     await click('Jefatura')
-    assert.equal(await boton('Aprobar A1').count(), 0)
+    assert.equal(await boton('Aprobar 8 personas').count(), 0)
     await click('Rechazar')
     await p.locator('textarea').fill('El frente P040 condiciona la recepción.')
     const rechazo = await operar('Confirmar rechazo')
@@ -329,7 +330,23 @@ async function ensayo() {
     await reiniciar()
     await click('Partidas')
     await click('Simular cambio')
+    const costoReal = p.getByRole('textbox', { name: 'Costo real (CLP)' })
+    const costoPendiente = p.getByRole('textbox', { name: 'Costo pendiente (CLP)' })
+    await costoReal.fill('3233000')
     await click(/Probar con/)
+    assert.equal(await costoReal.inputValue(), '3233000')
+    assert.equal(await costoPendiente.inputValue(), '1755239')
+    const editor = p.locator('.editor-partida')
+    assert((await editor.innerText()).includes('Nuevo $1.755.239 (+$500.000)'))
+    for (const invalido of ['1234567890123', '1.000']) {
+      await costoReal.fill(invalido)
+      assert.equal(await costoReal.inputValue(), invalido)
+      assert(await boton('Ver impacto').isDisabled())
+      assert(await editor.getByText('Usa hasta 12 dígitos sin separadores.').isVisible())
+    }
+    await costoReal.fill('0')
+    assert((await editor.innerText()).includes('Nuevo $0'))
+    await costoReal.fill('')
     await click('Ver impacto')
     await ver('Vista previa')
     assert.equal((await confirmar()).calculo.utilidad, 43426426)
@@ -383,7 +400,7 @@ async function ensayo() {
     const vencida = await operar('Simular vencimiento')
     assert.deepEqual(vencida.estado.checks, {})
     await click('Jefatura')
-    assert(await boton('Aprobar A1').isDisabled())
+    assert(await boton('Aprobar 8 personas').isDisabled())
     await reiniciar()
     await click('Controller')
     assert.equal((await estado()).calculo.utilidad, 43926426)
@@ -404,7 +421,7 @@ async function ensayo() {
     )
     assert.deepEqual(Object.keys(capacidad.estado.checks), ['personal'])
     await p
-      .locator('.inv-solicitud[open] form')
+      .locator('.inv-solicitud form:visible')
       .getByText(/4,686 m²/)
       .waitFor()
     await foto('18-Doce')
@@ -439,7 +456,7 @@ async function ensayo() {
     assert.equal(negativo.investigacion.fase, 'Bloqueada')
     await click('Decisión')
     await click('Jefatura')
-    assert(await boton('Aprobar A2').isDisabled())
+    assert(await boton('Aprobar 12 personas').isDisabled())
     await click('Revisión')
     await p.locator('#respaldo-material').click()
     await ficha('si')
@@ -454,7 +471,7 @@ async function ensayo() {
     await foto('20-Listo')
     await click('Revisar para decidir')
     await click('Jefatura')
-    await click('Aprobar A2')
+    await click('Aprobar 12 personas')
     await p.locator('dialog textarea').fill('Ensayo de refuerzo con cuatro respaldos.')
     await operar('Confirmar aprobación')
     await click('Registrar acta')

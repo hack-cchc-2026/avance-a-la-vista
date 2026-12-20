@@ -10,7 +10,8 @@ import {
 import { I, type IconName } from './ui'
 import { Plano } from './Modelo'
 import { OpcionesRespuesta } from './OpcionesRespuesta'
-import { fecha, numero, pesos, textoLocal } from './formato'
+import { ConMontos } from './Cifras'
+import { fecha, numero, pesos, pesosConSigno, textoLocal } from './formato'
 import { requisitos } from './propuesta'
 import './investigacion.css'
 
@@ -60,7 +61,7 @@ const indice = (n: number | null) => (n === null ? 'Sin estimación' : numero(n)
 
 type Señal = { tono: 'atencion' | 'listo' | 'bloqueo'; icono: IconName; texto: string }
 const fases: Record<string, Señal> = {
-  'Investigar capacidad': { tono: 'atencion', icono: 'Clock3', texto: 'Pendiente' },
+  'Investigar capacidad': { tono: 'atencion', icono: 'Clock3', texto: 'Confirmar dotación' },
   'Recopilar evidencia': { tono: 'atencion', icono: 'CircleAlert', texto: 'Pendiente' },
   'Para jefatura': { tono: 'listo', icono: 'CircleCheck', texto: 'Listo para revisión' },
   Seguimiento: { tono: 'atencion', icono: 'Timer', texto: 'Acta pendiente' },
@@ -88,6 +89,13 @@ function Informe({ p, diferencia }: { p: Panel; diferencia: number | null }) {
   const caso = p.investigacion
   const { fase, partida } = caso
   const señal = señalDeFase(fase, diferencia)
+  const alternativa =
+    fase === 'Investigar capacidad'
+      ? p.escenarios.find((e) => e.personas === caso.propuesta)
+      : undefined
+  const diferenciaUtilidad = alternativa?.impacto
+    ? ' (' + pesosConSigno(alternativa.impacto.utilidad) + ')'
+    : ''
   return (
     <section
       className="sheet plano-azul inv-informe"
@@ -100,24 +108,46 @@ function Informe({ p, diferencia }: { p: Panel; diferencia: number | null }) {
           <I name={señal.icono} size={18} /> {señal.texto}
         </span>
         <span className="microtitle">
-          {partida && partida !== 'P165' ? 'Ruta · ' + partida + ' / ' : ''}P165 · {caso.escenario}{' '}
-          · {p.activo.personas} personas
+          {partida && partida !== 'P165' ? 'Ruta crítica en ' + partida : 'P165'}
+          {!alternativa && (!partida || partida === 'P165') && ' con ' + p.activo.personas + ' personas'}
         </span>
       </div>
       <h2 aria-live="polite" aria-atomic="true">
-        {fase}
+        {alternativa ? 'Entrega proyectada (H05)' : fase}
       </h2>
-      <p>{textoLocal(caso.recomendacion)}</p>
-      <dl>
-        <div>
-          <dt>Utilidad proyectada</dt>
-          <dd>{pesos(caso.utilidad)}</dd>
-        </div>
-        <div>
-          <dt>Entrega de obra · H05</dt>
-          <dd>{fecha(caso.entrega, true)}</dd>
-        </div>
-      </dl>
+      {alternativa ? (
+        <>
+          <dl className="inv-plazos">
+            <div>
+              <dt>Con {p.activo.personas} personas (actual)</dt>
+              <dd>{fecha(caso.entrega, true)}</dd>
+            </div>
+            <div>
+              <dt>Con {alternativa.personas} personas</dt>
+              <dd>{fecha(alternativa.entrega, true)}</dd>
+            </div>
+          </dl>
+          <p>
+            <ConMontos
+              texto={`La utilidad pasaría de ${pesos(caso.utilidad)} a ${pesos(alternativa.utilidad)}${diferenciaUtilidad}.`}
+            />
+          </p>
+        </>
+      ) : (
+        <>
+          <p>{textoLocal(caso.recomendacion)}</p>
+          <dl>
+            <div>
+              <dt>Utilidad proyectada</dt>
+              <dd>{pesos(caso.utilidad)}</dd>
+            </div>
+            <div>
+              <dt>Entrega prevista (H05)</dt>
+              <dd>{fecha(caso.entrega, true)}</dd>
+            </div>
+          </dl>
+        </>
+      )}
       {fase === 'Control registrado' && (
         <small>El acta no modifica la proyección del cierre del {fecha(p.calculo.corte)}.</small>
       )}
@@ -126,12 +156,16 @@ function Informe({ p, diferencia }: { p: Panel; diferencia: number | null }) {
 }
 
 function ayudaRespuesta(acta: boolean, falta: boolean, referenciaValida: boolean) {
-  if (!falta)
-    return referenciaValida
-      ? 'Referencia simulada de 2 a 120 caracteres.'
-      : 'Escribe una referencia de 2 a 120 caracteres.'
-  const indicacion = acta ? 'Ingresa un avance válido' : 'Elige una respuesta'
-  return indicacion + (referenciaValida ? '.' : ' y escribe una referencia de 2 a 120 caracteres.')
+  if (!referenciaValida || !falta) return 'De 2 a 120 caracteres.'
+  return acta ? 'Ingresa un avance válido.' : 'Elige una respuesta.'
+}
+
+function EstadoSolicitud({ estado }: Pick<Tarea, 'estado'>) {
+  return (
+    <span className="inv-estado" data-respuesta={estado} role="status">
+      {estados[estado]}
+    </span>
+  )
 }
 
 function Solicitud({
@@ -180,98 +214,99 @@ function Solicitud({
     }
   }
 
+  const formulario = (
+    <form onSubmit={enviar} aria-label={t.nombre} autoComplete="off">
+      <p id={pregunta}>{textoLocal(t.pregunta)}</p>
+      {acta ? (
+        <label>
+          Avance acumulado (m²)
+          <input
+            type="number"
+            name="avance"
+            min={frente?.avance}
+            max={frente?.total}
+            step={1}
+            required
+            aria-describedby={pregunta + ' ' + ayuda}
+            disabled={ocupado}
+            value={avance}
+            onChange={(e) => medir(e.target.value)}
+          />
+          {frente && (
+            <small>
+              Entre {numero(frente.avance)} y {numero(frente.total)} m² enteros.
+            </small>
+          )}
+        </label>
+      ) : (
+        <fieldset disabled={ocupado} aria-labelledby={pregunta}>
+          <OpcionesRespuesta
+            valor={respuesta}
+            elegir={elegir}
+            descripcion={capacidad && propuesta ? 'inv-consecuencia' : undefined}
+          />
+        </fieldset>
+      )}
+      {capacidad && propuesta && (
+        <div className="inv-nota" id="inv-consecuencia">
+          <I name="Info" size={17} />
+          Guardar «Sí» confirma el personal y simula el cambio de {p.activo.personas} a{' '}
+          {propuesta} personas.
+        </div>
+      )}
+      <label>
+        {acta ? 'Referencia del acta' : 'Referencia o motivo'}
+        <input
+          name="referencia"
+          required
+          minLength={2}
+          maxLength={120}
+          aria-describedby={ayuda}
+          disabled={ocupado}
+          value={referencia}
+          onChange={(e) => editar(e.target.value)}
+        />
+      </label>
+      <small className="inv-ayuda" id={ayuda} aria-live="polite">
+        {ayudaRespuesta(acta, falta, referenciaValida)}
+      </small>
+      {p.investigacion.tareas.length > 1 && (
+        <small className="aviso-borrador" id={'borradores-' + clave}>
+          Guardar descarta los borradores de los otros roles.
+        </small>
+      )}
+      <div className="juntos">
+        <button type="button" className="linkbtn" onClick={() => gemelo(partida, t.rol)}>
+          Ver gemelo
+        </button>
+        <button
+          type="submit"
+          className="vbtn primary"
+          disabled={ocupado || !completo}
+          aria-describedby={
+            p.investigacion.tareas.length > 1 ? ayuda + ' borradores-' + clave : ayuda
+          }
+        >
+          {acta
+            ? 'Registrar acta'
+            : capacidad && respuesta === 'si'
+              ? 'Confirmar y simular ' + propuesta + ' personas'
+              : 'Guardar respuesta'}
+        </button>
+      </div>
+    </form>
+  )
+  if (p.investigacion.tareas.length === 1) {
+    return <div className="inv-solicitud">{formulario}</div>
+  }
   return (
     <details className="inv-solicitud" name="solicitudes" open={abierta}>
       <summary>
         <strong>{t.nombre}</strong>
-        <span className="inv-estado" data-respuesta={t.estado}>
-          {estados[t.estado]}
-        </span>
+        <EstadoSolicitud estado={t.estado} />
         <I name="ChevronDown" />
       </summary>
-      <form onSubmit={enviar} aria-label={t.nombre} autoComplete="off">
-        <p id={pregunta}>{textoLocal(t.pregunta)}</p>
-        {acta ? (
-          <label>
-            Avance acumulado (m²)
-            <input
-              type="number"
-              name="avance"
-              min={frente?.avance}
-              max={frente?.total}
-              step={1}
-              required
-              aria-describedby={pregunta + ' ' + ayuda}
-              disabled={ocupado}
-              value={avance}
-              onChange={(e) => medir(e.target.value)}
-            />
-            {frente && (
-              <small>
-                Entre {numero(frente.avance)} y {numero(frente.total)} m² enteros.
-              </small>
-            )}
-          </label>
-        ) : (
-          <fieldset disabled={ocupado} aria-describedby={pregunta}>
-            <legend>Respuesta simulada</legend>
-            <OpcionesRespuesta
-              valor={respuesta}
-              elegir={elegir}
-              descripcion={capacidad && propuesta ? 'inv-consecuencia' : undefined}
-            />
-          </fieldset>
-        )}
-        {capacidad && propuesta && (
-          <div className="inv-nota" id="inv-consecuencia">
-            <I name="Info" size={17} />
-            Al guardar «Sí», la simulación pasa de {p.activo.personas} a {propuesta} personas y se
-            confirma el respaldo de personal.
-          </div>
-        )}
-        <label>
-          {acta ? 'Referencia del acta' : 'Referencia o motivo'}
-          <input
-            name="referencia"
-            required
-            minLength={2}
-            maxLength={120}
-            placeholder={acta ? 'Folio del acta' : 'Documento u observación de obra'}
-            aria-describedby={ayuda}
-            disabled={ocupado}
-            value={referencia}
-            onChange={(e) => editar(e.target.value)}
-          />
-        </label>
-        <small id={ayuda} aria-live="polite">
-          {ayudaRespuesta(acta, falta, referenciaValida)}
-        </small>
-        {p.investigacion.tareas.length > 1 && (
-          <small className="aviso-borrador" id={'borradores-' + clave}>
-            Al guardar cambia la versión y se descartan los borradores de los demás roles.
-          </small>
-        )}
-        <div className="juntos">
-          <button type="button" className="linkbtn" onClick={() => gemelo(partida, t.rol)}>
-            Ver gemelo <I name="ArrowUpRight" size={16} />
-          </button>
-          <button
-            type="submit"
-            className="vbtn primary"
-            disabled={ocupado || !completo}
-            aria-describedby={
-              p.investigacion.tareas.length > 1 ? ayuda + ' borradores-' + clave : ayuda
-            }
-          >
-            {acta
-              ? 'Registrar acta'
-              : capacidad && respuesta === 'si'
-                ? 'Confirmar y simular ' + propuesta + ' personas'
-                : 'Guardar respuesta'}
-            <I name="Check" size={17} />
-          </button>
-        </div>
-      </form>
+      {formulario}
     </details>
   )
 }
@@ -300,8 +335,7 @@ function Cierre({
                 <strong>{origen}</strong>
                 <small>{p.condiciones[clave]}</small>
               </span>
-              <span className="sr-only">Confirmado · Ver gemelo</span>
-              <I name="ArrowUpRight" size={16} />
+              <span className="sr-only">Confirmado. Ver gemelo</span>
             </button>
           </li>
         ))}
@@ -372,13 +406,13 @@ function Cierre({
             className={bloqueo ? 'linkbtn' : 'vbtn primary'}
             onClick={() => verPartida(partida)}
           >
-            Ver partida {partida} <I name="ArrowUpRight" size={16} />
+            Ver partida {partida}
           </button>
           <button
             className={bloqueo ? 'vbtn primary' : 'linkbtn'}
             onClick={() => gemelo(partida, 'direccion')}
           >
-            Ver gemelo de Dirección <I name="ArrowUpRight" size={16} />
+            Ver gemelo de Dirección
           </button>
         </div>
       </div>
@@ -396,11 +430,11 @@ function Cierre({
         </button>
       ) : fase === 'Oferta vencida' && partida ? (
         <button className="vbtn primary" onClick={() => gemelo(partida, 'administracion')}>
-          Ver gemelo de Administración <I name="ArrowUpRight" size={16} />
+          Ver gemelo de Administración
         </button>
       ) : fase === 'Sin refuerzo' && partida ? (
         <button className="vbtn primary" onClick={() => verPartida(partida)}>
-          Ver partida {partida} <I name="ArrowUpRight" size={16} />
+          Ver partida {partida}
         </button>
       ) : (
         <button className="vbtn primary" onClick={bitacora}>
@@ -448,34 +482,34 @@ function Alertas({ alertas }: Pick<Caso, 'alertas'>) {
 function Antecedentes({ p, conAlertas }: { p: Panel; conAlertas: boolean }) {
   const { alertas, comparacion: delta, indice: revision } = p.investigacion
   const base = delta && p.escenarios.find((e) => e.id === delta.base)
+  const referencia = base ? base.personas + ' personas' : delta?.base
   return (
     <div className="inv-antecedentes">
       {delta && (
         <section className="sheet inv-cambio">
           <div className="juntos">
-            <h2>Utilidad frente a {delta.base}</h2>
+            <h2>Utilidad frente a {referencia}</h2>
             <strong className="numero" data-signo={Math.sign(delta.utilidad)}>
-              {delta.utilidad > 0 ? '+' : ''}
-              {pesos(delta.utilidad)}
+              {pesosConSigno(delta.utilidad)}
             </strong>
           </div>
           <dl className="inv-cifras">
             <div>
-              <dt>Refuerzo total de {p.activo.id}</dt>
+              <dt>Refuerzo con {p.activo.personas} personas</dt>
               <dd>{pesos(p.activo.refuerzo)}</dd>
             </div>
             {base && (
               <div>
-                <dt>Refuerzo de {base.id}</dt>
+                <dt>Refuerzo con {referencia}</dt>
                 <dd>{pesos(base.refuerzo)}</dd>
               </div>
             )}
             <div>
-              <dt>Refuerzo adicional frente a {delta.base}</dt>
+              <dt>Refuerzo adicional</dt>
               <dd>{pesos(delta.refuerzo)}</dd>
             </div>
             <div>
-              <dt>Extensión evitada frente a {delta.base}</dt>
+              <dt>Extensión evitada</dt>
               <dd>{pesos(delta.extension)}</dd>
             </div>
           </dl>
@@ -485,10 +519,10 @@ function Antecedentes({ p, conAlertas }: { p: Panel; conAlertas: boolean }) {
       {conAlertas && <Alertas alertas={alertas} />}
       {revision && (
         <section className="inv-indice">
-          <h2>Índice simulado de P165 · Promesa v{revision.emision}</h2>
+          <h2>Índice de plazo simulado para P165</h2>
           <dl className="inv-cifras">
             <div>
-              <dt>Al emitir</dt>
+              <dt>Al emitir la promesa (cierre {revision.emision})</dt>
               <dd>{indice(revision.inicial)}</dd>
             </div>
             <div>
@@ -510,9 +544,10 @@ export function Investigacion(props: Props) {
   const frente = p.partidas.find((f) => f.id === partida)
   const lista = fase === 'Para jefatura'
   const pendientes = tareas.length > 0 && !!partida
+  const unica = tareas.length === 1 ? tareas[0] : undefined
   const alertasEnCierre = !pendientes && !!caso.comparacion
   const titulo = pendientes
-    ? 'Solicitudes por rol'
+    ? unica?.nombre ?? 'Respaldos pendientes (' + tareas.length + ')'
     : lista
       ? 'Respaldos confirmados'
       : fase === 'Control registrado'
@@ -540,28 +575,26 @@ export function Investigacion(props: Props) {
   return (
     <div className="investigacion">
       <div className="cabecera ejecutivo">
-        <div>
-          <h1>Controller de obra</h1>
-          <p>Entrega de obra · H05</p>
-        </div>
+        <h1>Controller de obra</h1>
         <div className="acciones-controller">
           <button
-            className="vbtn"
+            className="linkbtn"
             disabled={props.lector}
-            aria-haspopup="dialog"
             onClick={consultar}
+            aria-label="Preguntar en Chat IA"
           >
-            <I name="ClipboardCheck" size={17} />
-            Consultar al Controller
+            <I name="MessageSquareText" size={16} />
+            <span>Preguntar<span className="inv-extra"> en Chat IA</span></span>
           </button>
           <button
             className="vbtn"
             disabled={props.lector}
+            aria-label="Ver informe para jefatura"
             aria-haspopup="dialog"
             onClick={props.informe}
           >
-            <I name="FileChartColumn" size={17} />
-            Informe para jefatura
+            <I name="FileChartColumn" size={16} />
+            <span>Ver informe<span className="inv-extra"> para jefatura</span></span>
           </button>
         </div>
       </div>
@@ -574,11 +607,7 @@ export function Investigacion(props: Props) {
                 <h2 id="solicitudes" ref={solicitudes} tabIndex={-1}>
                   {titulo}
                 </h2>
-                {pendientes && (
-                  <span className="etiqueta" role="status">
-                    {tareas.length === 1 ? '1 pendiente' : tareas.length + ' pendientes'}
-                  </span>
-                )}
+                {pendientes && unica && <EstadoSolicitud estado={unica.estado} />}
                 {lista && (
                   <span className="etiqueta verde" role="status">
                     <I name="CircleCheck" size={15} />
@@ -589,7 +618,7 @@ export function Investigacion(props: Props) {
               </div>
               {frente && (
                 <p>
-                  {frente.id} · {frente.actividad}
+                  {frente.actividad} ({frente.id})
                 </p>
               )}
             </header>
@@ -610,9 +639,8 @@ export function Investigacion(props: Props) {
               <Cierre {...props} diferencia={diferencia} />
             )}
             <footer className="juntos">
-              <small>Roles simulados. Solo jefatura decide.</small>
-              <button className={lista ? 'vbtn primary' : 'vbtn'} onClick={decision}>
-                {lista ? 'Revisar para decidir' : 'Ver decisión'} <I name="ArrowRight" size={16} />
+              <button className={lista ? 'vbtn primary' : 'linkbtn'} onClick={decision}>
+                {lista ? 'Revisar para decidir' : 'Ver decisión'}
               </button>
             </footer>
           </section>

@@ -1,0 +1,72 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 760" fill="none" stroke-linejoin="round">
+  <defs>
+    <linearGradient id="haze">
+      <stop offset="0" stop-color="white" stop-opacity="0"/><stop offset=".63" stop-color="white"/>
+    </linearGradient>
+    <mask id="fade"><path fill="url(#haze)" d="M0 0h480v760H0z"/></mask>
+    <pattern id="glass" width="17" height="44" patternUnits="userSpaceOnUse">
+      <path fill="#f5f8fc" stroke="#bdcfe2" stroke-width=".8" d="M1 1h16v43H1z"/>
+      <path stroke="#d2deea" d="M4 0v44M1 10h16"/>
+    </pattern>
+    <pattern id="shade" width="6" height="6" patternUnits="userSpaceOnUse">
+      <path stroke="#c0d1e1" stroke-width=".8" d="M-2 2 2-2M0 6 6 0M4 8 8 4"/>
+    </pattern>
+    <g id="level">
+      <path fill="white" d="M0 0h204v63H0z"/>
+      <path fill="url(#glass)" d="M8 10h188v44H8z"/>
+      <path fill="#e6eef7" d="M8 10h188v4H8z"/>
+      <path d="M0 1h204m-204 3h204M6 0v55m63-45v45m3-45v45m57-45v45m3-45v45m64-45v45"/>
+      <path fill="#f8fbfe" d="M-3 54h211v9H-3Z"/>
+      <path d="M-1 53V36h208v18M-1 40h208M9 36v18m23-18v18m23-18v18m23-18v18m23-18v18m23-18v18m23-18v18m23-18v18m23-18v18"/>
+      <path fill="url(#shade)" d="M77 4h41v50H77Z" stroke-width=".85"/>
+      <path d="M77 5v49h-5V5zM197 3h7v51h-7z" fill="#eff4fa"/>
+    </g>
+    <g id="face">
+      <path d="M0 0h204v63H0z" fill="#eef4fa"/>
+      <path d="M0 5h204v49H0z" fill="url(#glass)"/>
+      <path d="M0 4h204v7H0zM0 55h204v8H0z" fill="#e4edf7"/>
+      <path d="M0 10h9v45H0zM94 10h9v45h-9zM159 10h9v45h-9zM42 10h21v45H42z" fill="white"/>
+      <path d="M10 12v43m34-43v43m16-43v43m42-43v43m65-43v43M0 38h94m10 0h100M0 42h94m10 0h100M26 38v16m49-16v16m46-16v16m24-16v16"/>
+    </g>
+    <g id="floor">
+      <use href="#level" transform="skewY(-19) scale(-1 1)"/>
+      <use href="#face" transform="skewY(23)"/>
+    </g>
+    <g id="low">
+      <path d="M0 0h238v44H0Z" fill="white"/>
+      <path d="M0 5h238v34H0z" fill="url(#glass)"/>
+      <path fill="white" d="M63 0h19v39H63zM178 0h21v39h-21zM232 0h6v39h-6z"/>
+      <path d="M0 1h238M0 37h238"/>
+    </g>
+  </defs>
+  <g mask="url(#fade)">
+    <g stroke="#d0ddea">
+      <path d="m0 548 48-40 12 3 29-20 9-17 18-6 49-51 18 2 21-22 40-12 16-12 14 4 20-10 23 4 35-31 14-2 27-25 18 7 42-34 11 1 16-17m-435 276 59-44 15-3 16-21 29-11 39-50 19 47M44 566l81-47 49-18 46-1M430 337l17 10 9-24 29-22"/>
+      <path fill="white" d="M0 631h36v-49h24v-12h17v-45h49v-11h60v-54h28v-14h36v325H0z"/>
+      <path d="M76 535h50m-50 6h50m-42-15v106m10-106v106m10-106v106m10-106v106m10-106v106M38 590h38m-15-7v49m23-108v-13m8 14v-16"/>
+    </g>
+    <!-- Elevación del cuerpo principal y su remate técnico. -->
+    <g transform="translate(352 192)" stroke="#91acc8" stroke-width="1">
+      <path d="M-176 57v-93l104-34 89 34v65Z" fill="#fff"/>
+      <path d="M-72-70v67m-92-26 82-27v12l-82 26ZM-59-54l63 24v13l-63-24Z" fill="url(#shade)"/>
+      <path d="M-154-43v-28m7 25v-51m8 48v-13M-111-57v-75m-4 68h8m-5-49h3M-67-70v-8l9 4v8m45 17v-24m6 26v-19"/>
+      <path fill="white" d="M-204 70V20L0-49l192 80v52L0 2Z"/>
+      <path d="M-204 29 0-40l173 73m-377 29L0-8l168 72M0-50V0M-192 25v39m23-46v37m53-56v37m7-39v37m46-52v36m9-39v36M7-36v31m45-15v34m7-31v34m40-18v35m7-32v34"/>
+      <path d="M-205 18 0-52l182 77" stroke="#e39875" stroke-width="2"/>
+      <use href="#floor"/><use href="#floor" y="63"/><use href="#floor" y="126"/>
+      <use href="#floor" y="189"/><use href="#floor" y="252"/><use href="#floor" y="315"/>
+      <use href="#floor" y="378"/><use href="#floor" y="441"/><use href="#floor" y="504"/>
+      <use href="#floor" y="567"/>
+    </g>
+    <g stroke="#a5bcd3" transform="translate(202 603)">
+      <g transform="skewY(14) scale(-1 1)">
+        <use href="#low"/><use href="#low" y="44"/><use href="#low" y="88"/><use href="#low" y="132"/><use href="#low" y="176"/>
+      </g>
+      <g transform="skewY(-13)">
+        <use href="#low"/><use href="#low" y="44"/><use href="#low" y="88"/><use href="#low" y="132"/><use href="#low" y="176"/><use href="#low" y="220"/>
+      </g>
+      <path d="M-214-64 0-11l238-56v12L0 0l-214-53z" fill="white"/>
+      <path d="M-165-53v-12L0-23l238-56v12M0-23v13m44-23v12m44-23v12m44-22v12m44-22v12m44-22v12m-372-1v12m43-1v12m43-1v12m43-1v12"/>
+    </g>
+  </g>
+</svg>

@@ -114,7 +114,7 @@ function Trazado({
       aria-valuemin={1}
       aria-valuemax={n}
       aria-valuenow={pos + 1}
-      aria-valuetext={fecha(cortes[pos].fecha, true) + ' · ' + valor(cortes[pos], m)}
+      aria-valuetext={fecha(cortes[pos].fecha, true) + ', ' + valor(cortes[pos], m)}
       onPointerMove={(e) => {
         if (e.pointerType !== 'touch') apuntar(cercania(e.clientX))
       }}
@@ -188,14 +188,17 @@ function Trazado({
           strokeLinejoin="round"
         />
         <line
-          x1={x(i)}
-          x2={x(i)}
+          x1={x(pos)}
+          x2={x(pos)}
           y1={8}
           y2={alto + 5}
           stroke="var(--amber)"
           strokeDasharray="3 4"
           strokeWidth="1.5"
         />
+        {i !== pos && (
+          <line x1={x(i)} x2={x(i)} y1={8} y2={alto + 5} stroke="var(--muted)" />
+        )}
         {cortes.map((c, j) => {
           const v = valores[j]
           return (
@@ -204,7 +207,7 @@ function Trazado({
                 <circle
                   cx={x(j)}
                   cy={y(v)}
-                  r={4.5}
+                  r={i === j && j !== pos ? 6.5 : 4.5}
                   fill="var(--surface)"
                   stroke="var(--navy)"
                   strokeWidth="2.5"
@@ -223,8 +226,8 @@ function Trazado({
             </g>
           )
         })}
-        {valores[i] !== null && (
-          <g transform={'translate(' + coord(i, valores[i]) + ')'}>
+        {valores[pos] !== null && (
+          <g transform={'translate(' + coord(pos, valores[pos]) + ')'}>
             <circle r="13" fill="var(--amber)" opacity=".14" />
             <circle r="6.5" fill="var(--amber)" stroke="var(--surface)" strokeWidth="2.5" />
           </g>
@@ -304,7 +307,7 @@ export function GraficoCortes({
       <div className="ev-leyenda">
         <span>Proyección por corte</span>
         {m === 'entrega' ? (
-          <span>Meta · {fecha(actual.termino, true)}</span>
+          <span>Meta al {fecha(actual.termino, true)}</span>
         ) : (
           <span className="ev-punto">Selección</span>
         )}

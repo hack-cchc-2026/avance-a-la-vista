@@ -1,7 +1,7 @@
 import type { Panel } from './motor'
 import { I, type IconName } from './ui'
 import simbolo from './assets/simbolo.svg'
-import { fecha, textoLocal } from './formato'
+import { textoLocal } from './formato'
 
 // El motor decide y ordena las preguntas. La etiqueta corta solo sirve para presentarlas.
 function tema(texto: string): [IconName, string] {
@@ -25,14 +25,20 @@ export function Preguntas({ p, elegir, breve }: Props) {
         const [icono, titulo] = tema(q)
         const codigo = q.match(/\bP\d+\b/)?.[0]
         return (
-          <button type="button" key={q} onClick={() => elegir(q)} title={q} aria-label={q}>
+          <button
+            type="button"
+            key={q}
+            onClick={() => elegir(q)}
+            title={q}
+            aria-label={breve ? [titulo, codigo, textoLocal(q)].filter(Boolean).join(' ') : undefined}
+          >
             <span>
               <I name={icono} size={breve ? 16 : 19} />
             </span>
             <div>
               <b>
                 {titulo}
-                {codigo && <em>{codigo}</em>}
+                {codigo && <> <em>{codigo}</em></>}
               </b>
               {!breve && <small>{textoLocal(q)}</small>}
             </div>
@@ -49,16 +55,11 @@ export function Inicio({ p, elegir, ejemploRuta }: Props & { ejemploRuta: () => 
     <div className="ch-inicio">
       <div className="ch-saludo">
         <img src={simbolo} alt="" width="44" height="44" />
-        <div>
-          <div className="ch-rotulo">
-            {p.calculo.obra} · Corte {fecha(p.calculo.corte, true)}
-          </div>
-          <h2>¿Qué quieres revisar?</h2>
-        </div>
+        <h2>¿Qué quieres revisar?</h2>
       </div>
       <Preguntas p={p} elegir={elegir} />
       <button className="ch-ejemplo" onClick={ejemploRuta}>
-        <I name="FileSpreadsheet" size={17} /> Probar con la planilla 04 · Cambio de ruta
+        <I name="FileSpreadsheet" size={17} /> Probar el cambio de ruta con la planilla 04
       </button>
     </div>
   )

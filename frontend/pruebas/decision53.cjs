@@ -65,11 +65,11 @@ async function probar() {
     await decision()
     await texto('3 de 4')
     assert.match(await p.locator('#respaldo-material').innerText(), /Falta comprobante/)
-    assert(await boton('Aprobar A2').isDisabled())
+    assert(await boton('Aprobar 12 personas').isDisabled())
     const lista = await cambiar({ accion: 'validar', valor: true, clave: 'material' })
     await decision()
     await texto('4 de 4')
-    await boton('Aprobar A2').click()
+    await boton('Aprobar 12 personas').click()
     assert((await p.locator('dialog header').textContent()).includes(lista.propuesta_id))
     const motivo = 'Refuerzo simulado con cuatro respaldos vigentes.'
     await p.locator('dialog textarea').fill(motivo)

@@ -206,7 +206,7 @@ async function prueba() {
           assert.equal(await permiso.isChecked(), false)
           assert(await enviar.isDisabled())
           assert.equal(await dialogo.locator('.ic-hechos').innerText(), hechos)
-          await dialogo.getByText(/Consulta asistida · 42 tokens/).waitFor()
+          await dialogo.getByText(/Consulta asistida, 42 tokens/).waitFor()
           await dialogo.getByText(/\[E1\]/).waitFor()
         }
       } finally {
@@ -214,7 +214,7 @@ async function prueba() {
         await p.unroute(version, simularVersion)
         await actualizar()
       }
-      await dialogo.getByText('Servicio externo desactivado', { exact: true }).waitFor()
+      await dialogo.getByText('La consulta con IA está desactivada.', { exact: true }).waitFor()
       console.log(
         '✓ Servicio externo simulado en A3 · permiso por consulta y conservación del informe ante falla'
       )
@@ -225,8 +225,16 @@ async function prueba() {
       assert.equal(await historial.locator('tbody tr').count(), 4)
       await boton('Ver corte del 20 ene 2030').click()
       assert.equal(await grafico.getAttribute('aria-valuenow'), '2')
+      const marca = grafico.locator('svg g[transform]')
+      const vigente = await marca.getAttribute('transform')
+      await grafico.hover({ position: { x: 10, y: 40 } })
+      await grafico.getByText('13 ene 2030', { exact: true }).waitFor()
+      assert.equal(await marca.getAttribute('transform'), vigente)
+      assert.equal(await grafico.getAttribute('aria-valuenow'), '2')
+      await p.mouse.move(1, 1)
       await grafico.press('Home')
       assert.equal(await grafico.getAttribute('aria-valuenow'), '1')
+      assert.notEqual(await marca.getAttribute('transform'), vigente)
       for (let n = 1; n < caso.semana; n++) await grafico.press('ArrowRight')
       assert.equal(await grafico.getAttribute('aria-valuenow'), String(caso.semana))
       await boton('Margen').click()
@@ -263,7 +271,7 @@ async function prueba() {
       if (caso.tipo === 'margen') assert.match(informe.hechos.join(' '), /2\.700\.000.*1\.500\.000/)
       await dialogo.getByText('Hechos comprobados', { exact: true }).waitFor()
       await dialogo.getByText('Hipótesis por verificar', { exact: true }).waitFor()
-      await dialogo.getByText('Servicio externo desactivado', { exact: true }).waitFor()
+      await dialogo.getByText('La consulta con IA está desactivada.', { exact: true }).waitFor()
       assert.equal(await boton('Investigar con asistencia externa').count(), 0)
       await captura('informe-' + caso.id, 1440)
       if (caso.id === 'ruta') {

@@ -5,17 +5,17 @@
 .ch-informe,
 .ch-botones button,
 .ch-ejemplo,
-.ch-privacidad button,
+.aviso-ia button,
 .ch-ultimo {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 8px;
   min-height: 44px;
-  font-weight: 540;
+  font-weight: 500;
   color: var(--navy);
   border-radius: 9px;
-  font-size: 14px;
+  font-size: var(--texto-control);
 }
 .abrir-chat {
   padding-inline: 12px;
@@ -117,79 +117,61 @@ main.marco-chat {
 }
 .ch-obra {
   flex: none;
-  padding: 22px 21px 0;
-  border-radius: 0;
-}
-.ch-obra .plano {
-  width: 175px;
-  top: -16px;
-  right: -24px;
-  opacity: 0.78;
+  padding: 18px 20px 0;
+  color: var(--ink);
+  background: var(--surface);
+  border-bottom: 1px solid var(--edge);
 }
 .ch-rotulo {
-  font: 540 12px/1.4 var(--mono);
-  letter-spacing: 0.055em;
+  font-size: var(--texto-nota);
+  font-weight: 500;
   color: var(--muted);
 }
 .ch-obra .ch-rotulo {
-  color: var(--on-slate);
   display: flex;
   align-items: center;
-  gap: 9px;
-  font-size: 11.5px;
-}
-.ch-rotulo span {
-  height: 7px;
-  width: 7px;
-  background: var(--ok-on-dark);
-  border-radius: 100%;
+  gap: 8px;
 }
 .ch-indicadores {
   display: grid;
-  gap: 14px;
-  margin: 23px 0 21px;
-  color: var(--on-slate);
-  font-size: 14px;
+  gap: 12px;
+  margin: 16px 0;
+  color: var(--mid);
+  font-size: var(--texto-control);
 }
 .ch-indicadores b,
 .ch-indicadores strong {
   display: block;
-  color: white;
-  letter-spacing: -0.038em;
-  font:
-    550 22px/1.2 Outfit,
-    sans-serif;
-  margin-top: 4px;
+  color: var(--ink);
+  font: 500 1.125rem/1.35 var(--cifras);
+  font-variant-numeric: tabular-nums;
+  margin-top: 2px;
 }
 .ch-indicadores b {
-  font-size: 34px;
-  letter-spacing: -0.04em;
-  font-variant-numeric: proportional-nums;
+  font-size: 1.5rem;
+  letter-spacing: -0.02em;
+  overflow-wrap: anywhere;
 }
 .ch-obra button,
 .ch-lista button {
   display: flex;
   align-items: center;
   gap: 9px;
-  font-size: 14px;
+  font-size: var(--texto-control);
   min-height: 44px;
   text-align: left;
   width: 100%;
 }
 .ch-obra button {
-  border-top: 1px solid var(--line-inverse);
-  color: white;
+  border-top: 1px solid var(--edge);
+  color: var(--deep);
   justify-content: space-between;
-  min-height: 54px;
+  min-height: 50px;
   font-weight: 500;
 }
 .ch-obra button .ico,
 .ch-obra button:hover {
-  color: var(--glow);
-}
-.ch-obra button:focus-visible {
-  outline-color: white;
-  outline-offset: -3px;
+  color: var(--accent-text);
 }
 .ch-archivo {
   padding: 18px 13px 8px;
@@ -217,7 +199,7 @@ main.marco-chat {
   margin: 4px 10px;
   line-height: 1.55;
   color: var(--muted);
-  font-size: 14px;
+  font-size: var(--texto-control);
   text-wrap: pretty;
 }
 .ch-lista button {
@@ -233,7 +215,7 @@ main.marco-chat {
 .ch-lista button[aria-current] {
   background: var(--wash);
   color: var(--deep);
-  font-weight: 530;
+  font-weight: 500;
 }
 .ch-informe {
   margin: 0 16px;
@@ -248,7 +230,7 @@ main.marco-chat {
 }
 .ch-informe:hover,
 .ch-ejemplo:hover,
-.ch-privacidad button:hover {
+.aviso-ia button:hover {
   color: var(--accent-text);
 }
 .ch-dialogo {
@@ -269,8 +251,8 @@ main.marco-chat {
   letter-spacing: -0.033em;
 }
 .ch-modelo {
-  font-size: 14px;
-  font-weight: 465;
+  font-size: var(--texto-control);
+  font-weight: 500;
   color: var(--muted);
   border-left: 1px solid var(--field-edge);
   padding-left: 13px;
@@ -339,13 +321,13 @@ main.marco-chat {
 .ch-revision h2 {
   font-size: clamp(30px, 2.85vw, 43px);
   line-height: 1.08;
-  letter-spacing: -0.044em;
-  font-weight: 590;
+  letter-spacing: -0.035em;
+  font-weight: 600;
   text-wrap: balance;
 }
 .ch-saludo p,
 .ch-revision p {
-  font-size: 16px;
+  font-size: var(--texto-cuerpo);
   margin-top: 10px;
   color: var(--mid);
   text-wrap: pretty;
@@ -406,14 +388,14 @@ main.marco-chat {
 }
 .ch-ideas b {
   display: block;
-  font-weight: 580;
-  font-size: 16px;
+  font-weight: 600;
+  font-size: var(--texto-cuerpo);
   letter-spacing: -0.016em;
   line-height: 1.22;
 }
 .ch-ideas small {
   display: block;
-  font-size: 13px;
+  font-size: var(--texto-nota);
   color: var(--muted);
   margin-top: 4px;
 }
@@ -449,7 +431,7 @@ main.marco-chat {
   grid-template-columns: 1fr 1fr;
   gap: 10px;
   color: var(--mid);
-  font-size: 15px;
+  font-size: var(--texto-secundario);
   margin-block: 18px;
 }
 .ch-comparar > div + div {
@@ -461,7 +443,7 @@ main.marco-chat {
   color: var(--ink);
   font-size: clamp(21px, 2.45vw, 34px);
   letter-spacing: -0.03em;
-  font-weight: 580;
+  font-weight: 600;
 }
 .ch-comparar strong[data-riesgo='true'] {
   color: var(--warning);
@@ -469,17 +451,17 @@ main.marco-chat {
 .ch-ruta {
   border-top: 1px solid var(--edge);
   padding-top: 13px;
-  font-size: 14px;
+  font-size: var(--texto-control);
 }
 .ch-ruta b {
-  font: 540 14px var(--mono);
+  font: 500 14px var(--mono);
 }
 @media (max-width: 560px) {
   .ch-efecto {
     padding-block: 10px;
   }
   .ch-comparar {
-    font-size: 13px;
+    font-size: var(--texto-nota);
     margin-block: 10px;
   }
   .ch-comparar strong {
@@ -495,10 +477,11 @@ main.marco-chat {
   color: var(--ink);
 }
 .ch-revision p {
-  font-size: 14px;
+  font-size: var(--texto-control);
   margin-top: 4px;
 }
 .ch-pie {
+  container-type: inline-size;
   width: min(calc(100% - 2 * var(--ch-gutter)), var(--ch-width));
   padding: 10px 0 6px;
 }
@@ -563,7 +546,7 @@ main.marco-chat {
   margin-left: -3px;
 }
 .ch-botones small {
-  font: 440 11.5px var(--mono);
+  font: 400 11.5px var(--mono);
   color: var(--muted);
 }
 .ch-botones .ch-enviar {
@@ -581,20 +564,30 @@ main.marco-chat {
   background: var(--wash);
   color: var(--mid);
 }
-.ch-privacidad {
+/* El modelo y el costo se muestran fuera del campo de escritura. */
+.aviso-ia {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
-  gap: 6px;
+  flex-wrap: wrap;
+  gap: 0 16px;
   color: var(--muted);
-  font-size: 13px;
+  font-size: var(--texto-nota);
+  line-height: 1.4;
+  padding-top: 4px;
 }
-.ch-privacidad button {
-  color: var(--mid);
-  font-size: inherit;
+.aviso-ia > span {
+  flex: 1 1 130px;
+  overflow-wrap: anywhere;
+  padding-block: 4px;
+}
+.aviso-ia button {
   gap: 5px;
   white-space: nowrap;
+  margin-left: auto;
+  font-size: inherit;
+}
+.aviso-ia button:hover {
+  text-decoration: underline;
 }
 .ch-soltar {
   position: absolute;
@@ -628,7 +621,7 @@ main.marco-chat {
   max-width: 86%;
   margin: 0 0 24px auto;
   padding: 12px 17px;
-  font-size: 16px;
+  font-size: var(--texto-cuerpo);
   color: var(--ink);
   background: var(--wash);
   border-radius: 15px 15px 3px 15px;
@@ -651,9 +644,9 @@ main.marco-chat {
   gap: 8px;
 }
 .ch-firma {
-  font-size: 16px;
+  font-size: var(--texto-cuerpo);
   letter-spacing: -0.015em;
-  font-weight: 610;
+  font-weight: 600;
   margin-bottom: 12px;
   flex-wrap: wrap;
 }
@@ -662,14 +655,14 @@ main.marco-chat {
   margin-left: -5px;
 }
 .ch-firma span {
-  font-size: 13px;
-  font-weight: 470;
+  font-size: var(--texto-nota);
+  font-weight: 500;
   color: var(--mid);
   letter-spacing: 0;
 }
 .ch-firma small {
   margin-left: auto;
-  font: 420 12px var(--mono);
+  font: 400 12px var(--mono);
   color: var(--muted);
 }
 .ch-neto {
@@ -679,32 +672,31 @@ main.marco-chat {
   gap: 12px 28px;
   margin: 14px 0;
   background: var(--ok-bg);
-  border-left: 3px solid var(--ok);
-  border-radius: 3px 10px 10px 3px;
+  border-radius: 10px;
   padding: 15px 17px;
 }
 .ch-neto[data-negativo='true'] {
   background: var(--warning-bg);
-  border-color: var(--cta);
 }
 .ch-neto span {
-  font-size: 14px;
+  font-size: var(--texto-control);
   color: var(--mid);
 }
 .ch-neto b,
 .ch-neto strong {
   display: block;
-  font: 540 24px/1.4 var(--mono);
+  font: 500 24px/1.4 var(--cifras);
+  font-variant-numeric: tabular-nums;
   letter-spacing: -0.04em;
   color: var(--ink);
 }
 .ch-neto strong {
   font:
-    540 17px/1.92 Outfit,
+    500 17px/1.92 Outfit,
     sans-serif;
 }
 .ch-neto small {
-  font-size: 13px;
+  font-size: var(--texto-nota);
   color: var(--deep);
   font-weight: 500;
   margin-left: auto;
@@ -712,20 +704,24 @@ main.marco-chat {
 }
 .ch-desglose {
   width: 100%;
-  font-size: 14px;
+  font-size: var(--texto-control);
   color: var(--mid);
 }
 .ch-texto {
   white-space: pre-wrap;
-  font-size: 16px;
+  font-size: var(--texto-cuerpo);
   line-height: 1.55;
   color: var(--ink);
+}
+.ch-texto .monto-en-texto {
+  font: 500 0.94em var(--cifras);
+  font-variant-numeric: tabular-nums;
 }
 .ch-turno blockquote {
   border-left: 2px solid var(--divider);
   margin: 12px 0;
   padding: 3px 14px;
-  font-size: 15px;
+  font-size: var(--texto-secundario);
   white-space: pre-wrap;
 }
 .ch-turno blockquote strong {
@@ -742,19 +738,19 @@ main.marco-chat {
 .ch-fuentes span {
   color: var(--navy);
   background: var(--wash);
-  font: 480 12px var(--mono);
+  font: 500 12px var(--mono);
   padding: 5px 8px;
   border-radius: 6px;
 }
 .ch-criterio {
   display: block;
-  font-size: 13px;
+  font-size: var(--texto-nota);
   color: var(--muted);
   margin-bottom: 12px;
 }
 .ch-traza {
   border-top: 1px solid var(--edge);
-  font-size: 14px;
+  font-size: var(--texto-control);
   line-height: 1.45;
   color: var(--mid);
 }
@@ -768,7 +764,7 @@ main.marco-chat {
 }
 .ch-traza p,
 .ch-traza pre {
-  font: 420 12px/1.55 var(--mono);
+  font: 400 12px/1.55 var(--mono);
   white-space: pre-wrap;
   padding-bottom: 12px;
 }
@@ -824,7 +820,8 @@ main.marco-chat {
   text-transform: uppercase;
 }
 .ch-evidencia dd {
-  font: 450 13px/1.45 var(--mono);
+  font: 500 13px/1.45 var(--cifras);
+  font-variant-numeric: tabular-nums;
   color: var(--ink);
   text-align: right;
 }
@@ -854,10 +851,10 @@ main.marco-chat {
   padding: 8px 13px;
   color: var(--warning);
   background: var(--warning-bg);
-  font-size: 14px;
+  font-size: var(--texto-control);
 }
 .ch-error button {
-  font-weight: 590;
+  font-weight: 600;
   min-height: 44px;
   flex: none;
   margin-left: auto;
@@ -895,9 +892,6 @@ main.marco-chat {
   .ch-pie {
     padding-block: 6px 0;
   }
-  .ch-privacidad {
-    font-size: 12px;
-  }
   main.marco-chat {
     margin-block: 13px;
   }
@@ -910,7 +904,7 @@ main.marco-chat {
     padding-inline: 11px;
   }
   .ch-ideas b {
-    font-size: 15px;
+    font-size: var(--texto-secundario);
   }
 }
 @media (max-width: 960px) {
@@ -1000,13 +994,13 @@ main.marco-chat {
     margin: 2px 0 0;
   }
   .ch-ideas b {
-    font-size: 16px;
+    font-size: var(--texto-cuerpo);
   }
   .ch-ideas button:hover {
     transform: none;
   }
   .ch-ejemplo {
-    font-size: 14px;
+    font-size: var(--texto-control);
   }
   .ch-pie {
     padding-bottom: env(safe-area-inset-bottom, 0);
@@ -1026,9 +1020,6 @@ main.marco-chat {
   }
   .ch-botones .ch-adjuntar {
     margin: 0;
-  }
-  .ch-privacidad {
-    font-size: 12px;
   }
   .ch-error {
     align-items: flex-start;
@@ -1056,7 +1047,7 @@ main.marco-chat {
     padding-top: 12px;
   }
   .ch-yo {
-    font-size: 15px;
+    font-size: var(--texto-secundario);
     margin-bottom: 15px;
     max-width: 96%;
   }
@@ -1138,7 +1129,7 @@ main.marco-chat {
   line-height: 1.45;
   overflow-wrap: anywhere;
 }
-.ch-comparativa p { margin: 0; font-size: 14px; }
+.ch-comparativa p { margin: 0; font-size: var(--texto-control); }
 .ch-equipos {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(185px, 100%), 1fr));
@@ -1154,9 +1145,9 @@ main.marco-chat {
   background: var(--wash);
   font-variant-numeric: tabular-nums;
 }
-.ch-equipos span { font-size: 13px; margin-top: 8px; }
+.ch-equipos span { font-size: var(--texto-nota); margin-top: 8px; }
 .ch-equipos strong { font-size: 19px; }
-.ch-equipos small { font-size: 13px; color: var(--mid); }
+.ch-equipos small { font-size: var(--texto-nota); color: var(--mid); }
 
 .ch-referencia {
   display:inline-block;
@@ -1195,6 +1186,17 @@ main.marco-chat {
   margin-top:12px;
 }
 .ch-balance span:first-child { color:var(--navy);font-weight:600 }
+
+@container (max-width: 590px) {
+  .aviso-ia {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 0 8px;
+  }
+  .aviso-ia button {
+    grid-area: 1 / 2;
+  }
+}
 
 .ch-objetivos {
   margin-block: .75rem;

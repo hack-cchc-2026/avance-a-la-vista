@@ -1,5 +1,6 @@
 import './styles.css'
 import React, { useEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { createRoot } from 'react-dom/client'
 import { I, Modal, ErrorDeAccion } from './ui'
 import logo from './assets/simbolo.svg'
@@ -36,28 +37,135 @@ import { solicitarApi } from './motor'
 import './v5.css'
 import './espacio51.css'
 import './consulta55.css'
-import { VersionServidor } from './EstadoServidor'
 type Vista = keyof typeof vistas | 'Chat'
 const grupos: [string, Vista[]][] = [
   ['Obra', ['Resumen', 'Chat', 'Análisis', 'Partidas', 'Importar']],
   ['Operación', ['Controller', 'Gemelos', 'Decisión']],
   ['Seguimiento', ['Promesas', 'Archivo', 'Bitácora']],
 ]
+function nombreVista(v: Vista) {
+  return v === 'Resumen' ? 'Hoy' : v === 'Chat' ? 'Chat IA' : v
+}
+
 function Navegacion({
   vista,
   ir,
   conCarga,
   nuevo,
   bloqueado,
+  cerrarMenu,
 }: {
   vista: Vista
   ir: (v: Vista) => void
   conCarga: boolean
   nuevo?: () => void
   bloqueado: boolean
+  cerrarMenu?: () => void
 }) {
+  const [ayuda, mostrar] = useState<{ nombre: string; x: number; y: number } | null>(null)
+  const visible = !!ayuda
+  useEffect(() => {
+    if (!visible) return
+    const ocultar = () => mostrar(null)
+    const escapar = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') ocultar()
+    }
+    document.addEventListener('keydown', escapar)
+    window.addEventListener('resize', ocultar)
+    return () => {
+      document.removeEventListener('keydown', escapar)
+      window.removeEventListener('resize', ocultar)
+    }
+  }, [visible])
+  function indicar(boton: HTMLElement | null) {
+    const nombre = boton?.getAttribute('aria-label')
+    if (!boton || !nombre || boton.querySelector('span')?.getClientRects().length) {
+      mostrar(null)
+      return
+    }
+    const caja = boton.getBoundingClientRect()
+    const y = caja.top + caja.height / 2
+    const area = boton.closest('nav')?.getBoundingClientRect()
+    mostrar(area && (y < area.top || y > area.bottom) ? null : { nombre, x: caja.right, y })
+  }
+  const destinos = (
+    <>
+      <nav aria-label="Secciones">
+        {grupos.map(([grupo, items]) => (
+          <div key={grupo} className="grupo51" role="group" aria-label={grupo}>
+            <span className="nombre51">{grupo}</span>
+            {items.map((v) => {
+              const nombre = nombreVista(v)
+              return (
+                <button
+                  key={v}
+                  aria-label={nombre}
+                  aria-describedby={v === 'Importar' && conCarga ? 'importacion-pendiente' : undefined}
+                  aria-current={vista === v ? 'page' : undefined}
+                  onClick={() => {
+                    cerrarMenu?.()
+                    ir(v)
+                  }}
+                >
+                  <I name={v === 'Chat' ? 'MessageSquareText' : vistas[v]} size={18} />
+                  <span>{nombre}</span>
+                  {v === 'Importar' && conCarga && <i aria-hidden="true" />}
+                </button>
+              )
+            })}
+          </div>
+        ))}
+      </nav>
+      {conCarga && <span className="sr-only" id="importacion-pendiente">Carga en borrador</span>}
+      <div className="pie51">
+        {nuevo && (
+          <button
+            aria-label="Nuevo ensayo"
+            disabled={bloqueado}
+            onClick={() => {
+              cerrarMenu?.()
+              nuevo()
+            }}
+          >
+            <I name="RotateCcw" size={18} />
+            <span>Nuevo ensayo</span>
+          </button>
+        )}
+        <a href="/?vista=evolucion" aria-label="Evolución de obras">
+          <I name="ChartNoAxesCombined" size={18} />
+          <span>Evolución</span>
+        </a>
+        <a href="/" aria-label="Volver a mis obras">
+          <I name="Building2" size={18} />
+          <span>Mis obras</span>
+        </a>
+      </div>
+    </>
+  )
+  if (cerrarMenu)
+    return (
+      <Modal title="Secciones" kind="menu-riel51" close={cerrarMenu}>
+        {destinos}
+      </Modal>
+    )
   return (
-    <aside className="rail51">
+    <aside
+      className="rail51"
+      onFocus={(e) => {
+        if (e.target.matches(':focus-visible')) indicar(e.target)
+      }}
+      onBlur={() => mostrar(null)}
+      onPointerOver={(e) => {
+        if (e.pointerType === 'touch' || !(e.target instanceof Element)) return
+        if (e.target.closest('.ayuda-riel51')) return
+        const boton = e.target.closest<HTMLElement>('button, a')
+        if (e.relatedTarget instanceof Node && boton?.contains(e.relatedTarget)) return
+        indicar(boton)
+      }}
+      onPointerLeave={() => mostrar(null)}
+      onScrollCapture={(e) => indicar(e.currentTarget.querySelector('button:focus-visible, a:focus-visible'))}
+      onClick={() => mostrar(null)}
+    >
       <button
         className="marca51"
         aria-label="OdinIA, volver al resumen"
@@ -66,56 +174,19 @@ function Navegacion({
         <img src={logo} alt="" />
         <span>OdinIA</span>
       </button>
-      <nav aria-label="Secciones">
-        {grupos.map(([grupo, items]) => (
-          <div key={grupo} className="grupo51" role="group" aria-label={grupo}>
-            <span className="nombre51">{grupo}</span>
-            {items.map((v) => {
-              const nombre = v === 'Resumen' ? 'Hoy' : v === 'Chat' ? 'Chat IA' : v
-              return (
-                <button
-                  key={v}
-                  title={nombre}
-                  aria-label={nombre}
-                  aria-current={vista === v ? 'page' : undefined}
-                  onClick={() => ir(v)}
-                >
-                  <I name={v === 'Chat' ? 'MessageSquareText' : vistas[v]} size={19} />
-                  <span>{nombre}</span>
-                  {v === 'Importar' && conCarga && <i aria-label="Carga en borrador" />}
-                </button>
-              )
-            })}
-          </div>
-        ))}
-      </nav>
-      <div className="pie51">
-        {nuevo && (
-          <button
-            aria-label="Nuevo ensayo"
-            title="Nuevo ensayo"
-            disabled={bloqueado}
-            onClick={nuevo}
-          >
-            <I name="RotateCcw" size={17} />
-            <span>Nuevo ensayo</span>
-          </button>
-        )}
-        <a href="/?vista=evolucion" aria-label="Evolución de obras" title="Evolución de obras">
-          <I name="ChartNoAxesCombined" size={18} />
-          <span>Evolución</span>
-        </a>
-        <a href="/" aria-label="Volver a mis obras" title="Mis obras">
-          <I name="Building2" size={18} />
-          <span>Mis obras</span>
-        </a>
-        <VersionServidor />
-      </div>
+      {destinos}
+      {/* Fuera del contenedor desplazable para no recortar la etiqueta. */}
+      {ayuda && createPortal(
+        <div className="ayuda-riel51" aria-hidden="true" style={{ left: ayuda.x, top: ayuda.y }}>
+          <span>{ayuda.nombre}</span>
+        </div>,
+        document.body
+      )}
     </aside>
   )
 }
 function Plazo({ dias }: { dias: number | null }) {
-  const texto = dias === null ? 'Por calcular' : retraso(dias)
+  const texto = dias === null ? 'Por calcular' : dias === 0 ? 'Entrega en fecha' : retraso(dias)
   return (
     <span
       className={
@@ -123,9 +194,9 @@ function Plazo({ dias }: { dias: number | null }) {
       }
     >
       <I name={dias === 0 ? 'CircleCheck' : 'Clock3'} size={15} />
-      <span className="plazo-largo">Plazo · {texto}</span>
+      <span className="plazo-largo">{texto}</span>
       <span className="plazo-corto">
-        {dias === null ? 'Sin fecha' : dias === 0 ? 'En fecha' : dias + ' d de atraso'}
+        {dias === null ? 'Sin fecha' : dias === 0 ? 'Entrega en fecha' : dias + ' d de atraso'}
       </span>
     </span>
   )
@@ -155,7 +226,7 @@ function App(acceso: Acceso) {
   return (
     <main className="marco conexion">
       <img src={logo} width="48" alt="" />
-      <h1>OdinIA · DEMO-01</h1>
+      <h1>OdinIA</h1>
       {fallo ? (
         <>
           <p role="alert">{fallo}</p>
@@ -175,6 +246,42 @@ function App(acceso: Acceso) {
     </main>
   )
 }
+// El nombre de la demo ya suele incluir el número de simulación.
+function nombreEnsayo(nombre: string) {
+  const obra = nombre.replace(/\s*·\s*simulación( \d+)?$/i, ' (simulación$1)')
+  return obra.length <= 40 && /\bsimula(?:ción|d[ao]s?)\b/i.test(obra)
+    ? obra
+    : 'Simulación de ' + nombre.replace(/\s*·\s*simulación( \d+)?$/i, '')
+}
+
+function BotonBuscar({ abrir }: { abrir: () => void }) {
+  const [oculto, ocultar] = useState(false)
+  useEffect(() => {
+    if (oculto) return
+    function descartar(e: KeyboardEvent) {
+      if (e.key === 'Escape') ocultar(true)
+    }
+    document.addEventListener('keydown', descartar)
+    return () => document.removeEventListener('keydown', descartar)
+  }, [oculto])
+  const atajo = /Mac|iPhone|iPad/.test(navigator.platform) ? '⌘ K' : 'Ctrl K'
+  return (
+    <button
+      className="lupa51"
+      aria-label="Buscar en la obra"
+      aria-keyshortcuts="Control+K Meta+K"
+      aria-haspopup="dialog"
+      onPointerEnter={() => ocultar(false)}
+      onFocus={() => ocultar(false)}
+      onClick={() => { ocultar(true); abrir() }}
+    >
+      <I name="Search" size={18} />
+      <span>Buscar</span>
+      {!oculto && <kbd aria-hidden="true">{atajo}</kbd>}
+    </button>
+  )
+}
+
 function PanelObra({
   inicial,
   cuenta,
@@ -189,7 +296,13 @@ function PanelObra({
   const [p, panel] = useState(inicial)
   useEffect(() => preguntar(undefined), [p.estado.ronda])
   const [vista, ver] = useState<Vista>(() => (location.hash === '#chat' ? 'Chat' : 'Resumen'))
+  useEffect(() => {
+    const titulo = document.title
+    document.title = nombreVista(vista) + ' — OdinIA'
+    return () => { document.title = titulo }
+  }, [vista])
   const [compacta, plegar] = useState(false)
+  const [menu, abrirMenu] = useState(false)
   const [acoplado, fijar] = useState(false)
   const lateral = acoplado && vista !== 'Chat'
   const [huecoChat, situarChat] = useState<HTMLDivElement | null>(null)
@@ -269,7 +382,7 @@ function PanelObra({
   const lock = useRef(false)
   const [busqueda, buscar] = useState(false)
   const [cambio, proponer] = useState<{ version: number; personas: Dotacion } | null>(null)
-  const esApple = /Mac|iPhone|iPad/.test(navigator.platform)
+  const obra = nombreEnsayo(ficha.nombre || p.calculo.obra)
   useEffect(() => {
     function atajo(e: KeyboardEvent) {
       if ((e.ctrlKey || e.metaKey) && !e.altKey && e.key.toLowerCase() === 'k') {
@@ -425,7 +538,7 @@ function PanelObra({
       }
       if (e instanceof DOMException)
         texto = 'No se pudo completar la operación. Consulta el cierre antes de reintentar.'
-      fallo(texto)
+      fallo(texto.replace(/^409[. ]+/, ''))
       return false
     } finally {
       lock.current = false
@@ -469,22 +582,22 @@ function PanelObra({
         aviso('Nuevo ensayo listo. Se conservó la bitácora.')
       } else if (a.accion === 'dotacion') {
         proponer(null)
-        aviso(resultado(sig.activo) + (revision(p).cantidad ? ' · Respaldos reiniciados' : ''))
+        aviso(resultado(sig.activo) + (revision(p).cantidad ? '. Se reiniciaron los respaldos.' : ''))
       } else if (
         a.accion === 'investigar' ||
         a.accion === 'responder_gemelo' ||
         a.accion === 'prometer' ||
         a.accion === 'verificar_promesa'
       ) {
-        aviso(sig.historial[0].operacion + ' · v' + sig.version)
+        aviso(sig.historial[0].operacion)
       } else {
         ir('Decisión', 'propuesta-actual')
         aviso(
           sig.repetida && sig.recibo
-            ? 'Decisión recuperada · ' +
+            ? 'Decisión recuperada. ' +
                 (sig.recibo.tarea_id || sig.recibo.propuesta_id) +
-                ' · Sin duplicar el registro'
-            : sig.historial[0]?.operacion + ' · v' + sig.version
+                '. El registro se conservó.'
+            : sig.historial[0]?.operacion
         )
       }
     })
@@ -517,7 +630,7 @@ function PanelObra({
         if (previa.filas.some((f) => f.id === seleccion))
           filtrar({ ...filtrosInicio, estado: 'Todas', busca: seleccion })
         ir('Resumen')
-        aviso('Carga confirmada · Versión ' + sig.version + ' guardada en OdinIA.')
+        aviso('Cambios guardados en el cierre.')
       })
   }
   function exportar(tipo: 'xlsx' | 'csv') {
@@ -527,7 +640,7 @@ function PanelObra({
       guardarBlob(archivo, nombre)
       descargar('')
       aviso(
-        'Plantilla preparada · ' + datos.length + (datos.length === 1 ? ' partida' : ' partidas')
+        'Plantilla preparada para ' + datos.length + (datos.length === 1 ? ' partida' : ' partidas')
       )
     })
   }
@@ -538,6 +651,7 @@ function PanelObra({
         data-pagina={vista}
       >
         <Navegacion
+          cerrarMenu={menu ? () => abrirMenu(false) : undefined}
           vista={vista}
           ir={ir}
           conCarga={archivos.length > 0}
@@ -552,7 +666,16 @@ function PanelObra({
           bloqueado={!!ocupado}
         />
         <div className="area51">
-          <header className="superior51">
+          <header className="superior51" data-version={p.version}>
+            <button
+              className="secciones51"
+              aria-label="Mostrar secciones"
+              aria-haspopup="dialog"
+              aria-expanded={menu}
+              onClick={() => abrirMenu(true)}
+            >
+              <I name="PanelLeft" size={19} />
+            </button>
             <button
               className="plegar51"
               title={compacta ? 'Expandir navegación' : 'Contraer navegación'}
@@ -564,38 +687,21 @@ function PanelObra({
             </button>
             <button
               className="obra51"
-              aria-label="Configurar obra"
-              title={ficha.nombre}
+              aria-label={`Configurar obra, ${obra}`}
+              title={obra}
               onClick={() => configurar(true)}
             >
               <img src={logo} alt="" />
-              <span>{ficha.nombre || p.calculo.obra}</span>
+              <span>{obra}</span>
               <I name="Settings2" size={15} />
             </button>
-            <div className="contexto" data-version={p.version}>
-              <span className="actual">
-                <i /> <span>Datos simulados</span>
-                <b>v{p.version}</b>
-              </span>
-            </div>
             <div className="acciones51">
-              <button
-                className="lupa51"
-                aria-label="Buscar en la obra"
-                aria-keyshortcuts="Control+K Meta+K"
-                aria-haspopup="dialog"
-                title="Buscar partidas, zonas y respaldos"
-                onClick={() => buscar(true)}
-              >
-                <I name="Search" size={18} />
-                <span>Buscar</span>
-                <kbd>{esApple ? '⌘ K' : 'Ctrl K'}</kbd>
-              </button>
+              <BotonBuscar abrir={() => buscar(true)} />
               <button
                 ref={botonChat}
                 className="conversar51"
                 aria-label={vista === 'Chat' ? volverChat : 'Chat'}
-                title={vista === 'Chat' ? volverChat : 'Chat de obra'}
+                title={vista === 'Chat' ? volverChat : lateral ? 'Cerrar chat lateral' : 'Abrir chat de obra'}
                 aria-expanded={vista === 'Chat' || lateral}
                 onClick={() =>
                   vista === 'Chat'
@@ -629,7 +735,7 @@ function PanelObra({
               <CuentaMenu cuenta={cuenta} salir={salir} configurar={() => configurar(true)} />
             </div>
           </header>
-          <ContextoMovil p={p}>
+          <ContextoMovil p={p} obra={obra} mostrarPlazo={vista !== 'Resumen'}>
             <Plazo dias={p.activo.atraso} />
           </ContextoMovil>
           <main
@@ -642,7 +748,7 @@ function PanelObra({
             {lector && (
               <p className="aviso-motor v5-lectura">
                 <I name="LockKeyhole" size={16} />
-                Solo lectura · Puedes consultar esta obra y comparar alternativas.
+                Solo lectura. Puedes comparar alternativas.
               </p>
             )}
             {configuracion && (
@@ -704,10 +810,10 @@ function PanelObra({
                 />
               )}
               {pagina === 'Análisis' && (
-                <Analisis p={p} lector={lector} consultar={() => ir('Chat')} />
+                <Analisis p={p} />
               )}
               {p.decision !== 'pendiente' && (pagina === 'Importar' || pagina === 'Partidas') && (
-                <p className="aviso-motor">
+                <p className="aviso-motor" role="status">
                   <I name="LockKeyhole" size={16} />
                   Decisión cerrada. Inicia un nuevo ensayo para modificar partidas.
                 </p>
@@ -819,10 +925,6 @@ function PanelObra({
               {pagina === 'Bitácora' && <Bitacora p={p} ir={() => ir('Resumen')} />}
             </div>
           </main>
-          <footer className="marco juntos">
-            <span>P165 v5.5 · Estudio local · Ensayo {p.estado.ronda}</span>
-            <span>Motor 0.2 · SQLite local · Datos sintéticos</span>
-          </footer>
         </div>
       </div>
       {vista !== 'Chat' && (
@@ -842,7 +944,7 @@ function PanelObra({
       {cambio && (
         <Modal
           title={'¿Cambiar a ' + cambio.personas + ' personas?'}
-          sub={'Dotación de P165 · v' + cambio.version}
+          sub="Dotación de P165"
           close={() => !lock.current && proponer(null)}
         >
           <div className="stack">
@@ -887,7 +989,7 @@ function PanelObra({
       {descarga && (
         <Modal
           title={descarga === 'todas' ? 'Catálogo completo' : 'Plantilla de ' + descarga}
-          sub={'Descargar / Cierre v' + p.version}
+          sub={'Cierre ' + p.version}
           close={() => descargar('')}
         >
           <div className="stack">
@@ -917,7 +1019,7 @@ function PanelObra({
       {reinicio && (
         <Modal
           title="¿Iniciar un nuevo ensayo?"
-          sub={'Volver a la base · v' + reinicio}
+          sub="Restaurar la obra simulada"
           close={() => !lock.current && reset(null)}
         >
           <div className="stack">

@@ -6,9 +6,8 @@
   min-width: 0;
 }
 .hoy55 {
-  background: linear-gradient(170deg, #f9fbfe, #fff 80%);
-  border-top: 1px solid var(--edge);
-  padding: 18px clamp(22px, 3vw, 44px) 10px;
+  container-type: inline-size;
+  padding-block: 4px;
   min-width: 0;
 }
 .hoy55 .preguntar55 {
@@ -16,12 +15,9 @@
   gap: 12px;
   align-items: center;
   background: white;
-  border: 1px solid #b8c8da;
-  box-shadow:
-    0 2px 4px #15284108,
-    0 5px 18px #273f6208;
-  padding: 6px 7px 6px 16px;
-  border-radius: 15px;
+  border: 1px solid var(--control-edge);
+  padding: 6px 8px 6px 16px;
+  border-radius: 12px;
   transition:
     border-color 0.18s,
     box-shadow 0.18s;
@@ -87,11 +83,10 @@
   min-width: 0;
 }
 .debajo55 {
-  margin-top: 6px;
   justify-content: space-between;
 }
 .atajos55 {
-  gap: 0 9px;
+  gap: 0 8px;
 }
 .atajos55 button,
 .hoy55 :is(.abrir55, .plegar55, .volver55),
@@ -102,8 +97,8 @@
   justify-content: center;
   gap: 7px;
   color: var(--navy);
-  font-size: 14px;
-  font-weight: 520;
+  font-size: var(--texto-control);
+  font-weight: 500;
   padding: 0 8px;
   border-radius: 9px;
   line-height: 1.25;
@@ -133,8 +128,43 @@
   color: var(--accent-text);
   background: var(--tint);
 }
-.hoy55 .abrir55 {
+.hoy55 .plegar55,
+.hoy55 .abrir55:only-of-type {
   margin-left: auto;
+}
+.preguntas55,
+.corto55 {
+  display: none;
+}
+.preguntas55 {
+  align-items: center;
+  min-height: 44px;
+  gap: 8px;
+  font-size: var(--texto-control);
+  font-weight: 500;
+  color: var(--navy);
+}
+.preguntas55:hover {
+  color: var(--accent-text);
+}
+.lista-preguntas55 .ch-ideas {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0;
+  margin: 12px 0 0;
+}
+.lista-preguntas55 .ch-ideas button {
+  display: block;
+  border: 0;
+  border-top: 1px solid var(--edge);
+  border-radius: 0;
+  padding: 16px 8px;
+}
+.lista-preguntas55 .ch-ideas button:hover {
+  background: var(--light);
+  transform: none;
+}
+.lista-preguntas55 .ch-ideas button > :is(span, .ico) {
+  display: none;
 }
 .comparar55 {
   container-type: inline-size;
@@ -145,22 +175,28 @@
   background: var(--surface);
 }
 .comparar55 table {
-  font-size: 14px;
+  font-size: var(--texto-control);
   color: var(--ink);
 }
 .comparar55 :is(td, th) {
   padding: 9px 16px;
 }
+.comparar55 td:last-child {
+  font-family: var(--cifras);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
 .comparar55 span {
   display: block;
   color: var(--muted);
   font:
-    480 13px/1.5 Outfit,
+    500 13px/1.5 Outfit,
     sans-serif;
 }
 .comparar55 td:last-child span {
-  font-family: var(--mono);
-  font-weight: 550;
+  font-family: var(--cifras);
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
 }
 .comparar55 .pendiente55 {
   color: var(--accent-text);
@@ -171,7 +207,7 @@
 .referencia55 {
   padding: 7px 16px;
   background: var(--light);
-  font-size: 13px;
+  font-size: var(--texto-nota);
   color: var(--mid);
 }
 .cuentas55 summary {
@@ -180,9 +216,9 @@
   justify-content: space-between;
   gap: 8px;
   min-height: 44px;
-  font-weight: 530;
+  font-weight: 500;
   cursor: pointer;
-  font-size: 14px;
+  font-size: var(--texto-control);
   color: var(--navy);
 }
 .cuentas55[open] summary .ico {
@@ -198,7 +234,7 @@
   display: grid;
   gap: 6px;
   color: var(--mid);
-  font-size: 14px;
+  font-size: var(--texto-control);
 }
 .riesgos55 li::marker {
   color: var(--cta);
@@ -221,11 +257,11 @@
     white-space: nowrap;
   }
 }
-.ultimo55 {
+.ultimo55:has(.ch-turno) {
   border-top: 1px solid var(--edge);
-  margin-top: 6px;
+  margin-top: 4px;
 }
-.ultimo55 .plegar55[aria-expanded='true'] .ico:last-child {
+.plegar55[aria-expanded='true'] .ico:last-child {
   transform: rotate(180deg);
 }
 .ultimo55 .ch-turno {
@@ -235,11 +271,6 @@
 }
 .ultimo55 .ch-yo {
   max-width: 100%;
-}
-.limite55 {
-  font-size: 14px;
-  color: var(--accent-text);
-  padding-top: 10px;
 }
 .ideas-obra55 {
   align-items: stretch;
@@ -301,7 +332,7 @@
 }
 .ch-area .ch-ideas button small {
   display: block;
-  font-size: 14px;
+  font-size: var(--texto-control);
   line-height: 1.32;
   color: var(--mid);
 }
@@ -314,7 +345,7 @@
   color: var(--accent-text);
 }
 .ch-area .ch-compositor {
-  border-color: #adbed2;
+  border-color: var(--control-edge);
   box-shadow: 0 4px 14px #1c344e0d;
 }
 .ch-area .ch-compositor:focus-within {
@@ -325,9 +356,6 @@
   outline: 2px solid var(--navy);
   outline-offset: 1px;
 }
-.ch-area .ch-privacidad:has(select) {
-  margin-top: 7px;
-}
 .ch-area .ch-ultimo {
   right: 8px;
   left: auto;
@@ -336,15 +364,33 @@
 .ch-area .ch-log {
   position: relative;
 }
-.ch-area .ch-pie .atajos55 {
-  flex-wrap: nowrap;
-  overflow: auto;
-  scrollbar-width: thin;
-}
 .ch-pie .atajos55 button {
-  white-space: nowrap;
-  flex: none;
-  font-size: 13px;
+  font-size: var(--texto-nota);
+}
+/* Un solo acceso al listado completo cuando los atajos restarían sitio a la respuesta. */
+@container (width < 600px) {
+  .ch-adjuntos > .atajos55 {
+    display: none;
+  }
+  .ch-adjuntos > .preguntas55 {
+    display: inline-flex;
+  }
+}
+@container (width < 940px) {
+  .debajo55:has(.plegar55) > .atajos55 {
+    display: none;
+  }
+  .debajo55:has(.plegar55) > .preguntas55 {
+    display: inline-flex;
+  }
+}
+@container (width < 745px) {
+  .debajo55 > .atajos55 {
+    display: none;
+  }
+  .debajo55 > .preguntas55 {
+    display: inline-flex;
+  }
 }
 .espacio51 main.marco .ch-area .ch-cab h1 {
   font-size: 21px;
@@ -356,9 +402,6 @@
 .ch-area .ch-inicio {
   max-width: 706px;
 }
-.ch-area .ch-privacidad select {
-  background: white;
-}
 .ch-area.ch-acoplado .ch-ideas button {
   padding: 12px 2px;
   gap: 10px;
@@ -368,32 +411,17 @@
   height: 38px;
 }
 .ch-area .ch-saludo h2 {
-  font-size: clamp(26px, 2.25vw, 38px);
+  font-size: clamp(24px, 2vw, 30px);
 }
 .ch-acoplado .ch-saludo h2 {
   font-size: 23px;
 }
 .ch-area .ch-modelo {
-  font-size: 13px;
+  font-size: var(--texto-nota);
+  overflow-wrap: anywhere;
 }
 .ch-area .ch-inicio .ch-ejemplo {
   color: var(--mid);
-}
-.ch-dialogo:has(.ch-inicio) {
-  background: linear-gradient(165deg, #f5f8fd, white 33%);
-}
-.espacio51 .proyeccion51:has(.hoy55) .valor51 {
-  padding-block: 26px;
-}
-.espacio51 .proyeccion51:has(.hoy55) .cifras51 {
-  margin-top: 20px;
-}
-.espacio51 .proyeccion51:has(.hoy55) .meta51 {
-  margin-top: 20px;
-  padding-top: 13px;
-}
-#root .proyeccion51:has(.hoy55) .maqueta51 {
-  min-height: 220px;
 }
 @media (max-height: 900px) and (min-width: 768px) {
   .rail51 .grupo51 {
@@ -407,7 +435,7 @@
     margin-top: 3px;
   }
   .espacio51 main.marco:has(.hoy55) {
-    margin-top: 21px;
+    margin-top: 20px;
   }
   .inicio51:has(.hoy55) {
     gap: 16px;
@@ -437,7 +465,7 @@
 }
 @container obra51 (width < 910px) {
   .atajos55 button {
-    font-size: 13px;
+    font-size: var(--texto-nota);
     padding: 0 5px;
   }
   .atajos55 {
@@ -447,7 +475,7 @@
     gap: 2px;
   }
   .hoy55 .abrir55 {
-    font-size: 13px;
+    font-size: var(--texto-nota);
   }
 }
 @media (max-width: 767px) {
@@ -458,24 +486,14 @@
     flex-wrap: nowrap;
     align-items: center;
     padding: 3px 12px;
-    font-size: 13px;
+    font-size: var(--texto-nota);
     gap: 8px;
   }
-  #root .proyeccion51:has(.hoy55) .maqueta51 {
-    min-height: 68px;
-    height: 68px;
-  }
-  .espacio51 .proyeccion51:has(.hoy55) .valor51 {
-    padding-block: 18px 10px;
-  }
-  .hoy55 {
-    padding: 12px 12px 6px;
-  }
+  .hoy55 { padding-block: 0; }
   .hoy55 .preguntar55 {
     gap: 6px;
     padding: 4px 4px 4px 9px;
     border-radius: 12px;
-    flex-wrap: wrap;
   }
   .preguntar55 img {
     width: 22px;
@@ -488,11 +506,19 @@
   }
   .debajo55 {
     display: grid;
-    grid-template-columns: 1fr auto;
-    gap: 2px;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 0 4px;
   }
-  .hoy55 .atajos55 button:not(:first-child) {
-    display: none;
+  .hoy55 .preguntas55 {
+    font-size: var(--texto-nota);
+    text-align: left;
+  }
+  .hoy55 .plegar55 {
+    grid-area: 2 / 1 / 3 / -1;
+    margin: 0;
+    justify-self: start;
+    padding: 0;
+    font-size: var(--texto-nota);
   }
   .hoy55 .abrir55 {
     background: var(--light);
@@ -523,14 +549,11 @@
     flex-wrap: wrap;
     row-gap: 0;
   }
-  .ch-area .ch-privacidad:has(select) {
-    gap: 3px;
-  }
   .ch-area .ch-ideas button > span {
     display: none;
   }
   .ch-area .ch-ideas button small {
-    font-size: 13px;
+    font-size: var(--texto-nota);
   }
   .ch-area .ch-inicio {
     padding-block: 16px 0;
@@ -542,12 +565,18 @@
     overflow-y: auto;
   }
 }
-@media (max-width: 360px) {
+/* El encabezado de obra ya muestra el código y el corte sobre el chat móvil. */
+@media (max-width: 479px) {
   .ch-area .ch-modelo {
     display: none;
   }
-  .hoy55 .atajos55 button em {
+}
+@media (max-width: 379px) {
+  .ch-area .titulo55 {
     display: none;
+  }
+  .ch-area .corto55 {
+    display: inline;
   }
 }
 @media (prefers-reduced-motion: reduce) {

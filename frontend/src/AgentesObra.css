@@ -142,6 +142,8 @@
 }
 .ao-pago dd {
   margin: 0;
+  font-family: var(--cifras);
+  text-wrap: pretty;
 }
 .ao-pago summary {
   padding-top: 0;

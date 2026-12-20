@@ -2,10 +2,8 @@ import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { ConfiguracionIA } from './ConfiguracionIA'
 import { I } from './ui'
 import { fetchPanel } from './sesion'
-import { Plano } from './Modelo'
 import logo from './assets/simbolo.svg'
 import { Revelado } from './Revelado'
-import lateral from './assets/lateral.webp'
 import { ImportarCChC } from './ImportarCChC'
 import { fecha, pesos, retraso } from './formato'
 import {
@@ -44,7 +42,6 @@ function Marca() {
     <div className="ct-marca">
       <img src={logo} width={48} height={48} alt="" />
       <strong>OdinIA</strong>
-      <span>Control de obra</span>
     </div>
   )
 }
@@ -54,20 +51,27 @@ function Clave({
   actual = false,
   opcional = false,
   acceso = false,
+  entrada = false,
+  fallo,
 }: {
   titulo: string
   actual?: boolean
   opcional?: boolean
   acceso?: boolean
+  entrada?: boolean
+  fallo?: string
 }) {
   const [visible, ver] = useState(false)
   const nombre = actual ? 'actual' : 'clave'
+  const mostrarRequisitos = !actual && !acceso
   return (
     <div className="ct-campo">
       <label htmlFor={'ct-' + nombre}>{titulo}</label>
       <div className="ct-secreto">
         <input
           id={'ct-' + nombre}
+          aria-invalid={fallo ? true : undefined}
+          aria-describedby={fallo || mostrarRequisitos ? 'ct-requisitos-clave' : undefined}
           name={nombre}
           required={!opcional}
           type={visible ? 'text' : 'password'}
@@ -80,41 +84,71 @@ function Clave({
         <button
           type="button"
           onClick={() => ver(!visible)}
-          aria-pressed={visible}
-          aria-label={'Mostrar ' + titulo.toLowerCase()}
+          aria-controls={'ct-' + nombre}
+          aria-label={
+            (visible ? 'Ocultar ' : 'Mostrar ') + (opcional ? 'contraseña nueva' : titulo.toLowerCase())
+          }
         >
-          {visible ? 'Ocultar' : 'Mostrar'}
+          {entrada ? <I name={visible ? 'EyeOff' : 'Eye'} size={20} /> : visible ? 'Ocultar' : 'Mostrar'}
         </button>
       </div>
-      {!actual && !acceso && (
-        <small>
-          {opcional ? 'Déjala en blanco para conservar la actual. ' : ''}Usa entre 12 y 128
-          caracteres.
+      {(fallo || mostrarRequisitos) && (
+        <small id="ct-requisitos-clave" className={fallo ? 'ct-invalido' : undefined}>
+          {entrada ? fallo || 'Entre 12 y 128 caracteres' : (
+            <>{opcional ? 'Déjala en blanco para conservar la actual. ' : ''}Usa entre 12 y 128 caracteres.</>
+          )}
         </small>
       )}
     </div>
   )
 }
 
-function Identidad({ registro, cuenta }: { registro: boolean; cuenta?: Cuenta }) {
+type FalloEntrada = { campo: 'nombre' | 'usuario' | 'clave'; mensaje: string }
+
+function validarEntrada(datos: FormData, inicial: boolean): FalloEntrada | undefined {
+  const nombre = String(datos.get('nombre') ?? '').trim()
+  const usuario = String(datos.get('usuario') ?? '').trim()
+  const clave = String(datos.get('clave') ?? '')
+  if (inicial && Array.from(nombre).length < 2)
+    return { campo: 'nombre', mensaje: 'Escribe un nombre de al menos 2 caracteres.' }
+  if (Array.from(usuario).length < 3)
+    return { campo: 'usuario', mensaje: 'Escribe un usuario de al menos 3 caracteres.' }
+  if (inicial && /[^\p{L}\p{N}._@-]/u.test(usuario))
+    return { campo: 'usuario', mensaje: 'Usa letras, números, punto, guion, guion bajo o @, sin espacios.' }
+  if (!clave || (inicial && (!clave.trim() || Array.from(clave).length < 12)))
+    return { campo: 'clave', mensaje: inicial ? 'Usa entre 12 y 128 caracteres, no solo espacios.' : 'Escribe tu contraseña.' }
+}
+
+function Identidad({ registro, cuenta, entrada = false, fallo }: {
+  registro: boolean
+  cuenta?: Cuenta
+  entrada?: boolean
+  fallo?: FalloEntrada
+}) {
+  const ayuda = registro && entrada && fallo?.campo !== 'usuario'
   return (
     <>
       {registro && (
-        <label className="ct-campo">
-          Nombre
+        <div className="ct-campo">
+          <label htmlFor="ct-nombre">Nombre</label>
           <input
+            id="ct-nombre"
             name="nombre"
             autoComplete={cuenta ? 'off' : 'name'}
             required
             minLength={2}
             maxLength={100}
             defaultValue={cuenta?.nombre}
+            aria-invalid={fallo?.campo === 'nombre' || undefined}
+            aria-describedby={fallo?.campo === 'nombre' ? 'ct-error-nombre' : undefined}
           />
-        </label>
+          {fallo?.campo === 'nombre' && <small id="ct-error-nombre" className="ct-invalido">{fallo.mensaje}</small>}
+        </div>
       )}
-      <label className="ct-campo">
-        Usuario
+      <div className="ct-campo">
+        <label htmlFor="ct-usuario">Usuario</label>
         <input
+          id="ct-usuario"
           name="usuario"
           required
           minLength={3}
@@ -123,12 +157,18 @@ function Identidad({ registro, cuenta }: { registro: boolean; cuenta?: Cuenta })
           spellCheck={false}
           autoCapitalize="none"
           autoComplete="username"
+          aria-invalid={fallo?.campo === 'usuario' || undefined}
+          aria-describedby={ayuda || fallo?.campo === 'usuario' ? 'ct-ayuda-usuario' : undefined}
         />
-      </label>
+        {ayuda && <small id="ct-ayuda-usuario">De 3 a 64 caracteres, sin espacios</small>}
+        {fallo?.campo === 'usuario' && <small id="ct-ayuda-usuario" className="ct-invalido">{fallo.mensaje}</small>}
+      </div>
       <Clave
         titulo={cuenta ? 'Restablecer contraseña' : 'Contraseña'}
         opcional={!!cuenta}
         acceso={!registro}
+        entrada={entrada}
+        fallo={fallo?.campo === 'clave' ? fallo.mensaje : undefined}
       />
     </>
   )
@@ -158,38 +198,65 @@ function Acceso({
   error: string
   enviar: (datos: FormData) => void
 }) {
+  const formulario = useRef<HTMLFormElement>(null)
+  const aviso = useRef<HTMLParagraphElement>(null)
+  const [fallo, indicar] = useState<FalloEntrada>()
+  const [editando, editar] = useState(false)
+  const progreso = inicial ? 'Creando cuenta…' : 'Ingresando…'
+
+  useEffect(() => {
+    if (fallo) formulario.current?.querySelector<HTMLInputElement>('[aria-invalid="true"]')?.focus()
+  }, [fallo])
+
+  useEffect(() => {
+    if (error && !ocupado && !editando) aviso.current?.focus()
+  }, [error, ocupado, editando])
+
+  function continuar(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault()
+    if (ocupado) return
+    const datos = new FormData(e.currentTarget)
+    const problema = validarEntrada(datos, inicial)
+    indicar(problema)
+    if (problema) return
+    editar(false)
+    enviar(datos)
+  }
+
   return (
     <main className="ct ct-acceso">
-      <section className="ct-ingreso">
-        <Marca />
+      <section className="ct-ingreso" aria-labelledby="ct-titulo-acceso">
+        <div className="ct-marca">
+          <Revelado />
+          <strong>OdinIA</strong>
+        </div>
         <form
-          onSubmit={(e) => {
-            e.preventDefault()
-            enviar(new FormData(e.currentTarget))
-          }}
+          ref={formulario}
           method="post"
+          noValidate
+          onSubmit={continuar}
+          onInput={(e) => {
+            editar(true)
+            if ((e.target as HTMLInputElement).name === fallo?.campo) indicar(undefined)
+          }}
         >
-          <h1>{inicial ? 'Crear administrador' : 'Iniciar sesión'}</h1>
-          <p>
-            {inicial
-              ? 'La primera cuenta administra las obras y los permisos de este equipo.'
-              : 'Ingresa con tu usuario para acceder a tus obras.'}
-          </p>
+          <h1 id="ct-titulo-acceso">{inicial ? 'Crear administrador' : 'Iniciar sesión'}</h1>
+          {inicial && <p>Gestiona las obras y los permisos de tu equipo.</p>}
           <fieldset disabled={ocupado} className="ct-pila">
-            <Identidad registro={inicial} />
-            <Aviso error={error} />
-            <button className="vbtn primary">
-              {ocupado ? 'Ingresando…' : inicial ? 'Crear cuenta y entrar' : 'Entrar'}
-              <I name="ArrowRight" />
+            <Identidad registro={inicial} entrada fallo={fallo} />
+            {error && !editando && (
+              <p className="ct-error" role="alert" tabIndex={-1} ref={aviso}>
+                <I name="CircleAlert" />{error}
+              </p>
+            )}
+            <button className="vbtn primary" type="submit" aria-busy={ocupado}>
+              {ocupado && <I name="LoaderCircle" className="ct-espera" />}
+              {ocupado ? progreso : inicial ? 'Crear cuenta y entrar' : 'Entrar'}
             </button>
           </fieldset>
+          <span className="sr-only" role="status">{ocupado ? progreso : ''}</span>
         </form>
-        <div className="ct-local">
-          <I name="LockKeyhole" size={16} />
-          Acceso local
-        </div>
       </section>
-      <Revelado />
     </main>
   )
 }
@@ -218,30 +285,14 @@ function Demo({
     return () => controller.abort()
   }, [habilitada])
   return (
-    <section className="ct-demo ct-pliego">
+    <section className="ct-demo">
       <div>
-        <div className="ct-linea">
-          <I name="FlaskConical" />
-          DEMO-01 <span>Datos simulados</span>
-        </div>
         <h2>{nombre || 'Centro de servicios'}</h2>
-        <p>
-          Compara 6, 8 y 12 personas en P165. Este comparador es exclusivo de la demo de 200
-          partidas y conserva tus obras por separado.
-        </p>
-        <button className="vbtn" disabled={ocupado} onClick={abrir}>
-          {habilitada ? 'Abrir demo' : ocupado ? 'Preparando demo…' : 'Cargar datos demo'}{' '}
-          <I name="ArrowRight" />
-        </button>
+        <p>200 partidas con datos simulados</p>
       </div>
-      <div className="ct-estructura">
-        <img
-          src={lateral}
-          width="1400"
-          height="1000"
-          alt="Estructura metálica de la obra simulada"
-        />
-      </div>
+      <button className="vbtn" disabled={ocupado} onClick={abrir}>
+        {habilitada ? 'Abrir demo' : ocupado ? 'Preparando demo…' : 'Cargar datos demo'}
+      </button>
     </section>
   )
 }
@@ -269,20 +320,31 @@ function MisObras({
   const admin = datos.yo.rol === 'administrador'
   const activas = datos.obras.filter((o) => !o.archivada)
   const historicas = datos.obras.filter((o) => o.archivada)
+  const nombres = new Map<string, number>()
+  for (const obra of datos.obras) nombres.set(obra.nombre, (nombres.get(obra.nombre) ?? 0) + 1)
   const lista = (obras: Obra[]) => (
     <div className="ct-lista ev-obras">
       {obras.map((o) => (
-        <article key={o.id} className="ct-fila">
+        <article key={o.id} className="ct-fila" aria-labelledby={'obra-' + o.id}>
           <div className="ct-dato">
-            <small>
-              {o.semanal ? 'Ensayo semanal' : 'Obra'} {o.id} · Revisión {o.revision}
-              {o.sintetico && ' · Datos sintéticos'}
-            </small>
-            <h3>{o.nombre}</h3>
-            <p>
-              {o.ubicacion ? o.ubicacion + ' · ' : ''}
-              {o.partidas.length === 1 ? '1 partida' : o.partidas.length + ' partidas'}
+            {(o.semanal || o.sintetico) && (
+              <small>{o.semanal ? 'Ensayo semanal con datos simulados' : 'Datos sintéticos'}</small>
+            )}
+            <h3 id={'obra-' + o.id}>
+              {o.nombre}
+              {(nombres.get(o.nombre) ?? 0) > 1 && ' (obra ' + o.id + ')'}
+            </h3>
+            <p className="ct-meta">
+              {o.ubicacion && <span>{o.ubicacion}</span>}
+              <span>{o.partidas.length === 1 ? '1 partida' : o.partidas.length + ' partidas'}</span>
             </p>
+            {!o.partidas.length && !o.archivada && (
+              <small>
+                {datos.yo.rol === 'lector' || o.semanal
+                  ? 'Faltan partidas y fechas para consultar al Controller.'
+                  : 'Agrega partidas y fechas para consultar al Controller.'}
+              </small>
+            )}
           </div>
           <div className="ct-dato">
             <small>Presupuesto</small>
@@ -296,35 +358,49 @@ function MisObras({
             )}
           </div>
           <div className="ct-acciones">
+            <button
+              className="vbtn"
+              aria-describedby={'obra-' + o.id}
+              onClick={() => ir({ pagina: 'obra', obra: o })}
+            >
+              Abrir obra
+            </button>
             {!o.archivada && (
               <button
                 className="vbtn ev-abrir"
+                aria-describedby={'obra-' + o.id}
                 onClick={() => ir({ pagina: 'evolucion', id: o.id })}
               >
                 <I name="ChartNoAxesCombined" size={17} /> Ver evolución
               </button>
             )}
-            {admin && (!o.semanal || o.archivada) && (
-              <button className="linkbtn" onClick={() => archivar(o)}>
-                {o.archivada ? 'Restaurar' : 'Archivar'}
-              </button>
-            )}
-            {!o.partidas.length && !o.archivada && (
-              <small>Agrega partidas y fechas para obtener preguntas de obra. <a className="linkbtn" href="/operacion">Consultar cartera</a></small>
-            )}
             {o.partidas.length > 0 && (
-              <button className="vbtn dark" onClick={() => ir({ pagina: 'agentes', obra: o })}>
+              <button
+                className="linkbtn"
+                aria-describedby={'obra-' + o.id}
+                onClick={() => ir({ pagina: 'agentes', obra: o })}
+              >
                 Controller
               </button>
             )}
             {admin && o.semanal && !o.archivada && (
-              <a className="vbtn" href={'/operacion?ensayo=' + o.id}>
+              <a
+                className="linkbtn"
+                aria-describedby={'obra-' + o.id}
+                href={'/operacion?ensayo=' + o.id}
+              >
                 Ver semanas
               </a>
             )}
-            <button className="vbtn" onClick={() => ir({ pagina: 'obra', obra: o })}>
-              Abrir obra <I name="ArrowRight" size={16} />
-            </button>
+            {admin && (!o.semanal || o.archivada) && (
+              <button
+                className="linkbtn"
+                aria-describedby={'obra-' + o.id}
+                onClick={() => archivar(o)}
+              >
+                {o.archivada ? 'Restaurar' : 'Archivar'}
+              </button>
+            )}
           </div>
         </article>
       ))}
@@ -361,22 +437,11 @@ function MisObras({
         {activas.length ? (
           lista(activas)
         ) : (
-          <div className="ct-vacia">
-            <Plano />
-            <div>
-              <h3>{admin ? 'Crea tu primera obra' : 'Sin obras activas'}</h3>
-              <p>
-                {admin
-                  ? 'Registra el contrato y agrega partidas para calcular el presupuesto y la fecha de entrega.'
-                  : 'El administrador puede asignarte obras desde Usuarios.'}
-              </p>
-            </div>
-            {admin && (
-              <button className="vbtn" onClick={() => ir({ pagina: 'obra' })}>
-                Crear obra desde cero <I name="ArrowRight" size={16} />
-              </button>
-            )}
-          </div>
+          <p className="ct-vacia">
+            {admin
+              ? 'Sin obras activas. Selecciona «Nueva obra» para empezar.'
+              : 'Pide al administrador que te asigne una obra.'}
+          </p>
         )}
       </section>
       {!!historicas.length && (
@@ -405,7 +470,7 @@ function Usuarios({ datos, ir }: { datos: CarteraActiva; ir: (v: Vista) => void 
         {datos.usuarios.map((u) => (
           <article key={u.id} className="ct-fila">
             <div className="ct-dato">
-              <h3>{u.nombre}</h3>
+              <h3 id={'cuenta-' + u.id}>{u.nombre}</h3>
               <p>{u.usuario}</p>
             </div>
             <div className="ct-dato">
@@ -421,7 +486,11 @@ function Usuarios({ datos, ir }: { datos: CarteraActiva; ir: (v: Vista) => void 
             <b className={u.activa ? 'ct-plazo' : 'ct-atraso'}>
               {u.activa ? 'Activa' : 'Desactivada'}
             </b>
-            <button className="vbtn" onClick={() => ir({ pagina: 'usuario', cuenta: u })}>
+            <button
+              className="vbtn"
+              aria-describedby={'cuenta-' + u.id}
+              onClick={() => ir({ pagina: 'usuario', cuenta: u })}
+            >
               <I name="SquarePen" />
               Editar accesos
             </button>
@@ -495,7 +564,7 @@ function EditorUsuario({
               value={0}
               defaultChecked={cuenta?.obras.includes(0)}
             />
-            DEMO-01 · Datos simulados
+            DEMO-01 (datos simulados)
           </label>
         )}
         {lista.map((o) => (
@@ -506,8 +575,9 @@ function EditorUsuario({
               value={o.id}
               defaultChecked={cuenta?.obras.includes(o.id)}
             />
-            {o.nombre} · {o.id}
-            {o.archivada && ' · Archivada'}
+            <span>
+              {o.nombre} (obra {o.id}){o.archivada && ', archivada'}
+            </span>
           </label>
         ))}
         {!lista.length && !datos.demo && <p>Aún no hay obras para asignar.</p>}
@@ -553,15 +623,16 @@ function Perfil({ yo, cambiar }: { yo: Cuenta; cambiar: (datos: object) => void 
     >
       <div>
         <h1>Mi cuenta</h1>
-        <p>
-          {yo.nombre} · {yo.usuario} · {yo.rol}
+        <p className="ct-meta">
+          <span>{yo.nombre} ({yo.usuario})</span>
+          <span className="ct-rol">{yo.rol}</span>
         </p>
       </div>
       <input name="usuario" autoComplete="username" readOnly hidden value={yo.usuario} />
       <Clave titulo="Contraseña actual" actual />
       <Clave titulo="Contraseña nueva" />
-      <p>Se cerrarán todas tus sesiones. Vuelve a entrar con la contraseña nueva.</p>
-      <button className="vbtn primary">Cambiar contraseña y cerrar sesiones</button>
+      <p>Al guardar se cerrarán todas tus sesiones.</p>
+      <button className="vbtn primary">Cambiar contraseña</button>
     </form>
   )
 }
@@ -579,13 +650,21 @@ export function Cartera(props: Props) {
     try {
       await accion()
     } catch (e) {
-      avisar(
-        e instanceof TypeError
-          ? 'Sin conexión con el servidor. Verifica el estado antes de reintentar.'
-          : e instanceof Error
-            ? e.message
-            : 'No se pudo completar la operación.'
-      )
+      if (!sesion.yo && !(e instanceof ErrorGestion)) {
+        avisar(
+          e instanceof Error && e.name === 'TimeoutError'
+            ? 'El servidor está tardando. Recarga la página para comprobar si se completó el acceso.'
+            : 'No se pudo confirmar el acceso. Revisa la conexión y recarga la página.'
+        )
+      } else {
+        avisar(
+          e instanceof TypeError
+            ? 'Sin conexión con el servidor. Verifica el estado antes de reintentar.'
+            : e instanceof Error
+              ? e.message
+              : 'No se pudo completar la operación.'
+        )
+      }
       if (e instanceof ErrorGestion && ((sesion.yo && e.codigo === 401) || e.codigo === 409)) {
         try {
           await recargar()
@@ -748,7 +827,7 @@ function Espacio({
   }
   function archivar(o: Obra) {
     const accion = o.archivada ? 'restaurar' : 'archivar'
-    if (!window.confirm('¿Quieres ' + accion + ' la obra «' + o.nombre + '»?')) return
+    if (!window.confirm('¿Quieres ' + accion + ' la obra ' + o.id + ' «' + o.nombre + '»?')) return
     ejecutar(async () => {
       await gestionar('obra', { id: o.id, revision: o.revision, accion })
       await recargar()
@@ -934,7 +1013,7 @@ function Espacio({
             />
           )}
         </fieldset>
-        {pagina !== 'evolucion' && <EstadoServidor />}
+        {pagina === 'perfil' && <EstadoServidor />}
       </main>
     </div>
   )

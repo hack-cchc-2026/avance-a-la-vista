@@ -1,5 +1,6 @@
 const clp = new Intl.NumberFormat('es-CL')
 export const pesos = (n: number) => (n < 0 ? '−$' : '$') + clp.format(Math.abs(n))
+export const pesosConSigno = (n: number) => (n > 0 ? '+' : '') + pesos(n)
 export const numero = (n: number) => clp.format(n)
 const meses = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic']
 export function fecha(s: string, anio = false) {

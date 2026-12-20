@@ -36,7 +36,7 @@
 .b54-origen summary,
 .b54 summary {
   cursor: pointer;
-  font-weight: 580;
+  font-weight: 600;
   color: var(--deep);
   padding: 7px 0;
 }
@@ -84,7 +84,7 @@
 .b54-par input::file-selector-button {
   padding: 10px 14px;
   margin-right: 10px;
-  font-weight: 550;
+  font-weight: 500;
   background: var(--surface);
   color: var(--deep);
   border: 1px solid var(--edge-hover);
@@ -115,7 +115,8 @@
   opacity: 0.88;
 }
 .b54-montos dd {
-  font: 550 clamp(1rem, 1.4vw, 1.3rem)/1.6 var(--mono);
+  font: 500 clamp(1rem, 1.4vw, 1.3rem)/1.6 var(--cifras);
+  font-variant-numeric: tabular-nums;
   letter-spacing: -0.035em;
 }
 .b54-plano {
@@ -154,13 +155,13 @@
   background: var(--light);
 }
 .b54-scroll td:nth-last-child(-n + 2) {
-  font-family: var(--mono);
+  font-family: var(--cifras);
+  font-variant-numeric: tabular-nums;
   text-align: right;
 }
 .b54-tarea {
   margin-block: 16px;
   border: 1px solid var(--edge);
-  border-left: 3px solid var(--amber);
   padding: 18px;
   border-radius: 10px;
   gap: 10px;
@@ -215,18 +216,6 @@
   color: var(--muted);
   font-size: 0.85rem;
 }
-.ch-privacidad select {
-  background: var(--light);
-  color: var(--deep);
-  border: 1px solid var(--edge-hover);
-  border-radius: 8px;
-  font-weight: 550;
-  min-height: 36px;
-  padding: 4px 6px;
-}
-.ch-privacidad:has(select) {
-  flex-wrap: wrap;
-}
 @media (max-width: 640px) {
   .b54-par {
     grid-template-columns: minmax(0, 1fr);
@@ -270,7 +259,4 @@
 }
 .b54-aprobar summary {
   scroll-margin-top: 92px;
-}
-.ch-privacidad select {
-  min-height: 44px;
 }

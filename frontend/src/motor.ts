@@ -193,8 +193,8 @@ const sectores: Record<string, string> = {
   Z6: 'Urbanización',
 }
 function ficha(r: Frente): Partida {
-  const fuentes = ['Partida · ' + r.id, 'Cierre · ' + r.cierre]
-  if (r.evidencia) fuentes.push('Medición original · ' + r.evidencia)
+  const fuentes = ['Partida ' + r.id, 'Cierre ' + r.cierre]
+  if (r.evidencia) fuentes.push('Medición original ' + r.evidencia)
   for (const [k, v] of Object.entries(r.fuentes || {})) {
     const nombre =
       (
@@ -203,12 +203,12 @@ function ficha(r: Frente): Partida {
           string
         >
       )[k] ?? k
-    fuentes.push(nombre + ' · ' + v.archivo + ' · fila ' + v.fila + ' · ' + v.respaldo)
+    fuentes.push(nombre + ' en ' + v.archivo + ', fila ' + v.fila + '. ' + v.respaldo)
   }
   return {
     id: r.id,
     actividad: r.nombre,
-    zona: sectores[r.zona] ? r.zona + ' · ' + sectores[r.zona] : r.zona,
+    zona: sectores[r.zona] ? r.zona + ' (' + sectores[r.zona] + ')' : r.zona,
     unidad: r.unidad.replace('m2', 'm²').replace('m3', 'm³'),
     avance: r.avance,
     total: r.total,
@@ -224,47 +224,48 @@ function ficha(r: Frente): Partida {
 }
 function evento(h: Registro) {
   const { impacto: d, filas, promesa, motivo, responsable } = h.detalle
-  let detalle = motivo ? motivo + (responsable ? ' · ' + responsable : '') : ''
-  if (h.detalle.propuesta_id) {
-    detalle += ' · Propuesta ' + h.detalle.propuesta_id
-    if (h.detalle.tarea_id) detalle += ' · Tarea ' + h.detalle.tarea_id
-  }
+  let detalle = [
+    motivo,
+    responsable,
+    h.detalle.propuesta_id && 'Propuesta ' + h.detalle.propuesta_id,
+    h.detalle.tarea_id && 'Tarea ' + h.detalle.tarea_id,
+  ].filter(Boolean).join(', ')
   if (d)
     detalle =
       d.antes.id +
-      ' · ' +
+      ', ' +
       pesos(d.antes.utilidad) +
-      ' · ' +
+      ', ' +
       fecha(d.antes.entrega) +
       ' → ' +
       d.despues.id +
-      ' · ' +
+      ', ' +
       pesos(d.despues.utilidad) +
-      ' · ' +
+      ', ' +
       fecha(d.despues.entrega)
   const { referencia: respaldo, gemelo, control } = h.detalle
   if (gemelo)
     detalle = [
       detalle,
       gemelo.partida,
-      control ? fecha(control.fecha, true) + ' · ' + control.avance + ' m²' : '',
+      control ? fecha(control.fecha, true) + ', ' + control.avance + ' m²' : '',
       respaldo,
     ]
       .filter(Boolean)
-      .join(' · ')
+      .join(', ')
   if (promesa)
     detalle =
       'Meta ' +
       fecha(promesa.meta, true) +
       (promesa.aceptacion
-        ? ' · ' +
+        ? ', ' +
           promesa.acta +
-          ' · ' +
+          ', ' +
           fecha(promesa.aceptacion) +
-          ' · ' +
+          ', ' +
           (promesa.plazo ? 'En plazo' : 'Fuera de plazo')
         : promesa.indice != null
-          ? ' · Índice simulado ' + String(promesa.indice).replace('.', ',') + '/100'
+          ? ', Índice simulado ' + String(promesa.indice).replace('.', ',') + '/100'
           : '')
   const doc = h.detalle.documento
   if (doc) {
@@ -279,7 +280,7 @@ function evento(h: Registro) {
       n + (n === 1 ? ' diferencia' : ' diferencias'),
     ]
       .filter(Boolean)
-      .join(' · ')
+      .join(', ')
   }
   return {
     operacion: h.tipo,
@@ -294,13 +295,13 @@ function evento(h: Registro) {
       })
       return (
         f.id +
-        ' · ' +
+        ', ' +
         f.archivo +
-        ' · fila ' +
+        ', fila ' +
         f.fila +
-        ' · ' +
-        cambios.join(' · ') +
-        ' · ' +
+        ', ' +
+        cambios.join(', ') +
+        ', ' +
         f.respaldo
       )
     }),
@@ -422,14 +423,14 @@ async function peticion(ruta: string, contenido?: object) {
       (r.status === 403
         ? 'No tienes permiso para esta operación.'
         : 'El motor no pudo completar la operación.')
-    throw new Error(r.status + ' · ' + mensajePublico(mensaje))
+    throw new Error((r.status === 409 ? '409 ' : '') + mensajePublico(mensaje))
   }
   return r
 }
 export async function solicitarApi<T>(ruta: string, contenido?: object): Promise<T> {
   const r = await peticion(ruta, contenido)
   if (!r.headers.get('content-type')?.includes('application/json'))
-    throw new Error('La respuesta no corresponde al motor 0.2.')
+    throw new Error('Se recibió una respuesta inesperada. Vuelve a cargar la obra.')
   return r.json()
 }
 export async function leer() {
@@ -462,7 +463,7 @@ export async function operar(p: Panel, a: Accion) {
 }
 export async function aplicar(p: Panel, v: Previa) {
   if (!v.token || v.errores.length || v.version !== p.version || Date.now() >= v.vence)
-    throw new Error('409 · Vuelve a revisar el lote antes de aplicarlo.')
+    throw new Error('409 Vuelve a revisar el lote antes de aplicarlo.')
   return adaptar(
     await solicitarApi<Respuesta>('/api/aplicar', { version: v.version, token: v.token }),
   )
@@ -471,6 +472,6 @@ export async function plantilla(id: string, formato: 'csv' | 'xlsx', version: nu
   const r = await peticion('/api/plantilla?' + new URLSearchParams({ partida: id, formato }))
   const nombre = r.headers.get('content-disposition')?.match(/filename="([^"]+)"/)?.[1]
   if (!nombre?.endsWith('_v' + version + '.' + formato))
-    throw new Error('409 · Cambió el cierre. Revisa la versión antes de descargar.')
+    throw new Error('409 Cambió el cierre. Revisa la versión antes de descargar.')
   return { archivo: await r.blob(), nombre }
 }

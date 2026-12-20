@@ -16,10 +16,15 @@ const privado = 'FRAGMENTO-SIMULADO-SIN-CITAR'
 const acta = {
   name: 'acta.txt',
   mimeType: 'text/plain',
-  buffer: Buffer.from(cita + '\n' + privado),
+  buffer: Buffer.from(privado + '\n' + cita),
 }
-const respuestaRuta = 'Simulación de la planilla. Revisar la ruta de P040.'
-const respuestaActa = 'Lectura simulada del acta. Confirmar disponibilidad antes de decidir.'
+const respuestaRuta = 'Revisar la ruta de P040 [E1] según la planilla simulada [E2].'
+const respuestaCosto = 'Revisar el costo de P019 [E1] según la planilla simulada [E2].'
+const costoPlanilla = 'P019 · Costo pendiente 1255239 → 1755239'
+const respaldoPlanilla = 'RESPALDO-PRIVADO-SIMULADO'
+const respuestaActa = 'Contrasta el cierre [E1] con el acta simulada [E2].'
+const respuestaCierre = 'Revisa la fecha de entrega del cierre [E1].'
+const diferenciaActa = 'Diferencia simulada · v2 F1 frente a adjunto F2'
 const descartada = 'Resultado de otra versión que nunca debe mostrarse.'
 const conflicto = 'El cierre cambió o la vista previa venció. Vuelve a consultar.'
 
@@ -57,36 +62,63 @@ function eventos(panel, caso, adjunto) {
   if (caso === 'conflicto') return [{ tipo: 'error', codigo: 409, error: conflicto }]
   const planilla = !!adjunto?.impacto
   const codigo = planilla ? 'P02' : 'C01'
-  const partida = planilla ? 'P040' : 'P165'
+  const partida = planilla ? adjunto.filas[0].id : 'cierre'
+  const herramienta = planilla ? 'consultar_direccion' : 'cierre'
   const datos = planilla
     ? { rol: 'Dirección', criticas: adjunto.impacto.despues.criticas.join(', '), holgura: 0 }
     : { utilidad: calculo.utilidad, entrega: calculo.entrega, personas: estado.personas }
   if (caso === 'acta') Object.assign(datos, {
     fragmentos: { F9: { texto: 'FILA-PRIVADA' } },
+    filtros: ['/ruta?code=FILTRO-PRIVADO', '/ruta?q=uno&key=FILTRO-PRIVADO', 'sid: FILTRO-PRIVADO',
+      'Set-Cookie: FILTRO-PRIVADO', 'Bearer=FILTRO-PRIVADO', 'dato\0FILTRO-PRIVADO'],
     nota: 'Bearer PRUEBA-SINTETICA',
     token: 'TOKEN-PRIVADO', openai_api_key: 'CLAVE-SINTETICA', destino: '[origen](https://reservado.invalid)',
   })
-  const solicitud = { consultar: [codigo], partida, personas: estado.personas }
+  const solicitud = { herramienta, partida, argumentos: planilla ? { partida } : {}, referencia: 'E1' }
+  const pasos = [{ ronda: 1, solicitud, datos: { [codigo]: datos } }]
+  const discrepancias = adjunto && !planilla ? [diferenciaActa] : []
+  const total = planilla ? adjunto.filas.length : Object.keys(adjunto?.fragmentos ?? {}).length
   const flujo = [inicio]
   if (adjunto)
     flujo.push({
       tipo: 'documento',
       ms: 1,
       clase: planilla ? 'planilla' : 'texto',
-      fragmentos: planilla ? adjunto.filas.length : Object.keys(adjunto.fragmentos).length,
+      fragmentos: total,
     })
-  if (caso === 'acta') flujo.push({ tipo: 'contraste', ms: 3, cantidad: 1 })
+  if (discrepancias.length) flujo.push({ tipo: 'contraste', ms: 3, cantidad: discrepancias.length })
   flujo.push(
     { tipo: 'consulta', ms: 5, ronda: 1 },
     { tipo: 'proveedor', ms: 150, ronda: 1, tokens: 100 },
-    { tipo: 'plan', ms: 151, herramientas: [codigo], partida },
+    { tipo: 'plan', ms: 151, herramientas: [herramienta], partida },
     { tipo: 'herramienta', ms: 152, codigo, partida, datos }
   )
   if (caso === 'corte') return flujo // EOF sin resultado ni evento de error.
-  const texto = caso === 'divergente' ? descartada : planilla ? respuestaRuta : respuestaActa
-  const referencia = planilla
-    ? { origen: 'planilla 1, fila ' + adjunto.filas[0].fila, texto: 'P040 · Días restantes' }
-    : adjunto?.fragmentos.F1
+  const textoPlanilla = partida === 'P019' ? respuestaCosto : respuestaRuta
+  const texto = caso === 'divergente' ? descartada : planilla ? textoPlanilla : adjunto ? respuestaActa : respuestaCierre
+  const citas = []
+  if (adjunto) {
+    // El acta se consulta desde la segunda línea, sin exponer el primer fragmento.
+    const desde = planilla ? 1 : 2
+    const id = 'F' + desde
+    const fragmento = planilla
+      ? { origen: 'planilla 1, fila 2', texto: partida === 'P019' ? costoPlanilla : 'P040 · Días restantes automático → 151' }
+      : adjunto.fragmentos[id]
+    const doc = {
+      tipo: planilla ? 'planilla' : 'texto', total, aplicado: false,
+      discrepancias,
+    }
+    citas.push({ id, ...fragmento })
+    pasos.push({
+      ronda: 1,
+      solicitud: { herramienta: 'leer_adjunto', partida: 'leer_adjunto', argumentos: { desde }, referencia: 'E2' },
+      datos: { DOC: doc },
+    })
+    flujo.push(
+      { tipo: 'plan', ms: 152, herramientas: ['leer_adjunto'], partida: 'leer_adjunto' },
+      { tipo: 'herramienta', ms: 153, codigo: 'DOC', partida: 'leer_adjunto', datos: doc }
+    )
+  }
   flujo.push(
     { tipo: 'consulta', ms: 153, ronda: 2 },
     { tipo: 'proveedor', ms: 300, ronda: 2, tokens: 120 },
@@ -97,16 +129,14 @@ function eventos(panel, caso, adjunto) {
       ensayo,
       version: caso === 'divergente' ? version + 1 : version,
       texto,
-      fuentes: planilla ? [codigo, 'DOC'] : [codigo],
       suficiencia: caso === 'acta' ? [{
         id: 'O1', objetivo: 'Disponibilidad', estado: 'solo_cita',
         detalle: 'Fuente citada · interpretación sin verificar', referencias: ['E1']
       }] : undefined,
-      operacion: null,
-      discrepancias: caso === 'acta' ? ['Diferencia simulada · v2 F1 frente a adjunto F1'] : [],
-      citas: referencia ? [{ id: 'F1', ...referencia }] : [],
-      salida_modelo: { texto, fuentes: [codigo], neto: null, ...(referencia && { citas: ['F1'] }) },
-      pasos: [{ ronda: 1, propuesta: solicitud, solicitud, datos: { [codigo]: datos, ...(planilla ? { DOC: { aplicado: false } } : {}) } }],
+      fuentes: adjunto ? [codigo, 'DOC'] : [codigo],
+      referencias: pasos.map(p => p.solicitud.referencia),
+      ...(adjunto ? { discrepancias, citas } : { guardado: true }),
+      pasos,
       llamadas: [100, 120].map((tokens, i) => ({ modelo: 'simulado', tokens, id: 'prueba-' + i })),
     }
   )
@@ -187,18 +217,18 @@ async function ensayo() {
     const quitar = () => bandeja.getByRole('button', { name: /^Quitar( adjunto)?$/ }).click()
     const almacen = () => p.evaluate(() => JSON.stringify(localStorage))
     const sinDatosPrivados = (texto) => {
-      for (const valor of [...tokens, privado, acta.buffer.toString('base64'), descartada, 'FILA-PRIVADA', 'PRUEBA-SINTETICA', 'TOKEN-PRIVADO', 'CLAVE-SINTETICA', 'reservado.invalid'])
+      for (const valor of [...tokens, privado, respaldoPlanilla, acta.buffer.toString('base64'), descartada, 'FILA-PRIVADA', 'PRUEBA-SINTETICA', 'TOKEN-PRIVADO', 'CLAVE-SINTETICA', 'reservado.invalid', 'FILTRO-PRIVADO'])
         assert(!texto.includes(valor), 'El historial contiene datos privados o de otra versión.')
-      assert.doesNotMatch(texto, /"(token|base64)"\s*:/)
+      assert.doesNotMatch(texto, /"(token|base64)"\s*:|"fragmentos"\s*:\s*(?:\{|\[)/)
     }
-    async function adjuntar(archivo, servicio) {
+    async function adjuntar(archivo, servicio, versionCierre = inicio.version) {
       const [r] = await Promise.all([
         p.waitForResponse(origen + '/api/' + servicio),
         p.locator('#archivo-chat').setInputFiles(archivo),
       ])
       assert.equal(r.status(), 200)
       const doc = await r.json()
-      assert.equal(doc.version, inicio.version)
+      assert.equal(doc.version, versionCierre)
       assert(doc.token, 'El motor debe devolver una vista previa válida.')
       tokens.push(doc.token)
       await bandeja.waitFor()
@@ -219,51 +249,100 @@ async function ensayo() {
       assert(body.documento === adjunto?.token, 'El identificador de documento no coincide.')
       assert.equal(!!body.compartir_texto, adjunto?.tipo === 'texto')
       assert(!JSON.stringify(body).includes(privado))
+      assert(!Object.hasOwn(body, 'fragmentos'))
     }
     await p.goto(origen + '/demo')
+    const cuenta = p.getByRole('button', { name: 'Cuenta de usuario', exact: true })
+    const servidor = p.locator('.v5-menu .srv-id')
+    const abrirCuenta = async () => {
+      if ((await cuenta.getAttribute('aria-expanded')) !== 'true') await cuenta.click()
+      await servidor.waitFor()
+    }
+    const soporte = p.getByRole('dialog', { name: 'Estado del sistema' })
+    const abrirSoporte = async (commit) => {
+      await abrirCuenta()
+      await servidor.click()
+      await soporte.getByText(commit, { exact: true }).waitFor()
+      assert(await soporte.evaluate((d) => d.scrollWidth <= d.clientWidth))
+    }
+    const cerrarSoporte = async () => {
+      await p.keyboard.press('Escape')
+      await soporte.waitFor({ state: 'hidden' })
+      assert(await servidor.evaluate((b) => document.activeElement === b))
+      await p.keyboard.press('Escape')
+      await servidor.waitFor({ state: 'hidden' })
+      assert(await cuenta.evaluate((b) => document.activeElement === b))
+    }
+    const servicios = async (grail, externo) => {
+      for (const [nombre, valor] of [['GRAIL', grail], ['Servicio externo', externo]]) {
+        const fila = soporte.locator('dl > div').filter({ hasText: nombre })
+        await fila.getByText(valor, { exact: true }).waitFor()
+      }
+    }
+    assert.equal(await p.locator('.rail51 .srv-id').count(), 0)
+    await abrirSoporte(version.commit)
+    await cerrarSoporte()
     await click('Chat')
+    await boton('Ampliar chat').waitFor()
+    assert.equal(await p.locator('.ch-dialogo .estado52').count(), 0)
     await click('Ampliar chat')
     await campo.waitFor()
     await p.waitForURL(origen + '/demo#chat')
-    const pie = p.locator('.ch-dialogo .estado52')
-    await pie.getByText('abababab').waitFor()
-    const servidor = p.locator('.rail51 .srv-id')
-    await servidor.getByText('abababab').waitFor()
+    await abrirCuenta()
+    await servidor.getByText('Estado del sistema').waitFor()
+    assert.doesNotMatch(await p.locator('body').innerText(), /abababab|GRAIL inactivo|Servicio externo configurado/)
+    assert.doesNotMatch(await servidor.getAttribute('title'), /abababab/)
     assert(await servidor.evaluate((e) => e.getBoundingClientRect().bottom <= innerHeight))
-    await servidor.click()
-    await p
-      .getByRole('dialog', { name: 'Versión del servidor' })
-      .getByText(version.commit)
-      .waitFor()
-    await p.keyboard.press('Escape')
+    await abrirSoporte(version.commit)
+    await servicios('Inactivo', 'Configurado')
+    // No sobrescribir el portapapeles real durante el ensayo.
+    await p.evaluate(() => {
+      Object.defineProperty(navigator, 'clipboard', {
+        configurable: true,
+        value: { writeText: async (texto) => { window.shaCopiado = texto } },
+      })
+    })
+    await soporte.getByRole('button', { name: 'Copiar identificador' }).click()
+    await soporte.getByText('Identificador copiado').waitFor()
+    assert.equal(await p.evaluate(() => window.shaCopiado), version.commit)
+    await p.evaluate(() => {
+      delete navigator.clipboard
+      delete window.shaCopiado
+    })
+    await cerrarSoporte()
     await p.setViewportSize({ width: 390, height: 844 })
-    await pie.getByText('Servidor', { exact: true }).waitFor()
-    await pie.locator('.srv-id').click()
-    await p
-      .getByRole('dialog', { name: 'Versión del servidor' })
-      .getByText(version.commit)
-      .waitFor()
-    await p.keyboard.press('Escape')
+    await abrirSoporte(version.commit)
+    await servicios('Inactivo', 'Configurado')
+    await cerrarSoporte()
     await p.setViewportSize({ width: 1366, height: 768 })
-    await pie.getByText('Servicio externo configurado').waitFor()
-    await pie.getByText('GRAIL inactivo').waitFor()
+    await abrirCuenta()
+    const ultimaVersion = version.commit
     version = null
     await p.evaluate(() => window.dispatchEvent(new Event('focus')))
-    await pie.getByText('Estado sin confirmar').waitFor()
-    assert.equal(await pie.locator('code').textContent(), 'abababab')
+    await servidor.getByText('Estado sin confirmar').waitFor()
+    await abrirSoporte(ultimaVersion)
+    await soporte.getByText('Última versión conocida').waitFor()
+    await soporte.getByText(/No se pudo consultar el servidor/).waitFor()
+    assert.equal(await soporte.locator('dl').count(), 0)
     version = { commit: '', flash: false, grail: false }
     await p.evaluate(() => window.dispatchEvent(new Event('online')))
-    await pie.getByText('Sin SHA').waitFor()
-    await pie.getByText('Servicio externo inactivo').waitFor()
+    await soporte.getByText('Identificador no disponible').waitFor()
+    await servicios('Inactivo', 'Inactivo')
+    assert.equal(await soporte.locator('code').count(), 0)
+    assert.equal(await soporte.getByRole('button', { name: 'Copiar identificador' }).count(), 0)
+    await soporte.getByRole('button', { name: 'Cerrar' }).click()
+    await soporte.waitFor({ state: 'hidden' })
+    await cuenta.click()
     await campo.fill('¿Qué utilidad proyecta la obra?')
     assert(await boton('Enviar').isDisabled())
-    await p.getByText(/El chat requiere un proveedor de IA configurado/).waitFor()
+    await p.getByText(/Un administrador debe configurar la IA para habilitar el chat/).waitFor()
     assert.equal(consultas.length, 0)
     version = { commit: 'cd'.repeat(20), flash: true, grail: true }
     await p.evaluate(() => window.dispatchEvent(new Event('focus')))
-    await pie.getByText('cdcdcdcd').waitFor()
-    await servidor.getByText('cdcdcdcd').waitFor()
-    await pie.getByText('GRAIL activo').waitFor()
+    await abrirSoporte(version.commit)
+    await servicios('Activo', 'Configurado')
+    await cerrarSoporte()
+    assert.doesNotMatch(await p.locator('body').innerText(), /cdcdcdcd/)
     console.log('✓ Versión, servicios, pérdida de conexión y recuperación al volver a la pestaña')
     assert.equal(await p.getByRole('checkbox', { name: /Autorizar envío a/ }).count(), 0)
     assert(await boton('Enviar').isEnabled())
@@ -284,7 +363,7 @@ async function ensayo() {
     const primera = '¿Qué cambia en la ruta con esta planilla?'
     await enviar('progresivo', primera, lote)
     await ver('Ejecución en vivo')
-    await p.locator('.ch-traza summary').filter({ hasText: 'P02 · Dirección · P040' }).click()
+    await p.locator('.ch-traza summary').filter({ hasText: 'Dirección (P02) para P040' }).click()
     await p
       .locator('dd')
       .filter({ hasText: /^Dirección$/ })
@@ -296,7 +375,8 @@ async function ensayo() {
     await ver(respuestaRuta)
     await ver('Cronología de la ejecución')
     await p.getByText('Ver ejecución y fuentes', { exact: true }).click()
-    await ver('Ronda 1 · P040')
+    await ver('[E1] Ronda 1 (consultar direccion)')
+    await ver('[E2] Ronda 1 (leer adjunto)')
     await ver('Simulación sin aplicar al consultar')
     await click('Revisar en Importar')
     await boton('Aplicar al cierre').waitFor()
@@ -317,7 +397,7 @@ async function ensayo() {
     )
 
     const doc = await adjuntar(acta, 'chat/documentos')
-    assert.equal(doc.fragmentos.F2.texto, privado)
+    assert.equal(doc.fragmentos.F1.texto, privado)
     await bandeja.getByText(/Revisar texto extraído/).click()
     await bandeja.getByText(privado).waitFor()
     const segunda = '¿Qué dice el acta?'
@@ -327,25 +407,32 @@ async function ensayo() {
     await campo.press('Enter')
     assert.equal(consultas.length, 1)
     await permiso.check()
+    version = { ...version, modelo: 'Modelo alternativo simulado' }
+    await p.evaluate(() => window.dispatchEvent(new Event('focus')))
+    await p.getByText(/Modelo alternativo simulado\. Hasta 11 llamadas con costo/).waitFor()
+    assert(!(await permiso.isChecked()))
+    assert(await boton('Enviar').isDisabled())
+    await permiso.check()
     await enviar('acta', segunda, doc)
     await ver(respuestaActa)
     await ver('Hay interpretaciones sin verificar')
-    await ver('Objetivos con respaldo · 0 de 1')
+    await ver('Objetivos con respaldo (0 de 1)')
     assert(await p.locator('.ch-objetivos[open]').getByText(/Fuente citada · interpretación sin verificar/).isVisible())
-    await ver('Diferencia simulada · v2 F1 frente a adjunto F1')
+    await p.locator('.ch-discrepancias').getByText(diferenciaActa, { exact: true }).waitFor()
     const traza = p.locator('.ch-turno').last().locator('.ch-traza').first()
     await traza.locator('summary').first().click()
-    await ver('Comparación con GRAIL · 1 diferencia')
+    await ver('1 diferencia con la memoria de obra')
     await p.locator('blockquote').filter({ hasText: cita }).waitFor()
     await campo.fill('¿Puedo volver a consultarla?')
     assert(!(await permiso.isChecked()))
     assert(await boton('Enviar').isDisabled())
     const [descarga] = await Promise.all([p.waitForEvent('download'), click('Descargar JSON')])
     const texto = await fs.readFile(await descarga.path(), 'utf8')
-    assert.doesNotMatch(texto, /deepseek|flash|"modelo"/i)
+    assert.doesNotMatch(texto, /deepseek|flash|"modelo"|"tokens"|"llamadas"/i)
     const historial = JSON.parse(texto)
     assert(historial && texto.includes(respuestaRuta) && texto.includes(respuestaActa))
-    assert(texto.includes(cita))
+    assert.deepEqual(historial.turnos[1].respuesta.citas, [{ id: 'F2', ...doc.fragmentos.F2 }])
+    assert.deepEqual(historial.turnos[1].respuesta.discrepancias, [diferenciaActa])
     for (const datos of [texto, await almacen()]) {
       sinDatosPrivados(datos)
       assert.doesNotMatch(datos, /prueba-[01]|salida_modelo|deepseek|flash|"tokens"|"modelo"/i)
@@ -409,7 +496,7 @@ async function ensayo() {
     const autorizacion = dialogo.getByRole('checkbox', { name: /Autorizo el envío/ })
     await autorizacion.check()
     await extraer.click()
-    await ver('503 · El servicio no pudo completar la consulta. Revisa los datos y vuelve a intentarlo.')
+    await ver('El servicio no pudo completar la consulta. Revisa los datos y vuelve a intentarlo.')
     assert(!(await autorizacion.isChecked()))
     assert(await extraer.isDisabled())
     await autorizacion.check()
@@ -429,7 +516,7 @@ async function ensayo() {
     await click('Archivar evidencia')
     assert.equal(archivos.length, 0)
     await click('Confirmar archivo')
-    await ver('422 · Archivo simulado sin escritura.')
+    await ver('Archivo simulado sin escritura.')
     assert.deepEqual(archivos, [
       {
         accion: 'archivar',
@@ -537,8 +624,8 @@ async function ensayo() {
     console.log(
       '✓ Corte, versión divergente, conflicto 409 y eliminación sin escrituras ni llamadas externas'
     )
-    await enviar('acta', 'Pregunta exclusiva del cierre original')
-    await ver(respuestaActa)
+    await enviar('cierre', 'Pregunta exclusiva del cierre original')
+    await ver(respuestaCierre)
     const cambio = await p.request.post(origen + '/api/accion', {
       data: {version: inicio.version, accion: 'dotacion', personas: 12}
     })
@@ -546,27 +633,40 @@ async function ensayo() {
     const nuevo = await estado()
     assert.notEqual(nuevo.version, inicio.version)
     await p.reload()
-    await ver(respuestaActa)
+    await ver(respuestaCierre)
     const flujo = eventos(nuevo, 'nativo')
-    flujo.splice(1, 0, { tipo: 'cobertura', escenarios: [8, 12], ms: 2 })
+    flujo.splice(1, 0, { tipo: 'cobertura', escenarios: [8, 10, 12], ms: 2 })
     flujo.splice(-1, 0, { tipo: 'bloqueo', ms: 300, datos: {
       codigo: 'sin_resultados', causa: 'Los filtros no devolvieron coincidencias.', reintentable: false,
     } }, { tipo: 'correccion', ms: 301 })
+    const simular = (referencia, personas, tasa = 0) => {
+      const oferta = nuevo.calculo.escenarios.find(e => e.personas === personas)
+      const datos = oferta ? {
+        ...oferta, neto: oferta.utilidad - nuevo.calculo.utilidad,
+      } : {
+        personas, entrega: '2030-09-02', atraso: 2, cotizacion_disponible: false, utilidad: null, neto: null,
+      }
+      return {
+        ronda: 1, solicitud: { partida: 'P165', herramienta: 'simular_dotacion', referencia },
+        datos: { S05: { ...datos, base_personas: nuevo.estado.personas, moneda: 'CLP',
+          alcance: 'obra', alza_materiales_pct: tasa } },
+      }
+    }
     Object.assign(flujo.at(-1), {
-      nativo: true, fuentes: ['I07'], cobertura: [8, 12],
-      texto: 'Compara **ambas dotaciones** [E1].',
-      parcial: 'rondas',
+      nativo: true, fuentes: ['I07', 'S05'], referencias: ['E1', 'E3', 'E4', 'E5'], cobertura: [8, 10, 12],
+      texto: 'Compara **las dotaciones [E1]**. Con 8 personas [E3] al 2030-09-04 CLP 43926426. Neto -$800000 frente a 12 [E4]. 10 personas [E5] sin oferta.',
       suficiencia: [
         { id: 'O1', objetivo: 'Verificar índice', estado: 'confirmada', detalle: 'Con respaldo', referencias: ['E1'] },
-        { id: 'O2', objetivo: 'Revisar la orden', estado: 'sin_resultados', detalle: 'Sin coincidencias', referencias: [] }
       ],
       pasos: [{ ronda: 1, solicitud: { partida: 'P165', herramienta: 'confiabilidad',
         referencia: 'E1', argumentos: { partida: 'P165' } },
         hechos: [{ partida: 'P165', indicador: 'indice', valor: '76', ruta: '/indice' }],
-        datos: { I07: { origen: 'Muestra sintética', dimension: 'Plazo', indice: 76 } } }],
+        datos: { I07: { origen: 'Muestra sintética', dimension: 'Plazo', indice: 76 } } },
+        simular('E2', 8, 15), // Descartada por el agente durante la verificación.
+        simular('E3', 8), simular('E4', 12), simular('E5', 10)],
       salida_modelo: { reasoning_content: 'contenido privado simulado' },
     })
-    await campo.fill('Compara 8 y 12')
+    await campo.fill('Compara 8, 10 y 12 personas')
     siguiente = { caso: 'nativo', flujo }
     await click('Enviar')
     await ver('1 corrección')
@@ -576,21 +676,29 @@ async function ensayo() {
     assert(!Object.hasOwn(consultas.at(-1), "previas"))
     assert(!(await almacen()).includes('contenido privado simulado'))
     console.log('✓ El cierre nuevo conserva el historial sin reenviar preguntas anteriores')
-    await ver('Dotaciones evaluadas · 8, 12 personas')
-    await ver('Objetivos con respaldo · 1 de 2')
-    await ver('O2 · Revisar la orden')
-    await click('Consultar evidencia E1')
+    await ver('Se evaluaron 8, 10, 12 personas')
+    const tabla = p.getByRole('table', { name: 'Proyección por dotación' }).last()
+    assert.equal(await tabla.locator('tbody tr').count(), 3)
+    assert.match(await tabla.innerText(), /44\.726\.426/)
+    assert.match(await tabla.innerText(), /−\$800\.000/)
+    assert.match(await tabla.innerText(), /Sin cotización/)
+    await ver('Neto frente a 12 personas en CLP sin IVA. Sin alza de materiales')
+    const sintesis = p.locator('.ch-texto').filter({ hasText: 'las dotaciones' }).first()
+    assert((await sintesis.innerText()).includes('4 sep 2030 $43.926.426. Neto −$800.000'))
+    assert((await almacen()).includes('2030-09-04 CLP 43926426'))
+    const evidenciaIndice = p.locator('.ch-turno').last().getByRole('button', { name: 'Consultar evidencia E1' })
+    await ver('Objetivos con respaldo (1 de 1)')
+    await evidenciaIndice.click()
     await ver('Muestra sintética')
-    await p.getByText('P165 · indice · 76').click()
+    await p.getByText('P165 indice 76').click()
     await ver('/indice')
     await click('Volver a la respuesta')
     await p.setViewportSize({ width: 360, height: 800 })
     await p.reload()
-    await ver('Objetivos con respaldo · 1 de 2')
-    await ver('O2 · Revisar la orden')
-    await click('Consultar evidencia E1')
+    await ver('Objetivos con respaldo (1 de 1)')
+    await evidenciaIndice.click()
     await ver('Muestra sintética')
-    await p.getByText('P165 · indice · 76').click()
+    await p.getByText('P165 indice 76').click()
     await ver('/indice')
     assert.equal(await p.getByText('contenido privado simulado').count(), 0)
     assert(await p.locator('.ch-detalle').evaluate(el => el.scrollWidth <= el.clientWidth))
@@ -604,19 +712,294 @@ async function ensayo() {
     ]) {
       const resultado = {
         ...flujo.at(-1), parcial: codigo, cobertura: [],
-        texto: '¿Qué corte deseas verificar?', aclaracion: true, fuentes: [], pasos: [],
-        suficiencia: codigo === 'plan_invalido' ? [] : [flujo.at(-1).suficiencia[1]],
+        texto: '¿Qué corte deseas verificar?', aclaracion: true, fuentes: [], pasos: [], referencias: [],
+        suficiencia: codigo === 'plan_invalido' ? [] : [{
+          id: 'O2', objetivo: 'Revisar la orden', estado: 'sin_resultados', detalle: 'Sin coincidencias', referencias: [],
+        }],
       }
       await campo.fill('Verificar el cuarto corte')
       siguiente = { caso: 'nativo', flujo: [flujo[0], resultado] }
       await click('Enviar')
-      await ver('Investigación parcial · ' + causa)
+      await ver('Investigación parcial, ' + causa)
     }
     await p.reload()
-    await ver('Investigación parcial · falta precisar la consulta')
-    await ver('Investigación parcial · quedan datos sin respaldo en las fuentes')
+    await ver('Investigación parcial, falta precisar la consulta')
+    await ver('Investigación parcial, quedan datos sin respaldo en las fuentes')
     assert.deepEqual(errores, [])
     console.log('✓ El chat conserva aclaraciones y parciales diferenciados al recargar')
+
+    await p.setViewportSize({ width: 1366, height: 768 })
+    await click('Nueva conversación')
+    const parcial = structuredClone(flujo)
+    Object.assign(parcial.at(-1), {
+      texto: 'Índice verificado [E1]. Falta revisar la orden [E3] [E4].',
+      parcial: 'rondas', cobertura: [], referencias: ['E1', 'E3', 'E4'],
+      suficiencia: [
+        ...flujo.at(-1).suficiencia,
+        { id: 'O2', objetivo: 'Revisar la orden', estado: 'sin_hecho', detalle: 'Falta verificar', referencias: ['E3', 'E4'] },
+      ],
+    })
+    await campo.fill('Revisa la orden antes de recomendar una dotación')
+    siguiente = { caso: 'nativo', flujo: parcial }
+    await click('Enviar')
+    const verificarParcial = async () => {
+      await ver('Objetivos con respaldo (1 de 2)')
+      await ver('[O2] Revisar la orden')
+      await ver('Investigación parcial por límite de rondas')
+      const turno = p.locator('.ch-turno').last()
+      assert.equal(await turno.getByText('Cifras y referencias comprobadas').count(), 0)
+      assert.equal(await turno.getByRole('table').count(), 0)
+    }
+    await verificarParcial()
+    await p.setViewportSize({ width: 360, height: 800 })
+    await p.reload()
+    await verificarParcial()
+    await p.setViewportSize({ width: 1366, height: 768 })
+    for (const [tasa, alcance, aplicada, mensaje] of [
+      [15, 'obra', false, /El alza de materiales quedó sin aplicar/],
+      [15, 'P165', true, /Los escenarios usan supuestos distintos/],
+      [0, 'obra', true, /Los escenarios usan supuestos distintos/],
+      [0, 'P165', true, /Los escenarios usan supuestos distintos/],
+    ]) {
+      await click('Nueva conversación')
+      const simulaciones = structuredClone(flujo)
+      const resultado = simulaciones.at(-1)
+      const base = simular('E3', 8, tasa)
+      const refuerzo = simular('E4', 12, 15)
+      Object.assign(refuerzo.datos.S05, { alcance, alza_aplicada: aplicada })
+      Object.assign(resultado, {
+        texto: 'Dotación vigente [E3] y alternativa [E4].',
+        parcial: undefined, suficiencia: undefined,
+        pasos: [base, refuerzo], fuentes: ['S05'], referencias: ['E3', 'E4'], cobertura: [8, 12],
+      })
+      await campo.fill('Compara el costo de materiales')
+      siguiente = { caso: 'nativo', flujo: simulaciones }
+      await click('Enviar')
+      const turno = p.locator('.ch-turno').last()
+      await turno.getByText(mensaje).waitFor()
+      assert.equal(await turno.getByText('Cifras y referencias comprobadas').count(), 0)
+      assert.equal(await turno.getByRole('table', { name: 'Proyección por dotación' }).count(), 0)
+    }
+    await click('Nueva conversación')
+    const incompleto = structuredClone(flujo)
+    Object.assign(incompleto.at(-1), {
+      texto: 'Investigación parcial. Revisa los resultados por objetivo.',
+      parcial: 'tiempo', cobertura: [], pasos: [], fuentes: [], referencias: [],
+      suficiencia: [{ id: 'O1', objetivo: 'Revisar plazo', detalle: 'Falta evidencia', estado: 'sin_resultados', referencias: [] }],
+    })
+    await campo.fill('¿Qué plazo está respaldado?')
+    siguiente = { caso: 'nativo', flujo: incompleto }
+    await click('Enviar')
+    await ver('Investigación parcial por límite de tiempo')
+    await ver('Objetivos con respaldo (0 de 1)')
+    const sinDocumento = structuredClone(incompleto)
+    sinDocumento.at(-1).discrepancias = ['Diferencia sin documento.']
+    await campo.fill('Revisa el plazo sin adjuntos')
+    siguiente = { caso: 'nativo', flujo: sinDocumento }
+    await click('Enviar')
+    await p.locator('.ch-turno').last().getByRole('alert').waitFor()
+    assert(!(await almacen()).includes('Diferencia sin documento.'))
+    console.log('✓ Investigación parcial sin cifras ni fuentes inventadas')
+    console.log('✓ Aviso sin tabla para alza pendiente, alcances distintos o tasas diferentes')
+    await click('Nueva conversación')
+    const fragmento = { origen: 'línea 1', texto: 'P165 · Dotación simulada de 10 personas.' }
+    const diferencia = 'P165 · Dotación · v1 F1 = 8 frente a adjunto F1 = 10'
+    const referencia = { id: 'F1', ...fragmento }
+    const interno = 'identificador-interno-simulado'
+    const evidencia = {
+      tipo: 'texto', total: 1, aplicado: false,
+      discrepancias: [diferencia],
+    }
+    const cierre = { version: nuevo.version, ensayo: nuevo.estado.ronda }
+    const resultado = {
+      ...cierre, tipo: 'resultado', nativo: true, ms: 250,
+      texto: 'Contrasta el acta [E1] [E3] con el cierre [E2].',
+      fuentes: ['DOC', 'C01'], referencias: ['E1', 'E3', 'E2'],
+      citas: [{ ...referencia, diagnostico: interno }], discrepancias: [diferencia],
+      llamadas: [{ modelo: 'simulado', tokens: 120, id: interno }],
+      pasos: [
+        {
+          ronda: 1,
+          solicitud: { partida: 'leer_adjunto', herramienta: 'leer_adjunto', argumentos: {}, referencia: 'E1', id: interno },
+          hechos: [{ ruta: '/fragmentos/F1/texto', origen: 'F1 · línea 1' }],
+          datos: { DOC: evidencia },
+        },
+        {
+          ronda: 1,
+          solicitud: { partida: 'cierre', herramienta: 'cierre', argumentos: {}, referencia: 'E2' },
+          datos: { C01: { personas: nuevo.estado.personas } },
+        },
+        {
+          ronda: 2,
+          solicitud: { partida: 'leer_adjunto', herramienta: 'leer_adjunto', argumentos: { desde: 1 }, referencia: 'E3' },
+          datos: { DOC: evidencia },
+        },
+      ],
+    }
+    const eventosActa = [
+      { tipo: 'cierre', ...cierre, ms: 0 },
+      { tipo: 'documento', clase: 'texto', fragmentos: 1, ms: 0 },
+      { tipo: 'contraste', cantidad: 1, ms: 0 },
+      { tipo: 'herramienta', codigo: 'DOC', partida: 'leer_adjunto', datos: evidencia, ms: 120 },
+      { tipo: 'relectura', referencia: 'E1', pagina: 2, ms: 140, datos: { pagina: privado } },
+    ]
+    async function consultarActa(pregunta, respuesta) {
+      const [previa] = await Promise.all([
+        p.waitForResponse(origen + '/api/chat/documentos'),
+        p.locator('#archivo-chat').setInputFiles({ ...acta, buffer: Buffer.from(fragmento.texto) }),
+      ])
+      const documento = await previa.json()
+      assert.equal(documento.version, nuevo.version)
+      assert.deepEqual(documento.fragmentos.F1, fragmento)
+      tokens.push(documento.token)
+      await campo.fill(pregunta)
+      await permiso.check()
+      siguiente = { caso: 'nativo', flujo: [...eventosActa, respuesta] }
+      await Promise.all([p.waitForResponse(origen + '/api/chat/eventos'), click('Enviar')])
+      assert.equal(consultas.at(-1).documento, documento.token)
+      assert.equal(consultas.at(-1).compartir_texto, true)
+      assert(!JSON.stringify(consultas.at(-1)).includes(fragmento.texto))
+    }
+    const verificarActa = async () => {
+      await p.locator('.ch-turno blockquote').filter({ hasText: fragmento.texto }).waitFor()
+      assert.equal(await p.locator('.ch-turno blockquote').count(), 1)
+      await p.locator('.ch-discrepancias').getByText(diferencia, { exact: true }).waitFor()
+      assert(!(await almacen()).includes(interno))
+    }
+    await consultarActa('¿Coincide el acta simulada con el cierre?', resultado)
+    await verificarActa()
+    await p.reload()
+    await verificarActa()
+    const [archivoActa] = await Promise.all([p.waitForEvent('download'), click('Descargar JSON')])
+    const registroActa = await fs.readFile(await archivoActa.path(), 'utf8')
+    const turnoActa = JSON.parse(registroActa).turnos.at(-1)
+    assert.deepEqual(turnoActa.eventos.find(e => e.tipo === 'relectura'),
+      { tipo: 'relectura', referencia: 'E1', pagina: 2, ms: 140 })
+    const exportada = turnoActa.respuesta
+    assert.deepEqual(exportada.citas, [referencia])
+    assert.deepEqual(exportada.discrepancias, [diferencia])
+    assert(!registroActa.includes(interno))
+    sinDatosPrivados(registroActa)
+
+    const soloActa = {
+      ...resultado, texto: 'Falta el contraste con la obra.', referencias: ['E1'],
+      parcial: 'acciones', fuentes: ['DOC'], citas: [referencia],
+      suficiencia: [{ id: 'O1', objetivo: 'Revisar el acta', detalle: 'Fuente localizada', estado: 'recuperada', referencias: ['E1'] }],
+    }
+    await consultarActa('Comprueba la orden adjunta.', soloActa)
+    await ver('Investigación parcial por límite de acciones')
+    await p.locator('.ch-turno').last().locator('blockquote').filter({ hasText: fragmento.texto }).waitFor()
+    await p.locator('.ch-turno').last().getByRole('button', { name: 'Consultar evidencia E1' }).click()
+    await click('Volver a la respuesta')
+    const cualitativa = {
+      ...resultado, texto: 'Revisar el acta antes de conciliar [E1] [E2].', referencias: ['E1', 'E2'],
+      citas: [], pasos: [{ ...resultado.pasos[0], hechos: [] }, resultado.pasos[1]],
+    }
+    await consultarActa('Compara los respaldos de terreno.', cualitativa)
+    await ver(cualitativa.texto)
+    assert.equal(await p.locator('.ch-turno').last().locator('blockquote').count(), 0)
+    const alterada = { ...referencia, texto: 'Texto ajeno a los fragmentos citados.' }
+    const paginaAlterada = {
+      ...resultado.pasos[2],
+      hechos: [{ ruta: '/fragmentos/F1/texto', origen: 'F1 · línea 2' }],
+    }
+    for (const [caso, cambio] of [
+      ['Cita alterada', { citas: [alterada] }],
+      ['Cita alterada en parcial', { ...soloActa, citas: [alterada] }],
+      ['Identificador de cita inválido', { citas: [{ ...referencia, id: 'F0' }] }],
+      ['Cita duplicada', { citas: [referencia, referencia] }],
+      ['Origen alterado', { citas: [{ ...referencia, origen: 'línea 2' }] }],
+      ['Referencia documental omitida', { referencias: ['E2'] }],
+      ['Objetivo sin evidencia vinculada', { suficiencia: [{ id: 'O1', objetivo: 'Revisar el acta',
+        detalle: 'Con respaldo', estado: 'confirmada', referencias: ['E99'] }] }],
+      ['Citas vacías con F1 explícito', { ...cualitativa, texto: 'Revisa F1 [E1] y el cierre [E2].' }],
+      ['Hechos sin citas', { citas: [] }],
+      ['Hecho nuevo sin origen', {
+        pasos: [{ ...resultado.pasos[0], hechos: [{ ruta: '/fragmentos/F1/texto' }] }, ...resultado.pasos.slice(1)],
+      }],
+      ['Discrepancia alterada', { discrepancias: ['Diferencia ajena al acta.'] }],
+      ['Falta la referencia de obra', { texto: 'Revisa el acta [E1] [E3].', referencias: ['E1', 'E3'] }],
+      ['Referencia inexistente', { texto: resultado.texto + ' Revisa también [E9].' }],
+      ['Referencia sin fuente declarada', {
+        texto: resultado.texto + ' Revisa también [E4].',
+        pasos: [...resultado.pasos, {
+          ronda: 2, solicitud: { partida: 'P165', referencia: 'E4' }, datos: { B03: { partida: 'P165' } },
+        }],
+      }],
+      ['Resultado anterior sin pasos', { nativo: false, pasos: [], texto: 'Sin respaldo del motor.' }],
+      ['Páginas incompatibles', { pasos: [...resultado.pasos.slice(0, 2), paginaAlterada] }],
+    ]) {
+      await consultarActa(caso, { ...resultado, ...cambio })
+      await p.locator('.ch-turno').filter({ hasText: caso }).getByRole('alert').waitFor()
+    }
+    assert(!(await almacen()).includes(alterada.texto))
+    assert(!(await almacen()).includes('Diferencia ajena al acta.'))
+    await consultarActa('Aclara la pregunta.', {
+      ...resultado, aclaracion: true, texto: '¿Qué dato del acta quieres revisar?',
+      citas: [], fuentes: [], referencias: [], pasos: [],
+    })
+    await ver('Aclaración solicitada')
+    // En versiones anteriores el origen solo figuraba en la cita y la aclaración conservaba diferencias.
+    await p.evaluate((prefijo) => {
+      const clave = Object.keys(localStorage).find(k => k.startsWith(prefijo) &&
+        JSON.parse(localStorage.getItem(k)).turnos.at(-1).pregunta === 'Aclara la pregunta.')
+      if (!clave) throw Error('Falta el hilo del acta para comprobar compatibilidad.')
+      const hilo = JSON.parse(localStorage.getItem(clave))
+      delete hilo.turnos[0].respuesta.pasos[0].hechos[0].origen
+      hilo.turnos.at(-1).respuesta.discrepancias = ['Diferencia antigua sin fuente']
+      localStorage.setItem(clave, JSON.stringify(hilo))
+    }, prefijo)
+    await p.reload()
+    await ver('Aclaración solicitada')
+    await ver('Investigación parcial por límite de acciones')
+    await ver(cualitativa.texto)
+    assert.equal(await p.getByText('Diferencia antigua sin fuente').count(), 0)
+    const [anterior] = await Promise.all([p.waitForEvent('download'), click('Descargar JSON')])
+    const historialAnterior = await fs.readFile(await anterior.path(), 'utf8')
+    assert(!historialAnterior.includes('Diferencia antigua sin fuente'))
+    assert.deepEqual(JSON.parse(historialAnterior).turnos[0].respuesta.citas, [referencia])
+    sinDatosPrivados(await almacen())
+    assert.deepEqual(errores, [])
+    console.log('✓ Acta nativa, páginas solapadas, citas, discrepancias, aclaración y rechazo de evidencia incoherente')
+
+    await click('Nueva conversación')
+    const costo = await adjuntar({
+      name: 'P019.csv', mimeType: 'text/csv',
+      buffer: Buffer.from('partida_id,etc_clp,respaldo\nP019,1755239,' + respaldoPlanilla + '\n'),
+    }, 'previsualizar', nuevo.version)
+    assert.deepEqual(costo.filas[0].cambios, [{ campo: 'etc_clp', antes: 1255239, despues: 1755239 }])
+    for (const [pregunta, cambio] of [
+      ['Identificador de planilla ajeno', { id: 'F99' }],
+      ['Fila de planilla alterada', { origen: 'planilla 1, fila 3' }],
+      ['Importe de planilla alterado', { texto: costoPlanilla.replace('1755239', '1755240') }],
+      ['Importe truncado', { texto: 'P019 · Costo pendiente' }],
+      ['¿Qué cambia en la partida de la planilla?', null],
+    ]) {
+      const pasos = eventos(nuevo, 'planilla', costo)
+      if (cambio) Object.assign(pasos.at(-1).citas[0], cambio)
+      siguiente = { caso: 'planilla', flujo: pasos }
+      await campo.fill(pregunta)
+      await Promise.all([p.waitForResponse(origen + '/api/chat/eventos'), click('Enviar')])
+      const cuerpo = consultas.at(-1)
+      assert.equal(cuerpo.documento, costo.token)
+      assert(!JSON.stringify(cuerpo).includes(respaldoPlanilla))
+      assert(!JSON.stringify(cuerpo).includes(costoPlanilla))
+      if (cambio) await p.locator('.ch-turno').filter({ hasText: pregunta }).getByRole('alert').waitFor()
+      else await ver(respuestaCosto)
+    }
+    await p.reload()
+    await ver(respuestaCosto)
+    const [planilla] = await Promise.all([p.waitForEvent('download'), click('Descargar JSON')])
+    const exportacion = await fs.readFile(await planilla.path(), 'utf8')
+    const registros = JSON.parse(exportacion).turnos
+    assert(registros.slice(0, 4).every(t => t.error && !t.respuesta))
+    assert.deepEqual(registros.at(-1).respuesta.citas, [
+      { id: 'F1', origen: 'planilla 1, fila 2', texto: costoPlanilla },
+    ])
+    sinDatosPrivados(exportacion)
+    sinDatosPrivados(await almacen())
+    assert.deepEqual(errores, [])
+    console.log('✓ Planilla P019 cotejada con identificador, fila e importes de la vista previa')
   } finally {
     await navegador.close()
   }
