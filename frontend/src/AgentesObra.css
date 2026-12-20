@@ -136,6 +136,21 @@
 .ao .ct-campo input[type='file'] {
   font-size: 0.93rem;
 }
+.ao-texto {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  cursor: pointer;
+  color: var(--mid);
+  font-size: 0.94rem;
+}
+.ao-texto input {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin-top: 2px;
+  accent-color: var(--navy);
+}
 .ao input::file-selector-button {
   cursor: pointer;
   color: var(--navy);

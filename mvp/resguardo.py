@@ -91,7 +91,7 @@ _METADATOS_GRAIL = frozenset(
 )
 _CAMPOS_GRAIL = frozenset(
     "id categoria observacion version fuente tipo contenido truncado unidad relaciones obra partida "
-    "fecha_registro vigencia ubicacion recuperar_con inicio vecinos total_unidades filas entidades "
+    "folio fecha_registro vigencia ubicacion recuperar_con inicio vecinos total_unidades filas entidades "
     "procedencia recuperacion posicion puntaje canales fragmento contexto personas corte orden estado "
     "evento conocido_en hechos fecha_hecho contraste_con conciliacion coincidencias comunidades diferencias contradiccion".split()
 )
@@ -100,7 +100,8 @@ _CAMPOS_GRAIL = frozenset(
 def reutilizable(turno):
     """El texto sin contraste no pasa a futuras consultas como antecedente validado."""
     return (
-        not turno.get("parcial")
+        not turno.get("compartir_texto")
+        and not turno.get("parcial")
         and not turno.get("aclaracion")
         and all(m["estado"] == "confirmada" for m in turno.get("suficiencia", []))
     )
@@ -131,6 +132,43 @@ def _identificar_hechos(resultado):
                         hecho["vigencia"] = fila["vigencia"]
 
 
+def _permisos(metas):
+    plan = {}
+    for meta in metas:
+        for nombre in meta["herramientas"]:
+            plan.setdefault(nombre, set()).add(meta.get("partida"))
+    return plan
+
+
+def partidas_de_actas(datos):
+    return {e["partida"] for e in datos.get("evidencias", [])
+            if e.get("fragmento") and e.get("tipo") == "acta"}
+
+
+def catalogo_actas(tools, metas):
+    """Anunciar al modelo el mismo límite de lectura que se impone al ejecutar."""
+    plan = _permisos(metas)
+    autorizadas = []
+    for tool in tools:
+        funcion = tool["function"]
+        partidas = plan.get(funcion["name"])
+        if not partidas:
+            continue
+        parametros = funcion["parameters"]
+        propiedades = parametros["properties"]
+        clave = next((k for k in ("partida", "entidad") if k in propiedades), None)
+        if clave and None not in partidas:
+            campo = propiedades[clave]
+            permitidas = sorted(partidas.intersection(campo.get("enum", partidas)))
+            if not permitidas:
+                continue
+            propiedades = {**propiedades, clave: dict(campo, enum=permitidas)}
+            requeridas = sorted(set(parametros["required"]) | {clave})
+            parametros = dict(parametros, properties=propiedades, required=requeridas)
+        autorizadas.append(dict(tool, function=dict(funcion, parameters=parametros)))
+    return autorizadas
+
+
 def aislar(investigar):
     """La lectura del documento no concede herramientas adicionales al plan auditado."""
 
@@ -140,6 +178,7 @@ def aislar(investigar):
         exigir_publico(historial)
         leido = restringir = False
         plan = {}
+        partidas_leidas = set()
 
         def proteger(nombre, herramienta):
             def ejecutar(**args):
@@ -147,6 +186,8 @@ def aislar(investigar):
                 exigir_publico(args)
                 if restringir and nombre != "leer_adjunto":
                     permitidas = plan.get(nombre)
+                    if nombre == "buscar_grail" and "entidad" not in args and len(partidas_leidas) == 1:
+                        args["entidad"] = next(iter(partidas_leidas))
                     if not permitidas or (
                         None not in permitidas
                         and ("partida" in herramienta.parametros or "entidad" in herramienta.parametros)
@@ -158,6 +199,9 @@ def aislar(investigar):
                 datos = herramienta.ejecutar(**args)
                 if herramienta.codigo == "DOC":
                     leido = True
+                if herramienta.codigo == "GRAIL":
+                    partidas_leidas.update(partidas_de_actas(datos))
+                    leido = leido or bool(partidas_leidas)
                 exigir_publico(datos)
                 return datos
 
@@ -167,9 +211,7 @@ def aislar(investigar):
         autorizadas = {k: proteger(k, h) for k, h in catalogo.items()}
         for e in investigar(pregunta, historial, autorizadas, vigente, **opciones):
             if e["tipo"] == "objetivos":
-                for meta in e["metas"]:
-                    for nombre in meta["herramientas"]:
-                        plan.setdefault(nombre, set()).add(meta.get("partida"))
+                plan = _permisos(e["metas"])
             if e["tipo"] == "consulta" and leido:
                 # Todas las llamadas del lote inicial se decidieron antes de conocer el adjunto.
                 restringir = True

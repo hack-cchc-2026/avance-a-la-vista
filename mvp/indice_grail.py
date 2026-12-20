@@ -11,7 +11,7 @@ import fusion_grail
 import semantica_grail
 import observabilidad
 
-EXTRACTOR = "contexto-obra-es-2"
+EXTRACTOR = "contexto-obra-es-3"
 EMBEDDING = "bm25-contexto-e5-1"
 MODOS = ("local", "document", "cascade", "global")
 # Vocabulario del índice. Las equivalencias nunca eligen herramientas ni redactan respuestas.
@@ -53,8 +53,16 @@ def _extraer(proyecto, observacion, contenido, tipo, extractor, embedding, resum
     # Clave inmutable por proyecto, revisión del contenido y familia de modelos.
     unidades = list(fragmentos.dividir({"contenido": contenido}, json.loads(resumen)))
     vectores = []
+    primer_extracto = True
     for ruta, contexto, frag, inicio in unidades:
-        if inicio is None:
+        if ruta.startswith("/fragmentos/"):
+            # Un resultado por documento. El folio y el asunto conducen al
+            # primer párrafo de contenido, los términos de cada línea a su cita.
+            if primer_extracto:
+                frag += " " + contexto.get("folio", "") + " " + contexto.get("asunto", "")
+                primer_extracto = False
+            frag += " " + partida
+        elif inicio is None:
             # Cada atributo aparece una vez. Duplicar el corte, estado o
             # partida en el contexto distorsiona los pesos de frecuencia.
             fila = dict(contexto, **json.loads(frag))
@@ -125,7 +133,7 @@ def recuperar(proyecto, documentos, consulta, modo, limite):
             frecuencias.update(fila.keys())
             longitud += sum(fila.values())
             texto = frag if not contexto else f"{frag} {ruta} {json.dumps(contexto, ensure_ascii=False)}"
-            candidatos.append(dict(i=i, j=j, fuente=e["fuente"], fragmento=f"{e['observacion']}#b{j}",
+            candidatos.append(dict(i=i, j=j, fuente=e["fuente"], fragmento=f"{e['observacion']}#{fragmentos.localizador(unidades[j], j)}",
                                    texto=texto[:1800]))
     cantidad = len(candidatos)
     pesos = {k: 1 + log((1+cantidad)/(1+frecuencias[k])) for k in frecuencias.keys() | q.keys()}

@@ -1,13 +1,13 @@
 """Controller para proyectos de la cartera. No importa el motor de la demo."""
 from contextlib import closing
 from datetime import date
-import hashlib
 import json
 import re
 import uuid
 
 import sugerencias
 import archivo
+import actas_grail
 import resguardo
 import evidencia_obra
 import documentos
@@ -176,7 +176,7 @@ def guardar(con,b,u,p,registros,doc=None):
         corte = date.fromisoformat(cadena(b.get("corte"),10,10)).isoformat()
         fragmentos = doc["fragmentos"]
         resguardo.exigir_publico((fragmentos,b["archivo"]["nombre"]))
-        huella = hashlib.sha256(json.dumps(fragmentos).encode()).hexdigest()
+        huella = actas_grail.huella(fragmentos)
         vigentes = evidencia_obra.vigentes(registros)
         sustituye = b.get("sustituye")
         if sustituye is not None:
@@ -272,7 +272,8 @@ def investigar(o,p,registros):
                    for h in r["datos"]["hechos"] if h["campo"] in ("suministro","placa")]
     ultimo = max(suministros,default=None)
     retiradas = evidencia_obra.reemplazos(registros)
-    verificados = [r for r in registros if r["verificada"] and r["id"] not in retiradas]
+    verificados = [r for r in registros if r["verificada"] and r["id"] not in retiradas
+                   and (r["tipo"] != "acta" or r["datos"]["hechos"])]
     alertas = []
     if o["atraso"] and not p["holgura"]:
         alertas.append(("direccion",f"La obra termina {o['atraso']} días después del contrato y esta partida es crítica. Entrega prevista el {o['entrega']}."))
@@ -358,6 +359,12 @@ def investigar(o,p,registros):
 
 
 def vista(con,b,u,o,p,registros):
+    otros = {x["codigo"] for x in o["partidas"]} - {p["codigo"]}
+    reemplazos = evidencia_obra.reemplazos(registros)
+    for r in registros:
+        if r["tipo"] == "acta":
+            r["consultables"] = 0 if r["id"] in reemplazos else len(
+                actas_grail.fragmentos(r, p["codigo"], otros, r["datos"]["corte"]))
     fichas,alertas = investigar(o,p,registros)
     compromiso = abierta(registros)
     tareas = decisiones.estado(registros)
@@ -377,7 +384,7 @@ def vista(con,b,u,o,p,registros):
                 indice=indice,seguimiento=seguimiento.estado(con,b["id"],p["codigo"]),
                 gemelos=fichas,alertas=alertas,registros=registros,abierta=compromiso,
                 sugerencias=sugerencias.partida(o,p,alertas,compromiso,tareas,conflictos),
-                tareas=tareas,conflictos=conflictos,reemplazos=evidencia_obra.reemplazos(registros),
+                tareas=tareas,conflictos=conflictos,reemplazos=reemplazos,
                 pendientes=sum(not r["verificada"] for r in registros),chat=chat[::-1],roles=ROLES,
                 preferencia=memoria_cartera.preferencia(con,u["id"],b["id"],p["codigo"]),
                 proveedores=gateway.opciones(),
@@ -392,7 +399,9 @@ def consultar(b,v,revisar,sid):
     proveedor = cadena(b.get("proveedor"),1,32)
     exigir(proveedor != "reglas" and proveedor in {x["id"] for x in v["proveedores"]},
            "Servicio no disponible.")
-    catalogo, vigente = agente_obra_nativo.capacidades(sid,v["id"],v["revision"])
+    compartir = b.get("compartir_texto") is True
+    catalogo, vigente = agente_obra_nativo.capacidades(
+        sid, v["id"], v["revision"], texto_partida=v["partida"] if compartir else None)
 
     def controlar():
         revisar()
@@ -419,13 +428,24 @@ def consultar(b,v,revisar,sid):
         solicitud = f"Formato preferido por el usuario si no indica otro: {formato}. " + solicitud
     resultado = next(e for e in harness.investigar(solicitud,historial,catalogo,controlar,
                      proveedor=proveedor) if e["tipo"] == "resultado")
-    pasos = []
+    pasos, citas = [], []
     for paso in resultado["pasos"]:
         s = paso["solicitud"]
+        for e in paso["datos"].get("GRAIL", {}).get("evidencias", []):
+            if not e.get("fragmento"):
+                continue
+            # El diálogo conserva el localizador. La vista abre el original
+            # en la partida autorizada sin duplicar el texto de búsqueda.
+            e.pop("contenido", None)
+            e.pop("vecinos", None)
+            e.get("ubicacion", {}).pop("asunto", None)
+            if s["referencia"] in resultado["referencias"] and e["partida"] == v["partida"]:
+                citas.append(dict(acta=e["evento"], ref=e["fragmento"], folio=e["folio"], cita=s["referencia"]))
         pasos.append(dict(rol=s["herramienta"],referencia=s["referencia"],argumentos=s["argumentos"],
                           ronda=paso["ronda"],dato=json.dumps(paso["datos"],ensure_ascii=False)))
     return dict(pregunta=pregunta,proveedor=proveedor,revision=v["revision"],cursor=v["cursor"],
                 suficiencia=resultado.get("suficiencia",[]), parcial=resultado.get("parcial"),
+                compartir_texto=compartir,citas_actas=citas,
                 nativo=True,metas=resultado["metas"],conclusion=resultado["texto"],aclaracion=resultado["aclaracion"],
                 llamadas=resultado["llamadas"],pasos=pasos,referencias=resultado["referencias"])
 

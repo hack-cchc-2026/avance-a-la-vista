@@ -39,6 +39,7 @@ def trabajo(con, cuenta, obra, partida, revision, cursor):
         if (
             evento not in objetados
             and t.get("nativo")
+            and not t.get("compartir_texto")
             and t["revision"] == revision
             and t["cursor"] == cursor
             and not t.get("parcial")

@@ -235,6 +235,54 @@ async function probar() {
     await clic('Promesas')
     assert.equal(await p.locator('.ao form').count(), 0)
     await correcciones({ p, admin, post, abrir, esperar, clic, boton, ancho, norte: v })
+
+    // Archivo real. Simular únicamente el proveedor y su cita, sin enviar texto a la red.
+    const ctx = { id: v.id, partida: v.partida, revision: v.revision }
+    const origen = await post('agentes', { ...ctx, accion: 'ver' })
+    const actas = await post('agentes', {
+      ...ctx, accion: 'acta', cursor: origen.cursor, corte: '2030-04-16',
+      archivo: {
+        nombre: 'medicion.txt',
+        base64: Buffer.from('D04 | 2030-04-16 | Terreno\nPartida vinculada: P001\nMedición pendiente del sector este.').toString('base64'),
+      },
+    })
+    const acta = actas.registros[0]
+    assert.equal(acta.consultables, 1)
+    assert.equal(acta.datos.hechos.length, 0)
+    const permisos = []
+    await p.route(agentes, async r => {
+      const datos = r.request().postDataJSON()
+      assert.equal(datos.id, v.id)
+      if (datos.accion === 'chat') {
+        permisos.push(datos.compartir_texto)
+        actas.chat = [{
+          id: 19, pregunta: datos.pregunta, conclusion: 'Revisa el sector este [E1].',
+          nativo: true, revision: v.revision, cursor: actas.cursor, proveedor: 'sintetico',
+          pasos: [], llamadas: [],
+          citas_actas: datos.compartir_texto ? [{acta: acta.id, folio: 'D04', ref: 'F3', cita: 'E1'}] : [],
+        }]
+      } else assert.equal(datos.accion, 'ver')
+      return r.fulfill({ json: { ...actas, proveedores: [{id:'sintetico', modelo:'ensayo'}] } })
+    })
+    await p.reload()
+    await abrir('Proyecto Norte')
+    await clic('Actas')
+    await p.getByText('Sin hechos comparables para esta partida.').waitFor()
+    await clic('Consultar')
+    const permiso = p.getByRole('checkbox', { name: /Compartir fragmentos/ })
+    assert(!(await permiso.isChecked()))
+    await permiso.check()
+    await p.locator('[name=pregunta]').fill('Consulta el acta')
+    await esperar('Consultar P001')
+    assert(!(await permiso.isChecked()))
+    await p.locator('summary').filter({ hasText: '[E1] Ver D04 · F3' }).click()
+    await p.getByText('Medición pendiente del sector este.').waitFor()
+    await p.setViewportSize({ width: 375, height: 812 })
+    await ancho()
+    await p.locator('[name=pregunta]').fill('Consulta la partida')
+    await esperar('Consultar P001')
+    assert.deepEqual(permisos, [true, false])
+    console.log('✓ Acta sin hechos, permiso de un turno y cita navegable')
     assert.deepEqual(errores, [])
     console.log(
       'PR 18 OK · dos obras P001 aisladas · contraste 8/12 por fecha · sin proveedor · gemelos · promesas · memoria y cursor · foco y borrador en conflicto · perfil lector · 375 y 1280 px',

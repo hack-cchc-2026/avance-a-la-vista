@@ -10,7 +10,7 @@ from harness import Herramienta, investigar
 import muestras_obra
 import memoria_temporal
 import observabilidad
-from obras import exigir, numero, validar
+from obras import cadena, exigir, numero, validar
 
 ROLES = {"direccion":"P02", "terreno":"R04", "bodega":"B03", "administracion":"T06"}
 DIMENSIONES = {"plazo":"pronostico", "costo":"costo", "productividad":"productividad",
@@ -34,7 +34,7 @@ def resumen(o):
                 costo_clp=o["costo"], criticas=[p["codigo"] for p in o["partidas"] if not p["holgura"]])
 
 
-def capacidades(sid, oid, revision):
+def capacidades(sid, oid, revision, *, texto_partida=None):
     def leer(con):
         usuario = gestion.actual(con, sid)
         gestion.permitir(usuario, "Inicia sesión.", 401)
@@ -49,6 +49,8 @@ def capacidades(sid, oid, revision):
         con.execute("BEGIN")
         uid, cursor, contenido = leer(con)
         obra = validar(json.loads(contenido))
+        if texto_partida is not None:
+            exigir(any(p["codigo"] == texto_partida for p in obra["partidas"]), "Partida ajena a esta obra.")
         sintetico = muestras_obra.sintetico(con, oid)
         corte = muestras_obra.fecha_corte(con, oid, revision)
     fuente = dict(obra=oid, revision=revision, evento=cursor, sintetico=sintetico)
@@ -110,7 +112,7 @@ def capacidades(sid, oid, revision):
         "cierre": Herramienta("Entrega, costos y códigos de partidas de la obra. Páginas de 50 desde cero. "
                               "Indicadores: entrega, atraso_dias, utilidad_clp, costo_clp, termino.",
                               dict(desde=dict(type="integer", minimum=0, maximum=999)), (), cierre, "C01"),
-        "buscar_grail": herramienta_grail.obra(sid, oid, revision, vigente)
+        "buscar_grail": herramienta_grail.obra(sid, oid, revision, vigente, texto_partida=texto_partida)
     }
     if obra["partidas"]:
         codigo = dict(partida=dict(type="string", maxLength=20))
@@ -153,7 +155,8 @@ def transmitir(b, sid):
     pregunta = b.get("pregunta")
     exigir(isinstance(pregunta, str) and 0 < len(pregunta.strip()) <= 800, "Revisa la pregunta.")
     oid, revision = numero(b.get("id"), 1), numero(b.get("revision"), 1)
-    catalogo, vigente = capacidades(sid, oid, revision)
+    partida = cadena(b.get("partida"), 1, 20) if b.get("compartir_texto") is True else None
+    catalogo, vigente = capacidades(sid, oid, revision, texto_partida=partida)
 
     def flujo():
         try:

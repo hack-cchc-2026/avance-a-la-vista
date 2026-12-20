@@ -95,6 +95,8 @@ Guarda una obra con al menos una partida. En **Mis obras** abre su **Controller*
 - Los editores y administradores pueden preguntar al Controller y registrar evidencia. Las cuentas lectoras y las obras archivadas tienen acceso de consulta. La interfaz muestra los 20 últimos turnos por usuario, obra y partida. Las actas y promesas se comparten entre quienes tienen acceso a la obra.
 - Para preguntar, autoriza el envío al proveedor de la pregunta, hasta cuatro turnos del mismo contexto y los indicadores, simulaciones y resúmenes de memoria solicitados. Cada turno admite hasta siete llamadas. Las respuestas históricas anteriores a esta migración se mantienen para lectura.
 
+En **Actas**, comprueba cuántos fragmentos son aptos para compartir. En **Consultar**, puedes marcar **Compartir fragmentos de las actas** para permitir que GRAIL busque por contenido durante esa pregunta y abrir los extractos desde la respuesta. [Guía de consulta y alcance del permiso](../docs/E250-01.md).
+
 ### Investigación y confiabilidad por obra
 
 En **Registrar documento**, autoriza **Extraer con Flash** para enviar al proveedor los fragmentos que mencionan el código seleccionado y pasan el filtro de otras partidas conocidas. Revisa antes los datos sensibles que pueda contener el texto. Compara cada propuesta con su cita y marca las que aceptas. **Archivar y contrastar** conserva la lectura local y añade las propuestas seleccionadas. Si falla Flash puedes continuar con la lectura local. La extracción por sí sola no registra un acta.
