@@ -15,14 +15,20 @@ _CONCEPTOS = {
     "contrato_clp": r"contrato|contratad[ao]s?",
     "saldo_clp": r"saldo",
 }
-_ACCION = re.compile(r"\b(?:autorizo|autorizamos|apruebo|aprobamos|paga|pague|desembolsa|transfiere|"
-                     r"se autoriza|se aprueba|aprobado|autorizado|pago autorizado|pago aprobado)\b")
+_ACCION = re.compile(r"\b(?:autorizo|autorizamos|apruebo|aprobo|aprobamos|aprueba|autoriza|paga|pague|desembolsa|"
+                     r"transfiere|aprobad[oa]s?|autorizad[oa]s?|procede a pagar|puedes pagar|debes pagar)\b")
 
 
 def verificar_decision(texto):
     for m in _ACCION.finditer(texto):
-        if not re.search(r"\b(?:no|no esta|no se ha|no queda|no lo|no se|no se ha dado por) $", texto[:m.start()]):
-            raise ValueError("El cálculo no autoriza desembolsos. Distingue la recomendación de la decisión humana.")
+        antes = texto[:m.start()]
+        if re.search(r"\bno (?:esta |se ha |queda |lo |se |se ha dado por )?$", antes):
+            continue
+        if re.search(r"\bno [^.\n]{0,100}\bni $", antes):
+            continue
+        if re.search(r"\bsi (?:se |jefatura |usted )?$", antes):
+            continue
+        raise ValueError("El cálculo no autoriza desembolsos. Distingue la recomendación de la decisión humana.")
 
 
 def indicadores(texto, datos, patron_numero, patron_fecha):
@@ -41,6 +47,10 @@ def indicadores(texto, datos, patron_numero, patron_fecha):
     if any(x != datos["corte"] for x in patron_fecha.findall(texto)):
         raise ValueError("Usa el corte de la conciliación.")
     texto = patron_fecha.sub("", texto)
+    acta = datos["fuentes"]["aceptacion_ito_firmada"].get("acta")
+    if any(int(x) != acta for x in re.findall(r"\bacta (?:ito )?(\d+)\b", texto)):
+        raise ValueError("La numeración debe corresponder al acta firmada.")
+    texto = re.sub(r"\bacta (?:ito )?\d+\b", "acta", texto)
     if "jefatura financiera" in texto and "jefatura_financiera" not in datos["fuentes"]:
         raise ValueError("Falta el mandato de jefatura financiera.")
     if re.search(r"\b(?:se transfirio|se ha transferido|se hizo un nuevo abono|se pago todo)\b", texto):
@@ -57,6 +67,8 @@ def indicadores(texto, datos, patron_numero, patron_fecha):
             raise ValueError("Usa enteros sin decimales.")
         valor = int(n.replace(".", "").replace("$", "").replace("−", "-"))
         frase = frase.replace("sin respaldo", "expuesto")
+        frase = re.sub(r"\b(?:del|el) cobro (?:completo|integro|total)\b", "", frase) if re.search(
+            r"\b(?:si se paga|al pagar|si paga|al desembolsar)\b", frase) else frase
         campos = {k for k, patron in _CONCEPTOS.items() if re.search(rf"\b(?:{patron})\b", frase)}
         if not ("$" in n or re.search(r"\bclp\b", frase)):
             if not re.search(rf"\b{re.escape(datos['unidad'].lower())}s?\b", frase):

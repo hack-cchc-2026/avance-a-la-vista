@@ -73,7 +73,10 @@ def conciliar(partida, grail):
             contexto = f["asunto"] + " " + f["texto"]
             contratos.update(x.upper() for x in SC.findall(contexto))
             solicitudes.update(x.upper() for x in EP.findall(contexto))
-            por_rol[rol].append((valor, {k: f[k] for k in ("folio", "evento", "ref", "corte")}))
+            fuente = {k: f[k] for k in ("folio", "evento", "ref", "corte")}
+            if rol == "aceptacion_ito_firmada" and (m := re.search(r"\bacta (\d+)\b", f["asunto"], re.I)):
+                fuente["acta"] = int(m[1])
+            por_rol[rol].append((valor, fuente))
 
     # No sumar acumulados ni decidir por orden de carga. Dos importes
     # distintos al mismo corte requieren revisión de sus documentos.

@@ -270,7 +270,18 @@ async function probar() {
         actas.chat = [{
           id: 19, pregunta: datos.pregunta, conclusion: 'Revisa el sector este [E1].',
           nativo: true, revision: v.revision, cursor: actas.cursor, proveedor: 'sintetico',
-          pasos: [], llamadas: [],
+          llamadas: [], referencias: ['E1'],
+          pasos: datos.compartir_texto ? [] : [{
+            rol: 'conciliar_estado_pago', referencia: 'E1',
+            dato: JSON.stringify({ EP: {
+              estado: 'conciliado', solicitud: 'EP-3', subcontrato: 'SC-15', corte: '2030-04-16',
+              unidad: 'm²', contrato_clp: 400000, cantidad_contratada: 100, precio_unitario_clp: 4000,
+              cantidad_aceptada: 40, aceptado_clp: 160000, pagado_clp: 100000, saldo_clp: 60000,
+              cobro_clp: 90000, respaldado_clp: 60000, expuesto_clp: 30000,
+              fuentes: { contrato: {folio:'C1'}, aceptacion_ito_firmada: {folio:'M2'}, abono: {folio:'T1'},
+                criterio: {folio:'C2'}, solicitud: {folio:'S1'} },
+            }}),
+          }],
           citas_actas: datos.compartir_texto ? [{acta: acta.id, folio: 'D04', ref: 'F3', cita: 'E1'}] : [],
         }]
       } else assert.equal(datos.accion, 'ver')
@@ -299,6 +310,11 @@ async function probar() {
     await p.locator('[name=pregunta]').fill('Consulta la partida')
     await esperar('Consultar P001')
     assert.deepEqual(permisos, [true, false])
+    const pago = p.locator('.ao-pago')
+    await pago.getByText('Aceptación ITO · M2').waitFor()
+    assert.match(await pago.innerText(), /\$90\.000 − \$60\.000 = \$30\.000/)
+    assert.match(await pago.innerText(), /requiere autorización humana/)
+    await ancho()
     console.log('✓ Acta sin hechos, permiso de un turno y cita navegable')
     assert.deepEqual(errores, [])
     console.log(

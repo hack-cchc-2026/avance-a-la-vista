@@ -79,18 +79,25 @@ def subcontrato(meta):
     return meta.get("indicador") == "subcontrato_clp" or (
         bool(re.search(r"\bsubcontratos?\b", texto) or SC.search(texto))
         and bool(VALOR.search(texto))
-        and not re.search(r"\b(?:abono|pagado|pago|facturado|por pagar|saldo)\b", texto)
+        and not re.search(r"\b(?:abonos?|pagado|pago|facturado|por pagar|saldo|respaldado|expuesto)\b", texto)
     )
 
 
 def hipotesis(meta):
     if meta.get("programa") or meta.get("condicion"):
         return True
-    if meta.get("herramientas") == ["conciliar_estado_pago"] and meta.get("indicador") == "expuesto_clp":
-        return False  # Exposición definida sobre el cobro completo de la solicitud documentada.
+    objetivo = normalizar(meta["objetivo"])
+    if meta.get("herramientas") == ["conciliar_estado_pago"]:
+        # «Verificar si hubo un abono» pregunta por un hecho. Conservar supuestos
+        # de otro precio, cantidad o pago parcial que el motor no representa.
+        objetivo = re.sub(r"\b(?:verificar|determinar|comprobar|confirmar|establecer|evaluar|revisar|y) si\b",
+                          "", objetivo)
+        if meta.get("indicador") == "expuesto_clp":
+            objetivo = re.sub(r"\b(?:quedaria|resultaria|si (?:se )?paga (?:todo|(?:el )?(?:cobro|importe|monto) "
+                              r"(?:total|integro|completo)))\b", "", objetivo)
     # Defensa sobre la descripción de la meta incluso si se omite el supuesto estructurado.
     return (meta.get("indicador", "").endswith("_clp")
-            and bool(SUPUESTO.search(normalizar(meta["objetivo"]))))
+            and bool(SUPUESTO.search(objetivo)))
 
 
 def sintaxis(programa, publico):

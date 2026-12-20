@@ -144,6 +144,7 @@ export type Vista = {
     conclusion: string
     siguiente?: string
     pasos: { rol: string; dato: string; referencia?: string }[]
+    referencias?: string[]
     citas_actas?: { acta: number; ref: string; folio: string | null; cita: string }[]
     llamadas: { modelo: string; tokens: number }[]
   }[]
