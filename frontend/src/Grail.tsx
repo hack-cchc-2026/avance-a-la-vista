@@ -89,9 +89,9 @@ export function Explorador({ inventario, version, ensayo }: {
     <section className="ad-lista gr-explorar" aria-label="Explorar GRAIL">
       <h2>Fuentes de la obra</h2>
       <div className="gr-cifras">
-        <span><b>{fuentes.filter(f => f.verificado).length} de {fuentes.length}</b> fuentes de origen verificadas</span>
-        <span><b>{eventos - pendientes} de {eventos}</b> eventos verificados</span>
-        <span><b>{entidades.length}</b> partidas en las fuentes</span>
+        <span><b>{fuentes.filter(f => f.verificado).length} de {fuentes.length}</b> Fuentes verificadas</span>
+        <span><b>{eventos - pendientes} de {eventos}</b> Eventos verificados</span>
+        <span><b>{entidades.length}</b> Partidas en las fuentes</span>
       </div>
       <p role="status">{estado === 'error' ? 'No se pudo verificar el estado de GRAIL. Actualiza para volver a consultar.'
         : estado !== 'listo' ? 'Comprobando el servicio de sincronización…'

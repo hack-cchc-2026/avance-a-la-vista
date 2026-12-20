@@ -72,6 +72,12 @@ async function probar() {
   const captura = async (nombre, anchos = [320, 390, 768, 1080, 1280, 1440]) => {
     for (const w of anchos) {
       await ajustar(w)
+      if (nombre === '05-GRAIL') {
+        const margen = await btn('Adjuntar en el chat').evaluate((boton) =>
+          boton.querySelector('svg').getBoundingClientRect().left - boton.getBoundingClientRect().left
+        )
+        assert(margen >= 8, 'El icono de adjuntar queda pegado al borde a ' + w + ' px')
+      }
       if (w === 390 || w === 1440)
         await p.screenshot({
           path: '../.local/pruebas/' + nombre + '-' + w + '.png',

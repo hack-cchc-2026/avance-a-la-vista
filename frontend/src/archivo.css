@@ -330,6 +330,9 @@
     flex: 1;
     font-size: var(--texto-control);
   }
+  .ad-archivo > header .vbtn {
+    flex-basis: max-content;
+  }
   .ad-contenido .ad-acciones .vbtn {
     min-width: max-content;
   }
