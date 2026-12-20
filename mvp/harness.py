@@ -18,6 +18,7 @@ import resguardo
 import afirmaciones
 import suficiencia
 import observabilidad
+import progreso
 
 
 @dataclass(frozen=True)
@@ -362,6 +363,7 @@ def _investigar(pregunta, historial, catalogo, vigente, *, proveedor="deepseek",
                       referencias=refs, aclaracion=bool(pregunta_pendiente and not pasos))
 
     archivo = contexto_agente.ArchivoTurno(metas)
+    busquedas = progreso.Busquedas()
     acciones = 0
     acta_leida = False
     for ronda in range(1, rondas+3):
@@ -379,6 +381,16 @@ def _investigar(pregunta, historial, catalogo, vigente, *, proveedor="deepseek",
             balance = suficiencia.evaluar(metas, pasos, personas=objetivos)
             if bloqueos.sin_alternativa(metas, balance, pasos, objetivos):
                 disponibles = []
+            if obra_propia and disponibles:
+                otras = busquedas.alternativas(metas, balance, disponibles)
+                if otras is not None:
+                    if not otras and all(m["estado"] == "sin_resultados" for m in balance):
+                        yield parcial("fuentes", balance)
+                        return
+                    disponibles = otras
+                    mensajes.append(dict(role="system", content=(
+                        "Las búsquedas no aportaron evidencia. Usa otra fuente del plan disponible "
+                        "o pide el documento preciso que falta. Conserva los datos ya verificados.")))
             guia = suficiencia.orientar(balance, disponibles)
             if guia:
                 mensajes.append(dict(role="system", content=guia))
@@ -522,8 +534,11 @@ def _investigar(pregunta, historial, catalogo, vigente, *, proveedor="deepseek",
                     yield evento("correccion", fase="supuestos")
                 args = efectivos
             firma = suficiencia.firma(nombre, args)
-            if firma in vistos:
+            if firma in vistos or (nombre == "buscar_grail" and busquedas.equivalente(args)):
                 if metas:
+                    if nombre == "buscar_grail":
+                        busquedas.repetida(args, metas)
+                    acciones += 1
                     aviso = recuperacion.registrar("duplicada", nombre, metas, catalogo)
                     yield evento("bloqueo", datos=aviso)
                     mensajes.append(dict(role="tool", tool_call_id=llamada["id"],
@@ -565,6 +580,8 @@ def _investigar(pregunta, historial, catalogo, vigente, *, proveedor="deepseek",
                 datos = condiciones.comprobar(datos, args["personas"])
             if not isinstance(datos, dict) or len(serializar(datos)) > 24000:
                 raise ValueError("La herramienta excedió el límite de evidencia. Acota la consulta.")
+            if nombre == "buscar_grail":
+                busquedas.observar(args, datos, metas)
             ref = str(len(pasos) + 1)
             evidencias[ref] = dict(codigo=h.codigo, datos=datos, partida=args.get("partida",""))
             resultado = dict(referencia="E"+ref, datos=datos)
