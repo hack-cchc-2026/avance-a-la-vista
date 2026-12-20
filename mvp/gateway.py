@@ -27,6 +27,19 @@ class LimiteProveedor(InterrupcionProveedor):
     """El proveedor rechazó la llamada por cuota o frecuencia."""
 
 
+class RechazoProveedor(NoDisponible):
+    """La API rechazó la solicitud sin indicar un fallo transitorio."""
+
+
+def _estado_http(estado, mensaje):
+    if estado == 429:
+        raise LimiteProveedor("El proveedor limitó las consultas.")
+    if estado == 408 or 500 <= estado < 600:
+        raise InterrupcionProveedor("Servicio temporalmente interrumpido.")
+    if estado != 200:
+        raise RechazoProveedor(mensaje)
+
+
 HABILITADO = True
 
 
@@ -120,8 +133,7 @@ def modelos(p, clave):
         try:
             conexion.request("GET", url.path.rstrip("/")+"/models", headers=cabeceras(clave))
             res = conexion.getresponse()
-            if res.status != 200:
-                raise NoDisponible(f"No se pudo listar modelos (HTTP {res.status}). Puedes escribir el ID.")
+            _estado_http(res.status, f"No se pudo listar modelos (HTTP {res.status}). Puedes escribir el ID.")
             raw = res.read(2097153)
         finally:
             conexion.close()
@@ -133,7 +145,9 @@ def modelos(p, clave):
         if not ids:
             raise ValueError
         return ids
-    except (OSError, http.client.HTTPException, ValueError, KeyError, TypeError, RecursionError):
+    except (OSError, http.client.HTTPException):
+        raise InterrupcionProveedor("Catálogo temporalmente inaccesible.") from None
+    except (ValueError, KeyError, TypeError, RecursionError):
         raise NoDisponible("Catálogo no disponible. Puedes escribir el ID del modelo.") from None
 
 
@@ -177,14 +191,9 @@ def _enviar(url, headers, cuerpo, timeout):
     try:
         conexion.request("POST", url.path.rstrip("/") + "/chat/completions", cuerpo, headers)
         res = conexion.getresponse()
-        if res.status == 429:
-            raise LimiteProveedor("El proveedor limitó las consultas.")
-        if res.status == 408 or 500 <= res.status < 600:
-            raise InterrupcionProveedor("Servicio temporalmente interrumpido.")
-        if res.status != 200:
-            raise NoDisponible("Servicio no disponible.")
+        _estado_http(res.status, "Servicio no disponible.")
         raw = res.read(65537)
-    except (TimeoutError, ConnectionError, http.client.HTTPException):
+    except (OSError, http.client.HTTPException):
         raise InterrupcionProveedor("Servicio temporalmente interrumpido.") from None
     finally:
         conexion.close()
