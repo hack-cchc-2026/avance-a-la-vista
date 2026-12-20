@@ -130,7 +130,8 @@ def contrastar(frase, campo, contexto):
     codigos = {h.partida.upper() for _, h in contexto} | {"M2", "M3"}
     prefijos = {f.rstrip("0123456789") for f in folios}
     mencionados = {f for f in _FOLIO.findall(frase.upper())
-                   if f not in codigos and (f in folios or f.rstrip("0123456789") in prefijos)}
+                   if f not in codigos and (f in folios or f.rstrip("0123456789") in prefijos
+                                            or re.fullmatch(r"D[0-9]{2,}|E0[0-9]+", f))}
     if len(mencionados) > 1:
         raise ValueError("Separa las mediciones de cada folio con su propia cita.")
     if mencionados:

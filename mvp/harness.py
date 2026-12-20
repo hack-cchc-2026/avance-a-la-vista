@@ -295,11 +295,11 @@ def _investigar(pregunta, historial, catalogo, vigente, *, proveedor="deepseek",
         mensajes[0]["content"] += (
             " Para estados de pago ejecuta conciliar_estado_pago. La conciliación ya muestra operaciones "
             "y folios en pantalla. Prioriza el dato pedido, sin repetir todo el cuadro. Explica qué se "
-            "descuenta y cita cada resultado con su referencia [E1] "
+            "descuenta. Atribuye las cantidades aceptadas al acta ITO firmada y cita el protocolo "
+            "en una frase aparte. Cita cada resultado con su referencia [E1] "
             "según corresponda. Separa cada importe en su propia frase con un único concepto explícito "
             "(respaldado, expuesto, cobro, aceptado o pagado) e importe en CLP. Sin cálculos adicionales. "
-            "Cita las cantidades aceptadas con el acta ITO firmada. Explica el alcance del protocolo "
-            "en otra frase con su propia cita. Distingue respaldo de pago efectivo. Si falta un insumo, "
+            "Distingue protocolo de acta ITO firmada y respaldo de pago efectivo. Si falta un insumo, "
             "indica cuál, sin estimar. Recomienda qué elevar a revisión. Nunca apruebes ni ordenes un pago.")
     if "leer_adjunto" in catalogo:
         mensajes[0]["content"] += (

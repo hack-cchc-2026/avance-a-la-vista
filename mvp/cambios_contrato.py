@@ -79,6 +79,21 @@ def _datos(f):
             yield "minuta", False
 
 
+def orden_documental(fila):
+    """Identificar solo la orden del encabezado que acredita el importe del párrafo."""
+    u = fila.get("ubicacion") or {}
+    if (fila.get("vigencia") != "revision_actual" or fila.get("estado") != "vigente"
+            or not fila.get("folio") or u.get("folio") != fila["folio"] or not fila.get("fragmento")
+            or u.get("ref") != fila["fragmento"] or not fila.get("fecha_hecho") or u.get("corte") != fila["fecha_hecho"]
+            or fila.get("truncado") or u.get("restringida") or not fila.get("contenido")
+            or len(ORDEN.findall(normalizar(u.get("asunto") or ""))) != 1):
+        return
+    fuente = dict(folio=fila["folio"], asunto=u["asunto"], texto=fila["contenido"], restringida=False)
+    for clave, valor in _datos(fuente):
+        if clave.startswith("orden:"):
+            return clave[6:].upper(), valor[1]
+
+
 def conciliar(partida, grail):
     r = dict(tipo="cambios_contrato", partida=partida["codigo"], estado=grail["estado"])
     if grail["estado"] not in ("verificada", "sin_resultados"):

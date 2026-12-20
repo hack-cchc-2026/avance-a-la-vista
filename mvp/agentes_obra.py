@@ -466,15 +466,15 @@ def consultar(b,v,revisar,sid):
     pasos, citas = [], []
     for paso in resultado["pasos"]:
         s = paso["solicitud"]
+        if s["referencia"] in resultado["referencias"] and "mediciones" in paso["datos"].get("R04", {}):
+            for cita in _citas_terreno(paso, v):
+                if cita not in citas:
+                    citas.append(cita)
         # Una búsqueda puede traer varios folios. Una cifra respaldada abre
         # exclusivamente las filas asociadas por el verificador en ese paso.
         filas_citadas = {int(m[1]) for h in paso.get("hechos", [])
                          if (m := re.match(r"^/evidencias/(\d+)/", h["ruta"]))}
         evidencias = paso["datos"].get("GRAIL", {}).get("evidencias", [])
-        if s["referencia"] in resultado["referencias"] and "R04" in paso["datos"]:
-            for cita in _citas_terreno(paso, v):
-                if cita not in citas:
-                    citas.append(cita)
         conciliacion = next((paso["datos"][k] for k in ("EP", "CC", "INV", "DS", "RT") if k in paso["datos"]), {})
         if s["referencia"] in resultado["referencias"] and conciliacion.get("partida") == v["partida"]:
             for f in conciliacion.get("fuentes", {}).values():

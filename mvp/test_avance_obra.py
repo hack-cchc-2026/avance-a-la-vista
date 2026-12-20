@@ -98,7 +98,7 @@ class Avance(unittest.TestCase):
         ):
             meta = dict(objetivo=campo, herramientas=["consultar_terreno"], indicador=campo, partida="INST")
             respuestas = [plan(meta), conforme(), llamadas(peticion("t", "consultar_terreno", partida="INST")),
-                          fin(texto + " [E1].")]
+                          fin(texto + ", corte " + CORTE + ", revisión 1 [E1].")]
             with self.subTest(campo=campo), patch("gateway.turno", side_effect=respuestas):
                 vista = self.escribir("chat", pregunta="¿Cuánto se ha " + campo + "?",
                                       consentimiento=True, proveedor="deepseek")

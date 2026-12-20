@@ -3,9 +3,13 @@ import unittest
 from unittest.mock import patch
 
 import harness
+import test_cambios_contrato as cambios
+import test_despachos as despachos
 import test_estado_pago as pago
 import test_inventario as acero
+import test_retrabajo as retrabajo
 from test_harness import conforme, fin, llamadas, peticion
+from test_respaldo_obra import acta
 from test_suficiencia import plan
 
 
@@ -54,6 +58,58 @@ class Citas(unittest.TestCase):
         del fuentes_obra["2"]["datos"]["fuente"]
         with self.assertRaises(ValueError):
             harness.verificar("Revisión 3 [E2].", fuentes_obra)
+
+    def test_revision_no_cambia_el_concepto_ni_la_alternativa(self):
+        for codigo, datos, correcta, falsa in (
+            ("DS", despachos.calcular(list(despachos.fuentes())), "Espera 24000000 CLP", "Expreso 24000000 CLP"),
+            ("CC", cambios.calcular(cambios.expediente()), "Sin cobertura 97000000 CLP", "Costo total 97000000 CLP"),
+            ("RT", retrabajo.calcular(), "Pendientes 1000 m²", "Aceptados 1000 m²"),
+        ):
+            evidencia = {"1": dict(codigo=codigo, datos=dict(datos, fuente=dict(obra=7, revision=4)))}
+            with self.subTest(codigo=codigo):
+                harness.verificar(correcta + ", revisión 4 [E1].", evidencia)
+                for linea in (correcta + ", revisión 7", falsa + ", revisión 4"):
+                    with self.assertRaises(ValueError):
+                        harness.verificar(linea + " [E1].", evidencia)
+
+    def test_grail_exige_misma_fila_para_folio_version_fecha_y_partida(self):
+        otra = acta("D08", version=2, partida="CAM", contenido="Cotización de planos.")
+        original = acta("E01", version=4, contenido="Se contabilizan 85 puntos instalados.")
+        original["ubicacion"].update(asunto="Terreno", cantidad=100, unidad="punto")
+        otra["ubicacion"]["corte"] = otra["fecha_hecho"] = "2030-06-15"
+        pagina = dict(estado="verificada", evidencias=[otra, original])
+        evidencia = {"1": dict(codigo="GRAIL", datos=pagina)}
+        texto = "INST, revisión 4, corte 2030-06-16. 85 puntos instalados según E01 [E1]."
+        hechos = {}
+        harness.verificar(texto, evidencia, hechos)
+        self.assertEqual({h["folio"] for h in hechos["1"]}, {"E01"})
+        self.assertIn("/evidencias/1/contenido", {h["ruta"] for h in hechos["1"]})
+        for antes, despues in (("E01", "D08"), ("E01", "D07"), ("4,", "2,"), ("06-16", "06-15"),
+                               ("INST", "CAM"), ("[E1]", "[E01]")):
+            with self.subTest(despues=despues), self.assertRaises(ValueError):
+                harness.verificar(texto.replace(antes, despues), evidencia)
+        for cambios_fila in (dict(estado="sustituida"), dict(vigencia="historica"), dict(truncado=True),
+                             dict(ubicacion=dict(original["ubicacion"], restringida=True))):
+            pagina["evidencias"][1] = dict(original, **cambios_fila)
+            with self.assertRaises(ValueError):
+                harness.verificar(texto, evidencia)
+
+    def test_la_orden_mencionada_en_el_cuerpo_no_recibe_el_importe_del_encabezado(self):
+        fila = acta("E02", version=4, partida="CAM", contenido=(
+            "Orden firmada por representante habilitado. Se reconocen 40.000.000 CLP "
+            "de áreas comunes CC-2, adicionales a OC-01. El saldo queda en estudio."))
+        fila["ubicacion"]["asunto"] = "Mandante · OC-02"
+        evidencia = {"1": dict(codigo="GRAIL", datos=dict(estado="verificada", evidencias=[fila]))}
+        texto = "OC-02 reconoce 40000000 CLP según E02 [E1]."
+        hechos = {}
+        harness.verificar(texto, evidencia, hechos)
+        self.assertEqual(hechos["1"][0]["orden"], "OC-02")
+        for cambio in ("OC-01", "OC-01 y OC-02", "OC-99"):
+            with self.subTest(cambio=cambio), self.assertRaises(ValueError):
+                harness.verificar(texto.replace("OC-02", cambio), evidencia)
+        fila["ubicacion"]["restringida"] = True
+        with self.assertRaises(ValueError):
+            harness.verificar(texto, evidencia)
 
     def test_recuento_con_unidad_y_revision_separadas(self):
         texto = ("Tras el recuento E03 quedan pendientes **3** t [E2].\n"
