@@ -153,8 +153,17 @@ def _hallazgos(textos, evidencias, metas, pasos):
     except ValueError:
         return None, {}
     balance = suficiencia.evaluar(metas, pasos, refs, hechos, validas)
-    firmes = {r[1:] for m in balance if m["estado"] == "confirmada" for r in m["referencias"]}
-    return balance, {k: v for k, v in hechos.items() if k in firmes}
+    firmes = {}
+    for meta, item in zip(metas, balance):
+        if item["estado"] != "confirmada" or not meta.get("indicador"):
+            continue
+        for ref in item["referencias"]:
+            for h in hechos.get(ref[1:], []):
+                if (suficiencia.indicador(meta, h["indicador"])
+                        and (not meta.get("partida") or meta["partida"] == h.get("partida"))
+                        and h not in firmes.setdefault(ref[1:], [])):
+                    firmes[ref[1:]].append(h)
+    return balance, firmes
 
 
 class _FinDePresupuesto(Exception):
@@ -458,8 +467,26 @@ def _investigar(pregunta, historial, catalogo, vigente, *, proveedor="deepseek",
             yield evento("plan", herramientas=[nombre], partida=partida)
             margen = max_acciones - acciones - (len(llamadas) - indice)
             antes = recuperacion.intentos
-            datos, aviso = yield from recuperacion.ejecutar(
-                nombre, h, args, control, margen, metas, catalogo, evento)
+            try:
+                datos, aviso = yield from recuperacion.ejecutar(
+                    nombre, h, args, control, margen, metas, catalogo, evento)
+            except resguardo.FueraDePlan:
+                # Cerrar el lote sin pedir otra acción al modelo ni consultar la
+                # fuente. Una revocación, permiso o adjunto sigue siendo un error.
+                if not metas or "leer_adjunto" in catalogo or not any(
+                    fila.get("tipo") == "acta" and fila.get("fragmento")
+                    for paso in pasos
+                    for fila in paso["datos"].get("GRAIL", {}).get("evidencias", [])
+                ):
+                    raise
+                vigente()
+                aviso = recuperacion.registrar("herramienta_rechazada", nombre, metas, catalogo)
+                aviso.update(accion="detener", alternativas=[],
+                             causa="La lectura solicitada tras consultar un acta excede el plan revisado.")
+                yield evento("bloqueo", datos=aviso)
+                yield parcial("herramienta_rechazada", pregunta_pendiente=(
+                    "¿Qué partida y fuente quieres verificar en una nueva consulta?"))
+                return
             acciones += recuperacion.intentos - antes
             if datos is None and aviso:
                 f["arguments"] = "{}"

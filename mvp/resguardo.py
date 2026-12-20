@@ -51,6 +51,10 @@ class ContenidoReservado(ValueError):
     """Una restricción de privacidad nunca es un filtro que el modelo pueda corregir."""
 
 
+class FueraDePlan(PermissionError):
+    """Solicitud no ejecutada por ampliar el plan tras leer texto de la obra."""
+
+
 def exigir_publico(dato):
     if reservado(dato):
         raise ContenidoReservado("Se omitió contenido privado o activo. Revisa el texto y sus referencias.")
@@ -156,6 +160,8 @@ def aislar(investigar):
                         and ("partida" in herramienta.parametros or "entidad" in herramienta.parametros)
                         and args.get("partida", args.get("entidad")) not in permitidas
                     ):
+                        if "leer_adjunto" not in catalogo:
+                            raise FueraDePlan("La operación excede el plan revisado antes de leer el acta.")
                         raise PermissionError(
                             "Operación ajena al alcance previsto antes de leer el documento."
                         )

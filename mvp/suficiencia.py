@@ -312,7 +312,9 @@ def informe(balance, hechos, texto=""):
         lineas.append(item["id"] + " · " + item["detalle"] + " " + " ".join("[" + r + "]" for r in refs))
         if item["estado"] == "confirmada":
             for ref in refs:
-                if ref not in validas or ref in publicadas:
+                # Una referencia puede sostener un indicador y carecer de otro.
+                # Sin prosa solo llegan hechos revalidados de metas confirmadas.
+                if (texto and ref not in validas) or ref in publicadas:
                     continue
                 publicadas.add(ref)
                 for h in hechos.get(ref[1:], [])[:8]:
