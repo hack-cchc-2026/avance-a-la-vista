@@ -808,6 +808,32 @@ async function ensayo() {
     await p.reload()
     await verificarParcial()
     await p.setViewportSize({ width: 1366, height: 768 })
+    for (const activa of [6, 8, 12]) {
+      await click('Nueva conversación')
+      const simulaciones = structuredClone(flujo)
+      const equipos = [6, 8, 12]
+      const utilidad = nuevo.calculo.escenarios.find(e => e.personas === activa).utilidad
+      const pasos = equipos.map((n, i) => {
+        const paso = simular('E' + (i + 1), n)
+        const s = paso.datos.S05
+        Object.assign(s, { base_personas: activa, neto: s.utilidad - utilidad })
+        return paso
+      })
+      Object.assign(simulaciones.at(-1), {
+        texto: 'Compara los refuerzos [E1] [E2] [E3].', pasos, parcial: undefined, suficiencia: undefined,
+        fuentes: ['S05'], referencias: ['E1', 'E2', 'E3'], cobertura: equipos,
+      })
+      await campo.fill('Compara 6, 8 y 12 personas según costo de refuerzo')
+      siguiente = { caso: 'nativo', flujo: simulaciones }
+      await click('Enviar')
+      await abrirDetalles()
+      const filas = p.locator('.ch-turno').last().locator('.comparar55 tbody tr')
+      await filas.first().waitFor()
+      for (const [i, costo] of ['$0', '$920.000', '$1.920.000'].entries()) {
+        assert.equal(await filas.nth(i).getByText('Refuerzo total ' + costo, { exact: true }).count(), 1)
+        assert.equal(await filas.nth(i).getByText('Actual', { exact: true }).count(), Number(equipos[i] === activa))
+      }
+    }
     for (const [tasa, alcance, aplicada, mensaje] of [
       [15, 'obra', false, /El alza de materiales quedó sin aplicar/],
       [15, 'P165', true, /Los escenarios usan supuestos distintos/],

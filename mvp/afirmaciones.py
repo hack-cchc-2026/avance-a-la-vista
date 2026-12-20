@@ -56,6 +56,11 @@ INDICADOR = re.compile(
     r"\b(utilidad|costo|neto|avance|dotacion|personal|atraso|holgura|ahorro|"
     r"sobrecosto|alza|entrega|objetivo|presupuesto|variacion|refuerzo)\b"
 )
+REFUERZO_ADICIONAL = re.compile(r"\b(?:refuerzo adicional|adicional (?:del? )?refuerzo)\b")
+BASE_REFUERZO = re.compile(
+    r"\b(?:frente a|respecto (?:de|a)|contra|base(?: de)?) "
+    r"(?:las? )?(?:dotacion (?:base )?de )?(\d+) (?:personas|trabajadores|operarios)\b"
+)
 OMITIR = {
     "version",
     "revision",
@@ -423,7 +428,7 @@ def indicador_compatible(nombre, campo):
         return medida(campo, "") == "personas"
     if nombre == "subcontrato_clp" or nombre in costos_partida.ALIAS.values():
         return campo == nombre
-    if nombre in ("refuerzo_adicional", "utilidad", "neto"):
+    if nombre in ("refuerzo", "refuerzo_adicional", "utilidad", "neto"):
         return campo in (nombre, nombre + "_clp")
     if nombre == "extension":
         return campo in ("extension", "extension_clp", "costo_extension")
@@ -781,6 +786,16 @@ def asociar(texto, evidencias, cifras):
                     and (not cortes or f.get("corte") in cortes)
                 )
                 contexto = respaldo_bodega.comprobar(normal, recursos, contexto, vincular, bodega, incompleto)
+            # Una diferencia necesita la dotación base del mismo escenario.
+            # Separarla antes de identificar la cuadrilla que se está comparando.
+            if REFUERZO_ADICIONAL.search(normal) and any(evidencias[k].get("codigo") == "S05" for k in refs):
+                base = BASE_REFUERZO.search(normal)
+                if not base:
+                    raise ValueError("Indica frente a cuántas personas se calcula el refuerzo adicional.")
+                contexto = [(k, h) for k, h in contexto if evidencias[k].get("codigo") != "S05"
+                            or evidencias[k]["datos"].get("base_personas") == int(base[1])]
+                vincular([(k, h) for k, h in contexto if h.indicador == "base_personas"], "dotación base")
+                normal = normal[:base.start()] + " " + normal[base.end():]
             # En una comparación, el monto debe pertenecer al escenario mencionado.
             equipos = re.findall(r"(?<![\w.,])(\d+)\s+(?:personas?|trabajadores?|operarios?)\b", normal)
             if len(equipos) == 1 and not re.search(r"\d+\s+a\s+\d+|\d+\s+y\s+\d+", normal):
@@ -805,7 +820,15 @@ def asociar(texto, evidencias, cifras):
                 )
                 etiquetas = list(INDICADOR.finditer(prefijo))
                 campo = etiquetas[-1][1] if etiquetas else ""
-                if campo == "refuerzo" and "adicional" in prefijo:
+                if not campo and u == "clp":
+                    # «Refuerzo total: 6 personas CLP 0» intercala una cantidad.
+                    titulo = re.search(
+                        r"\brefuerzo(?: total| adicional)?\s*:?\s*\d+ personas\s*(?:clp)?\s*$",
+                        normal[:m.start()],
+                    )
+                    if titulo:
+                        campo = "refuerzo_adicional" if REFUERZO_ADICIONAL.search(titulo[0]) else "refuerzo"
+                if campo == "refuerzo" and REFUERZO_ADICIONAL.search(prefijo):
                     campo = "refuerzo_adicional"
                 if campo == "costo" and "extension" in prefijo:
                     campo = "extension"
