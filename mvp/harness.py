@@ -1,6 +1,7 @@
 """Ciclo de investigación de solo lectura. El dominio inyecta capacidades y permisos."""
 import fechas_respuesta
 import frente_demo
+import lectura_agente
 from dataclasses import dataclass
 from decimal import Decimal
 import json
@@ -85,7 +86,7 @@ Al corregir, entrega directamente la respuesta revisada con sus citas, sin narra
 Redacta tú la respuesta, clara y directa. Usa cifras explícitas de lo consultado, fechas ISO e importes
 CLP enteros sin separadores de miles. Responde de forma concisa en texto plano con viñetas sin numerar.
 En seguimientos conserva los supuestos vigentes salvo cambio solicitado. Explicita los porcentajes
-aplicados y compara los importes bajo esos supuestos. Indica lo que falta y evita inventar cifras. No expongas razonamiento interno."""
+aplicados y compara los importes bajo esos supuestos. Indica lo que falta y evita inventar cifras. Justifica tus prioridades, sin narrar tu deliberación paso a paso."""
 
 CIERRE_PARCIAL = """Cierra la consulta con los hallazgos de este turno. Para un cálculo, conserva
 los componentes que sí tienen respaldo y cita cada uno. No publiques un total sin verificar.
@@ -323,7 +324,8 @@ def _investigar(pregunta, historial, catalogo, vigente, *, proveedor="deepseek",
         aviso = recuperacion.registrar(bloqueos.proveedor(exc), "proveedor", [], {})
         return evento("bloqueo", datos=aviso)
 
-    mensajes = [dict(role="system", content=GUIA)]
+    con_lectura = "evaluar_promesa" in catalogo and "leer_adjunto" not in catalogo
+    mensajes = [dict(role="system", content=GUIA + (lectura_agente.GUIA if con_lectura else ""))]
     guias = {}
     if "evaluar_promesa" in catalogo:
         mensajes[0]["content"] += " Marca cada dato histórico en su frase con «En un cierre anterior» o «Línea base». "
@@ -702,7 +704,9 @@ def _investigar(pregunta, historial, catalogo, vigente, *, proveedor="deepseek",
             yield evento("verificacion")
             comprobando_citas = True
             try:
-                vinculados, omitidas = {}, 0
+                vinculados, omitidas, lectura = {}, 0, ""
+                if con_lectura and evidencias:
+                    texto, lectura = lectura_agente.separar(texto, SIN_EFECTO)
                 if evidencias:
                     texto = fechas_respuesta.normalizar(
                         texto, serializar([e["datos"] for e in evidencias.values()]))
@@ -802,6 +806,8 @@ def _investigar(pregunta, historial, catalogo, vigente, *, proveedor="deepseek",
                 if pendiente:
                     yield parcial("fuentes", balance, pregunta_pendiente=pendiente)
                     return
+            if lectura and refs:
+                texto = lectura_agente.unir(texto, lectura)
             if omitidas:
                 texto += ("\n\nSe omitió una frase que no se pudo comprobar con su fuente." if omitidas == 1 else
                           f"\n\nSe omitieron {omitidas} frases que no se pudieron comprobar con su fuente.")
