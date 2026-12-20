@@ -273,7 +273,8 @@ async function prueba() {
       const enlace = obra.getByRole('link', { name: 'Ver semanas' })
       assert.equal(await enlace.getAttribute('href'), '/operacion?ensayo=' + id)
       await enlace.click()
-      await p.getByRole('heading', { name: 'Ensayo · ' + nombre, exact: true }).waitFor()
+      // La cartera transitoria tiene el mismo nombre en un h2 antes de cargar el ensayo.
+      await p.getByRole('heading', { level: 1, name: 'Ensayo · ' + nombre, exact: true }).waitFor()
       assert.match(await p.locator('.title .over').textContent(), new RegExp('Ensayo ' + id + ' ·'))
     }
     await verSemanas('Pérdida de margen', margen)

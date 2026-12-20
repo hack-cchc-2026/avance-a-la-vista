@@ -4,7 +4,7 @@
   align-items: center;
   column-gap: 4px;
 }
-.detalle-turno > small[id] {
+.detalle-turno > small[id], .ch-turno > .ch-aviso-citas {
   color: var(--accent-text);
   font-size: .9rem;
   line-height: 1.45;

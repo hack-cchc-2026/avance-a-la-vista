@@ -616,6 +616,43 @@ main.marco-chat {
 .ch-turno {
   padding: 20px 0 14px;
 }
+.ch-simulaciones {
+  container-type: inline-size;
+  line-height: 1.5;
+}
+.ch-simulaciones ul {
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.ch-simulaciones li {
+  padding-block: 12px;
+  border-top: 1px solid var(--edge);
+}
+.ch-simulaciones :is(span, dt) {
+  color: var(--muted);
+  font-size: var(--texto-nota);
+}
+.ch-simulaciones span { margin-left: 8px }
+.ch-simulaciones .pendiente55 { color: var(--accent-text) }
+.ch-simulaciones dl {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  margin: 4px 0 0;
+  gap: 8px;
+}
+.ch-simulaciones dd {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+@container (width < 32rem) {
+  .ch-simulaciones dl { grid-template-columns: repeat(2, minmax(0, 1fr)) }
+}
+@container (width < 15rem) {
+  .ch-simulaciones dl { grid-template-columns: 1fr }
+}
 .ch-yo {
   width: fit-content;
   max-width: 86%;

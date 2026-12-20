@@ -50,6 +50,7 @@ export const motivosParciales = {
   rondas: 'límite de rondas',
   fuentes: 'queda parte de la consulta por verificar',
   proveedor: 'servicio interrumpido',
+  partida_ausente: 'la partida no existe en esta obra',
   plan_invalido: 'falta precisar la consulta',
   herramienta_rechazada: 'falta corregir los datos de la consulta',
   cita_invalida: 'no se pudieron verificar todas las citas',
@@ -421,7 +422,11 @@ function valido(
       (r.parcial === 'plan_invalido'
         ? r.aclaracion === true && r.suficiencia.length === 0 && r.fuentes?.length === 0 &&
           r.pasos?.length === 0 && /^¿[^¿?]+\?$/.test(r.texto) && !/\[E\d+\]/.test(r.texto)
-        : r.suficiencia.length > 0))) &&
+        : r.parcial === 'partida_ausente'
+          ? r.aclaracion === false && !r.suficiencia.length && r.fuentes?.length === 0 &&
+            r.pasos?.length === 0 && r.llamadas?.length === 0 && r.cobertura?.length === 0 &&
+            !/\[E\d+\]/.test(r.texto)
+          : r.suficiencia.length > 0))) &&
     (r.suficiencia === undefined || (Array.isArray(r.suficiencia) && r.suficiencia.every(m =>
       typeof m?.id === 'string' && typeof m.objetivo === 'string' && typeof m.detalle === 'string' &&
       typeof m.estado === 'string' && Array.isArray(m.referencias) &&

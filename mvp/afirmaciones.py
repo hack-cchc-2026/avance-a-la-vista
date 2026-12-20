@@ -550,6 +550,11 @@ def comprobar_disponibilidad(bloque, fuentes):
 def asociar(texto, evidencias, cifras):
     """Devuelve por cita las rutas de hechos que sustentan el texto precedente."""
     hechos = {k: list(extraer(v["datos"], partida=v.get("partida", ""))) for k, v in evidencias.items()}
+    # En una página de GRAIL, dos eventos del mismo día pueden representar
+    # cierres distintos. Las actas y la línea base tienen sus propias reglas.
+    eventos = {(k, str(i)): fila["fuente"] for k, v in evidencias.items() if v.get("codigo") == "GRAIL"
+               for i, fila in enumerate(v["datos"].get("evidencias", []))
+               if str(fila.get("fuente", "")).startswith("eventos:")}
     pagos = {k for k, v in evidencias.items() if v.get("codigo") == "EP"}
     inventarios = {k for k, v in evidencias.items() if v.get("codigo") == "INV"}
     if pagos or inventarios:
@@ -719,12 +724,17 @@ def asociar(texto, evidencias, cifras):
                 raise ValueError("La orden no está respaldada por la cita.")
             normal = re.sub(r"\boc-\d+\b", " ", normal)
             vigencia = re.search(r"\b(hoy|vigente|actualmente|actual)\b", normal)
+            anterior_explicito = bool(re.search(
+                r"\b(?:cierre|revision|version) (?:anterior|previo|previa|original|inicial|historico|historica)\b"
+                r"|\b(?:anteriormente|antecedente historico)\b", normal))
             contexto = [
                 (k, h)
                 for k, h in fuentes
                 if (not entidad or h.partida.upper() == entidad)
                 and (not ordenes or h.orden in ordenes)
                 and not (h.historico and vigencia)
+                and not (eventos and h.ruta.startswith("/evidencias/")
+                         and (k, h.ruta.split("/", 3)[2]) in eventos and h.historico != anterior_explicito)
                 and not h.ruta.startswith("/original/")
             ]
             cortes = set()
@@ -912,6 +922,12 @@ def asociar(texto, evidencias, cifras):
                 if negativa and objetivo != "aprobada":
                     raise ValueError("Indica el estado registrado en lugar de inferirlo por negación.")
                 vincular([(k, h) for k, h in candidatos if h.estado in validos], m[0])
+        if eventos:
+            cierres = {eventos[(k, m[1])] for k in refs for h in vinculados.get(k, [])
+                       if h["segmento"] == numero and (m := re.match(r"/evidencias/(\d+)/", h["ruta"]))
+                       and (k, m[1]) in eventos}
+            if len(cierres) > 1:
+                raise ValueError("Separa los cierres y cita cada uno en una frase distinta.")
         # Un folio cualitativo puede localizar el párrafo, pero no confirmar
         # una medida ni convertir una interpretación del modelo en un hecho.
         if len(refs) == 1 and evidencias[refs[0]].get("codigo") == "GRAIL" and not any(

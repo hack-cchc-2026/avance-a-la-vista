@@ -14,6 +14,7 @@ type Pago = {
   cantidad_aceptada: number
   aceptado_clp: number
   pagado_clp: number
+  sin_transferencia?: boolean | null
   saldo_clp: number
   cobro_clp: number
   respaldado_clp: number
@@ -55,6 +56,9 @@ export function ConciliacionPago({ dato, referencia }: { dato: string; referenci
           <dd>{pesos(p.cobro_clp)} − {pesos(p.respaldado_clp)} = <b>{pesos(p.expuesto_clp)}</b></dd>
         </div>
       </dl>
+      {p.sin_transferencia === true && f.sin_transferencia?.folio && (
+        <p>Tesorería confirma que el nuevo importe aún no se ha transferido ({f.sin_transferencia.folio}).</p>
+      )}
       <small>Montos en CLP. El respaldo se limita al saldo positivo y al cobro solicitado.
         {f.jefatura_financiera ? ' Decide ' + p.decision + ' (' + f.jefatura_financiera.folio + ').' :
           ' El desembolso requiere autorización humana.'}</small>

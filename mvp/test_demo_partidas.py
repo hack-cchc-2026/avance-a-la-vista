@@ -46,6 +46,7 @@ class Demo(unittest.TestCase):
     def test_cotizacion_no_prueba_disponibilidad(self):
         datos = self.catalogo()["simular_dotacion"].ejecutar(personas=12)
         self.assertTrue(datos["tiene_cotizacion"])
+        self.assertTrue(datos["cotizacion_disponible"])
         self.assertNotIn("disponible", datos)
         evidencia = {"1": dict(codigo="S05", datos=datos)}
         with self.assertRaisesRegex(ValueError, "Terreno"):

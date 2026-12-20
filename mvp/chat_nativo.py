@@ -112,8 +112,7 @@ def escenario(panel, personas, alza_materiales=0, alcance="obra"):
         datos.update(neto=oferta["utilidad"]-c["utilidad"], refuerzo_adicional=oferta["refuerzo"]-c["refuerzo"])
     else:
         datos = plazo_sin_oferta(panel, personas)
-        # El verificador de escenarios sin precio requiere esta señal negativa.
-        datos.update(cotizacion_disponible=False, neto=None, utilidad=None, falta="Cotización de movilización y prima del refuerzo")
+        datos.update(neto=None, utilidad=None, falta="Cotización de movilización y prima del refuerzo")
     datos.update(**tarifa(), personas=personas, base_personas=c["personas"], objetivo=c["objetivo"],
                  ahorro_extension=c["extension"]-datos["extension"], partida="P165",
                  alza_materiales_pct=alza_materiales, alcance=alcance, moneda="CLP",
@@ -122,7 +121,9 @@ def escenario(panel, personas, alza_materiales=0, alcance="obra"):
     datos.update(sintetico=True, ruta=ruta, criticas=[p["id"] for p in c["partidas"]
                                      if p["avance"] < p["total"] and holguras[p["id"]] == 0],
                  fuente=dict(motor="CPM", version=panel["version"], corte=c["corte"]),
-                 unidad_plazo="días corridos", tiene_cotizacion=bool(oferta),
+                 # Los informes parciales todavía leen cotizacion_disponible.
+                 # Ambas señales describen el precio, nunca la disponibilidad de personal.
+                 unidad_plazo="días corridos", tiene_cotizacion=bool(oferta), cotizacion_disponible=bool(oferta),
                  alcance_oferta="La cotización no acredita disponibilidad de personal ni frentes")
     if c["personas"]:
         datos["variacion_dotacion_pct"] = round(100 * (personas - c["personas"]) / c["personas"], 2)
