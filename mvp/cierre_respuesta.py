@@ -17,8 +17,10 @@ _EXCLUSION = re.compile(
 _AMBIGUA = "¿Qué recepción quieres verificar, la de origen o la del traslado en destino?"
 
 
-def _recepcion(consulta, historial, texto, fuentes):
+def _recepcion(consulta, historial, texto, fuentes, vinculados):
     # El antecedente identifica la operación. Solo la conciliación del turno acredita el acuse.
+    pide_saldo = (_CANTIDAD.search(consulta) and re.search(r"\b(?:pendiente|saldo|sin aclarar)\b", consulta)
+                  and re.search(r"\b(?:(?:con|tras) (?:el )?|despues del )acuse\b", consulta))
     anterior = next((normalizar(m["content"]) for m in reversed(historial) if m["role"] == "user"), "")
     if not (_TRASLADO.search(consulta) or GUIA.search(consulta)):
         if not re.fullmatch(r"¿?(?:ya )?(?:se acredito|se confirmo|consta|esta acreditada) la recepcion[?.]?", consulta):
@@ -28,22 +30,30 @@ def _recepcion(consulta, historial, texto, fuentes):
         consulta = anterior
     solicitadas = set(GUIA.findall(consulta))
     movimientos = [
-        (guia.lower(), movimiento)
-        for fuente in fuentes
+        (guia.lower(), movimiento, ref)
+        for ref, fuente in fuentes.items()
         if fuente["codigo"] == "INV" and fuente["datos"].get("estado") == "conciliado"
         for guia, movimiento in fuente["datos"].get("guias", {}).items()
         if not solicitadas or guia.lower() in solicitadas
     ]
     if len(movimientos) != 1 or len(solicitadas) > 1:
         return "¿Qué guía y acuse de destino corresponden al traslado?"
-    guia, movimiento = movimientos[0]
+    guia, movimiento, ref = movimientos[0]
     if set(GUIA.findall(texto)) - {guia}:
         return "¿Qué guía identifica el traslado que quieres comprobar?"
-    if not (_TRASLADO.search(texto) or movimiento["destino"] in texto or "acuse" in texto):
-        return _AMBIGUA
     negativa = re.search(
         r"\b(?:no (?:se )?(?:acredit|confirm|consta|hay|recib)|sin acuse|falta (?:el )?acuse|"
         r"pendiente de recepcion|recepcion (?:en [\w -]+? )?(?:sigue |esta )?pendiente)", texto)
+    # En una pregunta de saldo el acuse es una condición, no la medida solicitada.
+    if pide_saldo and solicitadas:
+        if movimiento["estado"] != "recibida" or negativa:
+            return "¿Qué acuse acredita la recepción en destino de esa guía?"
+        if not any(h["indicador"] in ("pendiente", "pendiente_clp") and h.get("valor") is not None
+                   for h in vinculados.get(ref, [])):
+            return "¿Qué saldo queda pendiente después del acuse de esa guía?"
+        return ""
+    if not (_TRASLADO.search(texto) or movimiento["destino"] in texto or "acuse" in texto):
+        return _AMBIGUA
     positiva = re.search(r"\b(?:recibio|recibieron|recibida|acreditada|confirmada|con acuse|"
                          r"se acredito|se confirmo|traslado conciliado|hay acuse)\b", texto)
     if movimiento["estado"] == "sin_acuse":
@@ -66,9 +76,9 @@ def pendiente(pregunta, historial, texto, evidencias, referencias, vinculados):
     """Devuelve la aclaración necesaria. No convierte cualquier interpretación en una medición."""
     consulta = normalizar(re.split(r"Partida seleccionada [^ ]+\. ", pregunta, maxsplit=1)[-1].strip())
     respuesta = normalizar(texto)
-    fuentes = [evidencias[r] for r in referencias]
     if _RECEPCION.search(consulta):
-        falta = _recepcion(consulta, historial, respuesta, fuentes)
+        fuentes = {r: evidencias[r] for r in referencias}
+        falta = _recepcion(consulta, historial, respuesta, fuentes, vinculados)
         if falta:
             return falta
     hechos = [h for r in referencias for h in vinculados.get(r, []) if h.get("valor") is not None]
