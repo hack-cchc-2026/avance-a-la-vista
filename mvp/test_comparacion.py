@@ -62,7 +62,7 @@ class Comparacion(unittest.TestCase):
                           alcance(-1),alcance(*range(13)),simulacion(8)):
             with patch.object(gateway,"turno",return_value=respuesta) as modelo:
                 enviar(self.app,"Compara alternativas",code=422)
-                self.assertEqual(modelo.call_count,1)
+                self.assertEqual(modelo.call_count,2)
                 self.assertEqual(modelo.call_args.args[2][0]["function"]["name"],"delimitar_escenarios")
 
     def test_ruta_bloqueada_y_falta_de_precio(self):

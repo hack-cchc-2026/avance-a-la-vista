@@ -101,6 +101,11 @@ def serializar(obj):
 
 CITA = re.compile(r"\[E(\d+)\]")
 FECHA = re.compile(r"\b\d{4}-\d{2}-\d{2}\b")
+# El cierre indica si alguna dotación cotizada mueve la entrega. Una negación contraria a ese dato es falsa.
+SIN_EFECTO = re.compile(
+    r"\b(?:reforzar|refuerzo|más personas|aumentar la (?:cuadrilla|dotación))\b[^.\n]{0,120}?"
+    r"\bno (?:\w+ )?(?:cambia|modifica|adelanta|altera|mejora|afecta|mueve|recupera)\w*\b[^.\n]{0,60}"
+    r"\b(?:entrega|plazo|atraso|fecha|días?)\b", re.I)
 CIFRA = re.compile(r"(?<!\w)[−-]?\$?\d+(?:[.,]\d+)*(?!\w)")
 
 
@@ -141,6 +146,9 @@ def verificar(texto, evidencias, vinculados=None):
     origen = serializar([evidencias[i]["datos"] for i in refs])
     if set(FECHA.findall(texto)) - set(FECHA.findall(origen)):
         raise ValueError("Usa solo fechas ISO presentes en las fuentes citadas.")
+    if SIN_EFECTO.search(texto) and any(
+            evidencias[i]["datos"].get("reforzar_no_cambia_entrega") is False for i in refs):
+        raise ValueError("Las dotaciones cotizadas cambian la entrega. No afirmes que el refuerzo carece de efecto.")
     valores = set(cifras(origen))
     hechos = None
     if re.search(r"\b\d+ (?:muestras?|puntos?)\b", texto, re.I):
@@ -323,8 +331,10 @@ def _investigar(pregunta, historial, catalogo, vigente, *, proveedor="deepseek",
             " Al evaluar la credibilidad de una promesa usa evaluar_promesa una sola vez. El cierre basta "
             "para evaluar el plazo. Contesta con su estado y distingue la proyección de la confirmación. "
             "Cita en líneas separadas Objetivo AAAA-MM-DD [E1], Entrega AAAA-MM-DD [E1] y Atraso N días [E1], "
-            f"con la referencia real. Indica las partidas sin holgura. Si reforzar {frente_demo.PARTIDA} no cambia la entrega, "
-            "dilo expresamente. Nombra cada condición pendiente y quién debe confirmarla según el cierre. "
+            "con la referencia real. Abre con una conclusión directa de credibilidad. Si el estado es Contradicha "
+            "la promesa no es creíble en las condiciones actuales. Indica las partidas sin holgura. "
+            f"Solo si reforzar_no_cambia_entrega es verdadero, indica que reforzar {frente_demo.PARTIDA} no cambia la entrega. "
+            "Si es falso no afirmes que el refuerzo carece de efecto. Nombra cada condición pendiente y quién debe confirmarla según el cierre. "
             "No confundas dotación del cálculo con disponibilidad confirmada. No autorices la decisión. "
             "No necesitas buscar actas para explicar los requisitos de aprobación. En esa evaluación usa hasta "
             "130 palabras, sin títulos ni costos accesorios. Incluye el recuento de respaldos confirmados y el estado de la promesa.")
@@ -478,6 +488,16 @@ def _investigar(pregunta, historial, catalogo, vigente, *, proveedor="deepseek",
             if "evaluar_promesa" in catalogo and "leer_adjunto" not in catalogo:
                 # Separar un plan inicial mal formado de una auditoría fallida.
                 # Nunca ejecutar un plan inválido ni eludir el control de acceso.
+                alcance = cobertura.sanear(alcance)
+                try:
+                    cobertura.interpretar(alcance, catalogo)
+                except (cobertura.SinObjetivos, resguardo.ContenidoReservado):
+                    pass
+                except ValueError as error:
+                    # Un plan mal formado no es una consulta ambigua. Rehacerlo una vez antes de preguntar.
+                    logging.getLogger(__name__).warning("Plan inicial por rehacer. %s", str(error)[:180])
+                    alcance = yield from fidelidad.replanificar(
+                        mensajes[1:], catalogo, proveedor, registro, control, evento, str(error)[:180])
                 try:
                     cobertura.interpretar(alcance, catalogo)
                 except cobertura.SinObjetivos:

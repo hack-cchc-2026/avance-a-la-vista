@@ -91,7 +91,7 @@ class Chat(unittest.TestCase):
         self.addCleanup(servicio.PREV.pop, token, None)
         aclarar = fin("¿Qué partida quieres consultar?")
         for turnos, opciones in [
-            ([alcance(fuente="desconocida")], {}),
+            ([alcance(fuente="desconocida")] * 2, {}),
             ([alcance(), conforme(), llamadas(peticion("c", "cierre")), aclarar], {}),
             ([alcance(), conforme(), fin("¿Qué partida? ¿Y en qué fecha?")], {}),
             ([alcance(), conforme(), aclarar], dict(documento=token, compartir_texto=True)),
@@ -148,7 +148,7 @@ class Chat(unittest.TestCase):
             r = enviar(self.app, "¿Cuáles son las 3 partidas con mayor sobrecosto?")
         self.assertEqual(r["parcial"], "plan_invalido")
         self.assertFalse(r["pasos"])
-        modelo.assert_called_once()
+        self.assertEqual(modelo.call_count, 2)  # Se rehace una vez, sin ejecutar nada.
 
     def test_gemelos(self):
         self.app.accion("responder_gemelo",gemelo="bodega",partida="P165",clave="material",

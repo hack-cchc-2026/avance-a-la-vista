@@ -113,6 +113,35 @@ def aclaracion_valida(texto):
     return bool(publico(texto, 300) and re.fullmatch(r"¿[^¿?]+\?", texto) and not re.search(r"\[E\d+\]", texto))
 
 
+def sanear(respuesta):
+    """Quitar defectos de forma del plan sin agregar metas, fuentes ni permisos."""
+    try:
+        llamada, = respuesta.get("tool_calls") or []
+        args = json.loads(llamada["function"]["arguments"])
+        metas = args["metas"]
+        if llamada["function"]["name"] != "delimitar_escenarios" or not isinstance(metas, list):
+            return respuesta
+    except (ValueError, KeyError, TypeError):
+        return respuesta
+    limpio = {k: v for k, v in args.items() if v is not None}
+    if metas:
+        limpio.pop("aclaracion", None)  # Con metas verificables, la pregunta al usuario es accesoria.
+    if isinstance(limpio.get("supuestos"), list):
+        limpio["supuestos"] = [f for f in ({k: v for k, v in fila.items() if v is not None}
+                                           if isinstance(fila, dict) else fila for fila in limpio["supuestos"]) if f != {}]
+    limpio["metas"] = []
+    for meta in metas:
+        if isinstance(meta, dict):
+            meta = {k: v for k, v in meta.items() if v is not None}
+            if isinstance(meta.get("objetivo"), str):
+                meta["objetivo"] = " ".join(meta["objetivo"].split())[:180]
+        limpio["metas"].append(meta)
+    if limpio == args:
+        return respuesta
+    funcion = dict(llamada["function"], arguments=json.dumps(limpio, ensure_ascii=False))
+    return dict(respuesta, tool_calls=[dict(llamada, function=funcion)])
+
+
 def interpretar(respuesta, catalogo):
     llamadas = respuesta.get("tool_calls") or []
     if len(llamadas) != 1 or llamadas[0]["function"]["name"] != "delimitar_escenarios":

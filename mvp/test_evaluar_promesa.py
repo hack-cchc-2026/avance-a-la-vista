@@ -134,6 +134,37 @@ class Promesa(unittest.TestCase):
         self.assertIn(guia, cobertura.guia(catalogo))
         self.assertEqual(cobertura.comparacion_abierta({}), "")
 
+    def test_plan_mal_formado_se_limpia_o_se_rehace(self):
+        def borrador(**campos):
+            return llamadas(peticion("pl", "delimitar_escenarios", personas=[], **campos))
+
+        meta = dict(objetivo="Evaluar la entrega", herramientas=["evaluar_promesa"], indicador="entrega")
+        consulta = [conforme(), llamadas(peticion("p", "evaluar_promesa")),
+                    fin("No es creíble en las condiciones actuales. Entrega 2026-09-04 [E1].")]
+        for planes in (
+            [borrador(metas=[dict(meta, partida=None)], aclaracion="¿Qué corte?", supuestos=[{}])],
+            [borrador(metas=[dict(meta, objetivo="Evaluar la entrega. " * 20)])],
+            [borrador(metas=[dict(meta, herramientas=["inexistente"])]), plan(meta)],
+        ):
+            turnos = planes + consulta
+            with self.subTest(n=len(turnos)), patch("gateway.turno", side_effect=turnos) as modelo:
+                r = enviar(self.app, "Prometen entregar la obra el 31 de agosto, es creíble?")
+                self.assertEqual(modelo.call_count, len(turnos))
+                self.assertFalse(r.get("parcial"))
+                self.assertIn("2026-09-04", r["texto"])
+
+    def test_no_niega_el_efecto_del_refuerzo_si_el_cierre_lo_muestra(self):
+        meta = dict(objetivo="Evaluar la entrega", herramientas=["evaluar_promesa"], indicador="entrega")
+        texto = ("No es creíble en las condiciones actuales. Entrega 2026-09-04 [E1].\nObjetivo 2026-08-31 [E1].\n"
+                 "Atraso 4 días [E1].\nReforzar Pavimento de terciado estructural no cambia la entrega [E1].")
+        turnos = [plan(meta), conforme(), llamadas(peticion("p", "evaluar_promesa")), fin(texto)]
+        with patch("gateway.turno", side_effect=turnos):
+            r = enviar(self.app, "Prometen entregar la obra el 31 de agosto. Es creíble?")
+        self.assertIn("No es creíble", r["texto"])
+        self.assertIn("2026-09-04", r["texto"])
+        self.assertNotIn("no cambia la entrega", r["texto"])
+        self.assertFalse(r.get("parcial"))
+
     def test_fechas_en_espanol_contra_las_fuentes(self):
         f = fechas_respuesta.normalizar
         self.assertEqual(f("Termina el 27 de abril.", "2026-04-27"), "Termina el 2026-04-27.")

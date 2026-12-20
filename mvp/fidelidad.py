@@ -198,7 +198,15 @@ def _replanificar(mensajes, catalogo, proveedor, registro, control, evento):
     alcance = _consultar(proveedor, mensajes, cobertura.esquema(catalogo), registro, control)
     yield evento("proveedor", ronda=0, fase="replanificacion",
                  tokens=registro[-1].get("tokens") if registro else None)
-    return alcance
+    return cobertura.sanear(alcance)
+
+
+def replanificar(historial, catalogo, proveedor, registro, control, evento, problema):
+    guia = cobertura.guia(catalogo) + (
+        "\nEl borrador anterior no cumplió el contrato. " + problema +
+        " Rehaz el plan con el esquema exacto, herramientas del catálogo y sin campos vacíos.")
+    return (yield from _replanificar([{"role": "system", "content": guia}, *historial],
+                                     catalogo, proveedor, registro, control, evento))
 
 
 def revisar(alcance, historial, catalogo, proveedor, registro, control, evento, anterior=None,
