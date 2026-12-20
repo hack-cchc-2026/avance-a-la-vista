@@ -1,11 +1,13 @@
 """Herramientas de lectura sobre una única revisión de una obra propia."""
 from contextlib import closing
 from dataclasses import replace
+from functools import partial
 import json
 
 import agentes_obra
 import avance_obra
 import avance_corte
+import parte_personal
 import consulta_grail
 import estado_pago
 import cambios_contrato
@@ -89,10 +91,10 @@ def capacidades(sid, oid, revision, *, texto_partida=None):
                     rol=rol, datos=fichas[rol], alertas=[a["detalle"] for a in alertas if a["rol"] == rol][:8])
 
     def con_actas(calcular):
-        def ejecutar(partida):
+        def ejecutar(partida, **filtros):
             _, p, _ = contexto(partida)
             actas = consulta_grail.actas_calculo(sid, oid, revision, partida)
-            resultado = calcular(p, actas)
+            resultado = calcular(p, actas, **filtros)
             vigente()
             return dict(resultado, fuente=fuente)
         return ejecutar
@@ -125,7 +127,7 @@ def capacidades(sid, oid, revision, *, texto_partida=None):
                     supuesto="Costos pendientes sin cambios" if pendiente_clp is None else "Costo hipotético sin validar",
                     variacion_utilidad_clp=proyectada["utilidad"]-obra["utilidad"])
 
-    def avance(partida, fecha):
+    def consultar_ficha(funcion, partida, fecha):
         with closing(gestion.conectar()) as con:
             con.execute("BEGIN")
             gestion.permitir(leer(con)[:2] == (uid, cursor), "Cambió la memoria de obra.", 409)
@@ -138,7 +140,7 @@ def capacidades(sid, oid, revision, *, texto_partida=None):
             return {"falta": "Partida ausente en esa ficha."}
         actas = consulta_grail.actas_calculo(sid, oid, revision, partida, corte=fecha)
         vigente()
-        return avance_corte.contrastar(p, origen, actas)
+        return funcion(p, origen, actas)
 
     def economia(fecha=None, numero=None):
         with closing(gestion.conectar()) as con:
@@ -176,16 +178,20 @@ def capacidades(sid, oid, revision, *, texto_partida=None):
             despachos.DESCRIPCION, codigo, ("partida",), con_actas(despachos.comparar), "DS")
         if any(normalizar(p["unidad"]) == "m2" for p in obra["partidas"]):
             catalogo["conciliar_retrabajo"] = Herramienta(
-                retrabajo.DESCRIPCION, codigo, ("partida",), con_actas(retrabajo.conciliar), "RT")
+                retrabajo.DESCRIPCION, dict(codigo, lote=dict(type="string", maxLength=20)),
+                ("partida",), con_actas(retrabajo.conciliar), "RT")
         catalogo["conciliar_inventario"] = Herramienta(
             "Balance de materiales de la partida en GRAIL. Calcula salidas de patio, cubicación con merma "
             "admisible, exceso inicial sobre lo previsto, adicionales y segregación. Distingue reserva, "
             "despacho firmado y traslado con acuse, sin duplicar guías. Determina lo pendiente de aclarar "
             "y su valor, incluso tras un recuento. Solo lectura. Indicadores: " + ", ".join(inventario.INDICADORES) + ".",
             codigo, ("partida",), con_actas(inventario.conciliar), "INV")
+        catalogo["consultar_parte_personal"] = Herramienta(
+            parte_personal.DESCRIPCION, dict(codigo, fecha=dict(type="string", maxLength=10)),
+            ("partida", "fecha"), partial(consultar_ficha, parte_personal.consultar), "PP")
         catalogo["consultar_avance_corte"] = Herramienta(
             avance_corte.DESCRIPCION, dict(codigo, fecha=dict(type="string", maxLength=10)),
-            ("partida", "fecha"), avance, "AC")
+            ("partida", "fecha"), partial(consultar_ficha, avance_corte.contrastar), "AC")
         for rol, clave in ROLES.items():
             descripcion = agentes_obra.ROLES[rol]+" de una partida del cierre."
             if rol == "terreno":

@@ -70,6 +70,9 @@ def coincide(meta, fila, solicitud):
     directa = fila.get("partida") or solicitud["argumentos"].get("partida")
     if partida and directa and partida.upper() != str(directa).upper():
         return False
+    if solicitud["herramienta"] == "conciliar_retrabajo" and meta.get("indicador") in (
+            "observado_lote", "observado_lote_pct"):
+        return bool(fila.get("lote") and fila["lote"] == meta.get("identificador", "").upper())
     if solicitud["herramienta"] == "conciliar_inventario":
         return inventario.corresponde(meta, fila)
     if solicitud["herramienta"] == "conciliar_estado_pago":
@@ -162,7 +165,7 @@ def revisar(meta, pasos, citas, vinculados):
                 and isinstance(datos.get("fuente"), dict) and "obra" in datos["fuente"]):
             estados["sin_hecho"].append(ref)
             continue
-        if nombre == "consultar_avance_corte":
+        if nombre in ("consultar_avance_corte", "consultar_parte_personal"):
             if datos.get("estado") == "pendiente":
                 estados["sincronizacion"].append(ref)
                 continue

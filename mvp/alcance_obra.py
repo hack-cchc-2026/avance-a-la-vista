@@ -10,6 +10,9 @@ GUIA = """Para metas numéricas incluye el indicador y la unidad conocida. Si se
 fecha concreta usa fecha ISO. Reserva folio para el folio del documento. El código de una
 no conformidad, una orden o un subcontrato va en identificador. Una pregunta por el alcance
 de un acta, incluida una posible exclusión de cantidades, puede resolverse con la propia acta.
+Para equipo y horas de un parte de personal usa una sola meta consultar_parte_personal,
+partida, fecha ISO exacta, historica=true, indicador horas_turno y unidad horas. El equipo es
+parte de esa misma medición. No lo infieras de la dotación ni de la semana anterior.
 Para cantidades validadas a una fecha usa consultar_avance_corte con indicador validado,
 partida, fecha ISO e historica=true. Cita valor, unidad y fecha. Distingue instalación y aceptación.
 Solo añade una meta de medición si se pide una cantidad. El campo estado es un
@@ -29,7 +32,11 @@ de una fecha, una urgencia o el momento de ejecución. Si el supuesto no se pued
 con las fuentes disponibles pide aclaración. No sustituyas un escenario económico por uno de plazo.
 Para conciliar calidad en m² usa conciliar_retrabajo si está disponible. El saldo de
 observaciones abiertas es retrabajo_pendiente y la previsión de reparación es costo_retrabajo_clp.
-Distingue corrección declarada y recepción de inspección. No atribuyas causa a lotes o procedimientos.
+Usa costo_observado_clp para reparar todo lo observado a tarifa base, aun si hubo reinspección.
+Para distribución por superficie usa observado_lote_pct con identificador de lote, unidad %,
+observado_lote del mismo lote y observado global. Pasa lote en la consulta. Para porcentaje de
+aceptación usa aceptado_pct (%) sobre instalado. Separa correccion_declarada del instalador y
+recibido_adicional de la inspección. No atribuyas causa a lotes o procedimientos.
 La holgura del programa y el margen entre dos fechas de suministro son medidas distintas.
 Si ambas medidas son posibles, pregunta a cuál se refiere antes de medir.
 Para balances de materiales, conciliar_inventario ya cruza las actas de la partida.
@@ -188,6 +195,10 @@ def revisar(meta, pregunta):
                 return "Indica una fecha ISO válida."
         except ValueError:
             return "Indica una fecha ISO válida."
+    if "consultar_parte_personal" in meta["herramientas"]:
+        if (not meta.get("partida") or meta.get("indicador") != "horas_turno" or not meta.get("fecha")
+                or meta["fecha"] not in pregunta):
+            return "Para el parte indica partida, horas_turno y la fecha ISO solicitada."
     if "consultar_avance_corte" in meta["herramientas"]:
         fechas = re.findall(r"\b\d{4}-\d{2}-\d{2}\b", pregunta)
         if (not meta.get("partida") or meta.get("indicador") != "validado" or not meta.get("fecha")

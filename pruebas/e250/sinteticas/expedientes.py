@@ -4,6 +4,7 @@ import base64
 import csv
 import json
 import re
+import warnings
 from collections import Counter
 
 
@@ -58,6 +59,7 @@ def expediente(raiz, fase):
     archivos = [base / "documentos" / f"D{i:02}.txt" for i in range(1, 27)]
     archivos += [raiz / "eventos" / f"E{i:02}.txt" for i in range(1, fase + 1)]
     actas = []
+    conflictos = []
     for ruta in archivos:
         contenido = ruta.read_bytes()
         lineas = contenido.decode("utf-8").splitlines()
@@ -65,12 +67,12 @@ def expediente(raiz, fase):
         if folio != ruta.stem or raiz.name not in lineas[0] or "Registro sintético" not in lineas[-1]:
             raise ValueError("El acta no corresponde al conjunto sintético.")
         partida = partidas[0]  # El cargador original vinculaba todas las actas a la partida principal.
+        cierre = re.match(r"Registro (NC-\d+) de ([A-Z0-9_-]+)\.", lineas[4]) if len(lineas) > 4 else None
         if nueva:
             cabecera = re.fullmatch(r"Partida vinculada: ([A-Z0-9_-]{1,20})", lineas[2])
             if not cabecera or cabecera[1] not in partidas:
                 raise ValueError(f"Partida desconocida en {folio}.")
             partida = cabecera[1]
-            cierre = re.match(r"Registro (NC-\d+) de ([A-Z0-9_-]+)\.", lineas[4])
             if cierre:
                 if cierre[2] != partida or calidad.pop(cierre[1], None) != (partida, corte):
                     raise ValueError(f"El cierre de {folio} difiere del encabezado o de calidad.csv.")
@@ -82,10 +84,19 @@ def expediente(raiz, fase):
             and lineas[2] != f"Partida vinculada: {partida}"
         ):
             raise ValueError("La entrega con varias partidas requiere su versión.")
+        elif cierre and cierre[2] != partida:
+            # La línea base se conserva intacta. El diagnóstico no se pasa al chat.
+            conflictos.append(folio)
         archivo = {"nombre": ruta.name, "base64": base64.b64encode(contenido).decode()}
         actas.append((partida, corte, archivo))
     if calidad:
         raise ValueError("Faltan los respaldos de calidad.csv.")
+    if conflictos:
+        warnings.warn(
+            f"{raiz.name} v1 · Conflicto de partida en cierres de NC ({', '.join(conflictos)}). "
+            "Se conserva la asociación original. Usa v2 para consultar los cierres.",
+            stacklevel=2,
+        )
     return cortes, actas
 
 
