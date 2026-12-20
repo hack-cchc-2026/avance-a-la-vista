@@ -246,7 +246,7 @@ async function prueba() {
     ])
     assert.equal(r.status(), 200)
     const actualizado = await r.json()
-    assert.equal(actualizado.calculo.entrega, '2030-09-16')
+    assert.equal(actualizado.calculo.entrega, '2026-09-16')
     assert.equal(actualizado.calculo.utilidad, 38526426)
     await p
       .getByText(/P040 fija la entrega/)
@@ -348,11 +348,11 @@ async function prueba() {
       if ((await selector.inputValue()) !== String(ruta)) await selector.selectOption(String(ruta))
       const cambio = p
         .locator('#serieCartera .parCortes')
-        .filter({ hasText: '13/01/2030 · v2 → 20/01/2030 · v3' })
+        .filter({ hasText: '13/01/2026 · v2 → 20/01/2026 · v3' })
         .locator('.causaCorte[data-tipo="ruta"]')
       const [r] = await Promise.all([
         p.waitForResponse(base + '/api/gestion/investigar'),
-        cambio.getByRole('button', { name: '¿Qué explica el cambio en la ruta crítica al 20/01/2030?' }).click(),
+        cambio.getByRole('button', { name: '¿Qué explica el cambio en la ruta crítica al 20/01/2026?' }).click(),
       ])
       assert.equal(r.status(), 200)
       const informe = await r.json()
@@ -364,7 +364,7 @@ async function prueba() {
       assert.deepEqual(informe.llamadas, [])
       assert.deepEqual(
         informe.pasos.map((p) => p.fecha),
-        ['2030-01-13', '2030-01-20']
+        ['2026-01-13', '2026-01-20']
       )
       assert.match(informe.hechos.join(' '), /Atraso de obra de 4 a 5 días/)
       assert.match(informe.hipotesis, /secuencia de ejecución/)
@@ -409,7 +409,7 @@ async function prueba() {
       data: {
         accion: 'guardar',
         obra: {
-          nombre: 'Control operativo', inicio: '2030-01-01', termino: '2030-04-01',
+          nombre: 'Control operativo', inicio: '2026-01-01', termino: '2026-04-01',
           contrato: 400, generales: 20, partidas: [],
         },
       },

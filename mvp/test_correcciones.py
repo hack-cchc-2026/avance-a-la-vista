@@ -152,7 +152,7 @@ class Correcciones(unittest.TestCase):
             422,
         )
         # El hecho nuevo puede no haber estado disponible al responder.
-        nueva = self.t.acta(84, "2030-01-11")["cursor"]
+        nueva = self.t.acta(84, "2026-01-11")["cursor"]
         self.api(
             "agentes",
             dict(self.t.base, accion="corregir", cursor=v["cursor"], **b),
@@ -178,7 +178,7 @@ class Correcciones(unittest.TestCase):
         self.escribir(
             "acta",
             sustituye=self.acta,
-            corte="2030-01-10",
+            corte="2026-01-10",
             archivo=test_mvp.file(
                 "rectificada.txt", b"A. Terreno confirma 15 personas."
             ),

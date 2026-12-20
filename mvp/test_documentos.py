@@ -30,16 +30,16 @@ class Documentos(unittest.TestCase):
     def test_planilla_en_memoria(self):
         antes = self.app.req("estado")
         lote = self.app.lote("04_ruta.xlsx")
-        with patch.object(gateway, "turno", side_effect=[alcance(fuente="consultar_direccion"), conforme(),consulta("consultar_direccion",partida="P040"),fin("Entrega 2030-09-16 [E1], variación −$5.400.000 [E2]")]) as flash:
+        with patch.object(gateway, "turno", side_effect=[alcance(fuente="consultar_direccion"), conforme(),consulta("consultar_direccion",partida="P040"),fin("Entrega 2026-09-16 [E1], variación −$5.400.000 [E2]")]) as flash:
             r = self.enviar(lote["token"])
             self.assertNotIn("04_ruta.xlsx", str(flash.call_args_list))
             self.assertIn("P040", r["citas"][0]["texto"])
             self.assertIn("−$5.400.000",r["texto"])
-            self.assertIn("2030-09-16",r["texto"])
+            self.assertIn("2026-09-16",r["texto"])
             self.assertEqual(r["pasos"][0]["datos"]["P02"]["criticas"],"P040")
         self.assertEqual(antes, self.app.req("estado"))
         nuevo = self.app.req("aplicar",token=lote["token"])
-        self.assertEqual(nuevo["calculo"]["entrega"],"2030-09-16")
+        self.assertEqual(nuevo["calculo"]["entrega"],"2026-09-16")
         self.enviar(lote["token"], code=409)
 
     def test_lote_y_privacidad(self):

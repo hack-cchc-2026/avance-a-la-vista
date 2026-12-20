@@ -26,7 +26,7 @@ class Archivo(unittest.TestCase):
         self.addCleanup(self.app.doCleanups)
         self.addCleanup(servicio.PREV.clear)
 
-    def guardar(self, texto, corte="2030-04-15", code=200):
+    def guardar(self, texto, corte="2026-04-15", code=200):
         doc = self.app.req("chat/documentos",archivo=test_mvp.file("privado.txt",texto.encode()), corte=corte)
         self.app.accion("archivar", token=doc["token"], corte=corte, code=code)
         return doc["propuesta"]
@@ -36,7 +36,7 @@ class Archivo(unittest.TestCase):
         self.guardar(A)
         self.guardar(A,code=422)
         self.assertEqual(len(self.guardar(B)["contrastes"]),2)
-        self.assertFalse(self.guardar(B,"2030-04-16")["contrastes"])
+        self.assertFalse(self.guardar(B,"2026-04-16")["contrastes"])
         servicio.preparar()
         docs = self.app.req("archivo")["documentos"]
         self.assertEqual(len(docs),3)
@@ -51,7 +51,7 @@ class Archivo(unittest.TestCase):
         self.guardar(A)
         for t in ["P165. Se proponen 12 personas.", "P165. Dotación confirmada: 12 personas?",
                   "P165 y P040. Dotación confirmada: 12 personas.",
-                  "P165. Avance aceptado 120 kg", "2030-04-17 P165 · Dotación confirmada: 12 personas."]:
+                  "P165. Avance aceptado 120 kg", "2026-04-17 P165 · Dotación confirmada: 12 personas."]:
             self.assertFalse(self.guardar(t)["hechos"])
         self.assertFalse(self.guardar("P040. Dotación confirmada: 12 personas.")["contrastes"])
 
@@ -80,7 +80,7 @@ class Archivo(unittest.TestCase):
             self.assertEqual(asyncio.run(proyector.procesar(con,raiz)),3)
             self.assertEqual(asyncio.run(proyector.procesar(con,raiz)),0)
             resumen=con.execute("SELECT resumen FROM memoria WHERE version=3").fetchone()[0]
-            o=proyector.observacion(3,1,"2030-04-15 00:00:00","Acta",resumen)
+            o=proyector.observacion(3,1,"2026-04-15 00:00:00","Acta",resumen)
             self.assertIn("DISCREPA_CON",str(o))
         m=self.app.req("memoria")
         self.assertNotIn("privado",json.dumps(m))
@@ -91,10 +91,10 @@ class Archivo(unittest.TestCase):
     def test_contraste_temporal(self):
         self.guardar(A)
         doc = self.app.req("chat/documentos",archivo=test_mvp.file("segundo.txt",B.encode()))
-        self.app.accion("archivar",token=doc["token"],corte="2030-04-17",code=422)
+        self.app.accion("archivar",token=doc["token"],corte="2026-04-17",code=422)
         with closing(sqlite3.connect(servicio.DB)) as con, con:
             for v in (1,2):
-                categoria = f"DEMO-01/ensayo-1/2030-04-15/v{v}"
+                categoria = f"DEMO-01/ensayo-1/2026-04-15/v{v}"
                 con.execute("UPDATE memoria SET categoria=?,observacion=? WHERE version=?",
                             (categoria,str(v),v))
         pasos = [alcance(fuente="contrastar_documentos"), conforme(),llamadas(peticion("a","leer_adjunto"),peticion("b","contrastar_documentos",partida="P165")),

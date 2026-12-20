@@ -51,7 +51,7 @@ class Escenarios(unittest.TestCase):
                 alcance(10),
                 conforme(),
                 simulacion(10),
-                fin("Con 10 personas la entrega es el 2030-09-02 [E1]."),
+                fin("Con 10 personas la entrega es el 2026-09-02 [E1]."),
                 alcance(12, supuestos=[{"alza_materiales": 0, "texto_alza": "sin alza"}]),
                 conforme(),
                 simulacion(12),

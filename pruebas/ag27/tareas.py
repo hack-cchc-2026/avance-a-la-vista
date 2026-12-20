@@ -124,13 +124,13 @@ def guion(turno):
     yield _texto(
         {
             ("utilidad",): "Con 12 personas la utilidad proyectada es de CLP 13578961 [E1].",
-            ("entrega",): "Con 10 personas la entrega es el 2030-09-02 [E1].",
+            ("entrega",): "Con 10 personas la entrega es el 2026-09-02 [E1].",
             ("faltante",): "Falta placa para completar P165 al corte [E1].",
             (
                 "faltante",
                 "entrega",
-            ): "Falta placa para completar P165 al corte [E1]. Entrega 2030-09-04 [E2].",
-            ("entrega", "utilidad"): "Con 10 personas la entrega es el 2030-09-02. "
+            ): "Falta placa para completar P165 al corte [E1]. Entrega 2026-09-04 [E2].",
+            ("entrega", "utilidad"): "Con 10 personas la entrega es el 2026-09-02. "
             "Falta cotización del refuerzo para determinar la utilidad [E1].",
             ("personas",): "El cierre vigente registra 8 personas [E1].",
         }[turno.objetivos]

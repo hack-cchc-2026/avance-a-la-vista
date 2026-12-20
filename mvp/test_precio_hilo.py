@@ -19,7 +19,7 @@ PRECIO = dict(objetivo="Precio unitario por punto del subcontrato SC-9", partida
               identificador="SC-9", unidad="CLP/punto")
 PREGUNTA = "¿Cuánto vale cada punto?"
 RESPUESTA = ("El precio unitario de INST es 4800000 CLP por punto, según contrato SC-9, "
-             "folio D01, al corte 2030-06-16 [E1].")
+             "folio D01, al corte 2026-06-16 [E1].")
 
 
 class PrecioEnHilo(unittest.TestCase):

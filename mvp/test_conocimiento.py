@@ -19,7 +19,7 @@ class Conocimiento(unittest.TestCase):
 
     def test_ciclo_y_privacidad(self):
         p = self.registro.alta()
-        self.registro.cierre(p, aceptacion="2030-04-30")
+        self.registro.cierre(p, aceptacion="2026-04-30")
         self.app.accion("responder_gemelo", gemelo="terreno", clave="personal",
                         respuesta="si", partida="P165", referencia="Folio privado")
         self.app.accion("rechazar", rol="jefatura", motivo="Revisión privada")

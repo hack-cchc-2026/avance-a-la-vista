@@ -99,7 +99,7 @@ class Resguardo(unittest.TestCase):
             alcance(),
             conforme(),
             llamadas(peticion("d", "leer_adjunto"), peticion("c", "cierre")),
-            fin("F1 indica 8 personas [E1]. Entrega 2030-09-04 [E2]."),
+            fin("F1 indica 8 personas [E1]. Entrega 2026-09-04 [E2]."),
         ]
         with (
             tempfile.TemporaryDirectory() as trazas,
@@ -205,7 +205,7 @@ class Resguardo(unittest.TestCase):
         inicio = app.ver(id=2)
         cursor = app.ver()["cursor"]
         texto = "A. Terreno confirma 8 personas.\nB. Terreno confirma 12 personas.\nA. token=SECRETO"
-        datos = dict(archivo=archivo(texto), corte="2030-01-10")
+        datos = dict(archivo=archivo(texto), corte="2026-01-10")
         with patch("gateway.solicitar", return_value=dict(hechos=[])) as modelo:
             propuesta = app.escribir("extraer", consentimiento=True, **datos)
         self.assertEqual(list(json.loads(modelo.call_args.args[2])["fragmentos"]), ["F1"])

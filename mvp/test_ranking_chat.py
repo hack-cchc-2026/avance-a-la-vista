@@ -32,7 +32,7 @@ class RankingChat(unittest.TestCase):
     def test_demo(self):
         texto = ("P063: sobrecosto $2.454.748 [E1].\nP008: sobrecosto $2.082.630 [E1].\n"
                  "P033: sobrecosto $1.541.829 [E1].")
-        corte = "Corte: 2030-04-15 [E1].\n"
+        corte = "Corte: 2026-04-15 [E1].\n"
         for entrada in (texto, corte + texto):
             with proveedor(entrada):
                 r = test_chat.enviar(self.demo, PREGUNTA)
@@ -54,7 +54,7 @@ class RankingChat(unittest.TestCase):
     def test_no_admite_corte_ajeno_ni_cita_compartida(self):
         catalogo = chat_nativo.capacidades(None, self.demo.req("estado"), {}, {})
         datos = catalogo["ranking_partidas"].ejecutar("desvio_clp")
-        for texto in ("Corte: 2030-04-16 [E1].", "P063: sobrecosto $2.454.748. P008: sobrecosto $2.082.630 [E1]."):
+        for texto in ("Corte: 2026-04-16 [E1].", "P063: sobrecosto $2.454.748. P008: sobrecosto $2.082.630 [E1]."):
             with self.assertRaises(ValueError):
                 harness.verificar(texto, {"1": dict(datos=datos, codigo="RANK")})
 

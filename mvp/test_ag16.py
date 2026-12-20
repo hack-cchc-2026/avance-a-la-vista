@@ -26,7 +26,7 @@ class Objetivos(unittest.TestCase):
 
         self.catalogo = {
             "cierre": herramienta("C01", {}),
-            "consultar_direccion": herramienta("P02", {"entrega": "2030-04-15"}),
+            "consultar_direccion": herramienta("P02", {"entrega": "2026-04-15"}),
             "consultar_terreno": herramienta("R04", {"personas": 8, "productividad": 18}),
             "consultar_bodega": herramienta("B03", {"faltante": 35}),
             "buscar_grail": herramienta("GRAIL", {"evidencias": [{"contenido": "Acta P165"}]}),
@@ -53,7 +53,7 @@ class Objetivos(unittest.TestCase):
         nombres = list(dict.fromkeys(m["herramientas"][0] for m in metas))
         consultas = llamadas(*(peticion(str(i), h, partida="P165") for i, h in enumerate(nombres)))
         resultado = fin(
-            "Entrega 2030-04-15 [E1]. 8 personas [E2]. Productividad 18 [E2]. "
+            "Entrega 2026-04-15 [E1]. 8 personas [E2]. Productividad 18 [E2]. "
             "Faltante 35 [E3]. Ver acta [E4]."
         )
         eventos, modelo = self.ejecutar(
@@ -79,7 +79,7 @@ class Objetivos(unittest.TestCase):
                 plan(meta),
                 conforme(),
                 llamadas(peticion("a", "consultar_direccion", partida="P040")),
-                fin("Entrega 2030-04-15 [E1]."),
+                fin("Entrega 2026-04-15 [E1]."),
             ],
             historial,
         )

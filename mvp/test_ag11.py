@@ -79,7 +79,7 @@ class Informes(unittest.TestCase):
                 llamadas(peticion("a","buscar_grail",entidad="A"),
                          peticion("b","consultar_evidencia",clave="alerta_1")),
                 fin("Verificar los antecedentes [E1] [E2].")]):
-            seguimiento.ciclo(1,"2030-01-10")
+            seguimiento.ciclo(1,"2026-01-10")
         detalle = app.ver()["seguimiento"]["casos"][0]["detalle"]
         self.assertEqual(detalle["analisis"]["evidencias"]["E1"]["grail"]["estado"],"pendiente")
 
@@ -91,7 +91,7 @@ class Informes(unittest.TestCase):
         with patch("gateway.turno",side_effect=[
                 llamadas(peticion("a","consultar_evidencia",clave="alerta_1")),
                 fin("Revisar [E1].")]) as proveedor:
-            seguimiento.ciclo(1,"2030-01-10")
+            seguimiento.ciclo(1,"2026-01-10")
         self.assertNotIn("buscar_grail",str(proveedor.call_args_list[0].args[2]))
 
     @unittest.skipUnless(importlib.util.find_spec("grail"),"Requiere graphgrail")

@@ -1,6 +1,6 @@
 # OdinIA · MVP 0.2
 
-La cartera local administra obras y usuarios. DEMO-01 es un entorno sintético separado que permite probar el cierre, los gemelos y el Controller con fecha de corte 15 de abril de 2030.
+La cartera local administra obras y usuarios. DEMO-01 es un entorno sintético separado que permite probar el cierre, los gemelos y el Controller con fecha de corte 15 de abril de 2026.
 [Simular cuatro semanas con tres escenarios y CSV de prueba](../pruebas/cortes-semanales/README.md)
 
 
@@ -66,7 +66,7 @@ En **Controller ejecutivo** revisa la variación de utilidad proyectada y entreg
 
 En **Intervención recomendada → Comparar alternativas** contrasta mantener el plan vigente con una simulación. Indica los días a recortar y el costo pendiente total de la partida, incluido cualquier refuerzo. El motor recalcula las dependencias, las holguras y la utilidad manteniendo fijos la venta, los gastos generales y el costo real. La simulación no acredita ahorros, autoriza gastos ni modifica el programa. La jefatura debe validar los supuestos y decidir antes de ejecutar. Si el frente terminó, corresponde revisar los comprobantes.
 
-Para reproducir el ejemplo, crea un ensayo **Cambio de ruta crítica** y carga los CSV ruta-01 y ruta-02 de `pruebas/cortes-semanales/`. En ELE simula 7 días menos y un saldo de 8.019.000 CLP. Estructuras queda sin holgura. La entrega se adelantaría 5 días al 7 de febrero de 2030 y la utilidad bajaría de 6.050.000 a 5.750.000 CLP.
+Para reproducir el ejemplo, crea un ensayo **Cambio de ruta crítica** y carga los CSV ruta-01 y ruta-02 de `pruebas/cortes-semanales/`. En ELE simula 7 días menos y un saldo de 8.019.000 CLP. Estructuras queda sin holgura. La entrega se adelantaría 5 días al 7 de febrero de 2026 y la utilidad bajaría de 6.050.000 a 5.750.000 CLP.
 
 ### Investigación de alertas con gemelos y GRAIL
 
@@ -115,7 +115,7 @@ Ejecuta `python3 iniciar.py --grail` con las dependencias de GRAIL instaladas. P
 
 ## Verificar la instalación
 
-Desde `mvp/` ejecuta `python3 -m unittest -v`. Las pruebas usan el conjunto versionado y bases temporales. En la demo, un ensayo nuevo con ocho personas debe mostrar entrega el 4 de septiembre de 2030 y $43.926.426 de utilidad.
+Desde `mvp/` ejecuta `python3 -m unittest -v`. Las pruebas usan el conjunto versionado y bases temporales. En la demo, un ensayo nuevo con ocho personas debe mostrar entrega el 4 de septiembre de 2026 y $43.926.426 de utilidad.
 
 ## Ensayo técnico en tres minutos
 
@@ -128,7 +128,7 @@ Para una decisión alternativa, en un ensayo limpio cargar 06. P123 pasa de 27 a
 
 ## Casos de prueba desde un ensayo limpio con 8 personas
 
-| Archivo | Cambio sintético | Entrega de 2030 | Utilidad CLP |
+| Archivo | Cambio sintético | Entrega de 2026 | Utilidad CLP |
 | --- | --- | --- | --- |
 | Sin carga | A1 inicial | 04 sep | 43.926.426 |
 | 01_avance.csv | P160, 60 a 72 m² con traspaso de $400.000 de costo pendiente a real | 04 sep | 43.926.426 |
@@ -146,7 +146,7 @@ El catálogo y la línea base se cargan desde `datos/`. Los archivos de **Import
 | Columna | Significado y regla |
 | --- | --- |
 | partida_id | Obligatorio. Un código del catálogo P001 a P200. |
-| corte | Opcional. 2030-04-15. Usar ISO como texto o fecha de Excel. |
+| corte | Opcional. 2026-04-15. Usar ISO como texto o fecha de Excel. |
 | unidad | Opcional. Debe coincidir con el maestro. Ejemplos `m2` o `un`. |
 | avance | Cantidad acumulada validada en la unidad de la partida, entre el cierre anterior y el total. Al terminar, escribir 0 en etc_clp y anular una duración manual con 0. |
 | ac_clp | Costo real directo acumulado a la fecha. Como mínimo, el del cierre anterior. |
@@ -352,7 +352,7 @@ En [Archivo](http://127.0.0.1:8765/demo#archivo) se muestran los documentos del 
 
 ### Reproducir dos discrepancias
 
-1. Inicia el servidor con `--grail` y utiliza un ensayo de prueba. Archiva [acta-1.txt](demo-documental/acta-1.txt) con fecha 2030-04-15.
+1. Inicia el servidor con `--grail` y utiliza un ensayo de prueba. Archiva [acta-1.txt](demo-documental/acta-1.txt) con fecha 2026-04-15.
 2. Adjunta [acta-2.txt](demo-documental/acta-2.txt) con la misma fecha. Comprueba la advertencia antes de archivar. Confirma y abre Archivo.
 3. Revisa las dos fuentes de P165. Las dotaciones declaradas son ocho y doce personas. La reposición figura como confirmada en una fuente y sin confirmar en la otra. Recarga la página para comprobar la persistencia.
 4. Cuando la sincronización termine, pulsa **Investigar en el chat** y envía la pregunta sugerida. Flash puede consultar las referencias verificadas sin recibir los textos originales de nuevo. Jefatura debe determinar qué evidencia corresponde usar.

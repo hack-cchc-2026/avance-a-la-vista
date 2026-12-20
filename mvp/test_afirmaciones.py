@@ -9,8 +9,8 @@ from test_harness import fin, llamadas, peticion
 
 class Afirmaciones(unittest.TestCase):
     def setUp(self):
-        self.est = {"partida": "EST", "dotacion": 8, "corte": "2030-04-15"}
-        self.ele = {"partida": "ELE", "dotacion": 12, "corte": "2030-04-15"}
+        self.est = {"partida": "EST", "dotacion": 8, "corte": "2026-04-15"}
+        self.ele = {"partida": "ELE", "dotacion": 12, "corte": "2026-04-15"}
 
     def verificar(self, texto, *datos):
         return harness.verificar(texto, {str(i): {"datos": d} for i, d in enumerate(datos, 1)})
@@ -35,7 +35,7 @@ class Afirmaciones(unittest.TestCase):
         self.rechaza("Utilidad 120 CLP y costo 100 CLP [E1].", {"costo": 120, "utilidad": 100})
         self.verificar("Costo 120 CLP y utilidad 100 CLP [E1].", {"costo": 120, "utilidad": 100})
         self.rechaza("12 personas [E1].", {"version": 12, "personas": 8})
-        self.rechaza("8 personas [E1].", {"corte": "2030-08-01"})
+        self.rechaza("8 personas [E1].", {"corte": "2026-08-01"})
 
     def test_estados(self):
         for datos in [
@@ -56,9 +56,9 @@ class Afirmaciones(unittest.TestCase):
         self.verificar("La compra no está aprobada [E1].", {"compra": "pendiente"})
 
     def test_fecha_unidad_y_vigencia(self):
-        historia = {"filas": [self.est, dict(self.est, corte="2030-04-16", dotacion=12)]}
-        self.rechaza("EST al 2030-04-16 tenía 8 personas [E1].", historia)
-        self.verificar("EST al 2030-04-15 tenía 8 personas [E1].", historia)
+        historia = {"filas": [self.est, dict(self.est, corte="2026-04-16", dotacion=12)]}
+        self.rechaza("EST al 2026-04-16 tenía 8 personas [E1].", historia)
+        self.verificar("EST al 2026-04-15 tenía 8 personas [E1].", historia)
         self.rechaza("EST 8 kg [E1].", self.est)
         self.rechaza("Avance de 4 m² [E1].", {"avance": 4, "unidad": "m3"})
         self.verificar("Avance de 4 m³ [E1].", {"avance": 4, "unidad": "m3"})
@@ -66,15 +66,15 @@ class Afirmaciones(unittest.TestCase):
             "Hoy EST tiene 8 personas [E1].",
             {"estado": "parcial", "vigencia": "historica", "filas": [self.est]},
         )
-        self.rechaza("Entrega 2030-04-15 [E1].", {"entrega": "2030-04-20", "corte": "2030-04-15"})
+        self.rechaza("Entrega 2026-04-15 [E1].", {"entrega": "2026-04-20", "corte": "2026-04-15"})
 
     def test_dos_cortes_y_entidad_posterior(self):
         filas = {"filas": [self.est, self.ele]}
         self.rechaza("8 personas para ELE y 12 para EST [E1]", filas)
         self.verificar("12 personas para ELE y 8 para EST [E1]", filas)
-        fechas = {"datos": [self.est, dict(self.est, corte="2030-04-16", dotacion=12)]}
-        self.rechaza("EST 12 al 2030-04-15 y 8 al 2030-04-16 [E1]", fechas)
-        self.verificar("EST 8 al 2030-04-15 y 12 al 2030-04-16 [E1]", fechas)
+        fechas = {"datos": [self.est, dict(self.est, corte="2026-04-16", dotacion=12)]}
+        self.rechaza("EST 12 al 2026-04-15 y 8 al 2026-04-16 [E1]", fechas)
+        self.verificar("EST 8 al 2026-04-15 y 12 al 2026-04-16 [E1]", fechas)
         self.verificar("Utilidad superior en CLP 800000 [E1]", {"neto": 800000})
         self.rechaza("Utilidad de CLP 800000 [E1]", {"neto": 800000})
 
@@ -124,7 +124,7 @@ class Afirmaciones(unittest.TestCase):
         hecho = eventos[-1]["pasos"][0]["hechos"][0]
         self.assertEqual(hecho["partida"], "EST")
         self.assertEqual(hecho["ruta"], "/filas/0/dotacion")
-        self.assertEqual(hecho["corte"], "2030-04-15")
+        self.assertEqual(hecho["corte"], "2026-04-15")
         self.assertEqual(hecho["unidad"], "personas")
         self.assertEqual(hecho["valor"], "8")
 

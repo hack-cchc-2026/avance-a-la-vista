@@ -52,7 +52,7 @@ class Dialogo(unittest.TestCase):
         if tema:
             meta["referente"] = tema
         return self.preguntar(pregunta, [plan(meta), conforme(), llamadas(peticion("c", "cierre")),
-                                         *intentos, fin(f"Entrega el 2030-01-{dia} [E1].")], **kw)
+                                         *intentos, fin(f"Entrega el 2026-01-{dia} [E1].")], **kw)
 
     def test_aclaracion_solo_completa_la_pregunta_del_mismo_dialogo(self):
         pregunta = "¿Ya se acreditó la recepción?"
@@ -97,13 +97,13 @@ class Dialogo(unittest.TestCase):
         anterior = mensajes(modelo)
         self.assertIn("barras del patio", str(anterior))
         self.assertIn('"indicador_consultado": "entrega"', str(anterior))
-        for dato in ("852", original["pregunta"], original["conclusion"], "2030-01-15", "[E1]", self.hilo):
+        for dato in ("852", original["pregunta"], original["conclusion"], "2026-01-15", "[E1]", self.hilo):
             self.assertNotIn(dato, str(anterior))
         trabajo = self.api("memoria", dict(self.app.base, clase="trabajo", accion="leer", hilo=self.hilo))
         self.assertEqual([t["pregunta"] for t in trabajo["turnos"]], ["¿Y ahora?"])
         obra = test_gestion.proyecto()
         obra["partidas"][0]["dias"] += 4
-        obra["termino"] = "2030-02-15"
+        obra["termino"] = "2026-02-15"
         self.api("obra", dict(accion="guardar", id=1, revision=1, obra=obra))
         self.app.base["revision"] = 2
         gestion.preparar()
@@ -111,10 +111,10 @@ class Dialogo(unittest.TestCase):
                                       intentos=[fin(segundo["conclusion"])])
         self.assertEqual(tercero["revision"], 2)
         self.assertIn("barras del patio", str(mensajes(modelo)))
-        self.assertNotIn("2030-01-15", str(modelo.call_args_list[:4]))
+        self.assertNotIn("2026-01-15", str(modelo.call_args_list[:4]))
         self.assertEqual(modelo.call_count, 5)
         self.assertIn("fechas ISO", str(modelo.call_args.args[1]))
-        self.assertEqual(tercero["conclusion"], "Entrega el 2030-01-19 [E1].")
+        self.assertEqual(tercero["conclusion"], "Entrega el 2026-01-19 [E1].")
         self.assertEqual(json.loads(tercero["pasos"][0]["dato"])["C01"]["fuente"]["revision"], 2)
 
     def test_el_indicador_requiere_unico_concepto_confirmado_y_catalogo_vigente(self):
@@ -142,7 +142,7 @@ class Dialogo(unittest.TestCase):
         self.assertIn('"indicador_consultado": "entrega"', historial)
         self.assertIn('"referentes_de_busqueda": []', historial)
         for dato in ("referencia inventada", previo["pregunta"], previo["conclusion"],
-                     "2030-01-15", "[E1]"):
+                     "2026-01-15", "[E1]"):
             self.assertNotIn(dato, historial)
 
     def test_ambiguedad_tras_cambio_sin_decidir_por_el_usuario(self):
@@ -224,10 +224,10 @@ class Dialogo(unittest.TestCase):
 
     def test_referentes_literales_sin_resultados_supuestos_ni_turnos_futuros(self):
         t = dict(id=1, revision=1, cursor=7, proveedor="uno", nativo=True,
-                 pregunta="¿Faltan 77 t del acero de GD-88 al 2030-06-12 según [E1]?",
+                 pregunta="¿Faltan 77 t del acero de GD-88 al 2026-06-12 según [E1]?",
                  conclusion="Dato anterior 1234", parcial="fuentes",
                  metas=[dict(referente=x, objetivo="No repetir", condicion="Costo anterior")
-                        for x in ("77 t", "2030-06-12", "texto inventado", "acero", "cero", "E1")])
+                        for x in ("77 t", "2026-06-12", "texto inventado", "acero", "cero", "E1")])
         self.assertEqual(dialogo_obra.referentes(t), ["acero", "GD-88"])
         v = dict(revision=1, cursor=8, correcciones=[])
         for cambio in (dict(revision=2), dict(cursor=9), dict(adjunto=True), dict(pasos=[dict(rol="leer_adjunto")]),

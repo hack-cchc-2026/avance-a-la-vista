@@ -6,7 +6,7 @@ esc=x=>String(x??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('
 tag=(s,a=false)=>`<span class="tag ${a?'warn':''}">${s}</span>`,
 row=(a,b)=>`<div class="row"><span>${a}</span><b>${b}</b></div>`,
 card=(t,v,n,d='')=>`<div class="card stat ${d}"><div class="over">${t}</div><strong class="big">${v}</strong><small>${n}</small></div>`,
-title=(t,action='')=>`<div class="between title"><div><div class="over">${c.obra} &nbsp; / &nbsp; Corte simulado · 15 abr 2030</div><h1>${t}</h1></div>${action}</div>`,
+title=(t,action='')=>`<div class="between title"><div><div class="over">${c.obra} &nbsp; / &nbsp; Corte simulado · 15 abr 2026</div><h1>${t}</h1></div>${action}</div>`,
 btn=(k,name,cls='')=>`<button class="${cls}" data-go="${k}">${name}</button>`,
 links=p=>['xlsx','csv'].map(f=>`<a class="btn small" download href="/api/plantilla?partida=${p}&formato=${f}">↓ ${f.toUpperCase()}</a>`).join(' '),
 mk=(k,n)=>`<button class="mini" data-p="${k}">${n||k}</button>`,
@@ -87,7 +87,7 @@ function render(){
 }
 function curva(){
  const a=c.curva,series=[['pv_clp','Plan','%2353667a'],['ev_clp','Valor ganado','%23008778'],['ac_clp','Costo real','%23ca642e']].map(([k,v,h])=>[k,v,h.replace('%23','#')]);
- const x=t=>52+590*(Date.parse(t)-Date.parse('2030-01-01'))/(Date.parse('2030-08-31')-Date.parse('2030-01-01'));
+ const x=t=>52+590*(Date.parse(t)-Date.parse('2026-01-01'))/(Date.parse('2026-08-31')-Date.parse('2026-01-01'));
  const top=Math.ceil(Math.max(c.ac,c.ev,...a.map(t=>t.pv_clp))/4e8)*4e8,y=v=>217-v/top*192;
  return `<div class="between"><h2>Curva S</h2><span class="muted">Costos directos · millones de CLP</span></div>
  <div class="line compact muted">${series.map(([k,v,h])=>`<span><i class="dot" style="background:${h}"></i> ${v}</span>`).join('')}</div>
@@ -188,7 +188,7 @@ function importar(){
  </section>${vista()}
  <section class="card"><h3>Cómo preparar el archivo</h3><p class="txt">Incluye <b>partida_id</b> y al menos una medida. Cada partida aparece una sola vez en el lote. Los nuevos valores reemplazan a los vigentes. Una celda vacía conserva el valor anterior.</p>
  ${row('avance','Cantidad acumulada validada') }${row('ac_clp','Costo directo real acumulado') }${row('etc_clp','Costo directo pendiente') }${row('dias_restantes','Días corridos · 0 vuelve a automático') }
- <p class="muted">Opcionales · corte (2030-04-15), unidad y respaldo. Usa enteros sin separadores. Una hoja de Excel con valores, sin fórmulas. CSV con coma o punto y coma. Hasta 2 MB por archivo y 4 MB por lote. P165 se programa con la dotación.</p></section>
+ <p class="muted">Opcionales · corte (2026-04-15), unidad y respaldo. Usa enteros sin separadores. Una hoja de Excel con valores, sin fórmulas. CSV con coma o punto y coma. Hasta 2 MB por archivo y 4 MB por lote. P165 se programa con la dotación.</p></section>
  </div><section class="card"><h2>Archivos de prueba</h2><p class="txt">Descarga, edita y vuelve a subir. Los tres primeros archivos también se pueden cargar juntos.</p>
  ${samples.map(([n,t])=>`<a class="sample" download href="/ejemplos/${n}"><b>↓ ${n}</b><small>${t}</small></a>`).join('')}
  <div class="notice sp">¿Otra partida? Ve al catálogo y descarga solo la que elija el jurado.<div class="sp">${btn('partidas','Elegir partida','small')}</div></div>
@@ -348,8 +348,8 @@ function promesas(){
  <div class="cols">
  <label>Responsable<input name="responsable" placeholder="Código del responsable" required minlength="2" maxlength="120"></label>
  <label>Rol<select name="rol"><option>Administración</option><option>Terreno</option><option>Dirección</option><option>Bodega</option></select></label>
- <label>Inicio previsto<input type="date" name="necesidad" min="2030-04-16" value="2030-04-16" required></label>
- <label>Fecha comprometida<input type="date" name="meta" min="2030-04-17" required></label>
+ <label>Inicio previsto<input type="date" name="necesidad" min="2026-04-16" value="2026-04-16" required></label>
+ <label>Fecha comprometida<input type="date" name="meta" min="2026-04-17" required></label>
  <label>Personas previstas<input type="number" name="equipo_plan" min="1" max="500" required></label>
  <label>Personas confirmadas<input type="number" name="equipo_confirmado" min="1" max="500" required></label>
  <label>Rendimiento previo por HH<input type="number" name="rendimiento_previo" min="0.000001" step="any" required></label>

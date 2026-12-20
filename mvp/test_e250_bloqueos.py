@@ -21,7 +21,7 @@ from test_ag16 import plan
 from test_fidelidad import dictamen
 from test_harness import conforme, fin, llamadas, peticion
 
-P41 = "¿Cuánto suma el costo directo registrado y pendiente del 2030-06-02?"
+P41 = "¿Cuánto suma el costo directo registrado y pendiente del 2026-06-02?"
 P50 = "¿Qué utilidad proyecta la ficha económica del cuarto corte con gastos generales?"
 ARCHIVO = {
     "objetivo": "Ficha económica del cuarto corte",
@@ -80,7 +80,7 @@ class Investigacion(unittest.TestCase):
     def test_demo_05_p50_tres_busquedas_y_reconstruccion_sin_filtro(self):
         anteriores = [
             dict(role="user", content=f"¿Qué cantidad de TAB estaba validada al {fecha} y en qué unidad?")
-            for fecha in ("2030-05-26", "2030-06-02", "2030-06-09", "2030-06-16")
+            for fecha in ("2026-05-26", "2026-06-02", "2026-06-09", "2026-06-16")
         ]
         lecturas = [
             llamadas(peticion(str(i), "buscar_grail", consulta=q))
@@ -119,7 +119,7 @@ class Investigacion(unittest.TestCase):
         self.assertFalse(r["pasos"])
         respuestas = [
             *previas, plan(COSTO, ENTREGA), conforme(2), CIERRE,
-            fin("Costo 315 CLP [E1].\nEntrega 2030-01-15 [E1]."),
+            fin("Costo 315 CLP [E1].\nEntrega 2026-01-15 [E1]."),
         ]
         r = self.ejecutar(pregunta, respuestas, rondas=4, segundos=12)
         self.assertEqual([m["estado"] for m in r["suficiencia"]], ["confirmada", "confirmada"])
@@ -130,7 +130,7 @@ class Investigacion(unittest.TestCase):
         self.assertTrue(all(c.kwargs["timeout"] <= 12 for c in self.modelo.call_args_list))
 
     def test_plan_vacio_se_rehace_y_requiere_auditoria(self):
-        r = self.ejecutar("Entrega", [plan(), plan(ENTREGA), conforme(), CIERRE, fin("Entrega 2030-01-15 [E1].")])
+        r = self.ejecutar("Entrega", [plan(), plan(ENTREGA), conforme(), CIERRE, fin("Entrega 2026-01-15 [E1].")])
         self.assertEqual(r["suficiencia"][0]["estado"], "confirmada")
         self.assertEqual(self.modelo.call_args_list[2].args[2][0]["function"]["name"], "auditar_plan")
         r = self.ejecutar("Entrega", [plan(), plan()])
@@ -138,7 +138,7 @@ class Investigacion(unittest.TestCase):
         self.assertFalse(r["pasos"])
 
     def test_p41_sin_cita_pide_el_respaldo_del_objetivo_y_conserva_las_fuentes(self):
-        m = dict(objetivo="Costo directo del 2030-06-02", herramientas=["consultar_administracion"])
+        m = dict(objetivo="Costo directo del 2026-06-02", herramientas=["consultar_administracion"])
         consulta = llamadas(peticion("c", "consultar_administracion", partida="TAB"),
                             peticion("b", "buscar_grail", consulta="costos"))
         fallo = fin("Revisar la información [E2].")
@@ -172,7 +172,7 @@ class Investigacion(unittest.TestCase):
         self.assertIn("documento o folio", aclarar)
 
     def test_parametros_invalidos_consumen_accion_sin_consulta_ni_cita(self):
-        invalida = llamadas(peticion("x", "reconstruir_actas", fecha_hecho="2030-06-16"))
+        invalida = llamadas(peticion("x", "reconstruir_actas", fecha_hecho="2026-06-16"))
         r = self.ejecutar(P50, [plan(ARCHIVO), conforme(), invalida, ACTAS], max_acciones=1)
         self.assertFalse(self.modelo.call_args.args[2])
         self.assertEqual(r["parcial"], "herramienta_rechazada")
@@ -182,44 +182,44 @@ class Investigacion(unittest.TestCase):
 
     def test_consulta_rechazada_reformula_sin_devolver_argumentos_ni_reintentar(self):
         meta = dict(ENTREGA, herramientas=["reconstruir_actas", "cierre"])
-        rechazada = llamadas(peticion("x", "reconstruir_actas", partida="TAB", fecha_hecho="2030-02-30"))
+        rechazada = llamadas(peticion("x", "reconstruir_actas", partida="TAB", fecha_hecho="2026-02-30"))
         r = self.ejecutar("Ver entrega", [
-            plan(meta), conforme(), rechazada, CIERRE, fin("Entrega 2030-01-15 [E1]."),
+            plan(meta), conforme(), rechazada, CIERRE, fin("Entrega 2026-01-15 [E1]."),
         ])
         self.assertNotIn("parcial", r)
         self.assertEqual(r["referencias"], ["E1"])
         self.assertEqual(r["recuperacion"]["recuperaciones"], 1)
         self.assertEqual(r["recuperacion"]["reintentos"], 0)
-        self.assertNotIn("2030-02-30", str(self.eventos) + str(self.modelo.call_args_list))
+        self.assertNotIn("2026-02-30", str(self.eventos) + str(self.modelo.call_args_list))
         self.assertEqual(self.traza["incidencias"], {"herramienta_rechazada": 1})
 
     def test_conservar_entrega_al_pedir_el_corte_para_otro_objetivo(self):
         r = self.ejecutar("Entrega y utilidad anterior", [
-            plan(ENTREGA, ARCHIVO), conforme(2), CIERRE, fin("Entrega 2030-01-15 [E1]."),
+            plan(ENTREGA, ARCHIVO), conforme(2), CIERRE, fin("Entrega 2026-01-15 [E1]."),
             ACTAS, fin("¿Qué corte quieres comprobar?"),
         ])
         self.assertEqual(r["parcial"], "herramienta_rechazada")
-        self.assertIn("2030-01-15", r["texto"])
+        self.assertIn("2026-01-15", r["texto"])
         self.assertIn("¿Qué corte quieres comprobar?", r["texto"])
         self.assertEqual(r["suficiencia"][0]["estado"], "confirmada")
         self.assertEqual(r["suficiencia"][1]["estado"], "sin_consulta")
 
     def test_aclaracion_sin_rechazo_conserva_solo_el_hallazgo_citado(self):
         r = self.ejecutar("Entrega y utilidad anterior", [
-            plan(ENTREGA, ARCHIVO), conforme(2), CIERRE, fin("Entrega 2030-01-15 [E1]."),
+            plan(ENTREGA, ARCHIVO), conforme(2), CIERRE, fin("Entrega 2026-01-15 [E1]."),
             fin("¿Qué corte de utilidad quieres comprobar?"),
         ])
         self.assertEqual(r["parcial"], "fuentes")
-        self.assertIn("2030-01-15", r["texto"])
+        self.assertIn("2026-01-15", r["texto"])
         self.assertIn("¿Qué corte de utilidad quieres comprobar?", r["texto"])
         self.assertEqual(r["referencias"], ["E1"])
 
     def test_cita_invalida_aisla_la_linea_fallida_y_revalida_el_resto(self):
-        fallo = fin("Entrega 2030-01-15 [E1].\nCosto inventado 987654 CLP [E8].")
+        fallo = fin("Entrega 2026-01-15 [E1].\nCosto inventado 987654 CLP [E8].")
         r = self.ejecutar("Costo y entrega", [plan(ENTREGA, COSTO), conforme(2), CIERRE, *[fallo] * 3], rondas=2)
         self.assertEqual(self.traza["incidencias"], {"cita_invalida": 3})
         self.assertEqual(r["parcial"], "cita_invalida")
-        self.assertIn("2030-01-15", r["texto"])
+        self.assertIn("2026-01-15", r["texto"])
         self.assertNotIn("987654", str(self.eventos))
         self.assertNotIn("[E8]", str(self.eventos))
         self.assertEqual(r["pasos"][0]["hechos"][0]["ruta"], "/entrega")

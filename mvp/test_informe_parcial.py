@@ -19,9 +19,9 @@ class InformeParcial(unittest.TestCase):
 
     def test_dos_medidas_en_la_misma_cita(self):
         balance = [objetivo(1, "confirmada", "E3", "Entrega"), objetivo(2, "confirmada", "E3", "Atraso")]
-        hechos = {"3": [dict(indicador="entrega", valor="2030-09-20"), dict(indicador="atraso", valor=20)]}
-        salida = suficiencia.informe(balance, hechos, "Entrega 2030-09-20 [E3].")
-        self.assertEqual(salida.count("2030-09-20"), 1)
+        hechos = {"3": [dict(indicador="entrega", valor="2026-09-20"), dict(indicador="atraso", valor=20)]}
+        salida = suficiencia.informe(balance, hechos, "Entrega 2026-09-20 [E3].")
+        self.assertEqual(salida.count("2026-09-20"), 1)
         self.assertEqual(salida.count("20 días [E3]"), 1)
 
     def test_objetivo_sin_frase_no_se_oculta(self):

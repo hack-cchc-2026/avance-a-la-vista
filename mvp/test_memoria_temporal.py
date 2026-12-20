@@ -38,7 +38,7 @@ class Memoria(unittest.TestCase):
                 "revision": 1,
                 "accion": "guardar",
                 "obra": test_gestion.proyecto(),
-                "corte": "2030-01-10",
+                "corte": "2026-01-10",
             },
         )
         self.t.base["revision"] = 2
@@ -46,7 +46,7 @@ class Memoria(unittest.TestCase):
     def consultar(self, clase="hechos", accion="leer", code=200, **kw):
         return self.api("memoria", dict(self.t.base, clase=clase, accion=accion, **kw), code)
 
-    def acta(self, valor, dia="2030-01-10", **kw):
+    def acta(self, valor, dia="2026-01-10", **kw):
         return self.t.escribir(
             "acta",
             archivo=test_mvp.file("lista.txt", f"A. Terreno confirma {valor} personas.".encode()),
@@ -57,7 +57,7 @@ class Memoria(unittest.TestCase):
     def prometer(self):
         return self.t.escribir(
             "promesa",
-            meta="2030-01-15",
+            meta="2026-01-15",
             responsable="Equipo",
             evidencia="Folio privado",
             productividad={"tipo": "Estructuras", "previo": "2", "meta": "1"},
@@ -81,27 +81,27 @@ class Memoria(unittest.TestCase):
 
     def test_al_emitir_excluye_futuro_y_acta_tardia(self):
         original = self.acta(8)
-        self.acta(11, "2030-01-17")
-        futuro = self.acta(12, "2030-01-17")
+        self.acta(11, "2026-01-17")
+        futuro = self.acta(12, "2026-01-17")
         promesa = self.prometer()
         congelado = promesa["datos"]
         self.assertEqual(congelado["conocimiento"]["hasta_evento"], futuro)
         for d in (congelado, congelado["costo"], congelado["productividad"]):
             self.assertEqual(d["variables"][-1], 0)
         tardia = self.acta(15)
-        disputa = self.consultar(fecha_hecho="2030-01-10")
+        disputa = self.consultar(fecha_hecho="2026-01-10")
         self.assertEqual(disputa["contradicciones"][0]["fuentes"], [original, tardia])
         correccion = self.acta(10, sustituye=tardia)
         self.assertEqual(
-            self.consultar(fecha_hecho="2030-01-10", hasta_evento=tardia), dict(disputa, hasta_evento=tardia)
+            self.consultar(fecha_hecho="2026-01-10", hasta_evento=tardia), dict(disputa, hasta_evento=tardia)
         )
-        corregida = self.consultar(fecha_hecho="2030-01-10")
+        corregida = self.consultar(fecha_hecho="2026-01-10")
         self.assertEqual([a["evento"] for a in corregida["actas"]], [correccion, original])
         self.anular(correccion)
         self.anular(correccion, 422)
         self.anular(tardia, 422)
         gestion.preparar()
-        posterior = self.consultar(fecha_hecho="2030-01-10")
+        posterior = self.consultar(fecha_hecho="2026-01-10")
         self.assertFalse(posterior["contradicciones"])
         self.assertEqual([a["evento"] for a in posterior["actas"]], [original])
         self.assertEqual([a["tipo"] for a in posterior["cambios"]], ["anulacion", "acta"])
@@ -116,18 +116,18 @@ class Memoria(unittest.TestCase):
     def test_instante_de_conocimiento_y_aislamiento(self):
         a, b = self.acta(8), self.acta(9)
         with closing(gestion.conectar()) as con, con:
-            con.execute("UPDATE memoria_obra SET fecha='2030-01-11 09:10:00' WHERE id=?", (a,))
-            con.execute("UPDATE memoria_obra SET fecha='2030-01-15 09:10:00' WHERE id=?", (b,))
-        corte = self.consultar(conocido_hasta="2030-01-11T09:10:00Z")
+            con.execute("UPDATE memoria_obra SET fecha='2026-01-11 09:10:00' WHERE id=?", (a,))
+            con.execute("UPDATE memoria_obra SET fecha='2026-01-15 09:10:00' WHERE id=?", (b,))
+        corte = self.consultar(conocido_hasta="2026-01-11T09:10:00Z")
         self.assertEqual([r["evento"] for r in corte["actas"]], [a])
-        self.assertEqual(corte["actas"][0]["conocido_en"], "2030-01-11T09:10:00Z")
+        self.assertEqual(corte["actas"][0]["conocido_en"], "2026-01-11T09:10:00Z")
         self.assertFalse(self.consultar(partida="B")["actas"])
         for kw in (
             {"hasta_evento": b, "partida": "B"},
             {"hasta_evento": True},
-            {"fecha_hecho": "2030-02-31"},
+            {"fecha_hecho": "2026-02-31"},
             {"al_emitir": a},
-            {"conocido_hasta": "2030-01-11T09:10:00"},
+            {"conocido_hasta": "2026-01-11T09:10:00"},
         ):
             self.consultar(code=422, **kw)
         self.t.base.update(id=2, revision=1)
@@ -144,17 +144,17 @@ class Memoria(unittest.TestCase):
         with closing(gestion.conectar()) as con, con:
             hasta = p["id"]
             for t, d in [
-                ("resultado", {"fecha": "2030-01-13", "estado": "cumplida"}),
+                ("resultado", {"fecha": "2026-01-13", "estado": "cumplida"}),
                 ("costo_final", {"real": 83}),
                 ("productividad", {"cumple": True, "error": 0}),
             ]:
                 agentes_obra.registrar(
-                    con, 1, 3, "A", "prueba", t, dict(d, corte="2030-01-14", promesa=p["id"])
+                    con, 1, 3, "A", "prueba", t, dict(d, corte="2026-01-14", promesa=p["id"])
                 )
             self.assertEqual(len(indice_obra.historial(con, 1)), 1)
             self.assertEqual(indice_obra.historial(con, 1, hasta_evento=hasta), [])
-            self.assertEqual(indice_obra.historial(con, 1, antes_de="2030-01-14"), [])
-            self.assertEqual(len(indice_obra.historial(con, 1, antes_de="2030-01-15")), 1)
+            self.assertEqual(indice_obra.historial(con, 1, antes_de="2026-01-14"), [])
+            self.assertEqual(len(indice_obra.historial(con, 1, antes_de="2026-01-15")), 1)
             self.assertEqual(len(indice_costo.historial(con, 1)), 1)
             self.assertEqual(indice_costo.historial(con, 1, hasta_evento=hasta), [])
             clave = ("Estructuras", "un")
@@ -275,7 +275,7 @@ class Memoria(unittest.TestCase):
         proyectar()
         antes = h(partida="A", al_emitir=p["id"])
         self.assertEqual(antes["evidencias"][0]["hechos"][0]["valor"], 8)
-        despues = h(partida="A", fecha_hecho="2030-01-10")
+        despues = h(partida="A", fecha_hecho="2026-01-10")
         self.assertEqual(despues["evidencias"][0]["hechos"][0]["valor"], 12)
         self.assertEqual(antes["vigencia"], "historica")
         self.assertNotIn("privado", str(antes))
@@ -293,7 +293,7 @@ class Memoria(unittest.TestCase):
         proyectar()
         self.assertFalse(leer()["evidencias"])
         h = herramienta()
-        self.assertFalse(h(partida="A", fecha_hecho="2030-01-10")["evidencias"])
+        self.assertFalse(h(partida="A", fecha_hecho="2026-01-10")["evidencias"])
         self.assertEqual(h(partida="A", al_emitir=p["id"])["evidencias"][0]["evento"], primero)
         self.api("salir", {})
         with self.assertRaises(gestion.Acceso):

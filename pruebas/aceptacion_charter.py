@@ -115,7 +115,7 @@ except Incidencia as error:
         assert len(fechas)==4 and len(registros)==800
         for dia in fechas:
             assert {r["partida_id"] for r in registros if r["estado"]=="conciliado" and r["fecha"]==dia}==ids
-        assert c["cv"]==c["ev"]-c["ac"]==-30836084 and c["corte"]=="2030-04-15"
+        assert c["cv"]==c["ev"]-c["ac"]==-30836084 and c["corte"]=="2026-04-15"
         abrir("resumen")
         registrar(1,"Conciliación","4 cierres de 200 partidas. CV −$30.836.084. Copia incompleta bloqueada al activar (422) y al conciliar (DATOS_INCOMPLETOS).")
 
@@ -133,7 +133,7 @@ except Incidencia as error:
         ruta = [r["id"] for r in c["ruta"]]
         p160 = next(i for i in c["partidas"] if i["id"]=="P160")
         assert "P165" in ruta and ruta[-1]=="RECEP" and "P160" not in ruta
-        assert p160["holgura"]>0 and c["atraso"]==8 and c["entrega"]=="2030-09-08"
+        assert p160["holgura"]>0 and c["atraso"]==8 and c["entrega"]=="2026-09-08"
         abrir("escenarios")
         registrar(3,"Ruta crítica",f"P165 en la cadena de recepción, 8 días de atraso. P160 aporta 0 días y tiene {p160['holgura']} días de holgura.")
 
@@ -144,7 +144,7 @@ except Incidencia as error:
         abrir("escenarios")
         registrar(4,"Comparación","6, 8 y 12 personas proyectan 8, 4 y 0 días de atraso. Diferencia A2 frente a A1 de +$800.000.")
 
-        accion("prometer",partida="P165",necesidad="2030-04-16",meta="2030-04-28",
+        accion("prometer",partida="P165",necesidad="2026-04-16",meta="2026-04-28",
                equipo_plan=12,equipo_confirmado=12,rendimiento_previo=0.12,presupuesto_clp=6500000,
                responsable="ADM-01",rol="Administración",evidencia="Acta simulada A5",
                pedido_confirmado=True,bloqueo=False)
@@ -188,7 +188,7 @@ except Incidencia as error:
         pedir("/api/accion",dict(b,rol="consulta"),403)
         pedir("/api/accion",dict(b,version=b["version"]-1),409)
         with (datos/"soporte/ofertas_refuerzo.csv").open() as f:
-            assert {r["vigencia_hasta_local"] for r in csv.DictReader(f)}=={"2030-04-16T06:45:00"}
+            assert {r["vigencia_hasta_local"] for r in csv.DictReader(f)}=={"2026-04-16T06:45:00"}
         accion("vencer")
         pedir("/api/accion",decision("vencida"),409)
         assert estado()["estado"]["decision"] is None

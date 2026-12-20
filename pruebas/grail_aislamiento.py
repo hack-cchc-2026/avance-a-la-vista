@@ -9,7 +9,7 @@ from unittest.mock import patch
 from grail import MemoryProject
 
 check = TestCase()
-BASE = "demo-01/ensayo-a/2030-04-15/v1/piso-1/p165"
+BASE = "demo-01/ensayo-a/2026-04-15/v1/piso-1/p165"
 CASOS = [
     BASE,
     BASE + "/historico",
@@ -30,7 +30,7 @@ async def comprobar(root):
             title=f"Control sintético {i}",
             content=f"Registro de prueba {i} para {partida}.",
             category=categoria, tags=categoria.split("/"),
-            observed_at="2030-04-18T10:00:00Z", slug=f"evento-{i}",
+            observed_at="2026-04-18T10:00:00Z", slug=f"evento-{i}",
             source=f"evento:{i}",
             entities=[
                 {"name": partida, "type": "PARTIDA", "description": "Frente de obra."},

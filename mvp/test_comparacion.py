@@ -24,7 +24,7 @@ class Comparacion(unittest.TestCase):
         antes = self.app.req("estado")
         a,b = self.escenario(8),self.escenario(12)
         self.assertEqual((a["sobrecosto"],a["utilidad"],b["utilidad"]),(31147465,12778961,13578961))
-        self.assertEqual((b["neto"],b["entrega"]),(800000,"2030-08-31"))
+        self.assertEqual((b["neto"],b["entrega"]),(800000,"2026-08-31"))
         self.assertEqual(antes,self.app.req("estado"))
 
     def test_costo_por_opcion_desglosa_refuerzo_y_extension_sin_aclaracion(self):
@@ -36,9 +36,9 @@ class Comparacion(unittest.TestCase):
         plan = llamadas(peticion("p", "delimitar_escenarios", personas=personas, metas=metas))
         acciones = llamadas(*(peticion(str(n), "simular_dotacion", personas=n) for n in personas))
         texto = (
-            "6 personas, utilidad CLP 43046426, entrega 2030-09-08, refuerzo CLP 0, costo de extensión CLP 3600000 [E1].\n"
-            "8 personas, utilidad CLP 43926426, entrega 2030-09-04, refuerzo CLP 920000, costo de extensión CLP 1800000 [E2].\n"
-            "12 personas, utilidad CLP 44726426, entrega 2030-08-31, refuerzo CLP 1920000, costo de extensión CLP 0 [E3]."
+            "6 personas, utilidad CLP 43046426, entrega 2026-09-08, refuerzo CLP 0, costo de extensión CLP 3600000 [E1].\n"
+            "8 personas, utilidad CLP 43926426, entrega 2026-09-04, refuerzo CLP 920000, costo de extensión CLP 1800000 [E2].\n"
+            "12 personas, utilidad CLP 44726426, entrega 2026-08-31, refuerzo CLP 1920000, costo de extensión CLP 0 [E3]."
         )
         with patch.object(gateway, "turno", side_effect=[plan, conforme(4), acciones, fin(texto)]) as modelo:
             r = enviar(self.app, pregunta)
@@ -75,7 +75,7 @@ class Comparacion(unittest.TestCase):
 
     def test_sin_oferta(self):
         d = self.escenario(10)
-        self.assertEqual((d["entrega"],d["ahorro_extension"]),("2030-09-02",900000))
+        self.assertEqual((d["entrega"],d["ahorro_extension"]),("2026-09-02",900000))
         self.assertEqual(d["sobrecosto"],31147465)
         for k in ("utilidad","cotizacion","neto"):
             self.assertIsNone(d[k])
@@ -104,7 +104,7 @@ class Comparacion(unittest.TestCase):
     def test_ruta_rectificada(self):
         self.app.aplicar("04_ruta.xlsx")
         d = self.escenario(10)
-        self.assertEqual((d["entrega"],d["ahorro_extension"]),("2030-09-16",0))
+        self.assertEqual((d["entrega"],d["ahorro_extension"]),("2026-09-16",0))
 
     def test_cambio_version(self):
         def cambio(*args,**kwargs):

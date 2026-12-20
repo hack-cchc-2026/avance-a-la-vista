@@ -31,11 +31,11 @@ async function verSemanas(o){
  const s=await api('/semanal',{accion:'ver',id:o.id});
  const n=s.historial.length+1;
  const frente=s.vigente&&s.historial.at(-1)?.criticas[0]||o.partidas.find(p=>!p.holgura&&p.avance<p.cantidad)?.codigo||o.partidas[0]?.codigo;
- pantalla(`<div class="between title"><div><div class="over">Ensayo ${o.id} · Enero y febrero de 2030 · Datos sintéticos</div><h1>${esc(o.nombre)}</h1></div>
+ pantalla(`<div class="between title"><div><div class="over">Ensayo ${o.id} · Enero y febrero de 2026 · Datos sintéticos</div><h1>${esc(o.nombre)}</h1></div>
  ${boton('obras','Mis obras')}</div><div class="stack">
  <section class="card demo stack"><div class="between"><h2>${!s.vigente?'Programa modificado fuera del ensayo':s.siguiente?'Semana '+n+' · '+fechaCorta(s.siguiente):'Cuatro semanas completadas'}</h2>
  ${frente?boton('frenteSemana:'+o.id+':'+frente,'Consultar Controller'):''}</div>
- <p>Meta contractual · 07/02/2030 · Utilidad inicial ${moneda(s.base.utilidad)}. Tras estructuras (EST), electricidad (ELE) y red sanitaria (SAN) quedan cuatro días de recepción (REC).</p>
+ <p>Meta contractual · 07/02/2026 · Utilidad inicial ${moneda(s.base.utilidad)}. Tras estructuras (EST), electricidad (ELE) y red sanitaria (SAN) quedan cuatro días de recepción (REC).</p>
  ${!s.vigente?'<p>El historial se conserva. Crea otro ensayo para volver a cargar cortes.</p>':s.siguiente?
  `<p>Selecciona el archivo semanal de tu equipo. Los ejemplos están en pruebas/cortes-semanales.</p><form id="corteSemanal" class="stack sp">
  <input type="hidden" name="ensayo" value="${o.id}"><input type="hidden" name="semana" value="${n}">

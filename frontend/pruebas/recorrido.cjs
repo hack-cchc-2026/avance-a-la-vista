@@ -153,7 +153,7 @@ async function ensayo() {
     await p.goto(url+'/demo')
     await ver('Resumen ejecutivo')
     if ((await estado()).version !== 1) await reiniciar()
-    const inicio = await resumen('Base', 8, 43926426, '2030-09-04', '4 sep 2030', 4)
+    const inicio = await resumen('Base', 8, 43926426, '2026-09-04', '4 sep 2026', 4)
     assert.equal(inicio.calculo.partidas.length, 200)
     await foto('01-Base')
     await click('Partidas')
@@ -180,13 +180,13 @@ async function ensayo() {
     const cargado = await confirmar()
     assert.equal(cargado.version, inicio.version + 1)
     await p.reload()
-    const a1 = await resumen('Lote aplicado y recargado', 8, 41376426, '2030-09-07', '7 sep 2030', 7)
+    const a1 = await resumen('Lote aplicado y recargado', 8, 41376426, '2026-09-07', '7 sep 2026', 7)
     assert.deepEqual(cargado, a1)
     await foto('05-Lote-8')
     assert(await boton('12').isEnabled())
     await p.setViewportSize({ width: 390, height: 844 })
     const a2 = await escribir(() => boton('12').tap())
-    await resumen('Lote tras cambio táctil', 12, 42176426, '2030-09-03', '3 sep 2030', 3)
+    await resumen('Lote tras cambio táctil', 12, 42176426, '2026-09-03', '3 sep 2026', 3)
     assert.deepEqual(a2.estado.cambios, a1.estado.cambios)
     assert.equal(a2.version, a1.version + 1)
     assert.deepEqual(a2.calculo.curva, a1.calculo.curva)
@@ -203,7 +203,7 @@ async function ensayo() {
     await p.keyboard.press('Escape')
     await p.setViewportSize({ width: 1366, height: 768 })
     await p.reload()
-    await resumen('Persistencia de A2', 12, 42176426, '2030-09-03', '3 sep 2030', 3)
+    await resumen('Persistencia de A2', 12, 42176426, '2026-09-03', '3 sep 2026', 3)
     await foto('07-Lote-12')
     await click('Análisis')
     await p.locator('.graph').focus()
@@ -263,8 +263,8 @@ async function ensayo() {
     }
     await llenar({
       responsable: 'ADM-01',
-      necesidad: '2030-04-16',
-      meta: '2030-04-28',
+      necesidad: '2026-04-16',
+      meta: '2026-04-28',
       equipo_confirmado: '8',
       rendimiento_previo: '0,1202',
       evidencia: 'EVI-01',
@@ -282,7 +282,7 @@ async function ensayo() {
     await click('Promesas')
     await ver('Verificar con acta')
     await p.getByText('Verificar con acta', { exact: true }).click()
-    await llenar({ aceptacion: '2030-04-30', acta: 'ACTA-01', verificador: 'CONTROL-01' })
+    await llenar({ aceptacion: '2026-04-30', acta: 'ACTA-01', verificador: 'CONTROL-01' })
     const cierre = (await operar('Confirmar resultado definitivo')).promesas[0]
     assert.equal(cierre.resultado.plazo, 0)
     assert.equal(cierre.resultado.atraso, 2)
@@ -418,7 +418,7 @@ async function ensayo() {
     const capacidad = await responder('si', 'Terreno confirma cuatro personas y dos frentes')
     assert.deepEqual(
       [capacidad.estado.personas, capacidad.calculo.utilidad, capacidad.calculo.entrega],
-      [12, 44726426, '2030-08-31'],
+      [12, 44726426, '2026-08-31'],
     )
     assert.deepEqual(Object.keys(capacidad.estado.checks), ['personal'])
     await p

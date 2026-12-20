@@ -72,7 +72,7 @@ class Investigacion(unittest.TestCase):
         self.assertEqual(self.caso()["escenario"], "A1")
         panel = self.responder()
         self.assertEqual(panel["calculo"]["utilidad"], 44726426)
-        self.assertEqual(panel["investigacion"]["entrega"], "2030-08-31")
+        self.assertEqual(panel["investigacion"]["entrega"], "2026-08-31")
         self.assertEqual(panel["investigacion"]["comparacion"],
                          dict(base="A1", utilidad=800000, refuerzo=1000000, extension=1800000))
         self.assertEqual([t["rol"] for t in self.caso()["tareas"]], ["bodega","administracion","direccion"])
@@ -132,7 +132,7 @@ class Investigacion(unittest.TestCase):
                       pesos=dict.fromkeys(VARIABLES, 1))
         ruta.write_text(json.dumps(modelo))
         with patch.object(promesas,"MODELO",ruta):
-            p = self.app.accion("prometer", partida="P165", necesidad="2030-04-16", meta="2030-04-24",
+            p = self.app.accion("prometer", partida="P165", necesidad="2026-04-16", meta="2026-04-24",
                         equipo_plan=12, equipo_confirmado=10, rendimiento_previo=0.12,
                         presupuesto_clp=6500000, responsable="ADM-01", rol="Terreno",
                         evidencia="EVI", pedido_confirmado=True, bloqueo=False)["promesas"][0]

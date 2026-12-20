@@ -25,7 +25,7 @@ class Validacion(unittest.TestCase):
             self.assertNotIn("humano_plazo",grail_obras.observacion(fila)["content"])
         for n in (2,3,4):
             t.cargar(n)
-        cierre = dict(promesa=pid,fecha="2030-02-03",estado="cumplida",ejecutada=True,evidencia="Acta 42")
+        cierre = dict(promesa=pid,fecha="2026-02-03",estado="cumplida",ejecutada=True,evidencia="Acta 42")
         t.escribir("resultado",422,**cierre,humano_plazo=100)
         t.escribir("resultado",**cierre)
         gestion.preparar()

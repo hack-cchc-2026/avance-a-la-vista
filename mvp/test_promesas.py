@@ -18,7 +18,7 @@ class Registro(unittest.TestCase):
         self.app = test_mvp.Pruebas()
         self.app.setUp()
         self.addCleanup(self.app.doCleanups)
-        self.datos = dict(partida="P165", necesidad="2030-04-16", meta="2030-04-28",
+        self.datos = dict(partida="P165", necesidad="2026-04-16", meta="2026-04-28",
                           equipo_plan=8, equipo_confirmado=8, rendimiento_previo=0.12,
                           presupuesto_clp=6500000, responsable="ADM-01", rol="Administración",
                           evidencia="EVI-privada", pedido_confirmado=True, bloqueo=False)
@@ -58,7 +58,7 @@ class Registro(unittest.TestCase):
         self.app.accion("prometer", code=422, **self.datos)
         self.cierre(p, code=409, version=1)
         self.cierre(p, code=422, acta="")
-        self.assertEqual(self.cierre(p, aceptacion="2030-04-30")["promesas"][0]["resultado"]["plazo"], 0)
+        self.assertEqual(self.cierre(p, aceptacion="2026-04-30")["promesas"][0]["resultado"]["plazo"], 0)
 
     def test_indice_congelado(self):
         from confiabilidad.inferencia import VARIABLES
@@ -72,7 +72,7 @@ class Registro(unittest.TestCase):
             self.assertEqual(len(p["huella"]), 64)
             ruta.unlink()
             self.assertEqual(self.cierre(p)["promesas"][0]["indice"], 50)
-            fuera = self.alta(meta="2030-09-01")
+            fuera = self.alta(meta="2026-09-01")
             self.assertIsNone(fuera["indice"])
             self.assertIn("ámbito", fuera["aviso"])
 
@@ -83,7 +83,7 @@ class Registro(unittest.TestCase):
     @unittest.skipUnless(importlib.util.find_spec("grail"), "Requiere graphgrail")
     def test_grail(self):
         p = self.alta()
-        self.cierre(p, aceptacion="2030-04-30")
+        self.cierre(p, aceptacion="2026-04-30")
         with closing(sqlite3.connect(servicio.DB)) as con:
             ruta = Path(servicio.DB).parent / "memoria"
             self.assertEqual(asyncio.run(proyector.procesar(con, ruta)), 3)

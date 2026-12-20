@@ -29,10 +29,10 @@ class Citas(unittest.TestCase):
 
     def test_protocolo_con_revision_y_aceptacion_de_otro_folio(self):
         texto = ("- INST – EP-8: monto respaldado para elevar a jefatura financiera: 24000000 CLP [E1].\n"
-                 "- El protocolo E01 del 2030-06-17 no acredita recepción adicional [E1].\n"
+                 "- El protocolo E01 del 2026-06-17 no acredita recepción adicional [E1].\n"
                  "- El acta ITO firmada D05 mantiene 75 puntos aceptados [E1].\n"
                  "- Se descuenta lo previamente pagado: 336000000 CLP [E1].\n"
-                 "Vigencia: corte 2030-06-17, revisión 1 [E1].")
+                 "Vigencia: corte 2026-06-17, revisión 1 [E1].")
         hechos = {}
         self.assertEqual(harness.verificar(texto, self.fuentes, hechos), ["1"])
         self.assertEqual([h["indicador"] for h in hechos["1"]],
@@ -40,7 +40,7 @@ class Citas(unittest.TestCase):
         with self.assertRaises(ValueError):
             harness.verificar(texto.replace("D05", "E01"), self.fuentes)
         with self.assertRaises(ValueError):
-            harness.verificar(texto.replace("D05", "D05 del 2030-06-17"), self.fuentes)
+            harness.verificar(texto.replace("D05", "D05 del 2026-06-17"), self.fuentes)
         with self.assertRaises(ValueError):
             harness.verificar("Aceptados 75 puntos de 100 contratados según D05 [E1].", self.fuentes)
 
@@ -77,10 +77,10 @@ class Citas(unittest.TestCase):
         otra = acta("D08", version=2, partida="CAM", contenido="Cotización de planos.")
         original = acta("E01", version=4, contenido="Se contabilizan 85 puntos instalados.")
         original["ubicacion"].update(asunto="Terreno", cantidad=100, unidad="punto")
-        otra["ubicacion"]["corte"] = otra["fecha_hecho"] = "2030-06-15"
+        otra["ubicacion"]["corte"] = otra["fecha_hecho"] = "2026-06-15"
         pagina = dict(estado="verificada", evidencias=[otra, original])
         evidencia = {"1": dict(codigo="GRAIL", datos=pagina)}
-        texto = "INST, revisión 4, corte 2030-06-16. 85 puntos instalados según E01 [E1]."
+        texto = "INST, revisión 4, corte 2026-06-16. 85 puntos instalados según E01 [E1]."
         hechos = {}
         harness.verificar(texto, evidencia, hechos)
         self.assertEqual({h["folio"] for h in hechos["1"]}, {"E01"})
@@ -108,7 +108,7 @@ class Citas(unittest.TestCase):
         hechos = {}
         harness.verificar(texto, evidencia, hechos)
         self.assertEqual(hechos["1"][0]["orden"], "OC-02")
-        adicional = ("Revisión 4: OC-02 (folio E02, 2030-06-16) reconoce 40000000 CLP "
+        adicional = ("Revisión 4: OC-02 (folio E02, 2026-06-16) reconoce 40000000 CLP "
                      "por áreas comunes CC-2, adicionales a OC-01 [E1].")
         harness.verificar(adicional, evidencia)
         harness.verificar("OC-02 no anula OC-01 [E1].", evidencia)
@@ -132,13 +132,13 @@ class Citas(unittest.TestCase):
 
     def test_recuento_con_unidad_y_revision_separadas(self):
         texto = ("Tras el recuento E03 quedan pendientes **3** t [E2].\n"
-                 "Saldo pendiente de 2850000 CLP [E2]. Corte: 2030-06-19. Revisión 1 [E2].")
+                 "Saldo pendiente de 2850000 CLP [E2]. Corte: 2026-06-19. Revisión 1 [E2].")
         hechos = {}
         self.assertEqual(harness.verificar(texto, self.fuentes, hechos), ["2"])
         self.assertEqual([(h["ruta"], h["folio"]) for h in hechos["2"]],
                          [("/pendiente", "E03"), ("/pendiente_clp", "E03")])
         for falsa in (texto.replace("**3** t", "**3** kg"), texto.replace("E03", "E09"),
-                      texto.replace("**3**", "**11**"), texto.replace("2030-06-19", "2030-06-20")):
+                      texto.replace("**3**", "**11**"), texto.replace("2026-06-19", "2026-06-20")):
             with self.subTest(falsa=falsa), self.assertRaises(ValueError):
                 harness.verificar(falsa, self.fuentes)
 
@@ -147,7 +147,7 @@ class Citas(unittest.TestCase):
         datos = cambios.calcular(filas)
         self.assertEqual(datos["ejecutado_sin_cobertura_clp"], {"cc-3": 47_000_000})
         fuente = {"1": dict(codigo="CC", datos=datos)}
-        texto = "CAM, 2030-06-16. CC-3 ejecutado sin cobertura por 47000000 CLP según D04 [E1]."
+        texto = "CAM, 2026-06-16. CC-3 ejecutado sin cobertura por 47000000 CLP según D04 [E1]."
         hechos = {}
         harness.verificar(texto, fuente, hechos)
         self.assertEqual(hechos["1"][0]["folio"], "D04")
@@ -190,7 +190,7 @@ class Citas(unittest.TestCase):
 
     def test_traslado_con_despacho_y_acuse_exige_recepcion_real(self):
         texto = ("Traslado conciliado de 8 t con despacho firmado y acuse de recepción [E2].\n"
-                 "Corte vigente: 2030-06-19. Revisión consultada: 1 [E2].")
+                 "Corte vigente: 2026-06-19. Revisión consultada: 1 [E2].")
         hechos = {}
         harness.verificar(texto, self.fuentes, hechos)
         self.assertEqual([h["ruta"] for h in hechos["2"]], ["/traslado_conciliado"])
@@ -204,7 +204,7 @@ class Citas(unittest.TestCase):
         texto = ("No. Tras el recuento de ACERO, quedan **3 t pendientes de aclarar** [E2].\n"
                  "La diferencia no acredita una causa, una merma real ni una autorización de baja. "
                  "Corresponde revisar los movimientos y comprobantes antes de cerrar la auditoría [E2].\n"
-                 "Corte: 2030-06-19, revisión 1, folio E03 [E2].")
+                 "Corte: 2026-06-19, revisión 1, folio E03 [E2].")
         hechos = {}
         harness.verificar(texto, self.fuentes, hechos)
         self.assertEqual([h["indicador"] for h in hechos["2"]], ["pendiente"])

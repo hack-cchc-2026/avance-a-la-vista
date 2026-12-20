@@ -24,7 +24,7 @@ def expediente():
             dict(
                 asunto=asunto,
                 texto=texto,
-                corte=f"2030-06-{dia}",
+                corte=f"2026-06-{dia}",
                 evento=i,
                 folio=f"D{i:02}" if i <= 10 else f"E{i - 10:02}",
                 ref="F3",

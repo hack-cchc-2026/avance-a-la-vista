@@ -11,13 +11,13 @@ class Abastecimiento(unittest.TestCase):
         self.t = test_muestras_obra.Muestras()
         self.t.setUp()
         self.addCleanup(self.t.doCleanups)
-        self.a = dict(material="Material privado", necesidad="2030-01-19", pedido_confirmado=True)
-        self.b = dict(meta="2030-02-03", responsable="Terreno", evidencia="Plan semanal")
+        self.a = dict(material="Material privado", necesidad="2026-01-19", pedido_confirmado=True)
+        self.b = dict(meta="2026-02-03", responsable="Terreno", evidencia="Plan semanal")
 
     def iniciar(self):
         self.t.cargar(1)
         v = self.t.escribir("promesa", **self.b, abastecimiento=self.a)
-        self.h = dict(promesa=v["abierta"]["id"], folio="Parte privado", fecha_hito="2030-01-15")
+        self.h = dict(promesa=v["abierta"]["id"], folio="Parte privado", fecha_hito="2026-01-15")
         self.t.escribir("suministro", 422, **self.h, hito="despacho")
         self.t.cargar(2)
 
@@ -28,9 +28,9 @@ class Abastecimiento(unittest.TestCase):
             self.assertIsNone(v["indice"]["abastecimiento"][0]["cumple"])
             self.assertIn("pendiente de acreditar", v["gemelos"]["bodega"])
             self.t.escribir("suministro", 422, **self.h, hito=hito)
-        cierre = dict(self.h, hito="disponible", total=True, fecha_hito="2030-01-20")
+        cierre = dict(self.h, hito="disponible", total=True, fecha_hito="2026-01-20")
         for cambio in (dict(total=1), dict(folio=""), dict(promesa=999),
-                       dict(fecha_hito="2030-01-14"), dict(fecha_hito="2030-01-21")):
+                       dict(fecha_hito="2026-01-14"), dict(fecha_hito="2026-01-21")):
             self.t.escribir("suministro", 422, **dict(cierre, **cambio))
         v = self.t.escribir("suministro", **cierre)
         self.t.escribir("suministro", 422, **cierre)
@@ -57,6 +57,6 @@ class Abastecimiento(unittest.TestCase):
     def test_emision(self):
         self.t.escribir("promesa", 422, **self.b, abastecimiento=self.a)
         self.t.cargar(1)
-        for cambio in (dict(material=""), dict(necesidad="2030-01-13"),
-                       dict(necesidad="2030-02-04"), dict(pedido_confirmado=1)):
+        for cambio in (dict(material=""), dict(necesidad="2026-01-13"),
+                       dict(necesidad="2026-02-04"), dict(pedido_confirmado=1)):
             self.t.escribir("promesa", 422, **self.b, abastecimiento=dict(self.a, **cambio))

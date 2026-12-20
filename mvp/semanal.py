@@ -11,7 +11,7 @@ from obras import exigir, numero, validar
 
 ESCENARIOS = {"recuperacion":"Recuperación de plazo", "ruta":"Cambio de ruta crítica",
               "margen":"Pérdida de margen"}
-INICIO = date(2030,1,7)
+INICIO = date(2026,1,7)
 FRENTES = {"EST":("Estructuras metálicas",200000,28,8),
            "ELE":("Instalación eléctrica",120000,25,4),
            "SAN":("Red sanitaria",80000,21,3)}
@@ -30,7 +30,7 @@ def inicial(caso):
     filas.append(dict(codigo="REC",actividad="Pruebas y recepción",unidad="gl",cantidad=1,
                       precio=2000000,real=0,pendiente=2000000,dias=4,avance=0,pre=list(FRENTES)))
     return validar(dict(nombre="Ensayo · "+ESCENARIOS[caso],ubicacion="Centro comunitario · Rancagua",
-                        inicio=str(INICIO),termino="2030-02-07",contrato=53000000,
+                        inicio=str(INICIO),termino="2026-02-07",contrato=53000000,
                         generales=4000000,partidas=filas))
 
 

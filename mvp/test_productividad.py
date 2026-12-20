@@ -17,7 +17,7 @@ class Productividad(unittest.TestCase):
         self.addCleanup(t.doCleanups)
         self.t = t
         self.meta = dict(tipo="Estructuras",previo="0,45",meta="0.50")
-        self.b = dict(meta="2030-02-03",responsable="Terreno",evidencia="Plan de trabajo",
+        self.b = dict(meta="2026-02-03",responsable="Terreno",evidencia="Plan de trabajo",
                       productividad=self.meta)
 
     def iniciar(self):
@@ -77,7 +77,7 @@ class Productividad(unittest.TestCase):
         obra = test_gestion.proyecto()
         for p,unidad in zip(obra["partidas"],("m2","m³","m²")):
             p["unidad"] = unidad
-        oid=t.api("obra",dict(accion="guardar",obra=obra,corte="2030-01-10"))["id"]
+        oid=t.api("obra",dict(accion="guardar",obra=obra,corte="2026-01-10"))["id"]
         for k,tipo in zip("ABC",("Terminaciones","Terminaciones","Estructuras")):
             t.base=dict(id=oid,revision=1,partida=k)
             t.escribir("promesa",**dict(self.b,productividad=dict(self.meta,tipo=tipo)))
@@ -88,21 +88,21 @@ class Productividad(unittest.TestCase):
         t.base=dict(id=oid,revision=1,partida="A")
         pid=t.ver()["abierta"]["id"]
         obra["partidas"][0]["cantidad"]+=1
-        t.api("obra",dict(id=oid,revision=1,accion="guardar",obra=obra,corte="2030-01-13"))
+        t.api("obra",dict(id=oid,revision=1,accion="guardar",obra=obra,corte="2026-01-13"))
         t.base["revision"]=2
         t.escribir("productividad",422,promesa=pid,horas=5,produccion=0,evidencia="Parte A")
 
     def test_temporal_y_abstencion(self):
         filas=[]
         for i in range(40):
-            inicio=date(2029,1,1)+timedelta(days=i*2)
+            inicio=date(2025,1,1)+timedelta(days=i*2)
             filas.append(dict(id=i*2+1,evento=i*2+2,desde=str(inicio),
                 emision=dict(variables=[i%2,0,1,0]),medicion=dict(corte=str(inicio+timedelta(days=1)),
                 cumple=bool(i%2),error=0.1)))
         self.assertTrue(prod.evaluar(filas)["habilitado"])
         self.assertFalse(prod.evaluar(filas[:-1]).get("habilitado"))
         p = test_gestion.proyecto()["partidas"][0]
-        d = dict(corte="2030-01-01",variables=[0,0,0,0])
+        d = dict(corte="2026-01-01",variables=[0,0,0,0])
         with patch("productividad.grupos",return_value={("Estructuras","un"):filas}):
             prod.emitir(None,dict(id=1,**self.b),p,d)
             self.assertLess(d["productividad"]["indice"],50)

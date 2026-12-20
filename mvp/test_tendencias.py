@@ -41,7 +41,7 @@ class Tendencias(unittest.TestCase):
         self.assertEqual(a["estado"],"deterioro")
         self.assertIn("negativa",a["motivo"])
         self.assertEqual((a["inicio"],serie[3]["desde"],serie[3]["fecha"]),
-                         ("2030-01-13","2030-01-27","2030-02-03"))
+                         ("2026-01-13","2026-01-27","2026-02-03"))
         self.assertEqual(self.api("ejecutivo",{})["obras"][0]["tendencia"],serie[-1])
 
     def test_plazo_y_ruta(self):
@@ -58,16 +58,16 @@ class Tendencias(unittest.TestCase):
         self.assertEqual((cambio["antes"],cambio["despues"]),(["EST"],["ELE"]))
 
     def test_prorroga_y_margen_sin_base(self):
-        obra = dict(test_gestion.proyecto(),termino="2030-01-12")
-        oid = self.api("obra",dict(accion="guardar",obra=obra,corte="2030-01-10"))["id"]
-        b = dict(accion="guardar",id=oid,revision=1,corte="2030-01-11",
-                 obra=dict(obra,termino="2030-01-20",contrato=0))
+        obra = dict(test_gestion.proyecto(),termino="2026-01-12")
+        oid = self.api("obra",dict(accion="guardar",obra=obra,corte="2026-01-10"))["id"]
+        b = dict(accion="guardar",id=oid,revision=1,corte="2026-01-11",
+                 obra=dict(obra,termino="2026-01-20",contrato=0))
         self.api("obra",b)
         r = self.serie(oid,2)[-1]
         self.assertEqual([a["tipo"] for a in r["alertas"]],["contrato"])
         self.assertIn("venta neta",r["faltantes"][0])
-        self.api("obra",dict(b,revision=2,corte="2030-01-12",obra=obra))
-        self.api("obra",dict(b,revision=3,corte="2030-01-13",obra=obra))
+        self.api("obra",dict(b,revision=2,corte="2026-01-12",obra=obra))
+        self.api("obra",dict(b,revision=3,corte="2026-01-13",obra=obra))
         r = self.serie(oid,4)[-1]
         self.assertEqual((r["faltantes"],r["alertas"]),([],[]))
 

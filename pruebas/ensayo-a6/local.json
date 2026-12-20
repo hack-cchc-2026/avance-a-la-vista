@@ -12,21 +12,21 @@
     {
       "id": "A0",
       "personas": 6,
-      "entrega": "2030-09-08",
+      "entrega": "2026-09-08",
       "atraso": 8,
       "utilidad": 43046426
     },
     {
       "id": "A1",
       "personas": 8,
-      "entrega": "2030-09-04",
+      "entrega": "2026-09-04",
       "atraso": 4,
       "utilidad": 43926426
     },
     {
       "id": "A2",
       "personas": 12,
-      "entrega": "2030-08-31",
+      "entrega": "2026-08-31",
       "atraso": 0,
       "utilidad": 44726426
     }
@@ -45,7 +45,7 @@
     ],
     "reducir": 7,
     "pendiente": 8019000,
-    "entrega": "2030-02-07",
+    "entrega": "2026-02-07",
     "atraso": 0,
     "proyeccion": 5750000,
     "dias": -5,

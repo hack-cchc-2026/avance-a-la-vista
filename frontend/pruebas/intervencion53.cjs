@@ -127,9 +127,9 @@ async function prueba() {
     assert.equal(r.fuente, antes.principal.fuente)
     assert.equal(r.dias, -5)
     assert.equal(r.utilidad, -300000)
-    assert.equal(r.entrega, '2030-02-07')
+    assert.equal(r.entrega, '2026-02-07')
     assert.deepEqual(r.nuevas, ['EST'])
-    for (const texto of ['−$300.000', '5 días antes', '$5.750.000', '7 feb 2030'])
+    for (const texto of ['−$300.000', '5 días antes', '$5.750.000', '7 feb 2026'])
       await efecto.getByText(texto, { exact: true }).waitFor()
     await efecto.getByText(/EST queda sin holgura/).waitFor()
     await encuadre(1440, 'resultado')
@@ -183,8 +183,8 @@ async function prueba() {
     assert.equal((await informe()).revision, 4)
     const obra = {
       nombre: 'Prueba de edición sin corte',
-      inicio: '2030-01-01',
-      termino: '2030-01-31',
+      inicio: '2026-01-01',
+      termino: '2026-01-31',
       contrato: 1600,
       generales: 200,
       partidas: [
@@ -203,7 +203,7 @@ async function prueba() {
       ],
     }
     const propia = await contexto.request.post(api + 'obra', {
-      data: { accion: 'guardar', obra, corte: '2030-01-05' },
+      data: { accion: 'guardar', obra, corte: '2026-01-05' },
     })
     assert.equal(propia.status(), 200)
     const oid = (await propia.json()).id

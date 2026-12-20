@@ -140,10 +140,10 @@ def ensayar(p,base,url,salida,flash):
     assert partida["total"]-partida["avance"]==91 and seis["atraso"]==8
     ocho = equipo(8)
     assert ocho["optima"]=="A1" and not ocho["escenarios"][2]["disponible"]
-    assert (ocho["entrega"],ocho["utilidad"])==("2030-09-04",43926426)
+    assert (ocho["entrega"],ocho["utilidad"])==("2026-09-04",43926426)
     foto("04-imprevisto")
     doce = equipo(12)
-    assert (doce["entrega"],doce["utilidad"])==("2030-08-31",44726426)
+    assert (doce["entrega"],doce["utilidad"])==("2026-08-31",44726426)
     assert p.locator('[data-action="aprobar"]').is_disabled()
     reporte["escenarios"]=[{k:c[k] for k in ("id","personas","entrega","atraso","utilidad")} for c in (seis,ocho,doce)]
     navegar("gemelos")

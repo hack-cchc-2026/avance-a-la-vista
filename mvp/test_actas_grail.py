@@ -17,7 +17,7 @@ from test_harness import conforme, fin, llamadas, peticion
 from test_mvp import file
 from test_suficiencia import plan
 
-CORTE = "2030-06-16"
+CORTE = "2026-06-16"
 D04 = f"""Centro Médico Nueva Esperanza · DEMO-03
 D04 | {CORTE} | Terreno · medición
 Partida vinculada: INST
@@ -59,7 +59,7 @@ class Contenido(unittest.TestCase):
 
     def test_sin_hecho_ni_fragmentos(self):
         for texto in [
-            D04.replace(CORTE, "2030-06-17"),
+            D04.replace(CORTE, "2026-06-17"),
             D04.replace("vinculada: INST", "vinculada: BOM"),
             D04.replace(D04.splitlines()[4], ""),
             "Membrete\nActa\nFolio: AJ-4\nNota privada\nPendiente de revisión",

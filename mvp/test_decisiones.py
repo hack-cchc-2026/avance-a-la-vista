@@ -17,7 +17,7 @@ class Decisiones(unittest.TestCase):
         self.t.setUp()
         self.addCleanup(self.t.doCleanups)
         self.api = self.t.api
-        self.b = dict(self.t.ensayo(),responsable="Jefatura privada",meta=45,fecha="2030-01-27",aprobar=True)
+        self.b = dict(self.t.ensayo(),responsable="Jefatura privada",meta=45,fecha="2026-01-27",aprobar=True)
         self.ctx = dict(id=1,revision=3,partida="ELE")
 
     def aprobar(self):
@@ -27,7 +27,7 @@ class Decisiones(unittest.TestCase):
     def ver(self,**kw):
         return self.api("agentes",dict(self.ctx,accion="ver",**kw))
 
-    def acta(self,n=46,costo=5888000,fecha="2030-01-27",**kw):
+    def acta(self,n=46,costo=5888000,fecha="2026-01-27",**kw):
         texto = f"ELE. Avance validado {n} un.\nELE. Costo real {costo} CLP."
         archivo = dict(nombre="control.txt",base64=base64.b64encode(texto.encode()).decode())
         return self.api("agentes",dict(self.ctx,accion="acta",cursor=self.ver()["cursor"],
@@ -38,7 +38,7 @@ class Decisiones(unittest.TestCase):
                         cursor=self.ver()["cursor"],estado="cumplida"),code)
 
     def test_aprobacion_unica(self):
-        for cambio in (dict(meta=38),dict(meta=101),dict(aprobar=False),dict(fecha="2030-01-19")):
+        for cambio in (dict(meta=38),dict(meta=101),dict(aprobar=False),dict(fecha="2026-01-19")):
             self.api("decision",dict(self.b,**cambio),422)
         self.api("decision",dict(self.b,fuente=999),409)
         antes = self.api()["obras"][0]
@@ -54,7 +54,7 @@ class Decisiones(unittest.TestCase):
         self.assertIn("Acta pendiente",str(self.ver()["alertas"]))
         self.assertFalse(self.ver(partida="EST")["tareas"])
         self.cerrar(self.b["fuente"],422)
-        self.cerrar(self.acta(fecha="2030-01-19"),422)
+        self.cerrar(self.acta(fecha="2026-01-19"),422)
 
     def test_acta_semanal(self):
         self.aprobar()
@@ -87,7 +87,7 @@ class Decisiones(unittest.TestCase):
         b = self.acta(42)
         self.cerrar(a,422)
         self.cerrar(b,422)
-        cierre = self.cerrar(self.acta(fecha="2030-01-28"))["tareas"][0]["cierre"]
+        cierre = self.cerrar(self.acta(fecha="2026-01-28"))["tareas"][0]["cierre"]
         self.assertEqual(cierre["datos"]["estado"],"incumplida")
         self.assertEqual(cierre["datos"]["dias"],1)
 

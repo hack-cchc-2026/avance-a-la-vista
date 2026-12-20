@@ -10,7 +10,7 @@ assert.equal(base, 'http://127.0.0.1:18896')
 assert.equal(process.env.ENSAYO_TEMPORAL, 'SI')
 const conGrail = process.env.GRAIL === 'SI'
 const api = base + '/api/gestion'
-const fechas = ['2030-01-13', '2030-01-20', '2030-01-27', '2030-02-03']
+const fechas = ['2026-01-13', '2026-01-20', '2026-01-27', '2026-02-03']
 // Importes y atraso de control publicados en pruebas/cortes-semanales/README.md.
 const casos = [
   {
@@ -224,12 +224,12 @@ async function prueba() {
       await p.locator('[role="slider"][aria-valuemax="4"]').waitFor()
       const historial = p.getByRole('region', { name: 'Comparación por fecha' })
       assert.equal(await historial.locator('tbody tr').count(), 4)
-      await boton('Ver corte del 20 ene 2030').click()
+      await boton('Ver corte del 20 ene 2026').click()
       assert.equal(await grafico.getAttribute('aria-valuenow'), '2')
       const marca = grafico.locator('svg g[transform]')
       const vigente = await marca.getAttribute('transform')
       await grafico.hover({ position: { x: 10, y: 40 } })
-      await grafico.getByText('13 ene 2030', { exact: true }).waitFor()
+      await grafico.getByText('13 ene 2026', { exact: true }).waitFor()
       assert.equal(await marca.getAttribute('transform'), vigente)
       assert.equal(await grafico.getAttribute('aria-valuenow'), '2')
       await p.mouse.move(1, 1)
@@ -241,7 +241,7 @@ async function prueba() {
       await boton('Margen').click()
       assert.match(await grafico.getAttribute('aria-valuetext'), /%/)
       await boton('Entrega').click()
-      assert.match(await grafico.getAttribute('aria-valuetext'), /feb 2030/)
+      assert.match(await grafico.getAttribute('aria-valuetext'), /feb 2026/)
       await boton('Utilidad').click()
       const importe = Math.abs(caso.utilidad[caso.semana - 1]).toLocaleString('es-CL')
       assert((await grafico.getAttribute('aria-valuetext')).includes(importe))
@@ -352,8 +352,8 @@ async function prueba() {
     await p.waitForURL(base + '/?vista=evolucion&obra=' + idAnterior)
     const obraSinVenta = {
       nombre: 'Obra de prueba sin venta',
-      inicio: '2030-01-01',
-      termino: '2030-01-31',
+      inicio: '2026-01-01',
+      termino: '2026-01-31',
       contrato: 0,
       generales: 200,
       partidas: [
@@ -372,7 +372,7 @@ async function prueba() {
       ],
     }
     const nueva = await contexto.request.post(api + '/obra', {
-      data: { accion: 'guardar', obra: obraSinVenta, corte: '2030-01-05' },
+      data: { accion: 'guardar', obra: obraSinVenta, corte: '2026-01-05' },
     })
     assert.equal(nueva.status(), 200)
     const nuevaId = (await nueva.json()).id
