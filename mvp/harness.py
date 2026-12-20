@@ -350,8 +350,10 @@ def _investigar(pregunta, historial, catalogo, vigente, *, proveedor="deepseek",
     if "conciliar_retrabajo" in catalogo:
         guias["conciliar_retrabajo"] = (
             " Cita por separado la superficie pendiente en m², la tarifa de reparación en CLP/m² "
-            "y el costo previsto en CLP según lo solicitado. Al informar el saldo tras reinspección "
-            "aclara por separado que el costo ya incurrido requiere conciliación independiente. "
+            "y el costo previsto en CLP según lo solicitado. Si preguntan por el saldo abierto tras "
+            "la firma, indica la superficie pendiente. Si consta costo_por_conciliar, cita también "
+            "en otra línea que falta liquidar el costo ya incurrido, con el folio de reinspección. "
+            "Evita repetir los operandos y las tarifas de turnos anteriores. "
             "El presupuesto no acredita gasto incurrido.")
     if any(t in catalogo for t in ("conciliar_retrabajo", "conciliar_cambios", "comparar_despachos", "conciliar_estado_pago")):
         mensajes[0]["content"] += (
@@ -360,8 +362,8 @@ def _investigar(pregunta, historial, catalogo, vigente, *, proveedor="deepseek",
     if "comparar_despachos" in catalogo:
         guias["comparar_despachos"] = (
             " Para comparar despachos, cita cada alternativa con una sola cifra en CLP por frase [E1]. "
-            "Si se pide la tarifa diaria, cita tarifa_diaria_clp en CLP/día de extensión por atraso "
-            "de la entrega final con el folio diario. Separa la holgura y cualquier total. "
+            "Para la tarifa diaria cita el costo de extensión en CLP/día de atraso de la entrega "
+            "final con su folio, sin nombres de campos internos. Separa la holgura y cualquier total. "
             "Al priorizar por costo indica primero la alternativa de menor costo con sus condiciones. "
             "Después cita los costos totales de las opciones cotizadas al corte en líneas separadas. "
             "El atraso_expreso_dias es una proyección del expreso sujeta a disponibilidad de fábrica. "

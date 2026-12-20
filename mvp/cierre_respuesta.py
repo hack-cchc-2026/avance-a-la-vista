@@ -71,19 +71,19 @@ def pendiente(pregunta, historial, texto, evidencias, referencias, vinculados):
         falta = _recepcion(consulta, historial, respuesta, fuentes)
         if falta:
             return falta
-    medidas = {h["indicador"] for r in referencias for h in vinculados.get(r, [])
-               if h["indicador"] not in ("corte", "referencia_documental") and h.get("valor") is not None}
+    hechos = [h for r in referencias for h in vinculados.get(r, []) if h.get("valor") is not None]
+    medidas = {h["indicador"] for h in hechos
+               if h["indicador"] not in ("corte", "referencia_documental", "lote_sin_muestras", "costo_por_conciliar")}
     if (_TARIFA.search(consulta) and _POR_DIA.search(consulta)
-            and not any(h.get("unidad") == "clp/dia" and h["indicador"] in medidas
-                        for r in referencias for h in vinculados.get(r, []))):
+            and not any(h.get("unidad") == "clp/dia" and h["indicador"] in medidas for h in hechos)):
         return "¿Qué fuente respalda el costo por día y en qué condiciones se aplica?"
     if ("lote" in consulta and "muestr" in consulta and _EXCLUSION.search(consulta)
-            and "lote_sin_muestras" not in medidas):
+            and not any(h["indicador"] == "lote_sin_muestras" for h in hechos)):
         return "¿Qué registro de laboratorio identifica el lote sin muestras?"
     if _SALIDA.search(consulta) and "salida_patio" not in medidas:
         return pedir_medida(consulta)
     if _PORCENTAJE.search(consulta):
-        porcentajes = {h["indicador"] for r in referencias for h in vinculados.get(r, [])
+        porcentajes = {h["indicador"] for h in hechos
                        if h.get("unidad") == "%" and h["indicador"] in medidas}
         if "observacion" in consulta and "superficie" in consulta:
             porcentajes &= {"observado_lote_pct"}

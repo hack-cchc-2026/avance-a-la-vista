@@ -98,7 +98,8 @@ El atraso del plan parcial es atraso_parcial_dias en días. Es una proyección d
 si se cumple la segunda entrega, distinta del atraso_neto_dias del envío único.
 El historial de pedidos está en comparar_despachos. Para contar retrasos de la serie usa
 entregas_tardias, unidad entregas, sin historica (es el informe vigente de pedidos previos).
-Incluye el tamaño de la serie entregas_observadas en entregas como segunda meta.
+El tamaño de la serie entregas_observadas ya acompaña al recuento. Basta la meta del
+recuento salvo que el usuario pida el total explícitamente.
 Para el desfase de un compromiso frente a la salida prevista contrasta desfase_dias,
 holgura_suministro_dias y atraso_neto_dias como metas distintas. Usa el contexto
 de la conversación para distinguir una entrega del proveedor de la holgura del programa.

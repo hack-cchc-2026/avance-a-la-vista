@@ -71,7 +71,7 @@ def comprobar(frase, contexto, vincular):
     if _EXCLUSION.search(frase) and LOTE.search(frase):
         lotes = {l.upper() for l in LOTE.findall(frase)}
         if len(lotes) != 1 or re.search(
-                r"\b(?:no (?:quedo|esta|fue excluido)|no es cierto|fall\w*|defect\w*|causa|"
+                r"\b(?:no (?:quedo|esta|fue excluido|es|era)|fall\w*|defect\w*|causa|"
                 r"incumpl\w*|cumpl\w*|aprobad\w*|rechazad\w*)\b", frase):
             raise ValueError("Separa el lote sin muestras de cualquier resultado o conclusión sobre su calidad.")
         opciones = [(k, h) for k, h in contexto if h.indicador == "lote_sin_muestras" and h.orden in lotes]

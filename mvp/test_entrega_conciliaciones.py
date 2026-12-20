@@ -33,7 +33,6 @@ OBJETIVOS = {
     "sin_orden_firmada": "Verificar si la bitácora de CC-3 acredita una fecha de pago.",
     "tarifa_diaria_clp": "Verificar la tarifa de extensión por día de atraso final.",
     "entregas_tardias": "Contar los pedidos tardíos del historial de entregas.",
-    "entregas_observadas": "Comprobar el total de pedidos anteriores en la serie.",
     "atraso_parcial_dias": "Atraso del plan parcial de suministro si se cumple la segunda entrega.",
     "atraso_expreso_dias": "Proyección de atraso del despacho expreso.",
     "menor_costo": "Identificar la alternativa de menor costo incremental.",
@@ -51,7 +50,7 @@ OBJETIVOS = {
 
 @unittest.skipUnless(importlib.util.find_spec("grail"), "Requiere graphgrail")
 class Entrega(unittest.TestCase):
-    def consultar(self, demo, dia, herramienta, pregunta, resultados, folios):
+    def consultar(self, demo, dia, herramienta, pregunta, resultados, folios, *, contexto=()):
         caso = test_actas_grail.Citas()
         caso.setUp()
         self.addCleanup(caso.doCleanups)
@@ -83,8 +82,7 @@ class Entrega(unittest.TestCase):
             if indicador == "utilidad_inicial_clp":
                 meta["historica"] = True
             metas.append(meta)
-            if frase:
-                lineas.append(f"Partida {codigo} al 2030-06-{dia}. {frase} [E1].")
+            lineas.append(f"Partida {codigo} al 2030-06-{dia}. {frase} [E1].")
         respuesta = "\n".join(lineas)
         turnos = [plan(*metas), conforme(len(metas)), llamadas(peticion("n", herramienta, partida=codigo)), fin(respuesta)]
         with patch("gateway.opciones", return_value=[dict(id="deepseek")]), patch("gateway.turno", side_effect=turnos):
@@ -96,12 +94,13 @@ class Entrega(unittest.TestCase):
         self.assertTrue(folios <= {c["folio"] for c in chat["citas_actas"] if c["cita"] == "E1"})
         if indicador in ("ejecutado_sin_cobertura_clp", "sin_orden_firmada", "atraso_parcial_dias",
                          "sin_transferencia", "atraso_expreso_dias", "espera_clp",
-                         "tarifa_diaria_clp", "entregas_observadas"):
+                         "tarifa_diaria_clp", "entregas_tardias"):
             self.assertEqual(folios, {c["folio"] for c in chat["citas_actas"]})
         clave, datos = next(iter(json.loads(chat["pasos"][0]["dato"]).items()))
         hechos = {}
         harness.verificar(chat["conclusion"], {"1": dict(codigo=clave, datos=datos)}, hechos)
-        self.assertEqual([h["ruta"] for h in hechos["1"]], ["/" + r[0] for r in resultados])
+        rutas = [r[0] for r in resultados] + list(contexto)
+        self.assertEqual([h["ruta"] for h in hechos["1"]], ["/" + r for r in rutas])
         for h in hechos["1"]:
             self.assertEqual((h["partida"], h["corte"]), (codigo, f"2030-06-{dia}"))
 
@@ -175,8 +174,8 @@ class Entrega(unittest.TestCase):
 
     def test_05_p06(self):
         self.consultar(5, 16, "comparar_despachos", "¿Cuántas entregas fueron tardías?", [
-            ("entregas_tardias", "entregas", "Fueron tardías 4 de 5 entregas"),
-            ("entregas_observadas", "entregas", None)], {"D06"})
+            ("entregas_tardias", "entregas", "Fueron tardías 4 de 5 entregas")],
+            {"D06"}, contexto=["entregas_observadas"])
 
     def test_05_p12(self):
         self.consultar(5, 18, "comparar_despachos", "¿Cuál es el atraso bajo el plan parcial?", [

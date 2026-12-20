@@ -241,6 +241,10 @@ def extraer(dato, ruta="", partida="", corte="", u="", historico=False, campo=""
                 if not retrabajo.acreditado(dato, indicador):
                     continue
                 fuente = dato["fuentes"][rol]
+                if indicador == "costo_por_conciliar":
+                    yield Hecho(f"{ruta}/{indicador}", dato["partida"], indicador, dato[indicador],
+                                "", fuente["corte"], "vigente", False, relacion=indicador, folio=fuente["folio"])
+                    continue
                 u = "clp/" + unidad(dato["unidad"]) if indicador == "tarifa_clp" else medida(indicador, dato["unidad"])
                 yield Hecho(f"{ruta}/{indicador}", dato["partida"], indicador, str(dato[indicador]),
                             u, dato["corte"], "conciliado", False,

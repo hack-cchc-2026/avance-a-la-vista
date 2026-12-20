@@ -67,6 +67,21 @@ class TarifaDiaria(unittest.TestCase):
         with self.assertRaises(ValueError):
             verificar("DS", self.datos, "Llegaron tarde 4 de 6 entregas anteriores [E1].")
 
+    def test_el_total_de_una_oferta_no_resuelve_una_pregunta_por_dia(self):
+        nombre = "comparar_despachos"
+        herramienta = harness.Herramienta("Despachos", {"partida": {"type": "string"}}, ("partida",),
+                                          lambda partida: self.datos, "DS")
+        catalogo = {k: herramienta for k in ("cierre", "buscar_grail", nombre)}
+        meta = dict(objetivo="Medir el costo de la opción expresa", herramientas=[nombre],
+                    partida="TAB", indicador="expreso_clp")
+        turnos = [plan(meta), conforme(), llamadas(peticion("d", nombre, partida="TAB")),
+                  fin("Costo del expreso 16000000 CLP [E1].")]
+        with patch("gateway.turno", side_effect=turnos):
+            res = list(harness.investigar(DIA, [], catalogo, lambda: None))[-1]
+        self.assertEqual(res["parcial"], "fuentes")
+        self.assertIn("por día", res["texto"])
+        self.assertNotIn("16000000", res["texto"])
+
 
 class SaldoReparacion(unittest.TestCase):
     def test_la_estimacion_del_saldo_no_liquida_costos_previos(self):
@@ -77,6 +92,25 @@ class SaldoReparacion(unittest.TestCase):
         self.assertIsNone(datos["costo_incurrido_clp"])
         with self.assertRaises(ValueError):
             verificar("RT", datos, "Costo incurrido de retrabajo 32000000 CLP [E1].")
+
+    def test_el_costo_pendiente_de_liquidar_requiere_constancia_en_la_reinspeccion(self):
+        datos = rt.calcular()
+        texto = "Falta liquidar el costo ya incurrido según E03 [E1]."
+        h, = verificar("RT", datos, texto)
+        self.assertEqual((h["indicador"], h["folio"], h.get("unidad", "")), ("costo_por_conciliar", "E03", ""))
+        self.assertTrue(pendiente("¿Cuánto costaron las reparaciones?", "RT", datos, "Falta liquidar el costo ya incurrido"))
+        recibida, = verificar("RT", datos, "Correcciones recibidas y firmadas por inspección 200 m² (E03) [E1].")
+        self.assertEqual(recibida["indicador"], "recibido_adicional")
+        for falso in (texto.replace("E03", "D04"), texto.replace("Falta liquidar", "Ya se liquidó"),
+                      texto.replace("Falta liquidar", "No falta liquidar")):
+            with self.subTest(falso=falso), self.assertRaises(ValueError):
+                verificar("RT", datos, falso)
+        for cambio in (dict(truncado=True), dict(restringida=True),
+                       dict(texto=rt.DOCS[-1]["texto"].split("Falta liquidar")[0])):
+            sin_nota = rt.calcular([*rt.DOCS[:-1], dict(rt.DOCS[-1], **cambio)])
+            self.assertNotIn("costo_por_conciliar", sin_nota)
+            with self.assertRaises(ValueError):
+                verificar("RT", sin_nota, texto)
 
 
 class Muestreo(unittest.TestCase):
@@ -105,10 +139,12 @@ class Muestreo(unittest.TestCase):
                 verificar("GRAIL", datos, EXCLUSION+" [E1].")
         for frase in (EXCLUSION.replace("L8", "L7"), EXCLUSION.replace("E01", "D05"),
                       "El lote L8 no quedó fuera del muestreo según E01",
+                      "L8 no es el lote sin muestras según E01",
                       "L8 quedó fuera del muestreo y se confirmó su falla según E01"):
             with self.subTest(frase=frase), self.assertRaises(ValueError):
                 verificar("GRAIL", self.datos, frase+" [E1].")
         self.assertTrue(pendiente(MUESTRA, "GRAIL", self.datos, "Constan los lotes L7 y L8 en E01"))
+        self.assertTrue(pendiente("¿Cuántas muestras se recibieron?", "GRAIL", self.datos, EXCLUSION))
         self.assertFalse(pendiente("¿Qué acta menciona lotes?", "GRAIL", self.datos, "El acta E01 menciona lotes"))
 
     @unittest.skipUnless(importlib.util.find_spec("grail"), "Requiere graphgrail")
