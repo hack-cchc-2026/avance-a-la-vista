@@ -7,6 +7,7 @@ import re
 import unicodedata
 
 import fragmentos_grail as fragmentos
+import fusion_grail
 import semantica_grail
 
 EXTRACTOR = "contexto-obra-es-2"
@@ -97,25 +98,6 @@ def _bm25(q, fila, frecuencias, cantidad, promedio):
                * fila[k] * 2.2 / (fila[k] + ajuste) for k in q.keys() & fila.keys())
 
 
-def _ordenar(consulta, listas, limite):
-    try:
-        from fusion_grail import fusionar
-    except ModuleNotFoundError as exc:
-        if exc.name != "fusion_grail":
-            raise
-    else:
-        return fusionar(consulta, listas, limite)
-    # Índice autónomo sin el componente opcional de reordenamiento.
-    puntajes, candidatos = Counter(), {}
-    for nombre, filas in listas.items():
-        escala = filas[0]["puntaje"] if filas else 1
-        for fila in filas:
-            clave = fila["i"], fila["j"]
-            candidatos[clave] = fila
-            puntajes[clave] += fila["puntaje"] / escala * (0.1 if nombre == "grafo" else 1)
-    return [candidatos[k] for k, _ in puntajes.most_common()]
-
-
 def recuperar(proyecto, documentos, consulta, modo, limite):
     """Cada documento proviene del cruce GRAIL/SQLite de un solo proyecto."""
     q = conceptos(consulta)
@@ -170,7 +152,7 @@ def recuperar(proyecto, documentos, consulta, modo, limite):
     for lista in listas.values():
         lista.sort(key=lambda c: -c["puntaje"])
     elegidos = {}
-    for c in _ordenar(consulta, listas, limite):
+    for c in fusion_grail.fusionar(consulta, listas):
         elegidos.setdefault(c["i"], c)
     orden = list(elegidos)
     estados = {}

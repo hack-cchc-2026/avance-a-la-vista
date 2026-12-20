@@ -49,6 +49,7 @@ OMITIR = {
     "codigo",
     "filas_csv",
     "origen",
+    "procedencia",
     "examinados",
     "pendientes",
     "ultima_version_verificada",
