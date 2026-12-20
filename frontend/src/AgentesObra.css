@@ -105,6 +105,31 @@
 .ao form {
   gap: 16px;
 }
+.ao-alcance {
+  margin-top: 16px;
+  font-size: var(--texto-control);
+  text-wrap: pretty;
+}
+.ao-compositor {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+}
+.ao-envio {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  scroll-margin-block-end: min(32vh, 190px);
+}
+.ao-envio [role='status'] {
+  color: var(--navy);
+  font-size: var(--texto-control);
+  font-weight: 500;
+}
+.ao-envio .ao-parcial[role='status'] {
+  color: var(--accent-text);
+}
 .ao form .ao-linea {
   align-items: end;
 }

@@ -140,7 +140,7 @@ function Seguimiento({ obra, consultar, ficha }: Pick<Props, 'obra' | 'consultar
           <div className="ct-juntos">
             <h2 id="ro-criticas">Partidas críticas abiertas</h2>
             <button className="linkbtn" onClick={() => ficha(true)}>
-              <I name="ListChecks" /> Partidas
+              <I name="ListChecks" /> {obra.archivada ? 'Ver programación' : 'Abrir programación'}
             </button>
           </div>
           {criticas.length ? (
@@ -216,12 +216,19 @@ export function ResumenObra({ obra, rol, volver, ficha, consultar, evolucion, im
               </button>
             )}
             {conPartidas && (
-              <button className="vbtn" onClick={() => consultar()}>
+              <button className="vbtn" onClick={() => consultar()} aria-describedby="ro-consulta">
                 <I name="MessageSquareText" size={16} /> Consultar a OdinIA
               </button>
             )}
           </div>
         </div>
+        {conPartidas && (
+          <p id="ro-consulta" className="ct-meta">
+            {obra.archivada || rol === 'lector'
+              ? 'En OdinIA puedes revisar las alertas, las actas y las promesas por partida.'
+              : 'Pregunta a OdinIA por costos y plazos de la obra o revisa alertas, actas y promesas por partida.'}
+          </p>
+        )}
       </header>
       {conPartidas ? (
         <Seguimiento obra={obra} consultar={consultar} ficha={ficha} />

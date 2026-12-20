@@ -20,7 +20,10 @@ import { ResumenObra } from './ResumenObra'
 import './cartera.css'
 import { EstadoServidor } from './EstadoServidor'
 import { Evolucion } from './Evolucion'
-import { AgentesObra } from './AgentesObra'
+import { AgentesObra, type PanelObra } from './AgentesObra'
+import { MenuObra, SeccionesObra, seccionesObra, type DetalleObra } from './SeccionesObra'
+import { OfertasObra } from './OfertasObra'
+import { nombreVista, type Seccion } from './secciones'
 
 export type Sesion =
   | CarteraActiva
@@ -304,8 +307,10 @@ type Vista =
   | { pagina: 'obras' | 'cchc' | 'usuarios' | 'perfil' | 'configuracion' }
   | { pagina: 'usuario'; cuenta?: Cuenta }
   | { pagina: 'resumen'; id: number }
+  | { pagina: 'detalle'; id: number; seccion: DetalleObra }
+  | { pagina: 'ofertas'; obra: Obra; partida: string }
   | { pagina: 'obra'; obra?: Obra; irAPartidas?: boolean }
-  | { pagina: 'agentes'; obra: Obra; partida?: string; desdeResumen?: boolean }
+  | { pagina: 'agentes'; obra: Obra; partida?: string; origen: 'Mis obras' | 'Resumen ejecutivo' | 'Evolución'; panel?: PanelObra }
   | { pagina: 'evolucion'; id?: number }
 
 function MisObras({
@@ -382,7 +387,7 @@ function MisObras({
               <button
                 className="linkbtn"
                 aria-describedby={'obra-' + o.id}
-                onClick={() => ir({ pagina: 'agentes', obra: o })}
+                onClick={() => ir({ pagina: 'agentes', obra: o, origen: 'Mis obras' })}
               >
                 Consultar a OdinIA
               </button>
@@ -744,6 +749,7 @@ function Espacio({
     if (location.search !== query) history.replaceState(null, '', location.pathname + query)
   }, [vista, primera])
   const [sucio, editar] = useState(false)
+  const [entrada, cambiarEntrada] = useState(0)
   const [exito, confirmar] = useState('')
   const [accesoRevocado, revocar] = useState(false)
   const principal = useRef<HTMLElement>(null)
@@ -752,7 +758,7 @@ function Espacio({
   const seccion =
     pagina === 'usuario'
       ? 'usuarios'
-      : pagina === 'obra' || pagina === 'resumen' || pagina === 'agentes' || pagina === 'cchc'
+      : pagina === 'obra' || pagina === 'resumen' || pagina === 'agentes' || pagina === 'cchc' || pagina === 'detalle' || pagina === 'ofertas'
         ? 'obras'
         : pagina
   const navegacion = [
@@ -773,9 +779,22 @@ function Espacio({
   }, [sucio])
 
   // El resumen lee la revisión vigente. El editor y las consultas conservan su versión de origen.
-  const idAbierto = vista.pagina === 'resumen' ? vista.id : 'obra' in vista ? vista.obra?.id : undefined
+  const idAbierto = vista.pagina === 'resumen' || vista.pagina === 'detalle' ? vista.id : 'obra' in vista ? vista.obra?.id : undefined
   const seleccionada = datos.obras.find((o) => o.id === idAbierto)
   const sinAcceso = idAbierto !== undefined && !seleccionada
+  const obraMenu = vista.pagina === 'evolucion'
+    ? datos.obras.find(o => o.id === vista.id && !o.archivada)
+    : seleccionada
+  const activa: Seccion =
+    vista.pagina === 'detalle' ? vista.seccion :
+    vista.pagina === 'ofertas' ? (obraMenu?.partidas_con_ofertas?.includes(vista.partida) ? 'Decisión' : 'Partidas') :
+    vista.pagina === 'evolucion' ? 'Análisis' :
+    vista.pagina === 'obra' ? 'Partidas' :
+    vista.pagina === 'agentes' ?
+      (vista.panel === 'Gemelos' || vista.panel === 'Promesas' ? vista.panel : 'Chat') : 'Resumen'
+  useEffect(() => {
+    document.title = obraMenu ? nombreVista(activa) + ' — ' + obraMenu.nombre + ' — OdinIA' : 'OdinIA'
+  }, [activa, obraMenu?.nombre])
   useEffect(() => {
     if (!sinAcceso) return
     editar(false)
@@ -794,14 +813,19 @@ function Espacio({
     revocar(false)
     confirmar(aviso)
     editar(false)
+    if (v.pagina === 'agentes') cambiarEntrada(n => n + 1)
     cambiar(v)
     if (v.pagina === 'configuracion') history.replaceState(null, '', location.pathname + '?vista=configuracion')
     else if (pagina === 'configuracion' || (pagina === 'evolucion' && v.pagina !== 'evolucion'))
       history.replaceState(null, '', location.pathname)
     window.scrollTo(0, 0)
-    principal.current?.focus({ preventScroll: true })
+    const enfocar = () => principal.current?.focus({ preventScroll: true })
+    // El contenido principal sigue inerte hasta que se desmonte el menú modal.
+    if (document.querySelector('dialog[open]')) requestAnimationFrame(enfocar)
+    else enfocar()
   }
   function ir(v: Vista) {
+    if (ocupado) return
     if (pagina === 'perfil' && v.pagina === 'perfil') return
     if (v.pagina === 'evolucion' && !v.id) {
       if (
@@ -814,6 +838,29 @@ function Espacio({
     if (!descartar()) return
     mostrar(v)
     if (v.pagina === 'obras' || v.pagina === 'usuarios') ejecutar(recargar)
+  }
+  function navegarObra(destino: Seccion) {
+    const obra = obraMenu
+    if (!obra || !seccionesObra(obra).includes(destino)) return
+    const id = obra.id
+    if (destino === 'Resumen') return ir({ pagina: 'resumen', id })
+    if (destino === 'Decisión') {
+      const partida = obra.partidas_con_ofertas?.[0]
+      if (partida && (vista.pagina !== 'ofertas' || activa !== 'Decisión' || vista.obra.revision !== obra.revision))
+        ir({ pagina: 'ofertas', obra, partida })
+      return
+    }
+    if (destino === 'Chat' || destino === 'Promesas' || destino === 'Gemelos') {
+      const panel = destino === 'Chat' ? 'Consultar' : destino
+      if (vista.pagina === 'agentes' && (vista.panel ?? 'Consultar') === panel) return
+      const actual = 'partida' in vista ? vista.partida : undefined
+      const partida = destino === 'Promesas' && !obra.partidas_con_promesas?.includes(actual ?? '')
+        ? obra.partidas_con_promesas?.[0]
+        : actual
+      ir({ pagina: 'agentes', obra, partida, panel, origen: 'Resumen ejecutivo' })
+    } else if (destino !== 'Importar') {
+      ir({ pagina: 'detalle', seccion: destino, id })
+    }
   }
   // Conservar el borrador ante un conflicto sin reintentar con una revisión distinta.
   const desactualizado =
@@ -841,7 +888,8 @@ function Espacio({
     })
   }
   return (
-    <div className="ct" aria-busy={ocupado}>
+    <div className={obraMenu ? 'ct espacio51 ct-obra' : 'ct'} aria-busy={ocupado}>
+      {obraMenu && <MenuObra key={obraMenu.id} obra={obraMenu} vista={activa} ir={navegarObra} ocupado={ocupado} />}
       <header className="ct-barra">
         <div className="ct-ancho">
           <Marca />
@@ -853,7 +901,7 @@ function Espacio({
                     key={id}
                     disabled={ocupado}
                     aria-current={seccion === id ? 'page' : undefined}
-                    onClick={() => ir({ pagina: id })}
+                  onClick={() => ir(id === 'evolucion' && obraMenu && !obraMenu.archivada ? { pagina: id, id: obraMenu.id } : { pagina: id })}
                   >
                     {texto}
                   </button>
@@ -901,7 +949,7 @@ function Espacio({
           className="ct-vista"
           disabled={ocupado}
           onChange={() => {
-            if (pagina !== 'agentes' && pagina !== 'evolucion' && pagina !== 'resumen') editar(true)
+            if (pagina === 'obra' || pagina === 'usuario' || pagina === 'perfil' || pagina === 'cchc' || pagina === 'configuracion') editar(true)
             confirmar('')
             limpiar()
           }}
@@ -912,8 +960,29 @@ function Espacio({
               id={vista.id}
               abrir={(id) => ir({ pagina: 'evolucion', id })}
               ficha={(obra) => ir({ pagina: 'obra', obra })}
-              investigar={(obra, partida) => ir({ pagina: 'agentes', obra, partida })}
+              investigar={(obra, partida) => ir({ pagina: 'agentes', obra, partida, origen: 'Evolución' })}
               actualizado={recargar}
+            />
+          )}
+          {vista.pagina === 'detalle' && seleccionada && (
+            <SeccionesObra
+              key={vista.id + ':' + vista.seccion}
+              obra={seleccionada} seccion={vista.seccion} lector={datos.yo.rol === 'lector'}
+              consultar={partida => ir({ pagina: 'agentes', obra: seleccionada, partida, origen: 'Resumen ejecutivo' })}
+              ofertas={partida => ir({ pagina: 'ofertas', obra: seleccionada, partida })}
+              ficha={() => ir({ pagina: 'obra', obra: seleccionada, irAPartidas: true })}
+              evolucion={() => ir({ pagina: 'evolucion', id: seleccionada.id })}
+            />
+          )}
+          {vista.pagina === 'ofertas' && seleccionada && (
+            <OfertasObra
+              key={[vista.obra.id, vista.obra.revision, vista.partida].join(':')}
+              obra={vista.obra.revision === seleccionada.revision ? seleccionada : vista.obra}
+              codigo={vista.partida}
+              desactualizada={vista.obra.revision !== seleccionada.revision}
+              volver={() => ir({ pagina: 'detalle', seccion: 'Partidas', id: seleccionada.id })}
+              elegir={partida => ir({ pagina: 'ofertas', obra: seleccionada, partida })}
+              ejecutar={ejecutar} editar={editar} recargar={recargar}
             />
           )}
           {vista.pagina === 'resumen' && seleccionada && (
@@ -922,32 +991,35 @@ function Espacio({
               rol={datos.yo.rol}
               volver={() => ir({ pagina: 'obras' })}
               ficha={(irAPartidas) => ir({ pagina: 'obra', obra: seleccionada, irAPartidas })}
-              consultar={(partida) => ir({ pagina: 'agentes', obra: seleccionada, partida, desdeResumen: true })}
+              consultar={(partida) => ir({ pagina: 'agentes', obra: seleccionada, partida, origen: 'Resumen ejecutivo' })}
               evolucion={() => ir({ pagina: 'evolucion', id: seleccionada.id })}
               importar={() => ir({ pagina: 'cchc' })}
             />
           )}
           {vista.pagina === 'agentes' && seleccionada && (
             <AgentesObra
-              key={[vista.obra.id, vista.obra.revision].join(':')}
+              key={[vista.obra.id, vista.obra.revision, entrada].join(':')}
               obra={vista.obra}
               inicial={vista.partida}
-              desdeResumen={vista.desdeResumen}
+              panelInicial={vista.panel}
+              alCambiarPanel={panel => cambiar(actual => actual.pagina === 'agentes' ? { ...actual, panel } : actual)}
+              alCambiarPartida={partida => cambiar(actual => actual.pagina === 'agentes' ? { ...actual, partida } : actual)}
+              origen={vista.origen}
               desactualizada={vista.obra.revision !== seleccionada.revision}
               revisar={recargar}
               recargarObra={(codigo) => {
-                if (vista.desdeResumen && !seleccionada.partidas.some(p => p.codigo === codigo)) {
+                if (!seleccionada.partidas.some(p => p.codigo === codigo)) {
                   ir({ pagina: 'resumen', id: seleccionada.id })
                   return
                 }
-                ir({ ...vista, obra: seleccionada, partida: vista.desdeResumen ? codigo : vista.partida })
+                ir({ ...vista, obra: seleccionada, partida: codigo })
               }}
               lector={datos.yo.rol === 'lector' || vista.obra.archivada}
               volver={() =>
                 ir(
-                  vista.desdeResumen
+                  vista.origen === 'Resumen ejecutivo'
                     ? { pagina: 'resumen', id: seleccionada.id }
-                    : vista.partida ? { pagina: 'evolucion', id: seleccionada.id } : { pagina: 'obras' }
+                    : vista.origen === 'Evolución' ? { pagina: 'evolucion', id: seleccionada.id } : { pagina: 'obras' }
                 )
               }
               ficha={() => ir({ pagina: 'obra', obra: seleccionada })}

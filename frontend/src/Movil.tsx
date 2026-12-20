@@ -5,19 +5,9 @@ import { EstadoServidor } from './EstadoServidor'
 import { fecha } from './formato'
 import { resultado } from './propuesta'
 
-export const vistas = {
-  Resumen: 'LayoutDashboard',
-  Análisis: 'ChartNoAxesCombined',
-  Controller: 'Scan',
-  Gemelos: 'Box',
-  Partidas: 'Layers',
-  Importar: 'CloudUpload',
-  Decisión: 'GitFork',
-  Promesas: 'ClipboardCheck',
-  Archivo: 'FolderOpen',
-  Bitácora: 'History',
-} as const
-export type Vista = keyof typeof vistas
+import { vistas, nombreVista, type Vista, type Seccion } from './secciones'
+export { vistas, type Vista } from './secciones'
+
 const principales: (Vista | 'Chat')[] = ['Resumen', 'Chat', 'Controller', 'Decisión']
 const otras = (Object.keys(vistas) as Vista[]).filter((v) => !principales.includes(v))
 
@@ -34,7 +24,10 @@ type Props = {
 }
 
 export function ContextoMovil({
-  p, obra, mostrarPlazo, children,
+  p,
+  obra,
+  mostrarPlazo,
+  children,
 }: {
   p: Panel
   obra: string
@@ -51,18 +44,11 @@ export function ContextoMovil({
         <span className="sr-only">Ver detalles del cierre</span>
       </button>
       {detalle && (
-        <Modal
-          kind="hoja"
-          title="Cierre de obra"
-          sub={obra}
-          close={() => abrir(false)}
-        >
+        <Modal kind="hoja" title="Cierre de obra" sub={obra} close={() => abrir(false)}>
           <dl className="detalle-cierre">
             <div>
               <dt>Corte</dt>
-              <dd>
-                {fecha(p.calculo.corte, true)}
-              </dd>
+              <dd>{fecha(p.calculo.corte, true)}</dd>
             </div>
             <div>
               <dt>Moneda</dt>
@@ -70,9 +56,7 @@ export function ContextoMovil({
             </div>
             <div>
               <dt>Dotación</dt>
-              <dd>
-                {p.activo.personas} personas en P165
-              </dd>
+              <dd>{p.activo.personas} personas en P165</dd>
             </div>
             <div>
               <dt>Plazo</dt>
@@ -101,10 +85,61 @@ function siguiente({ p, ir, verPartida, verDireccion, vista }: Props): [string, 
 
 export function PieMovil(props: Props) {
   const { p, vista, ir, buscar, chat, conCarga } = props
+  return (
+    <PieSecciones
+      vista={vista}
+      directas={principales}
+      ir={(v) => (v === 'Chat' ? chat() : ir(v))}
+      acceso={props.lector ? null : siguiente(props)}
+      resumen={resultado(p.activo)}
+      mas={(desdeHoja) => (
+        <>
+          <div className="otras-vistas">
+            {otras.map((v) => (
+              <button
+                key={v}
+                aria-current={v === vista ? 'page' : undefined}
+                onClick={() => desdeHoja(() => ir(v))}
+              >
+                <I name={vistas[v]} />
+                {v}
+                {v === 'Importar' && conCarga && <small>Carga pendiente</small>}
+                <I name="ChevronRight" />
+              </button>
+            ))}
+            <button onClick={() => desdeHoja(buscar)}>
+              <I name="Search" />
+              Buscar
+            </button>
+          </div>
+          <EstadoServidor />
+        </>
+      )}
+    />
+  )
+}
+
+export function PieSecciones({
+  vista,
+  directas,
+  ir,
+  acceso,
+  resumen,
+  mas: opciones,
+  bloqueado,
+}: {
+  vista: Seccion
+  directas: Seccion[]
+  ir: (v: Seccion) => void
+  resumen?: string
+  acceso?: [string, () => void] | null
+  mas?: (elegir: (accion: () => void) => void) => React.ReactNode
+  bloqueado?: boolean
+}) {
   const [mas, abrir] = useState(false)
   const pie = useRef<HTMLDivElement>(null)
-  const indice = principales.indexOf(vista)
-  const acceso = props.lector ? null : siguiente(props)
+  const indice = directas.indexOf(vista)
+  const columnas = directas.length + (opciones ? 1 : 0)
 
   useLayoutEffect(() => {
     const barra = pie.current!
@@ -137,61 +172,54 @@ export function PieMovil(props: Props) {
       <div ref={pie} className="pie-movil" data-cierre={acceso ? true : undefined}>
         {acceso && (
           <div className="accion-movil">
-            <span>{resultado(p.activo)}</span>
+            <span>{resumen}</span>
             <button className="vbtn primary" onClick={acceso[1]}>
               {acceso[0]}
             </button>
           </div>
         )}
-        <div role="navigation" aria-label="Secciones" className="destinos">
+        <div
+          role="navigation"
+          aria-label="Secciones"
+          className="destinos"
+          style={{ gridTemplateColumns: `repeat(${columnas}, minmax(0, 1fr))` }}
+        >
           <i
             aria-hidden="true"
             style={{
-              transform: 'translateX(' + (indice < 0 ? principales.length : indice) * 100 + '%)',
+              width: 100 / columnas + '%',
+              visibility: indice < 0 && !opciones ? 'hidden' : undefined,
+              transform: 'translateX(' + (indice < 0 ? directas.length : indice) * 100 + '%)',
             }}
           />
-          {principales.map((v) => (
-            <button key={v} aria-current={v === vista ? 'page' : undefined} onClick={() => v === 'Chat' ? chat() : ir(v)}>
+          {directas.map((v) => (
+            <button
+              key={v}
+              aria-current={v === vista ? 'page' : undefined}
+              disabled={bloqueado}
+              onClick={() => ir(v)}
+            >
               <I name={v === 'Chat' ? 'MessageSquareText' : vistas[v]} size={19} />
-              {v === 'Resumen' ? 'Hoy' : v === 'Chat' ? 'Chat IA' : v}
+              {nombreVista(v)}
             </button>
           ))}
-          <button
-            aria-current={indice < 0 ? 'page' : undefined}
-            aria-haspopup="dialog"
-            aria-expanded={mas}
-            onClick={() => abrir(true)}
-          >
-            <I name="Ellipsis" size={20} />
-            Más
-          </button>
+          {opciones && (
+            <button
+              disabled={bloqueado}
+              aria-current={indice < 0 ? 'page' : undefined}
+              aria-haspopup="dialog"
+              aria-expanded={mas}
+              onClick={() => abrir(true)}
+            >
+              <I name="Ellipsis" size={20} />
+              Más
+            </button>
+          )}
         </div>
       </div>
-      {mas && (
-        <Modal
-          kind="hoja"
-          title="Más opciones"
-          close={() => abrir(false)}
-        >
-          <div className="otras-vistas">
-            {otras.map((v) => (
-              <button
-                key={v}
-                aria-current={v === vista ? 'page' : undefined}
-                onClick={() => desdeHoja(() => ir(v))}
-              >
-                <I name={vistas[v]} />
-                {v}
-                {v === 'Importar' && conCarga && <small>Carga pendiente</small>}
-                <I name="ChevronRight" />
-              </button>
-            ))}
-            <button onClick={() => desdeHoja(buscar)}>
-              <I name="Search" />
-              Buscar
-            </button>
-          </div>
-          <EstadoServidor />
+      {mas && opciones && (
+        <Modal kind="hoja" title="Más opciones" close={() => abrir(false)}>
+          {opciones(desdeHoja)}
         </Modal>
       )}
     </>

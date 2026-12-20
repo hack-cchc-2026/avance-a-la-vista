@@ -9,6 +9,8 @@ const readline = require('node:readline')
 const frontend = path.resolve(__dirname, '..')
 const raiz = path.dirname(frontend)
 const puertos = {
+  obras226: 18908,
+  chatPropio: 18907,
   resumenObra: 18905,
   consistencia: 18904,
   chat55: 18903,

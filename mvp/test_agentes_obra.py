@@ -75,6 +75,10 @@ class Agentes(unittest.TestCase):
     def test_promesa(self):
         argumentos = dict(meta="2030-01-11",responsable="Prueba",evidencia="Acta de arranque")
         v = self.escribir("promesa",**argumentos)
+        sur, norte = self.api()["obras"]
+        self.assertEqual(sur["partidas_con_promesas"], [])
+        self.assertEqual(norte["partidas_con_promesas"], ["A"])
+        self.assertEqual(norte["verificadas"], 0)
         self.assertIn("en riesgo",v["alertas"][0]["detalle"])
         self.escribir("promesa",422,**argumentos)
         self.assertIsNone(self.ver(id=2)["abierta"])
@@ -88,6 +92,7 @@ class Agentes(unittest.TestCase):
         self.api("agentes",self.base,409)
         self.base["revision"]=2
         self.assertIsNone(self.escribir("resultado",**cierre)["abierta"])
+        self.assertEqual(self.api()["obras"][1]["partidas_con_promesas"], ["A"])
 
     @patch("gateway.opciones",return_value=[dict(id="deepseek")])
     def test_fuentes(self,_):

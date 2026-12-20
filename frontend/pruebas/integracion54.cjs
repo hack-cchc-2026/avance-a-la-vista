@@ -23,7 +23,7 @@ async function probar() {
     p.on('pageerror', (e) => errores.push(e.message))
     await p.route('**/*', (r) => {
       const url = r.request().url()
-      if (!url.startsWith(base + '/') || url.includes('/api/chat/eventos')) {
+      if (!url.startsWith(base + '/') || url.includes('/chat/eventos')) {
         errores.push('Salida no permitida')
         return r.abort()
       }
@@ -179,7 +179,7 @@ async function probar() {
     await foto('aprobacion', 390)
     const { tarea } = await envio('Aprobar y crear tarea', 'decision')
     await clic('Revisar tarea')
-    await clic('Actas')
+    await p.locator('.ao-tabs').getByRole('button', { name: 'Actas', exact: true }).click()
     await p.getByText('Tarea #' + tarea + ' en ELE', { exact: true }).waitFor()
     const registro = await acta(
       'ELE. Avance validado 46 un.\nELE. Costo real 5888000 CLP.',
@@ -210,7 +210,7 @@ async function probar() {
         .getByRole('button', { name: 'Consultar a OdinIA', exact: true })
         .click()
       await p.getByRole('combobox', { name: 'Partida', exact: true }).selectOption('EST')
-      await clic('Promesas')
+      await p.locator('.ao-tabs').getByRole('button', { name: 'Promesas', exact: true }).click()
     }
     await semana(otra, 'recuperacion', 1)
     await promesas()

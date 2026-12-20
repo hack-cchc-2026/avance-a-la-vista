@@ -116,7 +116,7 @@ async function probar() {
     await resumen.getByText(/Revisión 2/).waitFor()
     assert.match(await resumen.innerText(), /Margen\s*3,12\s*%/)
     await consultar('Consultar a OdinIA', 'P01')
-    await boton('Partidas').press('Enter')
+    await boton('Abrir programación').press('Enter')
     await p.getByRole('heading', { name: 'Partidas y programación' }).and(p.locator(':focus')).waitFor()
     await boton('Volver a mis obras').click()
     await abrir(obra.nombre)

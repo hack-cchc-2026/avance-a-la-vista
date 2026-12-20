@@ -16,6 +16,11 @@
 .ro .ct-titulo {
   margin-bottom: 4px;
 }
+.ro #ro-consulta {
+  margin-top: 8px;
+  justify-content: flex-end;
+  line-height: 1.5;
+}
 .ro .ct-meta,
 .ro .cifras51 small,
 .ro dt {

@@ -20,6 +20,7 @@ import agentes_obra
 import correcciones
 import evolucion
 import causas_corte
+import ofertas_obra
 from obras import exigir, cadena, numero, validar
 
 ROLES = ("administrador","editor","lector")
@@ -69,6 +70,7 @@ def preparar(al_abrir=None):
         procedencia_obra.preparar(con)
         causas_corte.preparar(con)
         evolucion.preparar(con)
+        ofertas_obra.preparar(con)
         import memoria_ejecutiva
         memoria_ejecutiva.preparar(con)
 
@@ -239,14 +241,17 @@ def flash_configurado():
 
 def panel(con,u):
     obras = []
+    con_ofertas = ofertas_obra.partidas_por_obra(con)
     ensayos = {x[0] for x in con.execute("SELECT obra FROM ensayos_semana")}
     for r in con.execute("SELECT * FROM proyectos WHERE id>0 ORDER BY id DESC"):
         if acceso(u,r["id"]):
             historial = [dict(x) for x in con.execute("""SELECT revision,autor,accion,fecha FROM cambios
                 WHERE obra=? ORDER BY id DESC LIMIT 20""",(r["id"],))]
             abiertos = [x[0] for x in con.execute("SELECT partida FROM casos WHERE obra=? AND estado='abierto' ORDER BY id",(r["id"],))]
-            promesas = agentes_obra.indice_obra.historial(con,r["id"])
+            promesas, con_promesas = agentes_obra.indice_obra.seguimiento(con,r["id"])
             obras.append(dict(id=r["id"],semanal=r["id"] in ensayos,revision=r["revision"],archivada=bool(r["archivada"]),
+                              partidas_con_ofertas=con_ofertas.get(r["id"], []),
+                              partidas_con_promesas=con_promesas,
                               sintetico=procedencia_obra.sintetico(con,r["id"]), abiertos=abiertos,cumplidas=sum(x[3] for x in promesas),verificadas=len(promesas),
                               historial=historial,**json.loads(r["contenido"])))
     return dict(yo=publico(u),obras=obras,flash=flash_configurado(),demo=bool(acceso(u,0) and con.execute(
@@ -337,6 +342,8 @@ def operar(metodo,ruta,cuerpo,sid):
             elif ruta=="/api/gestion/simular":
                 import intervencion
                 return intervencion.simular(con,b,u),None
+            elif ruta=="/api/gestion/ofertas":
+                return ofertas_obra.operar(con,b,u),None
             elif ruta=="/api/gestion/evolucion":
                 return evolucion.consultar(con,b,u),None
             elif ruta=="/api/gestion/semanal":

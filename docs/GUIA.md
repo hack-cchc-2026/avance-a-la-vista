@@ -53,7 +53,15 @@ En **Hoy**, abre **Ver desglose del impacto** y luego **Comparar escenarios**. C
 - **Carga múltiple.** En **Importar**, elige el ejemplo de carga múltiple. Revisa la vista previa antes de confirmar. En **Hoy** despliega la partida P165 y pasa de 8 a 12 personas. Se recuperan cuatro días y quedan tres de atraso.
 - **Cambio de ruta.** Tras confirmar el ejemplo 04, P040 determina la fecha. Compara las 12 personas en **Decisión**. La aplicación muestra el costo adicional y bloquea el refuerzo que no recupera días.
 - **Evidencia.** En el chat adjunta y archiva por separado las dos actas de [demo-documental](../mvp/demo-documental/) con fecha 2030-04-15. Revisa en **Archivo** las diferencias de personal y materiales. La revisión humana resuelve la discrepancia.
-- **Otras obras.** Desde **Mis obras** crea una obra con partidas y abre su Controller. Para vigilancia y ensayos semanales abre **Seguimiento y cortes semanales**. El [guion de cuatro semanas](../pruebas/cortes-semanales/README.md) usa otra obra y sus propios CSV. En esa misma vista, **Controller ejecutivo** permite comparar las obras y consultar los informes diarios. El enlace de OdinIA vuelve a la cartera.
+
+### Consultar y comparar en una obra propia
+
+1. En **Mis obras** crea una obra con partidas o [importa el presupuesto y el programa CChC](../pruebas/importacion-b1/README.md). Usa datos sintéticos. Abre la obra para ver **Hoy** y revisa el costo directo en **Análisis**. Las secciones disponibles dependen de los datos de cada obra.
+2. En **Consultar a OdinIA** o **Chat IA** elige una partida. Puedes preguntar por costos, avance y plazos de toda la obra. El historial de conversación es privado por cuenta, obra y partida. Antes de enviar revisa el modelo y el aviso de datos compartidos. Compartir texto de actas es opcional por consulta. Si se interrumpe la respuesta, pulsa **Actualizar** para comprobar si quedó registrada.
+3. En **Partidas**, como editor o administrador, pulsa **Registrar oferta** en una partida pendiente. Indica una referencia, el costo total por ejecutar en CLP y la duración total en días corridos desde el inicio de la partida. El plazo incluye los días transcurridos al corte.
+4. Abre **Decisión** para comparar cada oferta con el plan de esa revisión. La proyección recalcula dependencias, fecha de entrega y utilidad. Conserva los costos reales y gastos generales sin agregar penalizaciones. Una oferta no modifica el programa, aprueba gastos ni crea tareas. Guardar una nueva ficha inicia otra comparación. Archivar y restaurar conserva las ofertas.
+
+Para vigilancia y ensayos semanales abre **Seguimiento y cortes semanales**. El [guion de cuatro semanas](../pruebas/cortes-semanales/README.md) usa otra obra y sus propios CSV. En esa misma vista, **Controller ejecutivo** permite comparar las obras y consultar los informes diarios.
 
 ### Alcance técnico
 

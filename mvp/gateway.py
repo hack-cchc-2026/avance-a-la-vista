@@ -1,4 +1,5 @@
 """Gateway de solo lectura. La URL, el modelo y la clave los controla el servidor."""
+from dataclasses import dataclass
 import http.client
 import json
 import math
@@ -17,6 +18,18 @@ CONFIG = Path(__file__).resolve().parent / ".local" / "proveedores.json"
 
 class NoDisponible(Exception):
     pass
+
+
+@dataclass(frozen=True)
+class PerfilAutorizado:
+    """Datos públicos que vio la persona al autorizar una consulta de obra."""
+    id: str
+    modelo: str
+    externo: bool
+
+
+class PerfilCambiado(Exception):
+    """El destino ya no coincide con la autorización de este turno."""
 
 
 class InterrupcionProveedor(NoDisponible):
@@ -100,7 +113,14 @@ def opciones():
 
 
 def _perfil(nombre):
-    p = configuracion().get(nombre)
+    if isinstance(nombre, PerfilAutorizado):
+        # Comprobar la misma configuración que se usará para enviar cada solicitud.
+        p = configuracion().get(nombre.id)
+        if (not p or nombre.modelo != p["modelo"]
+                or nombre.externo != (not local(urlsplit(p["base"])))):
+            raise PerfilCambiado()
+    else:
+        p = configuracion().get(nombre)
     if not p:
         raise NoDisponible("Servicio sin configurar.")
     try:
