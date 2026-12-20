@@ -84,8 +84,9 @@ def parcial(datos, ref):
     unidad = "día" if diferencia == 1 else "días"
     distancia = f"{diferencia} {unidad} {c['relacion']} de la fecha consultada" if diferencia else "la fecha consultada"
     atraso = "1 día" if datos["atraso"] == 1 else f"{datos['atraso']} días"
+    dictamen = "No es creíble en las condiciones actuales. " if c["relacion"] == "después" else ""
     lineas = [
-        f"Con {datos['personas']} personas, el término proyectado de {c['partida']} es el {c['fin']}, "
+        f"{dictamen}Con {datos['personas']} personas, el término proyectado de {c['partida']} es el {c['fin']}, "
         f"{distancia} ({c['fecha_indicada']}) [{ref}].",
         f"Para la obra, entrega proyectada para {datos['entrega']}, con {atraso} de atraso [{ref}]. "
         f"Hay {datos['confirmados']} de {datos['total_respaldos']} respaldos confirmados [{ref}].",
@@ -95,3 +96,13 @@ def parcial(datos, ref):
         tareas = ", ".join(f"{tema} ({rol})" for tema, rol in pendientes.items())
         lineas.append(f"Falta confirmar {tareas} [{ref}].")
     return "\n\n".join(lineas)
+
+
+def cierre(metas, evidencias):
+    """Ofrecer la redacción del servidor si todo el plan se responde con el contraste de una partida."""
+    if not metas or any(m["herramientas"] != ["evaluar_promesa"] for m in metas):
+        return None
+    for ref, evidencia in evidencias.items():
+        if evidencia["codigo"] == "C01" and evidencia["datos"].get("contraste_partida"):
+            return parcial(evidencia["datos"], f"E{ref}")
+    return None

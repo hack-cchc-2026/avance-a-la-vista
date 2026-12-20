@@ -4,6 +4,7 @@ from unittest.mock import patch
 
 import chat_nativo
 import harness
+import promesa_partida
 import servicio
 import supervisor_grail
 import test_mvp
@@ -41,12 +42,7 @@ class Promesa(unittest.TestCase):
                 "Antes de decidir, confirmar dotación y frentes con Jefatura de terreno, reposición de placa "
                 "con Bodega, fabricación y oferta con Administración y presupuesto con Dirección de obra [E1]."
             )
-            turnos = [plan(meta), conforme(), llamadas(peticion("p", "evaluar_promesa", partida="P165")),
-                      fin(resumen.replace(termino, "2026-04-19")),
-                      fin(resumen.replace("No es creíble.", "La promesa está confirmada.")),
-                      fin(resumen + "\nRuta crítica [E1]."), fin(resumen)]
-            if n == 12:  # El objetivo coincide con la entrega, pero no la acredita.
-                turnos.insert(-1, fin(resumen.replace("entrega proyectada para", "objetivo")))
+            turnos = [plan(meta), conforme(), llamadas(peticion("p", "evaluar_promesa", partida="P165")), fin(resumen)]
             with self.subTest(n=n), patch("gateway.turno", side_effect=turnos) as modelo:
                 r = enviar(self.app, pregunta)
                 self.assertEqual(modelo.call_count, len(turnos))
@@ -75,19 +71,48 @@ class Promesa(unittest.TestCase):
         c = h.ejecutar(partida="P165")["contraste_partida"]
         self.assertEqual((c["fecha_indicada"], c["diferencia_dias"], c["relacion"]), ("2026-04-29", 2, "antes"))
 
-    def test_parcial_no_confunde_el_dictamen_global_con_el_de_la_partida(self):
-        meta = dict(objetivo="Evaluar el término de P165", herramientas=["evaluar_promesa"], indicador="fin")
-        turnos = [plan(meta), conforme(), llamadas(peticion("p", "evaluar_promesa", partida="P165")),
-                  *[fin("P165 termina el 2026-04-19 [E1].")] * 6]
-        with patch("gateway.turno", side_effect=turnos):
-            r = enviar(self.app, "¿Es creíble que P165 termine el 18 de abril?")
-        self.assertEqual(r["parcial"], "cita_invalida")
-        self.assertFalse(r["guardado"])
-        self.assertNotIn("2026-04-19", r["texto"])
-        self.assertNotIn("contradicha", r["texto"])
-        for s in ("2026-04-18", "2026-04-27", "9 días después", "2026-09-04", "Bodega", "[E1]"):
-            self.assertIn(s, r["texto"])
-        self.assertIn("/contraste_partida/fin", [h["ruta"] for h in r["pasos"][0]["hechos"]])
+    def test_borrador_rechazado_cierra_con_el_texto_verificado_del_servidor(self):
+        """Una redacción rechazada no vuelve al modelo. Nunca se publica su contenido."""
+        rechazados = {
+            "fecha inventada": "P165 termina el 2026-04-19 [E1].",
+            "promesa confirmada": "La promesa está confirmada. P165 termina el 2026-04-27 [E1].",
+            "nombre en vez del código": "No es creíble. El pavimento termina el 2026-04-27, no el 2026-04-18 [E1].",
+            "fecha sin formato ISO": "No es creíble. Con 8 personas, P165 termina el 27 de abril [E1].",
+        }
+        una = [dict(objetivo="Evaluar el término de P165", herramientas=["evaluar_promesa"], indicador="fin")]
+        varias = una + [dict(objetivo="Entrega de la obra", herramientas=["evaluar_promesa"], indicador="entrega"),
+                        dict(objetivo="Condiciones pendientes", herramientas=["evaluar_promesa"])]
+        for n, termino, dias, entrega in ((8, "2026-04-27", 9, "2026-09-04"), (12, "2026-04-23", 5, "2026-08-31")):
+            if n == 12:
+                self.app.accion("dotacion", personas=n)
+            antes = self.app.req("estado")
+            for metas in (una, varias):
+                for caso, borrador in rechazados.items():
+                    turnos = [plan(*metas), conforme(len(metas)),
+                              llamadas(peticion("p", "evaluar_promesa", partida="P165")), fin(borrador)]
+                    with self.subTest(n=n, metas=len(metas), caso=caso), \
+                            patch("gateway.turno", side_effect=turnos) as modelo:
+                        r = enviar(self.app, "Prometen terminar P165 el 18 de abril. Es creíble?")
+                        self.assertEqual(modelo.call_count, 4)
+                        self.assertFalse(r.get("parcial"))
+                        self.assertEqual(r["redaccion"], "servidor")
+                        self.assertNotIn("2026-04-19", r["texto"])
+                        self.assertNotIn("confirmada.", r["texto"])
+                        for s in ("No es creíble", "2026-04-18", termino, f"{dias} días después", entrega, "Bodega", "[E1]"):
+                            self.assertIn(s, r["texto"])
+                        self.assertIn("/contraste_partida/fin", [h["ruta"] for h in r["pasos"][0]["hechos"]])
+            self.assertEqual(antes, self.app.req("estado"))
+
+    def test_cierre_no_dictamina_si_la_fecha_es_posterior(self):
+        panel = self.app.req("estado")
+        h = chat_nativo.capacidades(servicio.DB, panel, {}, {}, pregunta="P165 el 2026-04-29")["evaluar_promesa"]
+        datos = h.ejecutar(partida="P165")
+        metas = [dict(id="O1", herramientas=["evaluar_promesa"])]
+        texto = promesa_partida.cierre(metas, {"1": dict(codigo="C01", datos=datos)})
+        self.assertIn("2 días antes", texto)
+        self.assertNotIn("creíble", texto)
+        self.assertIsNone(promesa_partida.cierre(
+            [dict(id="O1", herramientas=["buscar_grail"])], {"1": dict(codigo="C01", datos=datos)}))
 
     def test_dotacion_no_confirma_respaldos(self):
         inicial = self.datos()

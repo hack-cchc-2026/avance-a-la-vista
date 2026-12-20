@@ -257,6 +257,21 @@ def _pedir_respaldo(texto, balance, pregunta):
     return cierre_respuesta.pedir_medida(pregunta)
 
 
+def _cerrar_promesa(texto, evidencias, metas, pasos):
+    """Aplicar al texto del servidor la misma verificación que a un borrador del modelo."""
+    vinculados = {}
+    try:
+        refs = verificar(texto, evidencias, vinculados)
+        suficiencia.validar_vigencia(texto, vinculados)
+        promesa_partida.revisar(texto, evidencias, vinculados, metas)
+        balance = suficiencia.evaluar(metas, pasos, refs, vinculados, texto, [])
+    except ValueError:
+        return None
+    if not refs or suficiencia.orientar(balance, False):
+        return None
+    return refs, vinculados, balance
+
+
 class _FinDePresupuesto(Exception):
     pass
 
@@ -701,6 +716,20 @@ def _investigar(pregunta, historial, catalogo, vigente, *, proveedor="deepseek",
                         citas = list(dict.fromkeys("E"+i for i in CITA.findall(texto or "")))[:12]
                         logging.getLogger(__name__).warning("Ronda %d. Citas %s. %s", ronda, citas, str(e)[:240])
                     yield evento("bloqueo", datos=aviso)
+                    # Las cifras ya proceden del motor. Ante una redacción rechazada,
+                    # cerrar con el texto del servidor si supera los mismos controles.
+                    propio = None if "leer_adjunto" in catalogo else promesa_partida.cierre(metas, evidencias)
+                    cerrado = propio and _cerrar_promesa(propio, evidencias, metas, pasos)
+                    if cerrado:
+                        refs, vinculados, balance = cerrado
+                        control()
+                        for i, datos in vinculados.items():
+                            pasos[int(i)-1]["hechos"] = datos
+                        yield evento("resultado", nativo=True, metas=metas, suficiencia=balance, cobertura=[],
+                                     texto=propio, pasos=pasos, llamadas=registro, redaccion="servidor",
+                                     fuentes=list(dict.fromkeys(evidencias[i]["codigo"] for i in refs)),
+                                     referencias=["E"+i for i in refs], aclaracion=False)
+                        return
                 if ronda == rondas+2:
                     if objetivos and "leer_adjunto" not in catalogo and suficiencia.simulaciones(pasos, objetivos):
                         yield parcial("cita_invalida" if comprobando_citas else "rondas")
