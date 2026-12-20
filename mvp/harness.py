@@ -283,6 +283,7 @@ def _investigar(pregunta, historial, catalogo, vigente, *, proveedor="deepseek",
     mensajes = [dict(role="system", content=GUIA)]
     if "evaluar_promesa" in catalogo:
         mensajes[0]["content"] += (
+            " Marca cada dato histórico en su frase con «En un cierre anterior» o «Línea base». "
             " Al evaluar la credibilidad de una promesa usa evaluar_promesa una sola vez. El cierre basta "
             "para evaluar el plazo. Contesta con su estado y distingue la proyección de la confirmación. "
             "Cita en líneas separadas Objetivo AAAA-MM-DD [E1], Entrega AAAA-MM-DD [E1] y Atraso N días [E1], "
@@ -540,6 +541,15 @@ def _investigar(pregunta, historial, catalogo, vigente, *, proveedor="deepseek",
                 if len(filas) < len(objetivos):
                     informe += "\nFaltan alternativas por verificar."
                 informe += "\nLa simulación no confirma disponibilidad de la cuadrilla."
+        if "leer_adjunto" not in catalogo and not objetivos and any(
+                "evaluar_promesa" in m["herramientas"] for m in metas):
+            vigente_promesa = suficiencia.promesa_vigente(pasos)
+            if vigente_promesa:
+                ref, resumen = vigente_promesa
+                if ref not in refs:
+                    refs.append(ref)
+                informe = resumen + ("\n" + informe if informe and any(
+                    "evaluar_promesa" not in m["herramientas"] for m in metas) else "")
         if cita_pendiente and not informe:
             informe = "Se encontraron fuentes, pero no se pudo verificar la cita de la respuesta."
         if pregunta_pendiente:
@@ -612,6 +622,8 @@ def _investigar(pregunta, historial, catalogo, vigente, *, proveedor="deepseek",
             try:
                 vinculados = {}
                 refs = verificar(texto, evidencias, vinculados)
+                if "evaluar_promesa" in catalogo:
+                    suficiencia.validar_vigencia(texto, vinculados)
                 if not refs and (recuperacion.rechazada or borrador or (obra_propia and pasos)):
                     yield parcial("fuentes", pregunta_pendiente=texto)
                     return
