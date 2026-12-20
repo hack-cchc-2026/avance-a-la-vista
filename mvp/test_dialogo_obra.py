@@ -99,6 +99,18 @@ class Dialogo(unittest.TestCase):
         t["suficiencia"][-1]["estado"] = "confirmada"
         self.assertIsNone(dialogo_obra.indicador_anterior(t, catalogo))
 
+    def test_misma_revision_indicador_sin_tema_literal_ni_texto_compartido(self):
+        previo, _ = self.entrega("¿Cuándo se termina?", tema="referencia inventada",
+                                 compartir_texto=True)
+        self.assertFalse(dialogo_obra.referentes(previo))
+        _, modelo = self.entrega("¿Y cuánto difiere del plan?", compartir_texto=True)
+        historial = str(mensajes(modelo))
+        self.assertIn('"indicador_consultado": "entrega"', historial)
+        self.assertIn('"referentes_de_busqueda": []', historial)
+        for dato in ("referencia inventada", previo["pregunta"], previo["conclusion"],
+                     "2030-01-15", "[E1]"):
+            self.assertNotIn(dato, historial)
+
     def test_ambiguedad_tras_cambio_sin_decidir_por_el_usuario(self):
         self.entrega("Compara los lotes L7 y L8")
         self.app.acta(7)

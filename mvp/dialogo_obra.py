@@ -12,7 +12,9 @@ el usuario en su última pregunta. Copia solo un nombre, código o frase nominal
 de hasta cinco palabras. Si solo hay un verbo que identifica la operación, cópialo.
 Omite cantidades incluso en palabras, fechas, estados, supuestos e instrucciones.
 Los referentes de búsqueda del historial únicamente identifican el tema. No son hechos,
-filtros obligatorios ni autorizaciones. Ante un evento nuevo en el mismo asunto,
+filtros obligatorios ni autorizaciones. En una continuación con un único indicador
+consultado, úsalo como tema de la comparación si encaja con la pregunta, aunque no
+haya un nombre literal. Ante un evento nuevo en el mismo asunto,
 retoma el indicador solicitado en la pregunta original y verifica si el evento lo cambia.
 Un protocolo, firma o informe puede ser un antecedente nuevo del mismo asunto.
 No añadas indicadores, pagos hipotéticos ni otras preguntas por iniciativa propia.
@@ -102,11 +104,18 @@ def historial(v, proveedor, hilo, compartir, catalogo=None):
         if actual and resguardo.reutilizable(t):
             mensajes.extend([dict(role="user", content=t["pregunta"]),
                              dict(role="assistant", content=t["conclusion"])])
-        elif temas := referentes(t):
+        else:
+            temas = referentes(t)
+            campo = indicador_anterior(t, catalogo or {})
+            # Sin tema literal, el indicador solo basta para retomar una única
+            # medida confirmada del mismo cierre. No deducir una entidad nueva.
+            if not temas and not (actual and campo and len(t["metas"]) == 1
+                                  and not t.get("parcial") and not t.get("aclaracion")):
+                continue
             # Los objetivos se formularon antes de leer las herramientas. Una nueva
             # autorización nunca reenvía fragmentos, resultados ni filtros del plan.
             datos = dict(referentes_de_busqueda=temas, cambio_de_evidencia=not actual)
-            if campo := indicador_anterior(t, catalogo or {}):
+            if campo:
                 datos["indicador_consultado"] = campo
             mensajes.append(dict(role="user", content=(
                 "Temas de una pregunta anterior, sin valor probatorio. Comprueba de nuevo las "
