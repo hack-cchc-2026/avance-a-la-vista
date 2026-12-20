@@ -1,10 +1,12 @@
 """Umbrales locales de AG10. Solo se publican categorías conocidas y métricas agregadas."""
 
+import argparse
 import os
 from statistics import mean
 from unittest.mock import patch
 
 import evaluar
+import repetir_correcciones
 from medir_fusion import calidad
 
 # main 0975d11. Recall@5 (%), MRR@10 y nDCG@10, sin modelos opcionales.
@@ -80,16 +82,23 @@ def comparar(casos, resultados):
     return "\n".join(lineas), pasa
 
 
-def main():
+def main(local=False):
+    patrones = repetir_correcciones.locales() if local else repetir_correcciones.catalogo()
     with patch.dict(os.environ, {"ODINIA_E5": "", "ODINIA_RERANKER": ""}):
         casos, resultados, _ = evaluar.ejecutar()
-    informe, pasa = comparar(casos, resultados)
+        informe, pasa = comparar(casos, resultados)
+        if pasa:
+            revision, pasa = repetir_correcciones.ejecutar(patrones)
+            informe += "\n\n" + revision
     print(informe)
-    if salida := os.getenv("GITHUB_STEP_SUMMARY"):
+    if not local and (salida := os.getenv("GITHUB_STEP_SUMMARY")):
         with open(salida, "a", encoding="utf-8") as archivo:
             print(informe, file=archivo)
     return 0 if pasa else 1
 
 
 if __name__ == "__main__":
-    raise SystemExit(main())
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--correcciones", action="store_true",
+                        help="Para AG19, seleccionar solo patrones validados en OBRA_DB. Sin publicar el informe.")
+    raise SystemExit(main(parser.parse_args().correcciones))

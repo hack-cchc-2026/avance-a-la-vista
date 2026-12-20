@@ -21,6 +21,7 @@ import abastecimiento
 import muestras_obra
 import memoria_temporal
 import memoria_cartera
+import correcciones
 import validacion_plazo
 import efectividad
 import seguimiento
@@ -41,6 +42,7 @@ def preparar(con):
         CREATE INDEX IF NOT EXISTS por_hilo ON dialogos(obra,cuenta,partida,id);
     """)
     memoria_cartera.preparar(con)
+    correcciones.preparar(con)
     extraccion_obra.preparar(con)
     seguimiento.preparar(con)
     # Incorporar las obras existentes sin activar DEMO-01.
@@ -156,6 +158,11 @@ def guardar(con,b,u,p,registros,doc=None):
     oid,rev,accion = b["id"],b["revision"],b["accion"]
     promesa = abierta(registros)
     local = {}
+    if accion in correcciones.ACCIONES:
+        return correcciones.operar(con,dict(b,partida=p["codigo"]),u,registros)
+    if accion=="preferencia":
+        exigir(b.keys()=={"id","revision","partida","cursor","accion","formato"},"Revisa la preferencia.")
+        return memoria_cartera.cambiar_preferencia(con,(u["id"],oid,p["codigo"]),b["formato"])
     if accion=="seguimiento":
         return seguimiento.configurar(con,b,u)
     if accion=="cerrar":
@@ -356,7 +363,7 @@ def vista(con,b,u,o,p,registros):
     indice["productividad"] = productividad.estado(con,b["id"],p,registros)
     indice["costo"] = indice_costo.estado(con,b["id"])
     indice["validacion"] = validacion_plazo.evaluar(muestras)
-    chat = [json.loads(r[0]) for r in con.execute("""SELECT turno FROM dialogos
+    chat = [dict(json.loads(r["turno"]),id=r["id"]) for r in con.execute("""SELECT id,turno FROM dialogos
         WHERE obra=? AND cuenta=? AND partida=? ORDER BY id DESC LIMIT 20""",(b["id"],u["id"],p["codigo"]))]
     return dict(id=b["id"],revision=b["revision"],partida=p["codigo"],cursor=entrada(registros),
                 costo_pendiente=indice_costo.pendiente(registros),
@@ -368,7 +375,8 @@ def vista(con,b,u,o,p,registros):
                 tareas=tareas,conflictos=conflictos,reemplazos=evidencia_obra.reemplazos(registros),
                 pendientes=sum(not r["verificada"] for r in registros),chat=chat[::-1],roles=ROLES,
                 preferencia=memoria_cartera.preferencia(con,u["id"],b["id"],p["codigo"]),
-                proveedores=gateway.opciones())
+                proveedores=gateway.opciones(),
+                **correcciones.vista(con,dict(b,partida=p["codigo"]),u,registros))
 
 
 def consultar(b,v,revisar,sid):
@@ -392,7 +400,10 @@ def consultar(b,v,revisar,sid):
     catalogo["memoria_partida"] = harness.Herramienta(
         "Resumen de actas, discrepancias y alertas de la partida seleccionada.",{},(),memoria,"MEM")
     historial = []
+    objetados = {c["turno"] for c in v["correcciones"] if c["propia"] and c["estado"] not in ("rechazada","revocada")}
     for t in v["chat"][-4:]:
+        if t["id"] in objetados:
+            continue
         if (t.get("nativo") and resguardo.reutilizable(t) and t["revision"] == v["revision"] and t["cursor"] == v["cursor"]
                 and t["proveedor"] == proveedor):
             historial.extend([dict(role="user",content=t["pregunta"]),
