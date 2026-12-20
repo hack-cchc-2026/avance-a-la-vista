@@ -84,8 +84,8 @@ dotaciones solicitadas. El servidor controla que las alternativas tengan
 simulación y cita o que el agente pida una aclaración. Sin cotización,
 el motor proyecta plazo y extensión sin inventar costo ni utilidad.
 La verificación de cifras cubre también el signo en importes como −$5.400.000.
-Una cifra presente en las fuentes citadas no demuestra que el modelo la
-haya interpretado correctamente.
+[AG12](AG12.md) vincula las cifras y estados reconocidos a hechos individuales
+y muestra sus campos de origen al abrir la cita.
 
 ## Prueba de continuidad con proveedor real
 

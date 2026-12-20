@@ -9,6 +9,7 @@ from typing import Callable
 
 import gateway
 import cobertura
+import afirmaciones
 
 
 @dataclass(frozen=True)
@@ -53,6 +54,10 @@ o no disponible no permite concluir que faltan antecedentes. Usa el motor para f
 cotizaciones, proyecciones y hechos confirmados. No afirmes aprobaciones ni escribas en la obra.
 Si necesitas aclarar la pregunta, formula solo la pregunta aclaratoria. Para responder sobre la obra,
 cita los resultados de este turno con sus referencias exactas [E1], [E2] junto a las afirmaciones.
+Separa las afirmaciones por partida y corte. Cita inmediatamente después de cada dato.
+Cada simulación debe citarse por separado. Identifica el costo de extensión, el ahorro por
+extensión evitada, el beneficio neto y la utilidad total por su indicador exacto.
+Al corregir, entrega directamente la respuesta revisada con sus citas, sin narrar el intento anterior.
 Redacta tú la respuesta, clara y directa. Usa cifras explícitas de lo consultado, fechas ISO e importes
 CLP enteros sin separadores de miles. Responde de forma concisa en texto plano con viñetas sin numerar.
 En seguimientos conserva los supuestos vigentes salvo cambio solicitado. Explicita los porcentajes
@@ -77,8 +82,8 @@ def cifras(texto):
             yield Decimal(valor.replace(",", ".").replace("−", "-"))
 
 
-def verificar(texto, evidencias):
-    """Verifica referencias y presencia de cifras. La interpretación sigue siendo del agente."""
+def verificar(texto, evidencias, vinculados=None):
+    """Verifica las citas y vincula cada dato crítico a su fuente individual."""
     if not isinstance(texto, str) or not texto.strip() or len(texto) > 12000:
         raise ValueError("Respuesta vacía o demasiado larga.")
     refs = list(dict.fromkeys(CITA.findall(texto)))
@@ -99,6 +104,9 @@ def verificar(texto, evidencias):
             pista = ("Revisa el significado y cita la fuente pertinente entre " + " ".join(posibles)
                      if posibles else "Consulta la herramienta correspondiente u omite la cifra.")
             raise ValueError(f"La cifra {token[:48]} no aparece en las fuentes citadas. {pista}")
+    hechos = afirmaciones.asociar(texto, evidencias, cifras)
+    if vinculados is not None:
+        vinculados.update(hechos)
     return refs
 
 
@@ -146,7 +154,8 @@ def investigar(pregunta, historial, catalogo, vigente, *, proveedor="deepseek", 
             mensajes[0]["content"] += (
                 f" Evalúa todas las dotaciones solicitadas {objetivos}. Primero llama a simular_dotacion "
                 "por cada opción admitida con los mismos supuestos. Identifica en dígitos cada cantidad "
-                "de personas y cita cada simulación al comparar. Si alguna no está admitida pide aclaración.")
+                "de personas y cita cada simulación al comparar. Si alguna no está admitida, "
+                "responde solo con una pregunta entre ¿ y ? sin citas ni afirmaciones.")
     acciones = 0
     for ronda in range(1, rondas+3):
         yield evento("consulta", ronda=ronda)
@@ -168,7 +177,8 @@ def investigar(pregunta, historial, catalogo, vigente, *, proveedor="deepseek", 
             texto = respuesta["content"]
             yield evento("verificacion")
             try:
-                refs = verificar(texto, evidencias)
+                vinculados = {}
+                refs = verificar(texto, evidencias, vinculados)
                 if refs and "leer_adjunto" in catalogo:
                     fuentes = {evidencias[i]["codigo"] for i in refs}
                     if "DOC" not in fuentes or not fuentes - {"DOC"}:
@@ -178,9 +188,19 @@ def investigar(pregunta, historial, catalogo, vigente, *, proveedor="deepseek", 
                 if ronda == rondas+2:
                     raise
                 yield evento("correccion")
-                mensajes.extend([respuesta, dict(role="system", content=str(e))])
+                indicacion = str(e)
+                if ronda == rondas+1:
+                    indicacion += (
+                        " Último intento. Reduce la respuesta a los resultados esenciales con respaldo "
+                        "directo, una línea breve por opción solicitada con su cita inmediata. "
+                        "Omite los estados ambiguos, el contexto accesorio y las cifras que dieron "
+                        "error. Explica qué falta comprobar sin atribuirle un estado ni recomendar "
+                        "acciones que dependan de esa información.")
+                mensajes.extend([respuesta, dict(role="system", content=indicacion)])
                 continue
             control()
+            for i, datos in vinculados.items():
+                pasos[int(i)-1]["hechos"] = datos
             yield evento("resultado", nativo=True, cobertura=objetivos if refs else [], texto=texto, pasos=pasos, llamadas=registro,
                          fuentes=list(dict.fromkeys(evidencias[i]["codigo"] for i in refs)),
                          referencias=["E"+i for i in refs], aclaracion=not refs)
@@ -208,7 +228,7 @@ def investigar(pregunta, historial, catalogo, vigente, *, proveedor="deepseek", 
             if not isinstance(datos, dict) or len(serializar(datos)) > 24000:
                 raise ValueError("La herramienta excedió el límite de evidencia. Acota la consulta.")
             ref = str(acciones)
-            evidencias[ref] = dict(codigo=h.codigo, datos=datos)
+            evidencias[ref] = dict(codigo=h.codigo, datos=datos, partida=args.get("partida",""))
             resultado = dict(referencia="E"+ref, datos=datos)
             mensajes.append(dict(role="tool", tool_call_id=llamada["id"], content=serializar(resultado)))
             pasos.append(dict(ronda=ronda, solicitud=dict(partida=partida, herramienta=nombre,

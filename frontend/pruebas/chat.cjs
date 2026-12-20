@@ -543,7 +543,8 @@ async function ensayo() {
       texto: 'Compara **ambas dotaciones** [E1].',
       pasos: [{ ronda: 1, solicitud: { partida: 'P165', herramienta: 'confiabilidad',
         referencia: 'E1', argumentos: { partida: 'P165' } },
-        datos: { I07: { origen: 'Muestra sintética', dimension: 'Plazo' } } }],
+        hechos: [{ partida: 'P165', indicador: 'indice', valor: '76', ruta: '/indice' }],
+        datos: { I07: { origen: 'Muestra sintética', dimension: 'Plazo', indice: 76 } } }],
       salida_modelo: { reasoning_content: 'contenido privado simulado' },
     })
     await campo.fill('Compara 8 y 12')
@@ -557,11 +558,15 @@ async function ensayo() {
     await ver('Dotaciones evaluadas · 8, 12 personas')
     await click('Consultar evidencia E1')
     await ver('Muestra sintética')
+    await p.getByText('P165 · indice · 76').click()
+    await ver('/indice')
     await click('Volver a la respuesta')
     await p.setViewportSize({ width: 360, height: 800 })
     await p.reload()
     await click('Consultar evidencia E1')
     await ver('Muestra sintética')
+    await p.getByText('P165 · indice · 76').click()
+    await ver('/indice')
     assert.equal(await p.getByText('contenido privado simulado').count(), 0)
     assert(await p.locator('.ch-detalle').evaluate(el => el.scrollWidth <= el.clientWidth))
     assert.deepEqual(errores, [])

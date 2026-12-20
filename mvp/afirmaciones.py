@@ -1,0 +1,420 @@
+"""Cruce de afirmaciones con hojas individuales de las herramientas del turno.
+
+Solo analiza el respaldo de la salida. No clasifica preguntas, selecciona herramientas
+ni genera conclusiones. Una referencia identifica una llamada y la ruta su dato.
+"""
+
+import json
+import re
+import unicodedata
+from dataclasses import asdict, dataclass, replace
+
+
+def normalizar(texto):
+    return "".join(
+        c for c in unicodedata.normalize("NFKD", str(texto).lower()) if not unicodedata.combining(c)
+    )
+
+
+CITAS = re.compile(r"\[E\d+\](?:[ \t,]*\[E\d+\])*")
+FECHA = re.compile(r"\b\d{4}-\d{2}-\d{2}\b")
+NUMERO = re.compile(r"(?<!\w)[−-]?\$?\d+(?:[.,]\d+)*(?!\w)")
+UNIDAD = re.compile(
+    r"\s*(%|(?:clp|personas?|trabajadores?|operarios?|dias?|horas?|hh|m[23]?(?:/(?:jornada|hh))?|kg|ton|un|l|pernos?)\b)"
+)
+PARTIDA = re.compile(r"\bP\d{3}\b", re.IGNORECASE)
+ESTADO = re.compile(
+    r"\b(aprobada?s?|aprobados?|aprobo|autorizad[ao]s?|autorizo|pendientes?|"
+    r"propuest[oa]s?|ejecutad[oa]s?|ejecuto|verificad[oa]s?|verifico|rechazad[oa]s?|rechazo)\b"
+)
+INDICADOR = re.compile(
+    r"\b(utilidad|costo|neto|avance|dotacion|personal|atraso|holgura|ahorro|"
+    r"sobrecosto|alza|entrega|objetivo|presupuesto|variacion|refuerzo)\b"
+)
+OMITIR = {
+    "version",
+    "revision",
+    "ensayo",
+    "evento",
+    "observacion",
+    "id",
+    "categoria",
+    "ref",
+    "unidad",
+    "moneda",
+    "relaciones",
+    "unidad_plazo",
+    "partida",
+    "partida_id",
+    "codigo",
+    "filas_csv",
+    "origen",
+    "examinados",
+    "pendientes",
+    "ultima_version_verificada",
+    "version_consultada",
+}
+
+
+def estado(palabra):
+    for raiz, nombre in (
+        ("aprob", "aprobada"),
+        ("autoriz", "aprobada"),
+        ("propuest", "propuesta"),
+        ("ejecut", "ejecutada"),
+        ("verific", "verificada"),
+        ("rechaz", "rechazada"),
+    ):
+        if palabra.startswith(raiz):
+            return nombre
+    return "pendiente"
+
+
+def unidad(u):
+    u = normalizar(u)
+    if u.startswith(("persona", "trabajador", "operario")):
+        return "personas"
+    return {"dia": "dias", "hora": "horas", "perno": "pernos"}.get(u, u)
+
+
+def medida(campo, explicita):
+    if campo in ("dotacion", "personal", "personas", "base_personas", "trabajadores", "dotacion_plan"):
+        return "personas"
+    if campo.endswith("_clp") or campo in (
+        "costo",
+        "utilidad",
+        "ahorro_extension",
+        "neto",
+        "refuerzo",
+        "refuerzo_adicional",
+        "sobrecosto",
+        "extension",
+        "materiales_pendientes",
+        "presupuesto",
+        "utilidad_base_sin_alza",
+        "costo_base_sin_alza",
+    ):
+        return "clp"
+    if campo.endswith("_pct") or campo == "margen":
+        return "%"
+    if "dias" in campo or campo in ("atraso", "holgura", "duracion"):
+        return "dias"
+    return unidad(explicita) if explicita else ""
+
+
+@dataclass(frozen=True)
+class Hecho:
+    ruta: str
+    partida: str
+    indicador: str
+    valor: str
+    unidad: str
+    corte: str
+    estado: str
+    historico: bool
+    orden: str = ""
+
+
+def extraer(dato, ruta="", partida="", corte="", u="", historico=False, campo="", situacion=""):
+    if isinstance(dato, list):
+        for i, fila in enumerate(dato):
+            yield from extraer(fila, f"{ruta}/{i}", partida, corte, u, historico, campo, situacion)
+        return
+    if isinstance(dato, dict):
+        ubicacion = dato.get("ubicacion") or dato.get("contexto")
+        if isinstance(ubicacion, dict):
+            corte = ubicacion.get("corte") or corte
+            partida = ubicacion.get("partida") or partida
+            u = ubicacion.get("unidad") or u
+        fuente = dato.get("fuente")
+        if isinstance(fuente, dict):
+            corte = fuente.get("corte") or corte
+            partida = fuente.get("partida") or partida
+        partida = str(dato.get("partida") or dato.get("partida_id") or dato.get("codigo") or partida)
+        corte = str(dato.get("corte") or dato.get("fecha") or corte)
+        if "observacion" not in dato:
+            u = dato.get("unidad", u)
+        historico = historico or dato.get("vigencia") == "historica" or dato.get("tipo") == "Línea base"
+        if "estado" in dato and "evidencias" not in dato and isinstance(dato["estado"], str):
+            situacion = dato["estado"]
+        for k, v in dato.items():
+            if k in OMITIR or (k == "estado" and "evidencias" in dato):
+                continue
+            clave = k.replace("~", "~0").replace("/", "~1")
+            entidad = (
+                k if re.fullmatch(r"[A-Z][A-Z0-9_-]{1,19}", k) and not re.fullmatch(r"F\d+", k) else partida
+            )
+            nombre = str(dato.get("campo") or dato.get("indicador") or campo) if k == "valor" else k
+            for hoja in extraer(v, ruta + "/" + clave, entidad, corte, u, historico, nombre, situacion):
+                orden = dato.get("orden") or dato.get("oc")
+                yield (
+                    replace(hoja, orden=orden.upper()) if isinstance(orden, str) and not hoja.orden else hoja
+                )
+        return
+    if dato is None or isinstance(dato, bool):
+        return
+    campo = normalizar(campo).replace(" ", "_")
+    texto = str(dato)
+    if campo == "contenido" and "{" in texto:
+        # El formato de GRAIL incluye un prefijo de procedencia y uno o varios registros.
+        resto = texto[texto.index("{") :]
+        while resto:
+            try:
+                objeto, fin = json.JSONDecoder().raw_decode(resto)
+            except (ValueError, RecursionError):
+                break
+            if isinstance(objeto, dict):
+                yield from extraer(
+                    objeto, ruta + "/@" + str(len(texto) - len(resto)), partida, corte, u, historico
+                )
+            resto = resto[fin:].lstrip()
+        return
+    if type(dato) in (float, int) or NUMERO.fullmatch(texto):
+        yield Hecho(ruta, partida, campo, texto, medida(campo, u), corte, situacion, historico)
+        return
+    if FECHA.fullmatch(texto):
+        yield Hecho(ruta, partida, campo, texto, "", corte, situacion, historico)
+        return
+    if campo in (
+        "fuente",
+        "tipo",
+        "nombre",
+        "modelo",
+        "vigencia",
+        "clave",
+        "etiqueta",
+        "orden",
+        "oc",
+        "indicador",
+    ):
+        return
+    for linea in re.split(r"[;\n]|(?<=\.)\s+", texto):
+        ids = PARTIDA.findall(linea)
+        p = ids[0].upper() if len(set(ids)) == 1 else partida
+        linea = normalizar(linea)
+        fechas = FECHA.findall(linea)
+        fecha = fechas[0] if len(fechas) == 1 else corte
+        for f in fechas:
+            indicador = "entrega" if re.search(r"\b(entrega|recepcion)\b", linea) else campo
+            yield Hecho(ruta, p, indicador, f, "", fecha, situacion, historico)
+        limpia = FECHA.sub(" ", linea)
+        for m in NUMERO.finditer(limpia):
+            if limpia[: m.start()].endswith("#"):
+                continue
+            sufijo = UNIDAD.match(limpia, m.end())
+            etiqueta = list(INDICADOR.finditer(limpia[: m.start()]))
+            indicador = etiqueta[-1][1] if etiqueta else campo
+            yield Hecho(
+                ruta,
+                p,
+                indicador,
+                m[0],
+                unidad(sufijo[1]) if sufijo else medida(indicador, u),
+                fecha,
+                situacion,
+                historico,
+            )
+        for m in ESTADO.finditer(linea):
+            if not negado(linea[: m.start()]):
+                yield Hecho(ruta, p, campo, m[0], "", fecha, estado(m[0]), historico)
+
+
+def negado(antes):
+    return bool(re.search(r"\b(?:no|sin|no esta|no fue|no se|no se ha|aun no|por)\s*$", antes))
+
+
+def indicador_compatible(nombre, campo):
+    if not nombre:
+        return True
+    if nombre in ("personal", "dotacion"):
+        return medida(campo, "") == "personas"
+    if nombre in ("refuerzo_adicional", "utilidad", "neto"):
+        return campo in (nombre, nombre + "_clp")
+    if nombre == "extension":
+        return campo in ("extension", "extension_clp", "costo_extension")
+    if nombre == "costo":
+        return campo.startswith(("costo", "ac_clp", "etc_clp"))
+    return nombre in campo.split("_")
+
+
+def separar(bloque, codigos):
+    """Una atribución ambigua requiere reformulación, no una elección por proximidad."""
+    for linea in re.split(r"[;\n]|(?<=\.)\s+", bloque):
+        if not linea.strip():
+            continue
+
+        def entidades(s):
+            return {
+                m[0].upper()
+                for m in re.finditer(r"\b[A-Za-z][A-Za-z0-9_-]*\b", s)
+                if m[0].upper() in codigos or PARTIDA.fullmatch(m[0])
+            }
+
+        multiples = len(entidades(linea)) > 1 or len(FECHA.findall(linea)) > 1
+        partes = re.split(r"\s+(?:y|e|pero|mientras que|frente a)\s+|,\s+", linea) if multiples else [linea]
+        for parte in partes:
+            ids = entidades(parte)
+            if len(ids) > 1 and (NUMERO.search(parte) or ESTADO.search(normalizar(parte))):
+                raise ValueError("Separa cada partida y sus valores con su propia referencia.")
+            yield parte, next(iter(ids), "")
+
+
+def asociar(texto, evidencias, cifras):
+    """Devuelve por cita las rutas de hechos que sustentan el texto precedente."""
+    hechos = {k: list(extraer(v["datos"], partida=v.get("partida", ""))) for k, v in evidencias.items()}
+    vinculados = {}
+    codigos = {h.partida.upper() for lista in hechos.values() for h in lista if h.partida}
+    anterior = 0
+    for grupo in CITAS.finditer(texto):
+        bloque = texto[anterior : grupo.start()]
+        anterior = grupo.end()
+        refs = re.findall(r"\[E(\d+)\]", grupo[0])
+        disponibles = [(k, h) for k in dict.fromkeys(refs) for h in hechos[k]]
+
+        def vincular(opciones, detalle, cita=grupo[0]):
+            if not opciones:
+                raise ValueError(
+                    "Sin respaldo individual para "
+                    + detalle[:70]
+                    + " en "
+                    + cita.strip()[:80]
+                    + ". Revisa partida, indicador, unidad, corte y estado. "
+                    "Omite la afirmación de esa cita si no puedes verificarla. Conserva los datos "
+                    "de otras simulaciones con sus propias referencias."
+                )
+            k, h = opciones[0]
+            registro = {a: b for a, b in asdict(h).items() if b}
+            fila = vinculados.setdefault(k, [])
+            if registro not in fila:
+                fila.append(registro)
+
+        for frase, entidad in separar(bloque, codigos):
+            normal = normalizar(frase)
+            ordenes = set(re.findall(r"\bOC-\d+\b", frase.upper()))
+            if len(ordenes) > 1:
+                raise ValueError("Separa las órdenes y cita sus fuentes individualmente.")
+            if ordenes and not any(h.orden in ordenes for _, h in disponibles):
+                raise ValueError("La orden no está respaldada por la cita.")
+            normal = re.sub(r"\boc-\d+\b", " ", normal)
+            vigencia = re.search(r"\b(hoy|vigente|actualmente|actual)\b", normal)
+            contexto = [
+                (k, h)
+                for k, h in disponibles
+                if (not entidad or h.partida.upper() == entidad)
+                and (not ordenes or h.orden in ordenes)
+                and not (h.historico and vigencia)
+            ]
+            cortes = set()
+            for f in FECHA.finditer(normal):
+                clase = re.search(
+                    r"\b(entrega|objetivo|corte)\s*(?:el|al|del|para)?\s*[:·]?\s*$", normal[: f.start()]
+                )
+                vincular(
+                    [
+                        (k, h)
+                        for k, h in contexto
+                        if h.valor == f[0] and (not clase or indicador_compatible(clase[1], h.indicador))
+                    ],
+                    f[0],
+                )
+                if any(h.corte == f[0] for _, h in contexto):
+                    cortes.add(f[0])
+            normal = FECHA.sub(" ", normal)
+            if len(cortes) > 1 and NUMERO.search(normal):
+                raise ValueError("Separa las cifras por fecha de corte.")
+            if cortes:
+                contexto = [(k, h) for k, h in contexto if h.corte in cortes]
+            # En una comparación, el monto debe pertenecer al escenario mencionado.
+            equipos = re.findall(r"(?<![\w.,])(\d+)\s+(?:personas?|trabajadores?|operarios?)\b", normal)
+            if len(equipos) == 1 and not re.search(r"\d+\s+a\s+\d+|\d+\s+y\s+\d+", normal):
+                contexto = [
+                    (k, h)
+                    for k, h in contexto
+                    if evidencias[k].get("codigo") != "S05"
+                    or evidencias[k]["datos"].get("personas") == int(equipos[0])
+                ]
+            ultimo = 0
+            for m in NUMERO.finditer(normal):
+                prefijo = normal[ultimo : m.start()]
+                ultimo = m.end()
+                sufijo = UNIDAD.match(normal, m.end())
+                u = (
+                    unidad(sufijo[1])
+                    if sufijo
+                    else "clp"
+                    if "$" in m[0] or re.search(r"clp\s*$", prefijo)
+                    else ""
+                )
+                etiquetas = list(INDICADOR.finditer(prefijo))
+                campo = etiquetas[-1][1] if etiquetas else ""
+                if campo == "refuerzo" and "adicional" in prefijo:
+                    campo = "refuerzo_adicional"
+                if campo == "costo" and "extension" in prefijo:
+                    campo = "extension"
+                if campo == "utilidad" and re.search(
+                    r"superior|diferencia|adicional|aumenta|mejora", prefijo
+                ):
+                    campo = "neto"
+                if campo == "entrega" and u:
+                    campo = ""
+                if u == "personas" and campo not in ("personal", "dotacion"):
+                    campo = ""
+                if u == "dias" and campo not in ("atraso", "holgura"):
+                    campo = ""
+                if u == "%" and campo not in ("alza", "avance"):
+                    campo = ""
+                valores = set(cifras(m[0]))
+                opciones = [
+                    (k, h)
+                    for k, h in contexto
+                    if not FECHA.fullmatch(h.valor)
+                    and valores.intersection(cifras(h.valor))
+                    and (not u or h.unidad == u)
+                    and indicador_compatible(campo, h.indicador)
+                ]
+                if u == "personas" and "base" not in prefijo:
+                    opciones = [(k, h) for k, h in opciones if h.indicador != "base_personas"]
+                vincular(opciones, m[0] + " " + u)
+            for m in ESTADO.finditer(normal):
+                negativa = negado(normal[: m.start()])
+                objetivo = estado(m[0])
+                # Una propuesta como sustantivo y los datos por verificar no son decisiones.
+                if objetivo == "propuesta" and re.search(r"\b(?:la|una|mi|su)\s+$", normal[: m.start()]):
+                    continue
+                if objetivo == "pendiente" and re.search(
+                    r"\b(?:materiales|costos?|partidas|datos)\s+$", normal[: m.start()]
+                ):
+                    continue
+                if (
+                    objetivo == "pendiente"
+                    and not re.search(r"\b(compra|orden|pedido|pago|decision|promesa)\b", normal)
+                    and re.match(r"\s+(?:de|por)\b", normal[m.end() :])
+                ):
+                    continue
+                sujetos = re.findall(r"\b(compra|pago|pedido|orden|decision|intervencion|promesa)\b", normal)
+                candidatos = [(k, h) for k, h in contexto if ESTADO.fullmatch(normalizar(h.valor))]
+                if sujetos:
+                    candidatos = [
+                        (k, h)
+                        for k, h in candidatos
+                        if any(x in normalizar(h.ruta) or x in h.indicador for x in sujetos)
+                        or h.ruta == "/estado"
+                    ]
+                if len({h.estado for _, h in candidatos}) > 1:
+                    raise ValueError(
+                        f"Hay varios estados en {grupo[0].strip()[:80]} para «{m[0]}». "
+                        "Consulta una fuente más específica u omite ese estado y explicita "
+                        "que falta verificarlo. Conserva los resultados numéricos respaldados."
+                    )
+                validos = (
+                    {"pendiente", "propuesta", "rechazada"}
+                    if negativa and objetivo == "aprobada"
+                    else {objetivo}
+                )
+                if negativa and objetivo != "aprobada":
+                    raise ValueError("Indica el estado registrado en lugar de inferirlo por negación.")
+                vincular([(k, h) for k, h in candidatos if h.estado in validos], m[0])
+    resto = texto[anterior:]
+    if NUMERO.search(resto) or ESTADO.search(normalizar(resto)):
+        raise ValueError("Coloca la referencia después de cada afirmación crítica.")
+    return vinculados
