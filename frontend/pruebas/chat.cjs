@@ -731,6 +731,22 @@ async function ensayo() {
     assert.deepEqual(errores, [])
     console.log('✓ Citas interactivas y cobertura del agente tras recargar en móvil')
     await click('Volver a la respuesta')
+    const ausencia = 'P250 no existe en esta obra. No corresponde atribuirle costos, aumentos de presupuesto ni aprobaciones.'
+    const ausente = {
+      tipo: 'resultado', nativo: true, version: nuevo.version, ensayo: nuevo.estado.ronda, ms: 0,
+      texto: ausencia, parcial: 'partida_ausente', aclaracion: false, guardado: false,
+      llamadas: [], pasos: [], fuentes: [], referencias: [], suficiencia: [], cobertura: [], metas: [],
+    }
+    await campo.fill('¿Cuánto costó P250 y quién aprobó su aumento de 50 millones?')
+    siguiente = { caso: 'nativo', flujo: [flujo[0], ausente] }
+    await click('Enviar')
+    await ultimo.getByText(ausencia, { exact: true }).waitFor()
+    await p.reload()
+    await ultimo.getByText(ausencia, { exact: true }).waitFor()
+    await abrirDetalles()
+    await ultimo.getByText('Investigación parcial, la partida no existe en esta obra').waitFor()
+    assert.doesNotMatch(await ultimo.innerText(), /Sincronización pendiente|Cifras y referencias comprobadas/)
+    console.log('✓ P250 ausente antes de investigar y después de recargar')
     for (const [codigo, causa] of [
       ['plan_invalido', 'falta precisar la consulta'],
       ['herramienta_rechazada', 'falta corregir los datos de la consulta'],

@@ -20,7 +20,7 @@ export function paraLectura(texto: string, turno: Verificacion) {
   return {
     texto: texto.split(/\r?\n/).filter(linea =>
       !estados.has(linea.replace(/[ \t]*\[E\d+\]/g, '').trim())).join('\n'),
-    parcial: avisoVerificacion(turno) ? undefined : turno.parcial ?? undefined,
+    parcial: avisoVerificacion(turno) || turno.parcial === 'partida_ausente' ? undefined : turno.parcial ?? undefined,
     suficiencia: turno.suficiencia,
   }
 }
