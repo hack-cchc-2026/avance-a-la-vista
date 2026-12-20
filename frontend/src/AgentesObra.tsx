@@ -5,7 +5,7 @@ import { Hallazgos } from './Grail'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { ErrorGestion, type Obra } from './carteraDatos'
 import { archivo, consultar, type Acta, type Vista } from './AgentesObraDatos'
-import { fecha, pesos, textoLocal } from './formato'
+import { fecha, numero, pesos, textoLocal } from './formato'
 import { motivosParciales } from './chat'
 import { I } from './ui'
 import './AgentesObra.css'
@@ -356,7 +356,7 @@ function Dialogo({ v, corregir }: { v: Vista; corregir?: (turno: number) => void
               ))}
               {t.llamadas.map((x, k) => (
                 <p key={k}>
-                  {x.modelo || "Consulta asistida"}, {x.tokens} tokens
+                  {x.modelo || 'Consulta asistida'} ({x.tokens == null ? 'Tokens sin informar' : numero(x.tokens) + ' tokens'})
                 </p>
               ))}
             </details>

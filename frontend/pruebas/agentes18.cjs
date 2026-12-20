@@ -424,6 +424,7 @@ async function probar() {
     actas.chat = [{
       ...actas.chat[0], pregunta: 'Compara las horas de dos semanas', parcial: 'fuentes',
       conclusion: '¿Qué segunda semana quieres consultar?', aclaracion: true, citas_actas: [],
+      llamadas: [{ modelo: 'Prueba A', tokens: null }, { modelo: 'Prueba B', tokens: 0 }],
       suficiencia: [{ id: 'O1', objetivo: 'Consultar el parte', estado: 'confirmada', detalle: 'Con respaldo', referencias: ['E1'] }],
       pasos: [
         pasoParte('E1', { tipo: 'parte_personal', partida: 'P001', corte: '2030-05-26', vigencia: 'historica',
@@ -439,6 +440,8 @@ async function probar() {
     await semana.getByText('Objetivos del plan con respaldo (1 de 1)').waitFor()
     assert.match(await semana.innerText(), /queda parte de la consulta por verificar/)
     await semana.getByText('Fuentes y ejecución').click()
+    await semana.getByText('Prueba A (Tokens sin informar)').waitFor()
+    await semana.getByText('Prueba B (0 tokens)').waitFor()
     await semana.getByText('Equipo Q01').waitFor()
     assert.match(await semana.innerText(), /164 horas/)
     assert.match(await semana.innerText(), /26 may 2030/)
