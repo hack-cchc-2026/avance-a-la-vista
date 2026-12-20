@@ -190,8 +190,10 @@ def capacidades(db, panel, recuerdos, anterior, vigente=lambda: None):
             "salvo que se especifique P165. Una simulación no confirma disponibilidad ni suministro. "
             "El plan define el alza y el alcance. Para retirar el alza, declara cero en el plan. "
             "Indicadores: personas, entrega, atraso, "
-            "extension, " + TARIFA + ", ahorro_extension, refuerzo_adicional, utilidad, costo, neto, alza_materiales_pct, "
-            "sobrecosto, variacion_dotacion_pct. Contexto anterior " + json.dumps(anterior),
+            "extension, " + TARIFA + ", ahorro_extension, refuerzo (costo total del refuerzo para cada opción), "
+            "utilidad, costo, neto, alza_materiales_pct, "
+            "sobrecosto, variacion_dotacion_pct. Al comparar costos de refuerzo usa siempre refuerzo. "
+            "Solo para diferencias explícitas usa refuerzo_adicional y nombra base_personas en la misma frase. Contexto anterior " + json.dumps(anterior),
             dict(personas=dict(type="integer", minimum=6, maximum=12, enum=[6,8,10,12]),
                  alza_materiales=dict(type="number",minimum=0,maximum=1000),
                  alcance=dict(type="string",enum=["obra","P165"])),
