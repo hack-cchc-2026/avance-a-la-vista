@@ -3,10 +3,12 @@ from contextlib import closing
 from http.cookies import SimpleCookie, CookieError
 import hashlib
 import json
+import logging
 import os
 import secrets
 import sqlite3
 import time
+import traceback
 from urllib.parse import urlsplit
 
 import instalacion
@@ -448,3 +450,13 @@ def atender(metodo,target,cuerpo=b"",cabecera=""):
         return (*instalacion.respuesta(dict(error="El nombre de usuario ya existe."),409),None)
     except (ValueError,TypeError,RecursionError,OverflowError) as e:
         return (*instalacion.respuesta(dict(error=str(e)[:160]),422),None)
+    except Exception as e:
+        # La excepción puede incluir texto de actas o del proveedor. Registrar solo
+        # las ubicaciones de código, sin la URL, argumentos, líneas fuente ni mensaje.
+        traza = " > ".join(
+            f"{os.path.basename(marco.f_code.co_filename)}:{linea} {marco.f_code.co_name}"
+            for marco, linea in traceback.walk_tb(e.__traceback__)
+        )
+        logging.getLogger(__name__).error("Error interno de gestión (%s) %s", type(e).__name__, traza)
+        aviso = "No se pudo completar la operación. Revisa el resultado antes de volver a intentarlo."
+        return (*instalacion.respuesta(dict(error=aviso),500),None)
