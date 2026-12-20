@@ -22,7 +22,7 @@ DESCRIPCION = (
 )
 
 
-def calcular(con, fuente, *, fecha=None, numero_corte=None):
+def ficha_corte(con, fuente, *, fecha=None, numero_corte=None):
     exigir((fecha is None) != (numero_corte is None), "Indica la fecha o el número de corte.")
     if fecha is not None:
         exigir(isinstance(fecha, str) and date.fromisoformat(fecha).isoformat() == fecha,
@@ -35,7 +35,7 @@ def calcular(con, fuente, *, fecha=None, numero_corte=None):
     elegido = next(((i, c) for i, c in enumerate(cortes, 1)
                     if i == numero_corte or (fecha is not None and c["fecha"] == fecha)), None)
     if not elegido:
-        return {"falta": "No hay ficha registrada para ese corte. Verifica la fecha o su número."}
+        return None
 
     ordinal, corte = elegido
     revision = corte["revision"]
@@ -47,14 +47,24 @@ def calcular(con, fuente, *, fecha=None, numero_corte=None):
     ).fetchone()
     exigir(fila is not None, "No hay programa verificable en el corte.")
     ficha = validar(json.loads(fila[0]))
-    registrado = sum(p["real"] for p in ficha["partidas"])
-    pendiente = sum(p["pendiente"] for p in ficha["partidas"])
-    return {
+    return ficha, {
         "fuente": dict(fuente, tipo=corte["origen"], revision=revision, evento=fila[1]),
-        "alcance": "obra completa",
         "corte": corte["fecha"],
         "numero_corte": ordinal,
         "vigencia": "historica" if revision < fuente["revision"] else "revision_actual",
+    }
+
+
+def calcular(con, fuente, *, fecha=None, numero_corte=None):
+    resultado = ficha_corte(con, fuente, fecha=fecha, numero_corte=numero_corte)
+    if not resultado:
+        return {"falta": "No hay ficha registrada para ese corte. Verifica la fecha o su número."}
+    ficha, origen = resultado
+    registrado = sum(p["real"] for p in ficha["partidas"])
+    pendiente = sum(p["pendiente"] for p in ficha["partidas"])
+    return {
+        **origen,
+        "alcance": "obra completa",
         "moneda": "CLP",
         "costo_registrado_clp": registrado,
         "costo_pendiente_clp": pendiente,

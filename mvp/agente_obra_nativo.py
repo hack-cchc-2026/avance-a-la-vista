@@ -5,6 +5,7 @@ import json
 
 import agentes_obra
 import avance_obra
+import avance_corte
 import consulta_grail
 import estado_pago
 import cambios_contrato
@@ -124,6 +125,21 @@ def capacidades(sid, oid, revision, *, texto_partida=None):
                     supuesto="Costos pendientes sin cambios" if pendiente_clp is None else "Costo hipotético sin validar",
                     variacion_utilidad_clp=proyectada["utilidad"]-obra["utilidad"])
 
+    def avance(partida, fecha):
+        with closing(gestion.conectar()) as con:
+            con.execute("BEGIN")
+            gestion.permitir(leer(con)[:2] == (uid, cursor), "Cambió la memoria de obra.", 409)
+            registro = corte_economico.ficha_corte(con, fuente, fecha=fecha)
+        if not registro:
+            return {"falta": "Sin ficha en la fecha solicitada."}
+        ficha, origen = registro
+        p = next((p for p in ficha["partidas"] if p["codigo"] == partida), None)
+        if not p:
+            return {"falta": "Partida ausente en esa ficha."}
+        actas = consulta_grail.actas_calculo(sid, oid, revision, partida, corte=fecha)
+        vigente()
+        return avance_corte.contrastar(p, origen, actas)
+
     def economia(fecha=None, numero=None):
         with closing(gestion.conectar()) as con:
             con.execute("BEGIN")
@@ -167,6 +183,9 @@ def capacidades(sid, oid, revision, *, texto_partida=None):
             "despacho firmado y traslado con acuse, sin duplicar guías. Determina lo pendiente de aclarar "
             "y su valor, incluso tras un recuento. Solo lectura. Indicadores: " + ", ".join(inventario.INDICADORES) + ".",
             codigo, ("partida",), con_actas(inventario.conciliar), "INV")
+        catalogo["consultar_avance_corte"] = Herramienta(
+            avance_corte.DESCRIPCION, dict(codigo, fecha=dict(type="string", maxLength=10)),
+            ("partida", "fecha"), avance, "AC")
         for rol, clave in ROLES.items():
             descripcion = agentes_obra.ROLES[rol]+" de una partida del cierre."
             if rol == "terreno":

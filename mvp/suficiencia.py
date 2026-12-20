@@ -147,6 +147,13 @@ def revisar(meta, pasos, citas, vinculados):
                 and isinstance(datos.get("fuente"), dict) and "obra" in datos["fuente"]):
             estados["sin_hecho"].append(ref)
             continue
+        if nombre == "consultar_avance_corte":
+            if datos.get("estado") == "pendiente":
+                estados["sincronizacion"].append(ref)
+                continue
+            if datos.get("estado") == "contradiccion":
+                estados["contradiccion"].append(ref)
+                continue
         if nombre == "consultar_corte_economico":
             # Ni una partida ni un corte distinto quedan respaldados por el total de la ficha.
             clave = meta.get("identificador")

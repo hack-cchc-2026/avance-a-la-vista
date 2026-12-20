@@ -10,6 +10,8 @@ GUIA = """Para metas numéricas incluye el indicador y la unidad conocida. Si se
 fecha concreta usa fecha ISO. Reserva folio para el folio del documento. El código de una
 no conformidad, una orden o un subcontrato va en identificador. Una pregunta por el alcance
 de un acta, incluida una posible exclusión de cantidades, puede resolverse con la propia acta.
+Para cantidades validadas a una fecha usa consultar_avance_corte con indicador validado,
+partida, fecha ISO e historica=true. Cita valor, unidad y fecha. Distingue instalación y aceptación.
 Solo añade una meta de medición si se pide una cantidad. El campo estado es un
 filtro previo sobre un hecho estructurado, por ejemplo una medición aceptada. Si se pregunta
 por el contenido de un documento, su alcance, el resultado de un cierre o si hubo recepción,
@@ -178,6 +180,11 @@ def revisar(meta, pregunta):
                 return "Indica una fecha ISO válida."
         except ValueError:
             return "Indica una fecha ISO válida."
+    if "consultar_avance_corte" in meta["herramientas"]:
+        fechas = re.findall(r"\b\d{4}-\d{2}-\d{2}\b", pregunta)
+        if (not meta.get("partida") or meta.get("indicador") != "validado" or not meta.get("fecha")
+                or (fechas and meta["fecha"] not in fechas)):
+            return "Para avance de corte indica partida, indicador validado y la fecha ISO solicitada."
     if subcontrato(meta) and (meta["herramientas"] != ["buscar_grail"] or
                               meta.get("indicador") != "subcontrato_clp" or not meta.get("partida")):
         return "El importe del subcontrato exige subcontrato_clp y su propia acta en buscar_grail."
