@@ -3,6 +3,7 @@ import importlib.util
 import unittest
 from unittest.mock import Mock, patch
 
+import agente_obra_nativo
 import harness
 import alcance_obra
 import indice_grail
@@ -56,6 +57,10 @@ class Citas(unittest.TestCase):
         caso = test_actas_grail.Citas()
         caso.setUp()
         self.addCleanup(caso.doCleanups)
+        for permiso in (None, "INST"):
+            catalogo, _ = agente_obra_nativo.capacidades(caso.sid, 1, 1, texto_partida=permiso)
+            descripcion = catalogo["buscar_grail"].descripcion
+            self.assertEqual("subcontrato_clp" in descripcion, permiso is not None)
         for folio, codigo, monto in (("D01", "SC-9", "480.000.000"), ("D07", "SC-91", "361.000.000")):
             fila = acta(folio, codigo, monto)
             caso.acta(f"{folio} | {test_actas_grail.CORTE} | Contrato · {codigo}\n"

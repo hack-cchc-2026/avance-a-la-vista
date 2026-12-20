@@ -1,5 +1,6 @@
 """Herramientas de lectura sobre una única revisión de una obra propia."""
 from contextlib import closing
+from dataclasses import replace
 import json
 
 import agentes_obra
@@ -162,6 +163,13 @@ def capacidades(sid, oid, revision, *, texto_partida=None):
         catalogo["consultar_indice"] = Herramienta("Pronóstico experimental de la promesa abierta al emitir. Indicador: indice.",
             dict(codigo, dimension=dict(type="string", enum=list(DIMENSIONES))),
             ("partida","dimension"), pronostico, "I07")
+    if texto_partida is not None:
+        grail = catalogo["buscar_grail"]
+        catalogo["buscar_grail"] = replace(
+            grail, descripcion=grail.descripcion +
+            " En modo document hay acceso a los fragmentos autorizados de la partida elegida. "
+            "Indicador: subcontrato_clp, importe contratado en CLP. El verificador lo extrae del "
+            "contrato vigente si identifica el código, folio y monto en el mismo documento.")
     return catalogo, vigente
 
 

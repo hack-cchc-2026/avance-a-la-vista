@@ -20,7 +20,11 @@ de una fecha, una urgencia o el momento de ejecución. Si el supuesto no se pued
 con las fuentes disponibles pide aclaración. No sustituyas un escenario económico por uno de plazo."""
 
 AUDITORIA = """Distingue importe contractual, presupuesto de partida, costo y pago. Un importe
-de subcontrato solo se acredita con su documento. Comprueba que la meta preserve todo supuesto
+de subcontrato solo se acredita con su documento. Si la fuente anuncia subcontrato_clp,
+ese indicador representa el valor del subcontrato en CLP. El código y el folio son datos de
+procedencia que se buscan al ejecutar, no filtros que el usuario deba conocer de antemano.
+La moneda del indicador es la unidad del registro. No implica asumir un importe.
+Comprueba que la meta preserve todo supuesto
 del usuario. El cierre observado no responde a una hipótesis. Una simulación necesita duración
 total explícita, misma partida y mismos costos. No interpretes una fecha como una duración.
 Si no existe un modelo para lo solicitado, aclara qué escenario o respaldo falta."""
