@@ -144,7 +144,7 @@ def revisar(meta, pasos, citas, vinculados):
                 continue
         estado = normalizar(datos.get("estado", ""))
         grail = nombre in ("buscar_grail","reconstruir_actas")
-        if nombre == "conciliar_estado_pago" and (estado != "conciliado" or meta.get("historica")):
+        if nombre in ("conciliar_cambios", "conciliar_retrabajo", "comparar_despachos", "conciliar_estado_pago") and (estado != "conciliado" or meta.get("historica")):
             motivo = {"pendiente": "sincronizacion", "incompleto": "sin_hecho",
                       "contradiccion": "contradiccion", "conciliado": "sin_resultados"}
             estados[motivo.get(estado, "no_disponible")].append(ref)

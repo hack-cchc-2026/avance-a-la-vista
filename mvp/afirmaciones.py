@@ -14,7 +14,10 @@ import avance_obra
 import respaldo_contrato
 import respaldo_bodega
 import estado_pago
+import cambios_contrato
+import despachos
 import respaldo_pago
+import retrabajo
 
 
 def normalizar(texto):
@@ -134,6 +137,29 @@ def extraer(dato, ruta="", partida="", corte="", u="", historico=False, campo=""
             yield from extraer(fila, f"{ruta}/{i}", partida, corte, u, historico, campo, situacion)
         return
     if isinstance(dato, dict):
+        if dato.get("tipo") == "cambios_contrato":
+            if dato.get("estado") == "conciliado":
+                for indicador in cambios_contrato.INDICADORES:
+                    yield Hecho(f"{ruta}/{indicador}", dato["partida"], indicador, str(dato[indicador]),
+                                "clp", dato["corte"], "conciliado", False)
+            return
+        if dato.get("tipo") == "despachos":
+            if dato.get("estado") == "conciliado":
+                for indicador, rol in despachos.INDICADORES.items():
+                    if indicador in dato:
+                        fuente = dato["fuentes"].get(rol, {})
+                        yield Hecho(f"{ruta}/{indicador}", dato["partida"], indicador, str(dato[indicador]),
+                                    medida(indicador, ""), dato["corte"], "conciliado", False,
+                                    orden=dato["orden"], folio=fuente.get("folio", ""))
+            return
+        if dato.get("tipo") == "retrabajo":
+            if dato.get("estado") == "conciliado":
+                for indicador, rol in retrabajo.INDICADORES.items():
+                    fuente = dato["fuentes"][rol]
+                    yield Hecho(f"{ruta}/{indicador}", dato["partida"], indicador, str(dato[indicador]),
+                                medida(indicador, dato["unidad"]), dato["corte"], "conciliado", False,
+                                folio=fuente["folio"])
+            return
         if dato.get("tipo") == "conciliacion_pago":
             if dato.get("estado") == "conciliado":
                 for indicador, rol in estado_pago.INDICADORES.items():
@@ -396,11 +422,32 @@ def asociar(texto, evidencias, cifras):
             if registro not in fila:
                 fila.append(registro)
 
+        if any(evidencias[k].get("codigo") == "CC" for k in refs):
+            if len(refs) != 1:
+                raise ValueError("Cita la conciliación contractual por separado.")
+            campo = cambios_contrato.indicador_citado(normalizar(bloque), evidencias[refs[0]]["datos"], NUMERO)
+            if campo:
+                vincular([(k, h) for k, h in disponibles if h.indicador == campo], campo)
+            continue
+        if any(evidencias[k].get("codigo") == "DS" for k in refs):
+            if len(refs) != 1:
+                raise ValueError("Cita cada comparación de despachos por separado.")
+            datos = evidencias[refs[0]]["datos"]
+            for campo in despachos.validar(bloque, datos):
+                vincular([(k, h) for k, h in disponibles if h.indicador == campo], campo)
+            continue
         if pagos.intersection(refs):
             if len(refs) != 1:
                 raise ValueError("Cita la conciliación por separado.")
             datos = evidencias[refs[0]]["datos"]
             for campo in respaldo_pago.indicadores(normalizar(bloque), datos, NUMERO, FECHA):
+                vincular([(k, h) for k, h in disponibles if h.indicador == campo], campo)
+            continue
+        if any(evidencias[k].get("codigo") == "RT" for k in refs):
+            if len(refs) != 1:
+                raise ValueError("Cita la conciliación de retrabajo por separado.")
+            datos = evidencias[refs[0]]["datos"]
+            for campo in retrabajo.indicadores(normalizar(bloque), datos, NUMERO, FECHA):
                 vincular([(k, h) for k, h in disponibles if h.indicador == campo], campo)
             continue
         cita_bodega = bool(bodega.intersection(refs))

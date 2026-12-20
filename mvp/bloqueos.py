@@ -53,7 +53,7 @@ def clasificar(nombre, datos):
     estado = normalizar(datos.get("estado", ""))
     if estado in {"no_disponible", "inconsistente", "desactualizada", "sin memoria verificada disponible"}:
         return "no_disponible"
-    if nombre in ("buscar_grail", "reconstruir_actas", "conciliar_estado_pago"):
+    if nombre in ("buscar_grail", "reconstruir_actas", "conciliar_cambios", "conciliar_retrabajo", "comparar_despachos", "conciliar_estado_pago"):
         if datos.get("filtrado"):
             return "no_disponible"
         if estado in {"pendiente", "parcial"} or datos.get("pendientes"):
