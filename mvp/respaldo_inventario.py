@@ -27,23 +27,36 @@ _CONCEPTOS = {
 }
 _ATRIBUCION = re.compile(
     r"\b(?:sustraccion|hurto|robo|sustrajeron|sustrajo|hurtaron|robaron|robadas?|sustraid[ao]s?|"
-    r"perdida (?:real|confirmada|comprobada)|merma (?:real|medida|efectiva)|autoriz(?:o|a|ada|ar|amos) (?:la )?baja|"
+    r"perdida (?:real|confirmada|comprobada)|merma (?:real|medida|efectiva)|autoriz(?:o|a|ada|ar|amos) (?:(?:la|una) )?baja|"
     r"baja autorizada|(?:son|fueron) dos envios|"
     r"(?:dar|da|debe darse|doy) de baja|(?:cerrar|cierro|cierra) la auditoria)\b")
 _NEGACION = re.compile(
-    r"\b(?:(?:no|ni|evita|impide|descartar) (?:[a-z]+ ){0,8}|"
+    r"\b(?:(?:no|ni|evita|impide|descartar) (?:(?!(?:pero|aunque|y|sin embargo)\b)[a-z]+ ){0,8}|"
     r"(?:sin|falta) (?:(?:prueba|evidencia|indicio|respaldo)s? (?:de |para ))?)(?:un |una |la |el )?$")
 _ACUSE = re.compile(
     r"\b(?:se (?:recibio|recibieron) en destino|(?:guia|carga) (?:ya )?recibida|hay (?:un )?acuse|"
+    r"con (?:despacho (?:firmado )?y )?(?:el )?acuse|"
     r"acuse (?:recibido|confirmado)|(?:confirma|acredita|consta) (?:la )?recepcion|"
     r"(?:se puede|puedes|corresponde|debes|procede|puede) (?:ya )?descontar(?:se)?|descuenta el traslado)\b")
+_PRUEBAS_TRASLADO = re.compile(r"\bcon despacho (?:firmado )?y (?:el )?acuse(?: de recepcion)?\b")
+_ENUMERACION_NEGADA = re.compile(
+    r"\bno (?:acredita|prueba|demuestra|confirma|implica) "
+    r"(?:(?:una? )?(?:causa|sustraccion|perdida|robo|hurto|merma real), ){1,4}(?:una? )?$")
+_REVISION_PREVIA = re.compile(
+    r"\b(?:revisar|verificar|comprobar) (?:los )?(?:movimientos|comprobantes|antecedentes|documentos)"
+    r"(?: y (?:los )?(?:comprobantes|movimientos|documentos))? antes de $")
 
 
 def verificar_decision(texto):
     for m in _ATRIBUCION.finditer(texto):
+        antes = texto[:m.start()]
+        if m[0] == "cerrar la auditoria" and _REVISION_PREVIA.search(antes):
+            continue
+        if m[0] in ("merma real", "perdida real", "sustraccion", "robo", "hurto") and _ENUMERACION_NEGADA.search(antes):
+            continue
         if re.match(r" no (?:esta|consta|se ha|se midio|se acredita)", texto[m.end():]):
             continue
-        if not _NEGACION.search(texto[:m.start()]):
+        if not _NEGACION.search(antes):
             raise ValueError("La diferencia no acredita una causa, una merma real ni una autorización de baja.")
 
 
@@ -57,6 +70,10 @@ def verificar_saldo(datos, hechos):
 
 def _concepto(frase, dinero, datos):
     # Los complementos de comparación no son otros saldos.
+    # El despacho que documenta un traslado con acuse no es un segundo importe.
+    # El acuse se comprueba antes, sobre las guías de la frase original.
+    if re.search(r"\b(?:traslado|conciliad[oa]s?|se conciliaron)\b", frase):
+        frase = _PRUEBAS_TRASLADO.sub("", frase)
     previo = re.search(r"\bantes de (?:descontar )?(?:los |el )?traslados?\b", frase)
     frase = re.sub(r"\b(?:sobre|frente a|respecto (?:a|de)) lo previsto\b", "", frase)
     frase = re.sub(r"\b(?:antes de recibir (?:la )?guia|(?:tras|despues de) (?:el |la )?(?:acuse|traslado)|"

@@ -30,6 +30,9 @@ def normalizar(texto):
 
 CITAS = re.compile(r"\[E\d+\](?:[ \t,]*\[E\d+\])*")
 FECHA = re.compile(r"\b\d{4}-\d{2}-\d{2}\b")
+_REVISION = re.compile(
+    r"\brevision(?: (?:consultada|vigente|de la (?:ficha|obra)))?(?:[ \t]*:[ \t]*|[ \t]+)v?([0-9]+)\b"
+)
 NUMERO = re.compile(r"(?<!\w)[−-]?\$?\d+(?:[.,]\d+)*(?!\w)")
 UNIDAD = re.compile(
     r"\s*(%|(?:clp|personas?|trabajadores?|operarios?|dias?|horas?|hh|m[23]?(?:/(?:jornada|hh))?|kg|ton|un|l|pernos?|puntos?)\b)"
@@ -386,6 +389,22 @@ def referencias_documentales(normal, entidad, disponibles, vincular):
     return normal, disponibles
 
 
+def _texto_conciliacion(bloque, datos):
+    """Contrastar la revisión con esta fuente, sin convertirla en cantidad ni importe."""
+    texto = normalizar(re.sub(r"\*\*([^*\n]+)\*\*", r"\1", bloque))
+    fuente = datos.get("fuente")
+    revision = fuente.get("revision") if isinstance(fuente, dict) else None
+
+    def comprobar(m):
+        if type(revision) is not int or m[1] != str(revision):
+            raise ValueError("La revisión debe coincidir con la de la fuente citada.")
+        if not re.match(r"[ \t]*(?:$|\n|[.;,](?!\d)|[)·])", texto[m.end():]):
+            raise ValueError("Separa la revisión de la cifra y de su unidad.")
+        return "revision"
+
+    return _REVISION.sub(comprobar, texto)
+
+
 def asociar(texto, evidencias, cifras):
     """Devuelve por cita las rutas de hechos que sustentan el texto precedente."""
     hechos = {k: list(extraer(v["datos"], partida=v.get("partida", ""))) for k, v in evidencias.items()}
@@ -460,7 +479,7 @@ def asociar(texto, evidencias, cifras):
                 raise ValueError("Cita la conciliación por separado.")
             datos = evidencias[refs[0]]["datos"]
             respaldo = respaldo_inventario if refs[0] in inventarios else respaldo_pago
-            for campo in respaldo.indicadores(normalizar(bloque), datos, NUMERO, FECHA):
+            for campo in respaldo.indicadores(_texto_conciliacion(bloque, datos), datos, NUMERO, FECHA):
                 vincular([(k, h) for k, h in disponibles if h.indicador == campo], campo)
             continue
         if any(evidencias[k].get("codigo") == "RT" for k in refs):
