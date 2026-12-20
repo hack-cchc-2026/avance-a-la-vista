@@ -426,6 +426,15 @@ async function ensayo() {
       .waitFor()
     await p.locator('.inv-informe').getByText('Escenario por respaldar').waitFor()
     assert.match(await p.locator('.inv-informe').innerText(), /Cierre vigente · 8 personas/)
+    await click('Ver informe para jefatura')
+    const informe = p.locator('dialog.ic-dialog')
+    await informe.getByText(/Cuenta .* UTC · Declarada sin documento/).waitFor()
+    assert.match(await informe.innerText(), /Cierre vigente · 8 personas · .43.926.426/)
+    await informe.getByRole('button', { name: 'Cerrar', exact: true }).click()
+    await click('Hoy')
+    await p.locator('.valor51').getByText(/Escenario por respaldar · 12 personas/).waitFor()
+    assert.match(await p.locator('.valor51').innerText(), /Cierre vigente · 8 personas · Utilidad .43.926.426/)
+    await click('Controller')
     await foto('18-Doce')
     await click('Ver gemelo')
     const select = p.locator('.gm-seleccion select')
@@ -493,6 +502,7 @@ async function ensayo() {
     async function verificacion() {
       await p.getByText('Verificada', { exact: true }).waitFor({ timeout: 55000 })
     }
+    await p.locator('.bitacora').getByText(/Cuenta .* UTC · Declarada sin documento/).waitFor()
     await foto('23-Bitacora')
     console.log('✓ Capacidad, rol correcto, 200 partidas, pendientes, bloqueo, decisión y acta 268/270')
     await reiniciar()
