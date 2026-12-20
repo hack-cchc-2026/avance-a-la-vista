@@ -3,6 +3,7 @@ from contextlib import closing
 from decimal import Decimal, ROUND_HALF_UP
 import json
 import sqlite3
+import re
 
 import gemelos
 import costos_partida
@@ -21,7 +22,7 @@ import motor
 
 ROLES = {"R04":"terreno", "P02":"direccion", "B03":"bodega", "T06":"administracion"}
 DESCRIPCIONES = {
-    "R04": "Terreno, avance, saldo y productividad",
+    "R04": "Terreno, avance, saldo y productividad. Para disponibilidad de cuadrilla y frentes consulta P165. Solo la confirmación respaldada de Terreno acredita disponibilidad",
     "P02": "Dirección, ruta crítica y fecha de la partida. Indicadores: fin, holgura.",
     "B03": "Bodega por recurso y partida al corte original. Para cada material cita su nombre, "
            "cantidad, unidad y corte. Compara el disponible con lo requerido, sin sumar cuarentena. "
@@ -64,6 +65,16 @@ def ficha_gemelo(codigo, panel, memoria, partida):
             continue
         if nombre not in ("OC", "Cuadrilla"):
             datos[f"d{i}"] = f"{nombre} · {valor}"
+    if codigo == "R04" and partida == "P165":
+        reporte = panel["estado"].get("reportes", {}).get("terreno", {})
+        respaldada = (ficha["estado"] == "Confirmado" and reporte.get("respuesta") == "si"
+                      and any(h["version"] == reporte["version"] and h["estado"] == "Confirmado"
+                              for h in ficha["historial"]))
+        datos.update(partida=partida, personas=c["personas"], corte=c["corte"],
+                     disponibilidad_respaldada=respaldada,
+                     dotaciones_cotizadas=[x["personas"] for x in c["escenarios"]],
+                     alcance="Hay cotización, pero no prueba de disponibilidad" if not respaldada
+                     else "Confirmación de Terreno exclusiva para la dotación indicada")
     if codigo == "P02":
         datos.update(criticas=", ".join(c["criticas"]), fin=fila["proyectado"], holgura=fila["holgura"])
     if codigo == "T06":
@@ -97,11 +108,12 @@ def escenario(panel, personas, alza_materiales=0, alcance="obra"):
     c = panel["calculo"]
     oferta = next((x for x in c["escenarios"] if x["personas"] == personas), None)
     if oferta:
-        datos = {k: oferta[k] for k in ("entrega","atraso","extension","utilidad","refuerzo","costo","disponible")}
+        datos = {k: oferta[k] for k in ("entrega","atraso","extension","utilidad","refuerzo","costo")}
         datos.update(neto=oferta["utilidad"]-c["utilidad"], refuerzo_adicional=oferta["refuerzo"]-c["refuerzo"])
     else:
         datos = plazo_sin_oferta(panel, personas)
-        datos.update(neto=None, utilidad=None, falta="Cotización de movilización y prima del refuerzo")
+        # El verificador de escenarios sin precio requiere esta señal negativa.
+        datos.update(cotizacion_disponible=False, neto=None, utilidad=None, falta="Cotización de movilización y prima del refuerzo")
     datos.update(**tarifa(), personas=personas, base_personas=c["personas"], objetivo=c["objetivo"],
                  ahorro_extension=c["extension"]-datos["extension"], partida="P165",
                  alza_materiales_pct=alza_materiales, alcance=alcance, moneda="CLP",
@@ -110,7 +122,8 @@ def escenario(panel, personas, alza_materiales=0, alcance="obra"):
     datos.update(sintetico=True, ruta=ruta, criticas=[p["id"] for p in c["partidas"]
                                      if p["avance"] < p["total"] and holguras[p["id"]] == 0],
                  fuente=dict(motor="CPM", version=panel["version"], corte=c["corte"]),
-                 unidad_plazo="días corridos", cotizacion_disponible=bool(oferta))
+                 unidad_plazo="días corridos", tiene_cotizacion=bool(oferta),
+                 alcance_oferta="La cotización no acredita disponibilidad de personal ni frentes")
     if c["personas"]:
         datos["variacion_dotacion_pct"] = round(100 * (personas - c["personas"]) / c["personas"], 2)
     if alza_materiales:
@@ -222,6 +235,22 @@ def capacidades(db, panel, recuerdos, anterior, vigente=lambda: None):
     return catalogo
 
 
+def revisar_disponibilidad(resultado):
+    """Una oferta o simulación por sí sola nunca acredita personal disponible."""
+    for linea in resultado["texto"].splitlines():
+        if not re.search(r"disponibilidad real|(?:personas|cuadrilla|personal) (?:están? )?disponibles?", linea, re.I):
+            continue
+        if re.search(r"\b(?:no|sin|falta|pendiente)\b", linea, re.I):
+            continue
+        refs = re.findall(r"\[(E\d+)\]", linea)
+        pasos = [p for p in resultado["pasos"] if p["solicitud"]["referencia"] in refs]
+        if any("S05" in p["datos"] for p in pasos) and not any(
+                p["datos"].get("R04", {}).get("disponibilidad_respaldada") for p in pasos):
+            resultado.update(texto="La simulación no acredita disponibilidad. Falta el respaldo de Terreno.",
+                             parcial=True, cobertura=[], referencias=[], citas=[])
+            return
+
+
 def ejecutar(db, panel_fn, b, usuario, autorizar):
     pregunta = b.get("pregunta")
     if not isinstance(pregunta,str) or not 1 <= len(pregunta.strip()) <= 800:
@@ -283,6 +312,7 @@ def ejecutar(db, panel_fn, b, usuario, autorizar):
             e = dict(e, datos={k:v for k,v in e["datos"].items() if k!="fragmentos"})
         if e["tipo"] == "resultado":
             vigente()
+            revisar_disponibilidad(e)
             e.update(version=version, ensayo=ensayo)
             if doc:
                 # Adjuntos y contenido derivado quedan fuera del contexto persistente.
