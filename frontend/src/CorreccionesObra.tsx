@@ -58,7 +58,13 @@ const estados = {
 }
 const campos: Record<string, string> = {
   personal: 'Dotación confirmada',
-  avance: 'Avance aceptado',
+  avance: 'Avance registrado',
+  declarado: 'Avance declarado',
+  instalado: 'Avance instalado',
+  validado: 'Avance validado',
+  aceptado: 'Avance aceptado',
+  facturado: 'Avance facturado',
+  pagado: 'Avance pagado',
   dias_restantes: 'Días restantes',
   ac_clp: 'Costo real',
   etc_clp: 'Costo pendiente',
@@ -66,7 +72,10 @@ const campos: Record<string, string> = {
   suministro: 'Suministro',
 }
 function dato(f: FuenteCorreccion, unidad: string) {
-  const unidades: Record<string, string> = { avance: unidad, personal: 'personas' }
+  const unidades: Record<string, string> = {
+    avance: unidad, declarado: unidad, instalado: unidad, validado: unidad,
+    aceptado: unidad, facturado: unidad, pagado: unidad, personal: 'personas',
+  }
   const valor = typeof f.valor === 'string'
     ? f.valor
     : f.campo.endsWith('_clp') ? pesos(f.valor) : numero(f.valor)

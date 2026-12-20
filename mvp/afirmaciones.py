@@ -9,6 +9,7 @@ import re
 import unicodedata
 from dataclasses import asdict, dataclass, replace
 
+import avance_obra
 import respaldo_bodega
 
 
@@ -22,7 +23,7 @@ CITAS = re.compile(r"\[E\d+\](?:[ \t,]*\[E\d+\])*")
 FECHA = re.compile(r"\b\d{4}-\d{2}-\d{2}\b")
 NUMERO = re.compile(r"(?<!\w)[−-]?\$?\d+(?:[.,]\d+)*(?!\w)")
 UNIDAD = re.compile(
-    r"\s*(%|(?:clp|personas?|trabajadores?|operarios?|dias?|horas?|hh|m[23]?(?:/(?:jornada|hh))?|kg|ton|un|l|pernos?)\b)"
+    r"\s*(%|(?:clp|personas?|trabajadores?|operarios?|dias?|horas?|hh|m[23]?(?:/(?:jornada|hh))?|kg|ton|un|l|pernos?|puntos?)\b)"
 )
 PARTIDA = re.compile(r"\bP\d{3}\b", re.IGNORECASE)
 ESTADO = re.compile(
@@ -78,7 +79,7 @@ def unidad(u):
     u = normalizar(u)
     if u.startswith(("persona", "trabajador", "operario")):
         return "personas"
-    return {"dia": "dias", "hora": "horas", "perno": "pernos"}.get(u, u)
+    return {"dia": "dias", "hora": "horas", "perno": "pernos", "puntos": "punto"}.get(u, u)
 
 
 def medida(campo, explicita):
@@ -120,6 +121,7 @@ class Hecho:
     recurso: str = ""
     material: str = ""
     relacion: str = ""
+    folio: str = ""
 
 
 def extraer(dato, ruta="", partida="", corte="", u="", historico=False, campo="", situacion=""):
@@ -144,14 +146,22 @@ def extraer(dato, ruta="", partida="", corte="", u="", historico=False, campo=""
         historico = historico or dato.get("vigencia") == "historica" or dato.get("tipo") == "Línea base"
         if "estado" in dato and "evidencias" not in dato and isinstance(dato["estado"], str):
             situacion = dato["estado"]
+        acta = dato.get("tipo") == "acta" and str(fuente).startswith("memoria_obra:")
+        if acta:
+            for indicador, valor, medida_acta in avance_obra.desde_grail(dato):
+                yield Hecho(ruta + "/contenido", partida, indicador, str(valor), unidad(medida_acta),
+                            dato["fecha_hecho"], situacion, historico, folio=dato.get("folio", ""))
         for k, v in dato.items():
-            if k in OMITIR or (k == "estado" and "evidencias" in dato):
+            if k in OMITIR or (k == "estado" and "evidencias" in dato) or (acta and k in ("ubicacion", "vecinos")):
                 continue
             clave = k.replace("~", "~0").replace("/", "~1")
             entidad = (
                 k if re.fullmatch(r"[A-Z][A-Z0-9_-]{1,19}", k) and not re.fullmatch(r"F\d+", k) else partida
             )
             nombre = str(dato.get("campo") or dato.get("indicador") or campo) if k == "valor" else k
+            if acta and k == "contenido" and dato.get("fragmento"):
+                # Una cita literal puede contener JSON. No tomarlo por un resumen del servidor.
+                nombre = "texto_acta"
             for hoja in extraer(v, ruta + "/" + clave, entidad, corte, u, historico, nombre, situacion):
                 if (
                     re.fullmatch(r"/recursos/\d+", ruta)
@@ -163,6 +173,8 @@ def extraer(dato, ruta="", partida="", corte="", u="", historico=False, campo=""
                     hoja = replace(
                         hoja, recurso=str(dato["recurso"]), material=normalizar(dato["nombre"]), estado=""
                     )
+                if k == "valor" and isinstance(fuente, dict) and fuente.get("folio"):
+                    hoja = replace(hoja, folio=fuente["folio"])
                 orden = dato.get("orden") or dato.get("oc")
                 yield (
                     replace(hoja, orden=orden.upper()) if isinstance(orden, str) and not hoja.orden else hoja
@@ -280,6 +292,14 @@ def asociar(texto, evidencias, cifras):
     """Devuelve por cita las rutas de hechos que sustentan el texto precedente."""
     hechos = {k: list(extraer(v["datos"], partida=v.get("partida", ""))) for k, v in evidencias.items()}
     vinculados = {}
+    obra_propia = any(
+        "mediciones" in v["datos"]
+        or (isinstance(v["datos"].get("fuente"), dict) and "obra" in v["datos"]["fuente"])
+        or any(isinstance(f, dict) and str(f.get("fuente", "")).startswith("memoria_obra:")
+               for f in v["datos"].get("evidencias", []))
+        or v.get("codigo") == "MEM"
+        for v in evidencias.values()
+    )
     codigos = {h.partida.upper() for lista in hechos.values() for h in lista if h.partida}
     anterior = 0
     bodega = {
@@ -376,6 +396,7 @@ def asociar(texto, evidencias, cifras):
                     if evidencias[k].get("codigo") != "S05"
                     or evidencias[k]["datos"].get("personas") == int(equipos[0])
                 ]
+            sin_cantidad = avance_obra.afirmadas(normal) if obra_propia else set()
             ultimo = 0
             for m in NUMERO.finditer(normal):
                 prefijo = normal[ultimo : m.start()]
@@ -412,6 +433,15 @@ def asociar(texto, evidencias, cifras):
                     if cita_bodega
                     else contexto
                 )
+                concepto = avance_obra.magnitud(normal, m.start(), m.end()) if obra_propia else ""
+                if concepto:
+                    campo = concepto
+                    candidatos = avance_obra.contrastar(normal, campo, candidatos)
+                elif obra_propia and (not campo or campo == "avance") and any(
+                    h.indicador in avance_obra.INDICADORES and (not u or h.unidad == u)
+                    and valores.intersection(cifras(h.valor)) for _, h in contexto
+                ):
+                    raise ValueError("Indica el concepto de cada medición y cita su fuente.")
                 opciones = [
                     (k, h)
                     for k, h in candidatos
@@ -419,6 +449,8 @@ def asociar(texto, evidencias, cifras):
                     and (
                         respaldo_bodega.cantidad_exacta(m[0], h.valor)
                         if h.recurso
+                        else avance_obra.cantidad_exacta(m[0], h.valor)
+                        if concepto
                         else valores.intersection(cifras(h.valor))
                     )
                     and (not u or h.unidad == u)
@@ -427,6 +459,9 @@ def asociar(texto, evidencias, cifras):
                 if u == "personas" and "base" not in prefijo:
                     opciones = [(k, h) for k, h in opciones if h.indicador != "base_personas"]
                 vincular(opciones, m[0] + " " + u)
+                sin_cantidad.discard(concepto)
+            if sin_cantidad:
+                raise ValueError("Para afirmar instalación o pago, cita la cantidad y su concepto en la misma frase.")
             for m in ESTADO.finditer(normal):
                 negativa = negado(normal[: m.start()])
                 objetivo = estado(m[0])
@@ -471,6 +506,7 @@ def asociar(texto, evidencias, cifras):
     if (
         NUMERO.search(resto)
         or ESTADO.search(final)
+        or (obra_propia and avance_obra.afirmadas(final))
         or (any(respaldo_bodega.mencion(final, n) for n in recursos) and respaldo_bodega.conclusion(final))
     ):
         raise ValueError("Coloca la referencia después de cada afirmación crítica.")

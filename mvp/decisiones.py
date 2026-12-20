@@ -24,13 +24,13 @@ def candidatos(registros,tarea):
     r = tarea["decision"]
     d = r["datos"]
     disputadas = {id_ for c in evidencia_obra.activos(registros)
-                  if c["dato"]["campo"] in ("avance","ac_clp")
+                  if c["dato"]["campo"] in ("avance","validado","ac_clp")
                   for id_ in (c["actual"],c["dato"]["anterior"])}
     for a in evidencia_obra.vigentes(registros):
         if a["id"]<=r["id"] or a["id"] in disputadas or a["datos"]["corte"]<d["desde"]:
             continue
         hechos = a["datos"]["hechos"]
-        avance = [h for h in hechos if h["campo"]=="avance"]
+        avance = [h for h in hechos if h["campo"] in ("avance","validado")]
         costo = [h for h in hechos if h["campo"]=="ac_clp"]
         if len(avance)!=1 or len(costo)!=1:
             continue

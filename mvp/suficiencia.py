@@ -4,6 +4,7 @@ import json
 import re
 from collections import defaultdict
 
+import avance_obra
 import bloqueos
 from afirmaciones import CITAS, extraer, normalizar
 
@@ -100,7 +101,10 @@ def revisar(meta, pasos, citas, vinculados):
             estados["sin_resultados"].append(ref)
             continue
         bodega = nombre == "consultar_bodega" and "recursos" in datos
-        filas = datos["recursos"] if bodega else datos.get("evidencias", []) if grail else [datos]
+        medicion = (nombre == "consultar_terreno" and "mediciones" in datos
+                    and normalizar(meta.get("indicador", "")) in avance_obra.INDICADORES)
+        grupo = "mediciones" if medicion else "recursos" if bodega else "evidencias" if grail else None
+        filas = datos.get(grupo, []) if grupo else [datos]
         estados["sin_resultados"].append(ref)
         for i, fila in enumerate(filas):
             if not coincide(meta, fila, sol):
@@ -122,7 +126,7 @@ def revisar(meta, pasos, citas, vinculados):
             if (diferencias and diferencias != "Sin diferencias registradas") or fila.get("contradiccion"):
                 estados["contradiccion"].append(ref)
                 continue
-            prefijo = f"/recursos/{i}/" if bodega else f"/evidencias/{i}/" if grail else "/"
+            prefijo = f"/{grupo}/{i}/" if grupo else "/"
             if grail and meta.get("identificador"):
                 for h in extraer(fila):
                     if h.orden == meta["identificador"].upper() and h.indicador == "estado":

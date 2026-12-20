@@ -131,6 +131,10 @@ Usa placa para la reposición específica de placas."""
     # Los hechos locales de la cartera heredan el código de la partida autorizada.
     codigo_local = partida["id"] if partida else None
     vistos = {(h.get("partida", codigo_local),h["campo"],h["ref"]) for h in base["hechos"]}
+    if partida:
+        # Una magnitud ya tipada no admite una segunda propuesta genérica de avance.
+        vistos.update((codigo_local, "avance", h["ref"]) for h in locales or []
+                      if h["campo"] in ("validado", "aceptado"))
     candidatos = []
     descartados = 0
     for h in respuesta["hechos"]:

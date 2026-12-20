@@ -219,7 +219,7 @@ function mostrarAgentes(){
  pantalla(`<div class="between title"><div><div class="over">Obra ${o.id} · v${o.revision} · ${esc(o.nombre)}</div>
  <h1>Controller de obra</h1></div><div class="line">${boton('obra:'+o.id,'Ficha de obra')}${boton('obras','Mis obras')}</div></div>
  <section class="card between alcance"><label>Partida activa<select id="frente">${o.partidas.map(x=>`<option value="${esc(x.codigo)}" ${p.codigo===x.codigo?'selected':''}>${esc(x.codigo+' · '+x.actividad)}</option>`).join('')}</select></label>
- <div><small>Avance</small><b>${p.avance} / ${p.cantidad} ${esc(p.unidad)}</b></div>
+ <div><small>Avance validado</small><b>${p.avance} / ${p.cantidad} ${esc(p.unidad)}</b></div>
  <div><small>Fin programado</small><b>${p.fin}</b></div>
  <div><small>Memoria del frente</small><span class="tag ${v.pendientes?'warn':''}">${v.pendientes?'GRAIL · '+v.pendientes+' pendientes':'GRAIL · Verificada'}</span></div>
  <button type="button" id="sincronizar" class="small">Actualizar</button></section>
