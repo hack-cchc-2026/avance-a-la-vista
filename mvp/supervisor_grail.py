@@ -8,6 +8,17 @@ import threading
 import time
 
 
+# Las consultas fuera del servidor pueden usar un proyector externo.
+# Solo los lanzadores conocen la configuración explícita de este proceso.
+habilitado = None
+
+
+def configurar(activar):
+    global habilitado
+    habilitado = activar
+    return Supervisor(activar)
+
+
 class Supervisor:
     def __init__(self, habilitado):
         self.habilitado = habilitado

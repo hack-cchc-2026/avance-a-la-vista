@@ -89,8 +89,8 @@ if __name__=='__main__':
     url=f'http://127.0.0.1:{serv.server_port}/'
     print('OdinIA | '+url+' | Ctrl+C para salir.',flush=True)
     if not op.sin_navegador:threading.Timer(.4,webbrowser.open,args=(url,)).start()
-    from supervisor_grail import Supervisor
-    supervisor = Supervisor(op.grail)
+    from supervisor_grail import configurar
+    supervisor = configurar(op.grail)
     try:
         preparar(supervisor.abrir)
         import seguimiento

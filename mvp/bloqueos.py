@@ -5,6 +5,7 @@ from dataclasses import dataclass, field
 
 import gateway
 import resguardo
+import supervisor_grail
 from afirmaciones import normalizar
 
 ESPERA = 0.1  # Una sola espera corta por turno. No bloquear esperando al proyector.
@@ -13,6 +14,7 @@ CAUSAS = {
     "sin_hechos": "El acta carece de hechos verificables. Busca otra fuente autorizada o pide la medición.",
     "filtrado": "La lectura está limitada por permisos o privacidad. Respeta el alcance autorizado.",
     "truncamiento": "Una evidencia supera el límite de caracteres. Acota la búsqueda.",
+    "memoria_desactivada": "Memoria documental desactivada. Usa otra fuente autorizada sin recomendar esperar.",
     "sincronizacion": "La memoria aún no confirma la revisión solicitada.",
     "sin_cotizacion": "Falta cotización de refuerzo para esta dotación.",
     "sin_conciliar": "Falta conciliar los materiales de la simulación.",
@@ -64,10 +66,14 @@ def clasificar(nombre, datos):
         return "filtrado"
     if estado in {"no_disponible", "inconsistente", "desactualizada", "sin memoria verificada disponible"}:
         return "no_disponible"
+    if nombre == "consultar_avance_corte" and estado == "pendiente" and supervisor_grail.habilitado is False:
+        return "memoria_desactivada"
     if nombre in ("buscar_grail", "reconstruir_actas", "conciliar_cambios", "conciliar_retrabajo", "comparar_despachos", "conciliar_estado_pago", "conciliar_inventario"):
         if datos.get("filtrado"):
             return "no_disponible"
         if sincronizando(datos):
+            if supervisor_grail.habilitado is False and not datos.get("escribiendo"):
+                return "memoria_desactivada"
             return "sincronizacion"
         if estado == "parcial" and not datos.get("truncamiento"):
             return "no_disponible"
@@ -170,6 +176,9 @@ class Recuperacion:
                 codigo = clasificar(nombre, datos) if isinstance(datos, dict) else None
                 if nombre == self.rechazada:
                     self.rechazada = ""
+            if codigo == "memoria_desactivada":
+                # Conservar la vigencia y los antecedentes históricos del turno.
+                datos = dict(datos, memoria_desactivada=True)
             restante = control()
             if not codigo:
                 return datos, None
@@ -216,7 +225,7 @@ def sin_alternativa(metas, balance, pasos, personas):
         (m, b) for m, b in zip(metas, balance) if b["estado"] not in {"confirmada", "recuperada", "solo_cita"}
     ]
     return bool(pendientes) and all(
-        b["estado"] in {"sin_cotizacion", "sin_conciliar", "no_disponible", "sincronizacion"}
+        b["estado"] in {"sin_cotizacion", "sin_conciliar", "no_disponible", "sincronizacion", "memoria_desactivada"}
         and len(m["herramientas"]) == 1
         for m, b in pendientes
     )

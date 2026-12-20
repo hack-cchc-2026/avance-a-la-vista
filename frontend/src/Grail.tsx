@@ -29,9 +29,10 @@ const estados: Record<string, string> = {
   verificada: 'Evidencia verificada',
 }
 
-export function Hallazgos({ datos }: { datos: Datos }) {
+export function Hallazgos({ datos, desactivada = false }: { datos: Datos; desactivada?: boolean }) {
   const filas = Array.isArray(datos.evidencias) ? datos.evidencias.filter(e => e && typeof e === 'object') : []
   const titulo = datos.filtrado ? 'Lectura limitada por permisos o privacidad'
+    : datos.memoria_desactivada || (desactivada && datos.estado === 'pendiente') ? 'Memoria documental desactivada'
     : datos.truncamiento && !filas.length ? 'La evidencia supera el límite de la consulta'
     : datos.sin_hechos && datos.estado === 'sin_resultados' ? 'Acta sin hechos verificables'
     : estados[String(datos.estado)] ?? 'Estado sin confirmar'
@@ -132,7 +133,7 @@ export function Explorador({ inventario, version, ensayo }: {
       <p role="status">{estado === 'error' ? 'No se pudo verificar el estado de GRAIL. Usa «Actualizar» para reintentar.'
         : estado !== 'listo' ? 'Comprobando las fuentes…'
         : recuperando ? 'Reanudando la sincronización…'
-        : !grail ? 'Sincronización inactiva. Los cambios quedan pendientes de verificación.'
+        : !grail ? 'Memoria documental desactivada. Los cambios quedan pendientes de verificación.'
         : pendientes || fuentes.some(f => !f.verificado) ? 'Hay cambios por verificar. Pulsa «Actualizar» para ver el avance.'
         : 'Fuentes al día'}</p>
       <form onSubmit={e => { e.preventDefault(); void consultar() }}>
@@ -152,7 +153,7 @@ export function Explorador({ inventario, version, ensayo }: {
           {pagina.reiniciada && <p key={pagina.lectura} ref={enfocarAviso} tabIndex={-1}>
             Las evidencias cambiaron. Se muestra la primera página actualizada.
           </p>}
-          <Hallazgos key={pagina.lectura + '-' + paginas[paginas.length - 1]} datos={resultado} />
+          <Hallazgos desactivada={estado === 'listo' && !grail && !recuperando} key={pagina.lectura + '-' + paginas[paginas.length - 1]} datos={resultado} />
         </div>
         {(paginas.length > 1 || typeof resultado.siguiente === 'number') &&
           <nav className="gr-paginas" aria-label="Páginas de evidencias">
