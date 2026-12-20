@@ -205,12 +205,15 @@ class Serie:
             self.fallo = motivo
         if self.fallo:
             estado, motivo = "pendiente", self.fallo
-        self.actualizar("estado=?, causa=?, ms=?", estado, motivo, ms)
+        self.finalizar(estado, motivo, ms)
         self.avisar(f"{estado} · {motivo or 'sin bloqueo'} · {ms} ms")
         if self.rechazos >= 2 or self.fallo in ("presupuesto", "rechazo_proveedor", "respuesta_invalida"):
             raise Pausa("Envíos suspendidos. Revisa el proveedor y el presupuesto.")
         self.comprobar = bool(self.fallo)
         self.pausa = 5 if self.fallo else 1
+
+    def finalizar(self, estado, motivo, ms):
+        self.actualizar("estado=?, causa=?, ms=?", estado, motivo, ms)
 
 
 def medir(consultar, pregunta):
