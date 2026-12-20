@@ -1,0 +1,287 @@
+"""Auditoría de fuentes por objetivo. El modelo decide cómo buscar y redacta la respuesta."""
+
+import json
+import re
+from collections import defaultdict
+
+from afirmaciones import extraer, normalizar
+
+ESTADOS = {
+    "sin_cotizacion": "Falta cotización del refuerzo",
+    "sin_consulta": "Sin consulta pertinente",
+    "sin_resultados": "Sin coincidencias en las fuentes consultadas",
+    "sincronizacion": "Sincronización pendiente",
+    "historica": "Solo evidencia histórica",
+    "contradiccion": "Fuentes en contradicción",
+    "no_disponible": "Fuente no disponible",
+    "sin_desglose": "Falta responder por separado con su cita",
+    "sin_cita": "Falta citar el resultado",
+    "sin_hecho": "Falta verificar el indicador",
+    "recuperada": "Fuente localizada",
+    "confirmada": "Con respaldo",
+}
+
+
+def firma(nombre, argumentos):
+    """Detecta duplicados sin enviar una segunda consulta a la fuente."""
+    filtros = dict(argumentos)
+    if nombre == "buscar_grail":
+        filtros.setdefault("modo", "cascade")
+        filtros.setdefault("limite", 8)
+        if "consulta" in filtros:
+            filtros["consulta"] = " ".join(filtros["consulta"].casefold().split())
+    return nombre, json.dumps(filtros, sort_keys=True, ensure_ascii=False)
+
+
+def contiene(codigo, contenido):
+    return not codigo or re.search(r"(?<![\w-])" + re.escape(codigo) + r"(?![\w-])", contenido, re.IGNORECASE)
+
+
+def coincide(meta, fila, solicitud):
+    # Nunca tomar el identificador del texto de la consulta ni de un vecino del grafo.
+    contenido = json.dumps(fila.get("contenido", fila), ensure_ascii=False)
+    partida = meta.get("partida")
+    directa = fila.get("partida") or solicitud["argumentos"].get("partida")
+    if partida and directa and partida.upper() != str(directa).upper():
+        return False
+    if (
+        partida
+        and not directa
+        and solicitud["herramienta"] == "buscar_grail"
+        and partida not in fila.get("entidades", [])
+        and not contiene(partida, contenido)
+    ):
+        return False
+    return bool(contiene(meta.get("identificador"), contenido))
+
+
+def indicador(meta, campo):
+    solicitado = normalizar(meta.get("indicador", "")).replace(" ", "_")
+    if not solicitado:
+        return True
+    grupo = {"dotacion", "personas", "personal", "trabajadores"}
+    return solicitado == campo or (solicitado in grupo and campo in grupo)
+
+
+def revisar(meta, pasos, citas, vinculados):
+    estados = defaultdict(list)
+    valores = defaultdict(lambda: defaultdict(set))
+    for paso in pasos:
+        sol = paso["solicitud"]
+        nombre, ref = sol["herramienta"], sol["referencia"]
+        if nombre not in meta["herramientas"]:
+            continue
+        datos = next(iter(paso["datos"].values()))
+        estado = normalizar(datos.get("estado", ""))
+        grail = nombre == "buscar_grail"
+        if estado in (
+            "no_disponible",
+            "inconsistente",
+            "desactualizada",
+            "sin memoria verificada disponible",
+        ):
+            estados["no_disponible"].append(ref)
+            continue
+        if grail and (estado in ("pendiente", "parcial") or datos.get("pendientes")):
+            estados["sincronizacion"].append(ref)
+            continue
+        if set(datos) == {"falta"} or estado == "partida ausente en el cierre" or datos.get("total") == 0:
+            estados["sin_resultados"].append(ref)
+            continue
+        filas = datos.get("evidencias", []) if grail else [datos]
+        estados["sin_resultados"].append(ref)
+        for i, fila in enumerate(filas):
+            if not coincide(meta, fila, sol):
+                continue
+            historica = (
+                fila.get("tipo") == "Línea base"
+                or fila.get("vigencia") == "historica"
+                or datos.get("vigencia") == "historica"
+            )
+            if historica and not meta.get("historica"):
+                estados["historica"].append(ref)
+                continue
+            if not historica and meta.get("historica") and grail:
+                continue
+            diferencias = fila.get("contradicciones")
+            if (diferencias and diferencias != "Sin diferencias registradas") or fila.get("contradiccion"):
+                estados["contradiccion"].append(ref)
+                continue
+            prefijo = f"/evidencias/{i}/" if grail else "/"
+            if grail and meta.get("identificador"):
+                for h in extraer(fila):
+                    if h.orden == meta["identificador"].upper() and h.indicador == "estado":
+                        valores[(h.orden, h.corte, "estado")][h.estado].add(ref)
+            if meta.get("indicador"):
+                if (
+                    nombre == "simular_dotacion"
+                    and fila.get("cotizacion_disponible") is False
+                    and meta["indicador"] in ("neto", "utilidad")
+                    and fila.get(meta["indicador"]) is None
+                ):
+                    estados["sin_cotizacion"].append(ref)
+                    continue
+                hechos = [
+                    h
+                    for h in extraer(fila)
+                    if indicador(meta, h.indicador) and (meta.get("historica") or not h.historico)
+                ]
+                if not hechos:
+                    estados["sin_hecho"].append(ref)
+                    continue
+                # Dos simulaciones son hipótesis distintas. Comparar solo hechos
+                # de la misma medida, contexto y corte, sin mezclar escenarios.
+                if grail:
+                    for h in hechos:
+                        clave = (h.partida or meta.get("partida"), h.orden, h.corte, h.indicador, h.unidad)
+                        valores[clave][h.valor].add(ref)
+            if citas is None:
+                estados["recuperada"].append(ref)
+            elif ref[1:] not in citas:
+                estados["sin_cita"].append(ref)
+            elif meta.get("indicador") and not any(
+                h["ruta"].startswith(prefijo) and indicador(meta, h["indicador"])
+                for h in vinculados.get(ref[1:], [])
+            ):
+                estados["sin_hecho"].append(ref)
+            else:
+                estados["confirmada"].append(ref)
+    for variantes in valores.values():
+        if len(variantes) > 1:
+            estados["contradiccion"].extend(sorted(set().union(*variantes.values())))
+    prioridad = [
+        "contradiccion",
+        "confirmada",
+        "recuperada",
+        "sin_cotizacion",
+        "sin_cita",
+        "sin_hecho",
+        "sincronizacion",
+        "historica",
+        "no_disponible",
+        "sin_resultados",
+    ]
+    clave = next((k for k in prioridad if estados[k]), "sin_consulta")
+    return {
+        "id": meta["id"],
+        "objetivo": meta["objetivo"],
+        "estado": clave,
+        "detalle": ESTADOS[clave],
+        "referencias": list(dict.fromkeys(estados[clave])),
+    }
+
+
+def por_escenario(meta, pasos, citas, vinculados, personas):
+    if not personas or meta["herramientas"] != ["simular_dotacion"] or not meta.get("indicador"):
+        return revisar(meta, pasos, citas, vinculados)
+    # Una simulación adicional de referencia no puede cubrir la magnitud
+    # ausente en el escenario solicitado. Comparar todos los extremos.
+    resultados = []
+    for n in personas:
+        escenario = [
+            p
+            for p in pasos
+            if p["solicitud"]["herramienta"] == "simular_dotacion"
+            and p["solicitud"]["argumentos"].get("personas") == n
+        ]
+        item = revisar(meta, escenario, citas, vinculados)
+        if item["estado"] not in ("confirmada", "recuperada"):
+            item["detalle"] += f" · {n} personas"
+            return item
+        resultados.append(item)
+    return {**resultados[0], "referencias": [r for m in resultados for r in m["referencias"]]}
+
+
+def evaluar(metas, pasos, citas=None, vinculados=None, texto="", personas=()):
+    balance = [por_escenario(m, pasos, citas, vinculados or {}, personas) for m in metas]
+    if citas is not None:
+        # Una única mención de la misma herramienta no acredita varias
+        # subpreguntas sin indicador. Reservar una frase citada por objetivo.
+        segmentos = []
+        for linea in texto.splitlines():
+            inicio = 0
+            for grupo in re.finditer(r"(?:\[E[0-9]+\][ ,]*)+", linea):
+                contenido = normalizar(linea[inicio : grupo.start()]).strip(" .-*")
+                inicio = grupo.end()
+                if contenido:
+                    segmentos.append((contenido, set(re.findall(r"E[0-9]+", grupo[0]))))
+        usados = set()
+        for meta, item in zip(metas, balance):
+            if item["estado"] != "confirmada" or meta.get("indicador"):
+                continue
+            for frase, referencias in segmentos:
+                if frase not in usados and referencias.intersection(item["referencias"]):
+                    usados.add(frase)
+                    break
+            else:
+                item.update(estado="sin_desglose", detalle=ESTADOS["sin_desglose"])
+    return balance
+
+
+def orientar(balance, disponibles):
+    faltan = [
+        m["id"] + " · " + m["detalle"] for m in balance if m["estado"] not in ("confirmada", "recuperada")
+    ]
+    if not faltan:
+        return ""
+    ruta = (
+        "Reformula la consulta, cambia filtros o usa otra fuente autorizada. No repitas consultas."
+        if disponibles
+        else "Sin más herramientas. Cita los hechos confirmados y explicita los límites."
+    )
+    return (
+        "Objetivos por resolver. "
+        + ". ".join(faltan)
+        + ". "
+        + ruta
+        + (
+            " Distingue antecedentes históricos del estado actual. Una búsqueda vacía no demuestra inexistencia. "
+            "No deduzcas causas ni resuelvas contradicciones sin evidencia."
+        )
+    )
+
+
+def informe(balance, hechos, texto=""):
+    """Registro de comprobaciones para el caso en que no se puede publicar una conclusión."""
+    # Preservar las frases del agente con fuentes respaldadas aunque
+    # comparta una línea con otra comparación. No cortar a mitad de frase.
+    validas = {r for m in balance if m["estado"] == "confirmada" for r in m["referencias"]}
+    validas -= {
+        r for m in balance if m["estado"] not in ("confirmada", "sin_cotizacion") for r in m["referencias"]
+    }
+    lineas = []
+    publicadas = set()
+    for linea in texto.splitlines():
+        partes = re.split(r"(?<=\]\.)\s+|(?<=\.\])\s+", linea)
+        seguras = []
+        for parte in partes:
+            citas = set(re.findall(r"\[(E[0-9]+)\]", parte))
+            if citas and citas <= validas:
+                seguras.append(parte)
+                publicadas.update(citas)
+        if seguras:
+            lineas.append(" ".join(seguras))
+    if not lineas:
+        lineas.append("Investigación parcial. Revisa los resultados por objetivo.")
+    for item in balance:
+        refs = item["referencias"]
+        if item["estado"] == "confirmada" and publicadas.intersection(refs):
+            continue
+        lineas.append(item["id"] + " · " + item["detalle"] + " " + " ".join("[" + r + "]" for r in refs))
+        if item["estado"] == "confirmada":
+            for ref in refs:
+                if ref not in validas or ref in publicadas:
+                    continue
+                publicadas.add(ref)
+                for h in hechos.get(ref[1:], [])[:8]:
+                    lineas.append(
+                        " · ".join(
+                            str(h[k])
+                            for k in ("partida", "indicador", "valor", "unidad")
+                            if h.get(k) and not (k == "unidad" and h[k] == h["indicador"])
+                        )
+                        + " ["
+                        + ref
+                        + "]"
+                    )
+    return "\n".join(lineas)

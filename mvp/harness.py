@@ -10,6 +10,7 @@ from typing import Callable
 import gateway
 import cobertura
 import afirmaciones
+import suficiencia
 
 
 @dataclass(frozen=True)
@@ -110,7 +111,19 @@ def verificar(texto, evidencias, vinculados=None):
     return refs
 
 
-def investigar(pregunta, historial, catalogo, vigente, *, proveedor="deepseek", segundos=115,
+class _FinDePresupuesto(Exception):
+    pass
+
+
+def investigar(pregunta, historial, catalogo, vigente, **opciones):
+    try:
+        yield from _investigar(pregunta, historial, catalogo, vigente, **opciones)
+    except _FinDePresupuesto as limite:
+        vigente()
+        yield limite.args[0]
+
+
+def _investigar(pregunta, historial, catalogo, vigente, *, proveedor="deepseek", segundos=115,
                rondas=5, max_acciones=12):
     inicio = time.monotonic()
     limite = inicio + segundos
@@ -118,6 +131,8 @@ def investigar(pregunta, historial, catalogo, vigente, *, proveedor="deepseek", 
         vigente()
         restante = limite - time.monotonic()
         if restante <= 0:
+            if metas and pasos:
+                raise _FinDePresupuesto(parcial("tiempo"))
             raise ValueError("Tiempo de investigación agotado. No se emitió una conclusión.")
         return restante
 
@@ -166,10 +181,29 @@ def investigar(pregunta, historial, catalogo, vigente, *, proveedor="deepseek", 
                 "por cada opción admitida con los mismos supuestos. Identifica en dígitos cada cantidad "
                 "de personas y cita cada simulación al comparar. Si alguna no está admitida, "
                 "responde solo con una pregunta entre ¿ y ? sin citas ni afirmaciones.")
+    def parcial(motivo, balance=None, hechos=None, texto=""):
+        vigente()
+        balance = balance or suficiencia.evaluar(metas, pasos, personas=objetivos)
+        hechos = hechos or {}
+        refs = list(dict.fromkeys(ref for m in balance for ref in m["referencias"]))
+        for ref, filas in hechos.items():
+            if "E"+ref in refs:
+                pasos[int(ref)-1]["hechos"] = filas
+        return evento("resultado", nativo=True, metas=metas, cobertura=[], suficiencia=balance,
+                      parcial=motivo, texto=suficiencia.informe(balance, hechos, texto), pasos=pasos,
+                      llamadas=registro, fuentes=list(dict.fromkeys(evidencias[r[1:]]["codigo"] for r in refs)),
+                      referencias=refs, aclaracion=False)
+
     acciones = 0
     for ronda in range(1, rondas+3):
         yield evento("consulta", ronda=ronda)
         disponibles = tools if ronda < rondas and acciones < max_acciones else []
+        if metas and pasos:
+            balance = suficiencia.evaluar(metas, pasos, personas=objetivos)
+            guia = suficiencia.orientar(balance, disponibles)
+            if guia:
+                mensajes.append(dict(role="system", content=guia))
+                yield evento("suficiencia", ronda=ronda, datos=dict(objetivos=balance))
         if not disponibles and evidencias and "consultar_evidencia" in catalogo:
             mensajes.append(dict(role="system",content=(
                 "Finaliza el informe. Las herramientas ya se ejecutaron en este turno. "
@@ -179,6 +213,7 @@ def investigar(pregunta, historial, catalogo, vigente, *, proveedor="deepseek", 
             respuesta = gateway.turno(proveedor, list(mensajes), disponibles,
                                        registro=registro, timeout=min(25, control()))
         except gateway.NoDisponible:
+            control()
             raise ValueError("El proveedor no completó el turno con herramientas. No se emitió un análisis.") from None
         control()
         yield evento("proveedor", ronda=ronda, tokens=registro[-1].get("tokens") if registro else None)
@@ -194,8 +229,20 @@ def investigar(pregunta, historial, catalogo, vigente, *, proveedor="deepseek", 
                     if "DOC" not in fuentes or not fuentes - {"DOC"}:
                         raise ValueError("Consulta y cita el adjunto y una fuente de obra en el mismo turno.")
                 cobertura.verificar_escenarios(objetivos, pasos, refs, texto, permitidas)
+                balance = suficiencia.evaluar(metas, pasos, refs, vinculados, texto, objetivos) if refs else []
+                guia = suficiencia.orientar(balance, disponibles)
+                if guia:
+                    if ronda < rondas-1 and disponibles:
+                        raise ValueError(guia)
+                    if ronda < rondas+2 and any(m["estado"] in ("sin_cita","sin_hecho","sin_desglose") for m in balance):
+                        raise ValueError(guia)
+                    yield parcial("acciones" if acciones >= max_acciones else "rondas", balance, vinculados, texto)
+                    return
             except ValueError as e:
                 if ronda == rondas+2:
+                    if metas and pasos and suficiencia.orientar(suficiencia.evaluar(metas, pasos, personas=objetivos), False):
+                        yield parcial("rondas")
+                        return
                     raise
                 yield evento("correccion")
                 indicacion = str(e)
@@ -211,25 +258,32 @@ def investigar(pregunta, historial, catalogo, vigente, *, proveedor="deepseek", 
             control()
             for i, datos in vinculados.items():
                 pasos[int(i)-1]["hechos"] = datos
-            yield evento("resultado", nativo=True, metas=metas, cobertura=objetivos if refs else [], texto=texto, pasos=pasos, llamadas=registro,
+            yield evento("resultado", nativo=True, metas=metas, suficiencia=balance, cobertura=objetivos if refs else [], texto=texto, pasos=pasos, llamadas=registro,
                          fuentes=list(dict.fromkeys(evidencias[i]["codigo"] for i in refs)),
                          referencias=["E"+i for i in refs], aclaracion=not refs)
             return
         if not disponibles or acciones + len(llamadas) > max_acciones:
+            if metas and pasos:
+                yield parcial("acciones" if acciones + len(llamadas)>max_acciones else "rondas")
+                return
             raise ValueError("Se alcanzó el límite de consultas de herramientas.")
         mensajes.append(dict(respuesta, content=None))
         for llamada in llamadas:
             control()
-            acciones += 1
             f = llamada["function"]
             nombre, args = f["name"], json.loads(f["arguments"])
             h = catalogo.get(nombre)
             if not h or not h.validar(args):
                 raise ValueError("Solicitud fuera del catálogo autorizado o con parámetros inválidos.")
-            firma = (nombre, serializar(args))
+            firma = suficiencia.firma(nombre, args)
             if firma in vistos:
+                if metas:
+                    mensajes.append(dict(role="tool", tool_call_id=llamada["id"], content=serializar(
+                        dict(error="Consulta ya realizada. Cambia los filtros o consulta otra fuente."))))
+                    continue
                 raise ValueError("El agente repitió una consulta idéntica sin obtener evidencia nueva.")
             vistos.add(firma)
+            acciones += 1
             partida = args.get("partida", nombre)
             yield evento("plan", herramientas=[nombre], partida=partida)
             control()

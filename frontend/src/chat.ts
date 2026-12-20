@@ -38,7 +38,10 @@ export type Comparativa = {
     refuerzo_adicional: number
   }[]
 }
+type Objetivo = { id: string; objetivo: string; detalle: string; estado: string; referencias: string[] }
 export type ResultadoChat = {
+  suficiencia?: Objetivo[]
+  parcial?: 'tiempo' | 'acciones' | 'rondas'
   nativo?: boolean
   cobertura?: number[]
   guardado?: boolean
@@ -195,6 +198,8 @@ function resultadoVisible(r: ResultadoChat): ResultadoChat {
   if (r.nativo) {
     const { tipo, version, ensayo, ms, fuentes, cobertura, guardado, aclaracion, texto, pasos } = r
     return { tipo, version, ensayo, ms, fuentes, cobertura, guardado, aclaracion, texto,
+      parcial: r.parcial, suficiencia: r.suficiencia?.map(({id, objetivo, detalle, estado, referencias}) =>
+        ({ id, objetivo, detalle, estado, referencias })),
       citas: r.citas, discrepancias: r.discrepancias, consultas: r.consultas ?? r.llamadas.length,
       pasos: pasos.map(({ ronda, hechos, solicitud: { partida, herramienta, argumentos, referencia }, datos }) =>
         ({ ronda, hechos, solicitud: { partida, herramienta, argumentos, referencia }, datos })),
@@ -267,8 +272,14 @@ function valido(
     typeof r.texto === 'string' &&
     !!r.texto.trim() &&
     (r.cobertura === undefined || (Array.isArray(r.cobertura) && r.cobertura.every(Number.isSafeInteger))) &&
+    (r.parcial === undefined || (r.nativo === true && ['tiempo','acciones','rondas'].includes(r.parcial)
+      && Array.isArray(r.suficiencia) && r.suficiencia.length > 0)) &&
+    (r.suficiencia === undefined || (Array.isArray(r.suficiencia) && r.suficiencia.every(m =>
+      typeof m?.id === 'string' && typeof m.objetivo === 'string' && typeof m.detalle === 'string' &&
+      typeof m.estado === 'string' && Array.isArray(m.referencias) &&
+      m.referencias.every(ref => typeof ref === 'string' && /^E\d+$/.test(ref))))) &&
     Array.isArray(r.fuentes) &&
-    (r.fuentes.length > 0 || (r.nativo === true && r.aclaracion === true)) &&
+    (r.fuentes.length > 0 || (r.nativo === true && (r.aclaracion === true || !!r.parcial))) &&
     r.fuentes.every((k) =>
       r.nativo === true
         ? typeof k === 'string' && /^[A-Za-z0-9_.-]{1,64}$/.test(k) &&
@@ -369,6 +380,7 @@ export async function conversar(
             'documento',
             'contraste',
             'cobertura',
+            'suficiencia',
             'consulta',
             'proveedor',
             'plan',
