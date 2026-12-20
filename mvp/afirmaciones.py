@@ -11,6 +11,7 @@ from dataclasses import asdict, dataclass, replace
 
 import alcance_obra
 import avance_obra
+import avance_corte
 import respaldo_contrato
 import respaldo_bodega
 import estado_pago
@@ -142,6 +143,13 @@ def extraer(dato, ruta="", partida="", corte="", u="", historico=False, campo=""
             yield from extraer(fila, f"{ruta}/{i}", partida, corte, u, historico, campo, situacion)
         return
     if isinstance(dato, dict):
+        if dato.get("tipo") == "avance_corte":
+            historico = dato["vigencia"] == "historica"
+            folio = dato["fuentes"]["control"]["folio"]
+            for clave, indicador, u in (("corte", "corte", ""), ("valor", "validado", unidad(dato["unidad"]))):
+                yield Hecho(f"{ruta}/{clave}", dato["partida"], indicador, str(dato[clave]), u,
+                            dato["corte"], "validado", historico, folio=folio)
+            return
         if dato.get("tipo") == "cambios_contrato":
             if dato.get("estado") == "conciliado":
                 for indicador in cambios_contrato.INDICADORES:
@@ -470,6 +478,10 @@ def asociar(texto, evidencias, cifras):
             for campo in retrabajo.indicadores(normalizar(bloque), datos, NUMERO, FECHA):
                 vincular([(k, h) for k, h in disponibles if h.indicador == campo], campo)
             continue
+        if len(refs) == 1 and evidencias[refs[0]].get("codigo") == "AC":
+            # El sufijo numérico del folio verificado no es una segunda medición.
+            for folio in {h.folio for _, h in disponibles if re.fullmatch(r"[A-Z]+-\d+", h.folio, re.I)}:
+                bloque = re.sub(r"(?<![\w-])" + re.escape(folio) + r"(?![\w-])", " ", bloque, flags=re.I)
         cita_bodega = bool(bodega.intersection(refs))
         frases = (
             (parte, entidad)
@@ -599,7 +611,10 @@ def asociar(texto, evidencias, cifras):
                 opciones = [
                     (k, h)
                     for k, h in candidatos
-                    if not FECHA.fullmatch(h.valor)
+                    if (evidencias[k].get("codigo") != "AC"
+                        or (concepto == "validado" and h.corte in cortes
+                            and avance_corte.unidad_citada(normal[m.end():], h.unidad)))
+                    and not FECHA.fullmatch(h.valor)
                     and h.indicador != "registro_documental"
                     and (h.indicador != "subcontrato_clp" or campo == h.indicador)
                     and (
