@@ -311,7 +311,7 @@ async function probar() {
     assert.equal(duda.estado.restriccion,'desconocido')
     assert.equal(duda.investigacion.tareas[0].clave,'ruta')
     await respuesta('si','Liberación simulada')
-    await pulsar('Ver partida P040')
+    await pulsar('Ver partida Obras complementarias 07 de Servicios comunes (P040)')
     await sel('#fila-P040').waitFor()
     assert.match(await sel('.ficha-desktop').innerText(),/P040/)
     await foto('ruta-liberada')

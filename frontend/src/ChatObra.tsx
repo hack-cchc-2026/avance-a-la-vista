@@ -1,3 +1,4 @@
+import { Nombre } from './Nombres'
 import { cierreVigente } from './motor'
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { Panel } from './motor'
@@ -619,7 +620,7 @@ function ChatActual({
           }}
         >
           <span>
-            {p.investigacion.fase} ({p.investigacion.partida ?? 'H05'})
+            {p.investigacion.fase} · <Nombre>{p.investigacion.partida ?? 'H05'}</Nombre>
           </span>
           <I name="ArrowRight" size={17} />
         </button>
@@ -844,7 +845,7 @@ function ChatActual({
                       </strong>
                     </div>
                     <div>
-                      Entrega H05
+                      Entrega de la obra
                       <strong>
                         {fecha(impacto.antes.entrega)} → {fecha(impacto.despues.entrega)}
                       </strong>
@@ -852,7 +853,7 @@ function ChatActual({
                   </div>
                   <div className="ch-ruta">
                     <I name="Route" size={17} /> Partidas críticas{' '}
-                    <b>{impacto.despues.criticas.join(', ') || 'Sin partidas críticas'}</b>
+                    <b><Nombre>{impacto.despues.criticas.join(', ') || 'Sin partidas críticas'}</Nombre></b>
                   </div>
                 </section>
               ) : (

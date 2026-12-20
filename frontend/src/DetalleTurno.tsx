@@ -1,3 +1,4 @@
+import { Nombre } from './Nombres'
 import { useId, useRef, useState, type ReactNode } from 'react'
 import { I } from './ui'
 import type { ResultadoChat } from './chat'
@@ -58,8 +59,8 @@ export function ObjetivosTurno({ turno, referencia }: {
         <I name="ChevronDown" size={16} />
       </summary>
       {metas.map(m => (
-        <p key={m.id}><strong>[{m.id}] {m.objetivo}</strong><br />
-          {m.detalle}{m.referencias.map(ref => (
+        <p key={m.id}><strong>[{m.id}] <Nombre>{m.objetivo}</Nombre></strong><br />
+          <Nombre>{m.detalle}</Nombre>{m.referencias.map(ref => (
             <span key={ref}> {referencia ? referencia(ref) : '[' + ref + ']'}</span>
           ))}
         </p>

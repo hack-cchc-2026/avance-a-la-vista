@@ -1,3 +1,4 @@
+import { Nombre } from './Nombres'
 import React, { useState } from 'react'
 import { fecha, numero, pesos } from './formato'
 import { I } from './ui'
@@ -306,7 +307,7 @@ function Ficha({ promesa: t, accion, ocupado }: Omit<Props, 'p'> & { promesa: Pr
     <article className="pm-ficha" id={'pm-ficha-' + t.id} tabIndex={-1}>
       <div className="pm-fila">
         <h3>
-          {numero(t.cantidad)} {unidad(t.unidad)} en {t.partida}
+          {numero(t.cantidad)} {unidad(t.unidad)} en <Nombre>{t.partida}</Nombre>
         </h3>
         <span className={'etiqueta ' + (!r ? '' : r.plazo ? 'verde' : 'naranja')}>
           {!r ? 'Pendiente de acta' : r.plazo ? 'En plazo' : 'Fuera de plazo'}
@@ -442,7 +443,7 @@ export function Promesas({ p, accion, ocupado }: Props) {
                   </option>
                   {opciones.map((r) => (
                     <option value={r.id} key={r.id}>
-                      {r.id} {r.actividad}{r.zona && ', ' + r.zona}
+                      <Nombre>{r.id}</Nombre>
                     </option>
                   ))}
                 </select>
@@ -460,7 +461,7 @@ export function Promesas({ p, accion, ocupado }: Props) {
               {abiertas.map((t) => (
                 <button key={t.id} onClick={() => enfocar('pm-ficha-' + t.id)}>
                   <span>
-                    {numero(t.cantidad)} {unidad(t.unidad)} en {t.partida}
+                    {numero(t.cantidad)} {unidad(t.unidad)} en <Nombre>{t.partida}</Nombre>
                   </span>
                   <span>Meta {fecha(t.meta, true)}</span>
                   <I name="ChevronRight" size={16} />

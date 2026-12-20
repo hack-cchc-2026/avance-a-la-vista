@@ -532,7 +532,7 @@ async function probar() {
     await alternativa(12).click()
     assert.match(await alternativa(12).innerText(), /1\.000\.000/)
     await query('.cp-efecto')
-      .getByText(/P040 fija la entrega/)
+      .getByText(/Obras complementarias 07 de Servicios comunes \(P040\) fija la entrega/)
       .waitFor()
     assert.equal(await btn('Simular con 12 personas').count(), 0)
     await captura('08-P040')

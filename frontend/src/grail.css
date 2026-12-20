@@ -6,8 +6,8 @@
 .gr-explorar p { margin-block: 12px; color: var(--mid); font-size: var(--texto-control) }
 .gr-explorar form { margin-bottom: 16px; align-items: end }
 .gr-paginas { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-block: 12px }
-.gr-explorar label { display: grid; gap: 4px; min-width: 0 }
-.gr-explorar select { background: var(--surface); color: var(--ink); border: 1px solid var(--control-edge); border-radius: 8px; min-height: 44px; padding-inline: 12px; font: inherit }
+.gr-explorar label { display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; min-width: 0; max-width: 100% }
+.gr-explorar select { min-width: 0; width: 100%; background: var(--surface); color: var(--ink); border: 1px solid var(--control-edge); border-radius: 8px; min-height: 44px; padding-inline: 12px; font: inherit }
 .gr-fuente { justify-content: space-between; padding-block: 10px; border-top: 1px solid var(--edge) }
 .gr-hallazgos { background: var(--light); padding: 12px 16px; margin-block: 12px; line-height: 1.5; border-radius: 8px }
 .gr-hallazgos summary, .gr-explorar summary { cursor: pointer; padding-block: 10px; min-height: 44px }

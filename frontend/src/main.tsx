@@ -1,3 +1,4 @@
+import { Nombres } from './Nombres'
 import './styles.css'
 import React, { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
@@ -664,6 +665,7 @@ function PanelObra({
     })
   }
   return (
+    <Nombres partidas={p.partidas} demo>
     <ErrorDeAccion.Provider value={error}>
       <div
         className={'espacio51' + (compacta ? ' compacta' : '') + (lateral ? ' acoplado' : '')}
@@ -965,7 +967,7 @@ function PanelObra({
       {cambio && (
         <Modal
           title={'¿Cambiar a ' + cambio.personas + ' personas?'}
-          sub="Dotación de P165"
+          sub="Cambio de dotación"
           close={() => !lock.current && proponer(null)}
         >
           <div className="stack">
@@ -1122,6 +1124,7 @@ function PanelObra({
         </div>
       )}
     </ErrorDeAccion.Provider>
+    </Nombres>
   )
 }
 createRoot(document.getElementById('root')!).render(

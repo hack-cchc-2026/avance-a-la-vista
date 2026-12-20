@@ -1,3 +1,4 @@
+import { Nombre } from './Nombres'
 import { useState } from 'react'
 import { useEstadoServidor } from './EstadoServidor'
 import { pesos } from './formato'
@@ -155,7 +156,7 @@ export function Explorador({ inventario, version, ensayo }: {
             cambiar(e.target.value); mostrar(undefined); avisar('')
           }}>
             <option value="">Todas las partidas</option>
-            {entidades.map(id => <option key={id}>{id}</option>)}
+            {entidades.map(id => <option key={id} value={id}><Nombre>{id}</Nombre></option>)}
           </select>
         </label>
         <button className="vbtn" disabled={leyendo}>{leyendo ? 'Buscando…' : 'Consultar evidencias'}</button>
