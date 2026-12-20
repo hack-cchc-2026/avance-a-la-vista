@@ -4,6 +4,7 @@ import unittest
 import bloqueos
 import chat_nativo
 import harness
+import suficiencia
 import test_mvp
 
 
@@ -31,6 +32,15 @@ class Disponibilidad(unittest.TestCase):
         self.assertNotIn("cotizacion_disponible", sin)
         self.assertFalse(sin["tiene_cotizacion"])
         self.assertEqual(bloqueos.clasificar("simular_dotacion", sin), "sin_cotizacion")
+
+    def test_recuperacion_distingue_oferta_y_ausencia(self):
+        for n in (10, 12):
+            paso = dict(solicitud=dict(herramienta="simular_dotacion", referencia="E1",
+                                       argumentos=dict(personas=n)),
+                        datos=dict(S05=chat_nativo.escenario(self.panel, n)))
+            [(ref, texto)] = suficiencia.simulaciones([paso], [n])
+            self.assertEqual(ref, "E1")
+            self.assertEqual("sin cotización" in texto, n == 10)
 
     def test_confirmacion_exige_respaldo_de_la_misma_dotacion(self):
         panel = self.app.accion("responder_gemelo", gemelo="terreno", clave="personal",
