@@ -149,12 +149,27 @@ def capacidades(db, panel, recuerdos, anterior, vigente=lambda: None):
                                   "extension","personas","promesa","margen")} | {
             "sintetico":True, "moneda":"CLP", "version":panel["version"],
             "condiciones_pendientes":[v for k,v in panel["condiciones"].items() if k not in estado["checks"]]}
+    def evaluar_promesa():
+        datos = cierre()
+        pendientes = {panel["condiciones"][clave]: nombre
+                      for nombre, clave, _ in gemelos.ROLES.values() if clave not in estado["checks"]}
+        fechas = {opcion["entrega"] for opcion in c["escenarios"]}
+        return dict(datos, responsables_pendientes=pendientes, confirmados=len(estado["checks"]),
+                    total_respaldos=len(panel["condiciones"]), vigencia_oferta=estado["reloj"],
+                    decision_reservada_a="Jefatura",
+                    reforzar_P165_no_cambia_entrega=len(fechas) == 1)
+
     def pronostico(partida):
         p = next((x for x in panel["promesas"] if x["partida"] == partida and not x["resultado"]), {})
         return indice(p, "plazo", True, dict(obra=c["obra"], partida=partida,
                                              emision=p.get("version_emision"), version=panel["version"]))
 
     catalogo = {
+        "evaluar_promesa": Herramienta(
+            "Fuente integral del cierre para credibilidad de la fecha prometida, riesgos, ruta crítica, "
+            "confirmaciones por responsable y condiciones para aprobar. No requiere actas. "
+            "Indicadores: entrega (proyección), objetivo (compromiso), atraso, personas.",
+            {}, (), evaluar_promesa, "C01"),
         "consultar_indice": Herramienta("Índice experimental de plazo de la promesa abierta en la demo. Indicador: indice.",
             dict(partida=dict(type="string",maxLength=32)), ("partida",), pronostico, "I07"),
         "cierre": Herramienta("Cierre vigente de obra, contrato, costos, plazo y restricciones pendientes. "

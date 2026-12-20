@@ -48,6 +48,13 @@ def guia(catalogo):
         personas += "\n" + alcance_obra.GUIA
     if "memoria_partida" in catalogo:
         personas += "\n" + dialogo_obra.GUIA
+    if "evaluar_promesa" in catalogo:
+        personas += (
+            "\nPara evaluar la credibilidad de una promesa de entrega, riesgos y requisitos para aprobar, "
+            "usa evaluar_promesa para todas esas metas. Es la fuente del estado vigente, incluidas las "
+            "confirmaciones y restricciones. La fecha del usuario es la hipótesis a contrastar. Usa "
+            "indicador entrega para la proyección y omite indicador en metas cualitativas. "
+            "Solo busca documentos si se pide verificar un acta o su autoría.")
     return ALCANCE + fuentes + "\n" + personas
 
 
