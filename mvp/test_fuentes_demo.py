@@ -29,5 +29,9 @@ class Fuentes(unittest.TestCase):
         self.assertTrue(any("R165-02" in e["contenido"] and "disponible" in e["contenido"]
                             for e in stock["evidencias"]))
         self.assertFalse(consultar(entidad="P999")["evidencias"])
+        self.assertFalse(consultar(consulta="P165 OC-777")["evidencias"])
+        comparacion = consultar(consulta="Compara P165 con P040", limite=20)
+        self.assertEqual({e["entidades"][0] for e in comparacion["evidencias"]
+                          if e["tipo"] == "Línea base"}, {"P040", "P165"})
         self.app.reiniciar()
         self.assertEqual(consultar(entidad="P040")["estado"], "desactualizada")
