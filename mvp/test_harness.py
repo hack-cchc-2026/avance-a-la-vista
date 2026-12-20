@@ -198,13 +198,18 @@ class ChatIntegrado(unittest.TestCase):
             turno = self.enviar("¿Paso de ocho a doce en P165?")
             self.assertEqual(turno["cobertura"], [8,12])
             self.assertEqual(turno["referencias"], ["E1","E2"])
+            self.assertEqual(modelo.call_args_list[4].args[1][-1]["role"], "user")
             self.assertIn("Ejecuta simular_dotacion para 12", modelo.call_args_list[4].args[1][-1]["content"])
 
     def test_incompleta_no_se_persiste(self):
         with patch.object(gateway, "turno", side_effect=[
             alcance(8,12), conforme(), llamadas(peticion("a","simular_dotacion",personas=8)),
             *[fin("8 personas [E1]")]*6]):
-            self.assertEqual(self.enviar("Compara ocho con doce")["tipo"], "error")
+            r = self.enviar("Compara ocho con doce")
+            self.assertEqual(r["parcial"], "cita_invalida")
+            self.assertIn("8 personas", r["texto"])
+            self.assertNotIn("12 personas", r["texto"])
+            self.assertIn("Faltan alternativas", r["texto"])
             self.assertFalse(memoria_chat.leer(self.app.db, **self.ambito))
 
     def test_aclaracion_no_marca_alternativas_evaluadas(self):

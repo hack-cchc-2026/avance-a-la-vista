@@ -922,12 +922,6 @@ def asociar(texto, evidencias, cifras):
                 if negativa and objetivo != "aprobada":
                     raise ValueError("Indica el estado registrado en lugar de inferirlo por negación.")
                 vincular([(k, h) for k, h in candidatos if h.estado in validos], m[0])
-        if eventos:
-            cierres = {eventos[(k, m[1])] for k in refs for h in vinculados.get(k, [])
-                       if h["segmento"] == numero and (m := re.match(r"/evidencias/(\d+)/", h["ruta"]))
-                       and (k, m[1]) in eventos}
-            if len(cierres) > 1:
-                raise ValueError("Separa los cierres y cita cada uno en una frase distinta.")
         # Un folio cualitativo puede localizar el párrafo, pero no confirmar
         # una medida ni convertir una interpretación del modelo en un hecho.
         if len(refs) == 1 and evidencias[refs[0]].get("codigo") == "GRAIL" and not any(
@@ -938,6 +932,12 @@ def asociar(texto, evidencias, cifras):
             if len(ubicaciones) == 1:
                 k, h = ubicaciones[0]
                 vincular([(k, replace(h, indicador="localizador_acta", valor=h.folio, unidad=""))], "folio")
+        if eventos:
+            cierres = {eventos[(k, m[1])] for k in refs for h in vinculados.get(k, [])
+                       if h["segmento"] == numero and (m := re.match(r"/evidencias/(\d+)/", h["ruta"]))
+                       and (k, m[1]) in eventos}
+            if len(cierres) > 1:
+                raise ValueError("Separa los cierres y cita cada uno en una frase distinta.")
     for ref in inventarios.intersection(vinculados):
         respaldo_inventario.verificar_saldo(evidencias[ref]["datos"], vinculados[ref])
     resto = texto[anterior:]
