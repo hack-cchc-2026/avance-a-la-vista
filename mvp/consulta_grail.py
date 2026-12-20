@@ -72,7 +72,24 @@ def _cartera(con, sid, obra, revision, cortes=None, vigilancia=None, actas_histo
     return [f for f in filas if f["evento"] not in retiradas]
 
 
-def _consultar(db, registros, etiqueta, entidad, categoria, limite, obra=None, observacion=None, consulta=None, modo="cascade", *, version_consultada):
+def actas_calculo(sid, obra, revision, partida):
+    """Entrada interna del conciliador. No exponer los fragmentos al modelo."""
+    import gestion
+    _validar(obra, revision, partida, None, 1)
+
+    def registros(con):
+        filas = _cartera(con, sid, obra, revision, texto_partida=partida)
+        if filas is None:
+            return None
+        # Retirar originales antes de filtrar la partida, incluso si cambia en la corrección.
+        return [f for f in filas if f["version"] == revision and f["partida"] == partida
+                and f["tipo"] in ("acta", "anulacion")]
+
+    return _consultar(gestion.ruta_gestion(), registros, f"obra-{obra}", f"OBRA_{obra}_{partida.upper()}",
+                      None, None, obra, version_consultada=revision, para_calculo=True)
+
+
+def _consultar(db, registros, etiqueta, entidad, categoria, limite, obra=None, observacion=None, consulta=None, modo="cascade", *, version_consultada, para_calculo=False):
     indice_grail.validar(consulta, modo)
     db = Path(db).resolve()
     try:
@@ -97,7 +114,7 @@ def _consultar(db, registros, etiqueta, entidad, categoria, limite, obra=None, o
                             version_consultada=version_consultada,
                             ultima_version_verificada=confirmadas[0]["version"] if confirmadas else None,
                             advertencia="Solo antecedentes históricos. No permiten confirmar el cierre vigente.")
-            if not confirmadas:
+            if not confirmadas or (para_calculo and pendientes):
                 return _resultado("pendiente", **vigencia)
             bloque = None
             if observacion is not None:
@@ -124,7 +141,7 @@ def _consultar(db, registros, etiqueta, entidad, categoria, limite, obra=None, o
                 return _resultado("pendiente", escribiendo=True, **vigencia)
             try:
                 resultado = _recuperar(ruta, confirmadas, etiqueta, entidad, categoria, limite, obra,
-                                       consulta, modo, bloque, version_consultada, pendientes)
+                                       consulta, modo, bloque, version_consultada, pendientes, para_calculo)
             except Exception:
                 # El SDK es opcional. No exponer errores de archivos ni usar SQLite como sustituto.
                 return _resultado("no_disponible")
@@ -137,7 +154,7 @@ def _consultar(db, registros, etiqueta, entidad, categoria, limite, obra=None, o
         return _resultado("no_disponible")
 
 
-def _recuperar(ruta, filas, etiqueta, entidad, categoria, limite, obra, consulta, modo, bloque, version, pendientes):
+def _recuperar(ruta, filas, etiqueta, entidad, categoria, limite, obra, consulta, modo, bloque, version, pendientes, para_calculo=False):
     from grail import MemoryProject
     from pyarrow.parquet import ParquetFile
 
@@ -185,7 +202,7 @@ def _recuperar(ruta, filas, etiqueta, entidad, categoria, limite, obra, consulta
         if not d or por_categoria.get(cat) != oid or d["category"] != cat:
             return _resultado("inconsistente")
         if oid not in vinculadas:
-            if entidad:
+            if entidad and not para_calculo:
                 continue
             return _resultado("inconsistente")
         if obra is None:
@@ -200,6 +217,17 @@ def _recuperar(ruta, filas, etiqueta, entidad, categoria, limite, obra, consulta
             return _resultado("inconsistente")
         texto = esperado
         resumen = json.loads(f["resumen"])
+        if para_calculo:
+            # Una búsqueda top-k podría omitir un abono o una rectificación. Recorrer
+            # todas las actas de la partida con huella cotejada contra el grafo.
+            if f["tipo"] == "acta":
+                local = json.loads(f["acta"])
+                if (not sello or d["raw_content"].rstrip("\n") != esperado + sello
+                        or actas_grail.huella(local["fragmentos"]) != f["huella"]):
+                    return _resultado("inconsistente")
+                for x in actas_grail.fragmentos(local, f["partida"], f["otros"], resumen["corte"]):
+                    evidencias.append(dict(x, evento=evento, corte=resumen["corte"]))
+            continue
         if obra is not None and f["tipo"] == "acta" and resumen.get("diferencias"):
             # Una diferencia histórica puede citar un valor retirado de otra acta.
             activas = [x for x in resumen["diferencias"] if x["anterior"] in ids_visibles]
