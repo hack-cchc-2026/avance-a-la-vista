@@ -92,7 +92,8 @@ def capacidades(sid, oid, revision):
                     codigos=[p["codigo"] for p in obra["partidas"][desde:desde+50]])
 
     catalogo = {
-        "cierre": Herramienta("Entrega, costos y códigos de partidas de la obra. Páginas de 50 desde cero.",
+        "cierre": Herramienta("Entrega, costos y códigos de partidas de la obra. Páginas de 50 desde cero. "
+                              "Indicadores: entrega, atraso_dias, utilidad_clp, costo_clp, termino.",
                               dict(desde=dict(type="integer", minimum=0, maximum=999)), (), cierre, "C01"),
         "buscar_grail": herramienta_grail.obra(sid, oid, revision, vigente)
     }
@@ -101,11 +102,12 @@ def capacidades(sid, oid, revision):
         for rol, clave in ROLES.items():
             catalogo["consultar_"+rol] = Herramienta(agentes_obra.ROLES[rol]+" de una partida del cierre.",
                 codigo, ("partida",), lambda partida, r=rol: gemelo(r, partida), clave)
-        catalogo["simular_programa"] = Herramienta("Recalcula la red cambiando duración total y costo pendiente opcional.",
+        catalogo["simular_programa"] = Herramienta("Recalcula la red cambiando duración total y costo pendiente opcional. "
+            "Indicadores: duracion_dias, pendiente_clp, variacion_utilidad_clp, entrega, atraso_dias, utilidad_clp, costo_clp.",
             dict(codigo, dias=dict(type="integer", minimum=1, maximum=3650),
                  pendiente_clp=dict(type="integer", minimum=0, maximum=10**12)),
             ("partida","dias"), simular, "S05")
-        catalogo["consultar_indice"] = Herramienta("Pronóstico experimental de la promesa abierta al emitir.",
+        catalogo["consultar_indice"] = Herramienta("Pronóstico experimental de la promesa abierta al emitir. Indicador: indice.",
             dict(codigo, dimension=dict(type="string", enum=list(DIMENSIONES))),
             ("partida","dimension"), pronostico, "I07")
     return catalogo, vigente

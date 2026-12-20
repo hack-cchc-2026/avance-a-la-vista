@@ -62,7 +62,7 @@ class Chat(unittest.TestCase):
                         respuesta="no",referencia="Folio-privado")
         roles = ["bodega","terreno","direccion","administracion"]
         consultas = llamadas(*(peticion(r,"consultar_"+r,partida="P165") for r in roles))
-        with patch.object(gateway,"turno",side_effect=[alcance(),consultas,fin("Bloqueado [E1].")]) as modelo:
+        with patch.object(gateway,"turno",side_effect=[alcance(fuente="consultar_bodega"),consultas,fin("Bloqueado [E1].")]) as modelo:
             r = enviar(self.app,"Revisa los gemelos")
             self.assertEqual(r["pasos"][0]["datos"]["B03"]["estado"],"Bloqueado")
             self.assertNotIn("Folio-privado",str(modelo.call_args_list))

@@ -386,7 +386,7 @@ def consultar(b,v,revisar,sid):
         pasos.append(dict(rol=s["herramienta"],referencia=s["referencia"],argumentos=s["argumentos"],
                           ronda=paso["ronda"],dato=json.dumps(paso["datos"],ensure_ascii=False)))
     return dict(pregunta=pregunta,proveedor=proveedor,revision=v["revision"],cursor=v["cursor"],
-                nativo=True,conclusion=resultado["texto"],aclaracion=resultado["aclaracion"],
+                nativo=True,metas=resultado["metas"],conclusion=resultado["texto"],aclaracion=resultado["aclaracion"],
                 llamadas=resultado["llamadas"],pasos=pasos,referencias=resultado["referencias"])
 
 

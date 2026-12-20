@@ -19,8 +19,10 @@ def llamadas(*acciones):
     return dict(role="assistant", content=None, tool_calls=list(acciones))
 
 
-def alcance(*personas):
-    return llamadas(peticion("alcance","delimitar_escenarios",personas=list(personas)))
+def alcance(*personas, fuente=None):
+    herramienta = fuente or ("simular_dotacion" if personas else "cierre")
+    return llamadas(peticion("alcance","delimitar_escenarios",personas=list(personas),
+                             metas=[dict(objetivo="Revisar la obra", herramientas=[herramienta])]))
 
 
 def fin(texto):
@@ -130,9 +132,9 @@ class ChatIntegrado(unittest.TestCase):
 
     def test_retirar_alza(self):
         with patch.object(gateway,"turno",side_effect=[
-            alcance(), llamadas(peticion("a","simular_dotacion",personas=12,alza_materiales=15)),
+            alcance(fuente="simular_dotacion"), llamadas(peticion("a","simular_dotacion",personas=12,alza_materiales=15)),
             fin("Alza del 15 % [E1]"),
-            alcance(), llamadas(peticion("b","simular_dotacion",personas=12,alza_materiales=0)),
+            alcance(fuente="simular_dotacion"), llamadas(peticion("b","simular_dotacion",personas=12,alza_materiales=0)),
             fin("Sin alza [E1]")]):
             self.enviar("Aplica 15 %")
             turno = self.enviar("Ahora sin sobrecosto")

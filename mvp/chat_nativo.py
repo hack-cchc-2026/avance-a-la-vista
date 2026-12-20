@@ -20,7 +20,7 @@ import motor
 ROLES = {"R04":"terreno", "P02":"direccion", "B03":"bodega", "T06":"administracion"}
 DESCRIPCIONES = {
     "R04": "Terreno, avance, saldo y productividad",
-    "P02": "Dirección, ruta crítica, holgura y fecha de la partida",
+    "P02": "Dirección, ruta crítica y fecha de la partida. Indicadores: fin, holgura.",
     "B03": "Bodega, saldo de materiales y faltantes",
     "T06": "Administración, decisión, respaldos y seguimiento de H05",
 }
@@ -140,16 +140,19 @@ def capacidades(db, panel, recuerdos, anterior, vigente=lambda: None):
                                              emision=p.get("version_emision"), version=panel["version"]))
 
     catalogo = {
-        "consultar_indice": Herramienta("Índice experimental de plazo de la promesa abierta en la demo.",
+        "consultar_indice": Herramienta("Índice experimental de plazo de la promesa abierta en la demo. Indicador: indice.",
             dict(partida=dict(type="string",maxLength=32)), ("partida",), pronostico, "I07"),
-        "cierre": Herramienta("Cierre vigente de obra, contrato, costos, plazo y restricciones pendientes.",
+        "cierre": Herramienta("Cierre vigente de obra, contrato, costos, plazo y restricciones pendientes. "
+                              "Indicadores: corte, objetivo, entrega, atraso, costo, utilidad, extension, personas, margen.",
                              {}, (), cierre, "C01"),
         "buscar_grail": herramienta_grail.demo(db, panel, vigente),
         "simular_dotacion": Herramienta("Simula una cuadrilla en P165, la partida con ofertas en esta demo. "
             "Repite para cada alternativa. El alza porcentual se aplica a materiales pendientes de la obra "
             "salvo que se especifique P165. Una simulación no confirma disponibilidad ni suministro. "
             "Conserva los supuestos anteriores al variar la dotación. Omite los parámetros que no cambian. "
-            "Para quitar un alza indica cero explícitamente. Contexto anterior " + json.dumps(anterior),
+            "Para quitar un alza indica cero explícitamente. Indicadores: personas, entrega, atraso, "
+            "extension, ahorro_extension, refuerzo_adicional, utilidad, costo, neto, alza_materiales_pct, "
+            "sobrecosto, variacion_dotacion_pct. Contexto anterior " + json.dumps(anterior),
             dict(personas=dict(type="integer", minimum=6, maximum=12, enum=[6,8,10,12]),
                  alza_materiales=dict(type="number",minimum=0,maximum=1000),
                  alcance=dict(type="string",enum=["obra","P165"])),
@@ -167,7 +170,7 @@ def capacidades(db, panel, recuerdos, anterior, vigente=lambda: None):
 
     codigo_partida = dict(partida=dict(type="string",maxLength=32))
     catalogo["consultar_promesas"] = Herramienta(
-        "Metas, aceptación y atraso de las últimas cinco promesas de la partida.",
+        "Metas, aceptación y atraso de las últimas cinco promesas de la partida. Indicadores: meta, atraso, indice.",
         codigo_partida, ("partida",), promesas, "PROMESAS")
     catalogo["contrastar_documentos"] = Herramienta(
         "Contradicciones entre actas y reportes verificados de la partida en GRAIL.",

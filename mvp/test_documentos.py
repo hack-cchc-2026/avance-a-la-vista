@@ -30,7 +30,7 @@ class Documentos(unittest.TestCase):
     def test_planilla_en_memoria(self):
         antes = self.app.req("estado")
         lote = self.app.lote("04_ruta.xlsx")
-        with patch.object(gateway, "turno", side_effect=[alcance(),consulta("consultar_direccion",partida="P040"),fin("Entrega 2030-09-16 [E1], variación −$5.400.000 [E2]")]) as flash:
+        with patch.object(gateway, "turno", side_effect=[alcance(fuente="consultar_direccion"),consulta("consultar_direccion",partida="P040"),fin("Entrega 2030-09-16 [E1], variación −$5.400.000 [E2]")]) as flash:
             r = self.enviar(lote["token"])
             self.assertNotIn("04_ruta.xlsx", str(flash.call_args_list))
             self.assertIn("P040", r["citas"][0]["texto"])
@@ -60,7 +60,7 @@ class Documentos(unittest.TestCase):
             self.enviar(token,code=422)
             flash.assert_not_called()
         final = "Revisar disponibilidad [E1] [E2]."
-        with patch.object(gateway,"turno",side_effect=[alcance(),consulta("consultar_bodega",partida="P165"),
+        with patch.object(gateway,"turno",side_effect=[alcance(fuente="consultar_bodega"),consulta("consultar_bodega",partida="P165"),
                 fin("Revisar [E9]."),fin("Revisar [E1]."),fin(final)]):
             r = self.enviar(token,compartir_texto=True)
             self.assertEqual(r["texto"],final)
