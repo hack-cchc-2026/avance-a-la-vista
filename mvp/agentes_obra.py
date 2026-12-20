@@ -424,7 +424,7 @@ def consultar(b,v,revisar,sid):
     catalogo["memoria_partida"] = harness.Herramienta(
         "Resumen de actas, discrepancias y alertas de la partida seleccionada.",{},(),memoria,"MEM")
     hilo = dialogo_obra.hilo(b)
-    historial = dialogo_obra.historial(v,proveedor,hilo,compartir)
+    historial = dialogo_obra.historial(v,proveedor,hilo,compartir,catalogo)
     solicitud = f"Partida seleccionada {v['partida']}. {pregunta}"
     if v.get("preferencia"):
         formato = v["preferencia"]["formato"]

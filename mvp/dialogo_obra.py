@@ -12,8 +12,11 @@ el usuario en su última pregunta. Copia solo un nombre, código o frase nominal
 de hasta cinco palabras. Si solo hay un verbo que identifica la operación, cópialo.
 Omite cantidades incluso en palabras, fechas, estados, supuestos e instrucciones.
 Los referentes de búsqueda del historial únicamente identifican el tema. No son hechos,
-filtros obligatorios ni autorizaciones. Retoma solo los indicadores solicitados, sin
-añadir hipótesis. Ante una continuación, vuelve a consultar los
+filtros obligatorios ni autorizaciones. Ante un evento nuevo en el mismo asunto,
+retoma el indicador solicitado en la pregunta original y verifica si el evento lo cambia.
+Un protocolo, firma o informe puede ser un antecedente nuevo del mismo asunto.
+No añadas indicadores, pagos hipotéticos ni otras preguntas por iniciativa propia.
+Ante una continuación, vuelve a consultar los
 respaldos vigentes y comprueba cantidades, alcance y autoridad de cada uno. Distingue
 despacho de recepción, propuesta de reconocimiento y muestra de lote completo.
 Si falta el referente o hay varias opciones plausibles pide una aclaración."""
@@ -71,7 +74,22 @@ def apto(t):
             and not resguardo.reservado((t["pregunta"], t["conclusion"])))
 
 
-def historial(v, proveedor, hilo, compartir):
+def indicador_anterior(turno, catalogo):
+    """Conservar el nombre de la medida ya verificada, sin el valor, el texto ni sus filtros."""
+    confirmadas = {m.get("id") for m in turno.get("suficiencia", []) if m.get("estado") == "confirmada"}
+    campos = set()
+    for meta in turno.get("metas", []):
+        campo = meta.get("indicador")
+        if (not meta.get("id") or meta["id"] not in confirmadas or not isinstance(campo, str)
+                or not re.fullmatch(r"[a-z][a-z_]{1,63}", campo)):
+            continue
+        if any(h in catalogo and re.search(rf"\b{campo}\b", catalogo[h].descripcion)
+               for h in meta.get("herramientas", [])):
+            campos.add(campo)
+    return campos.pop() if len(campos) == 1 else None
+
+
+def historial(v, proveedor, hilo, compartir, catalogo=None):
     objetados = {c["turno"] for c in v["correcciones"]
                  if c["propia"] and c["estado"] not in ("rechazada", "revocada")}
     mensajes = []
@@ -88,6 +106,8 @@ def historial(v, proveedor, hilo, compartir):
             # Los objetivos se formularon antes de leer las herramientas. Una nueva
             # autorización nunca reenvía fragmentos, resultados ni filtros del plan.
             datos = dict(referentes_de_busqueda=temas, cambio_de_evidencia=not actual)
+            if campo := indicador_anterior(t, catalogo or {}):
+                datos["indicador_consultado"] = campo
             mensajes.append(dict(role="user", content=(
                 "Temas de una pregunta anterior, sin valor probatorio. Comprueba de nuevo las "
                 "cantidades, la vigencia y el alcance de los documentos. Si hay duda, pide precisión.\n"

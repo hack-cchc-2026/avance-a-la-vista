@@ -62,6 +62,7 @@ class Dialogo(unittest.TestCase):
         self.assertEqual(original["revision"], segundo["revision"])
         anterior = mensajes(modelo)
         self.assertIn("barras del patio", str(anterior))
+        self.assertIn('"indicador_consultado": "entrega"', str(anterior))
         for dato in ("852", original["pregunta"], original["conclusion"], "2030-01-15", "[E1]", self.hilo):
             self.assertNotIn(dato, str(anterior))
         trabajo = self.api("memoria", dict(self.app.base, clase="trabajo", accion="leer", hilo=self.hilo))
@@ -81,6 +82,22 @@ class Dialogo(unittest.TestCase):
         self.assertIn("fechas ISO", str(modelo.call_args.args[1]))
         self.assertEqual(tercero["conclusion"], "Entrega el 2030-01-19 [E1].")
         self.assertEqual(json.loads(tercero["pasos"][0]["dato"])["C01"]["fuente"]["revision"], 2)
+
+    def test_el_indicador_requiere_unico_concepto_confirmado_y_catalogo_vigente(self):
+        from types import SimpleNamespace
+        catalogo = {"cierre": SimpleNamespace(descripcion="Indicadores: entrega, utilidad_clp.")}
+        t = dict(metas=[dict(id="O1", indicador="entrega", herramientas=["cierre"])],
+                 suficiencia=[dict(id="O1", estado="confirmada")])
+        self.assertIsNone(dialogo_obra.indicador_anterior(t, {}))
+        self.assertEqual(dialogo_obra.indicador_anterior(t, catalogo), "entrega")
+        for nombre in ("entrega_1234", "utilidad", "instruccion_ajena", "valor 25 t"):
+            invalido = dict(t, metas=[dict(t["metas"][0], indicador=nombre)])
+            self.assertIsNone(dialogo_obra.indicador_anterior(invalido, catalogo))
+        t["metas"].append(dict(id="O2", indicador="utilidad_clp", herramientas=["cierre"]))
+        t["suficiencia"].append(dict(id="O2", estado="sin_hecho"))
+        self.assertEqual(dialogo_obra.indicador_anterior(t, catalogo), "entrega")
+        t["suficiencia"][-1]["estado"] = "confirmada"
+        self.assertIsNone(dialogo_obra.indicador_anterior(t, catalogo))
 
     def test_ambiguedad_tras_cambio_sin_decidir_por_el_usuario(self):
         self.entrega("Compara los lotes L7 y L8")
