@@ -1,6 +1,6 @@
 import type { Obra } from './carteraDatos'
 import type { ResultadoChat } from './chat'
-import { ErrorGestion } from './carteraDatos'
+import { ErrorGestion, leerGestion } from './carteraDatos'
 import { fetchPanel } from './sesion'
 
 import type { Diferencia, Tarea, Validacion } from './Seguimiento54'
@@ -165,8 +165,7 @@ export async function consultar(
     body: JSON.stringify({ ...datos, id: obra.id, revision: obra.revision, partida, accion }),
     signal,
   })
-  const v = await r.json()
-  if (!r.ok) throw new ErrorGestion(r.status, v.error || 'No se pudo consultar la obra.')
+  const v = await leerGestion<Vista>(r)
   if (
     v.id !== obra.id ||
     v.partida !== partida ||
@@ -174,7 +173,7 @@ export async function consultar(
     !Number.isInteger(v.cursor)
   )
     throw new ErrorGestion(409, 'La obra cambió. Vuelve a abrirla desde Mis obras.')
-  return v as Vista
+  return v
 }
 
 export async function archivo(f: File) {

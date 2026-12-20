@@ -43,6 +43,23 @@ class Gestion(unittest.TestCase):
         self.api("registro",self.alta)
         self.admin=self.cookie
 
+    def test_excepcion_del_controller_responde_json_sin_exponer_datos(self):
+        def fallo(solicitud, sid):
+            raise RuntimeError("detalle privado " + solicitud["pregunta"])
+
+        cuerpo = json.dumps(dict(accion="chat", pregunta="pregunta confidencial")).encode()
+        with patch("agentes_obra.operar", fallo), self.assertLogs("gestion", "ERROR") as registro:
+            estado, tipo, datos, archivo, cookie = gestion.atender(
+                "POST", "/api/gestion/agentes?extra=reservado", cuerpo, self.cookie
+            )
+        self.assertEqual((estado, tipo, archivo, cookie), (500, "application/json", None, None))
+        self.assertIn("No se pudo completar", json.loads(datos)["error"])
+        traza = " ".join(registro.output)
+        self.assertIn("RuntimeError", traza)
+        self.assertRegex(traza, r"test_gestion.py:\d+ fallo")
+        for privado in ("detalle privado", "pregunta confidencial", "extra=reservado", self.cookie):
+            self.assertNotIn(privado, traza + datos.decode())
+
     def api(self,ruta="",obj=None,code=200):
         url=ruta if ruta.startswith("/") else "/api/gestion"+("/"+ruta if ruta else "")
         status,_,datos,_,cookie=gestion.atender("GET" if obj is None else "POST",url,json.dumps(obj).encode(),self.cookie)

@@ -106,11 +106,24 @@ export async function gestionar<T = { ok: boolean }>(ruta: Ruta, datos: object) 
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(datos),
   })
-  const contenido = await respuesta.json()
-  if (!respuesta.ok)
+  return leerGestion<T>(respuesta)
+}
+
+export async function leerGestion<T>(respuesta: Response): Promise<T> {
+  const fallo = respuesta.status >= 500
+    ? 'El servidor no pudo confirmar la operación. Revisa el resultado antes de volver a intentarlo.'
+    : 'El servidor envió una respuesta inesperada. Vuelve a consultar.'
+  let contenido
+  try {
+    contenido = await respuesta.json()
+  } catch (e) {
+    if (!(e instanceof SyntaxError)) throw e
+    throw new ErrorGestion(respuesta.status, fallo)
+  }
+  if (!respuesta.ok || !contenido || typeof contenido !== 'object' || Array.isArray(contenido))
     throw new ErrorGestion(
       respuesta.status,
-      contenido.error || 'No se pudo completar la operación.'
+      !respuesta.ok && typeof contenido?.error === 'string' && contenido.error || fallo
     )
   return contenido as T
 }
