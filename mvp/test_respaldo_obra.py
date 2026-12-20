@@ -134,6 +134,13 @@ class Citas(unittest.TestCase):
             with self.subTest(cambios=cambios):
                 self.assertNotEqual(contrastar(dict(meta, **cambios), texto, *otras)[0], "confirmada")
 
+    def test_fecha_coincidente_no_agrega_un_acta_ajena_al_contrato(self):
+        otra = acta("D24", contenido="Previsión semanal de costos.")
+        frase = f"El subcontrato SC-9, folio D01, tiene un valor de 480000000 CLP al {FECHA} [E1]."
+        estado, hechos = contrastar(CONTRATO, frase, otra, acta())
+        self.assertEqual(estado, "confirmada")
+        self.assertEqual({h["ruta"].split("/")[2] for h in hechos["1"]}, {"1"})
+
     def test_fuente_incompatible_no_sirve_incluso_si_repite_la_cifra(self):
         texto = "Valor del subcontrato SC-9 de INST por 480000000 CLP según D01 [E1]."
         for fila in [acta("D02"), acta(codigo="SC-19"), acta(estado="propuesta"), acta(truncado=True),

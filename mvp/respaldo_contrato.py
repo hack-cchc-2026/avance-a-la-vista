@@ -29,7 +29,7 @@ def extraer(fila):
     lugar = fila.get("ubicacion") or {}
     ref, folio = fila.get("fragmento"), fila.get("folio")
     if not (fila.get("tipo") == "acta" and re.fullmatch(r"memoria_obra:\d+", str(fila.get("fuente")))
-            and fila.get("partida") and folio and ref and lugar.get("ref") == ref
+            and isinstance(lugar, dict) and fila.get("partida") and folio and ref and lugar.get("ref") == ref
             and lugar.get("folio") == folio and fila.get("fecha_hecho") == lugar.get("corte")
             and lugar.get("corte") and not fila.get("truncado") and fila.get("estado") == "vigente"
             and fila.get("vigencia") == "revision_actual"):

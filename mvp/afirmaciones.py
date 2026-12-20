@@ -185,7 +185,9 @@ def extraer(dato, ruta="", partida="", corte="", u="", historico=False, campo=""
                     hoja = replace(
                         hoja, recurso=str(dato["recurso"]), material=normalizar(dato["nombre"]), estado=""
                     )
-                if k == "valor" and isinstance(fuente, dict) and fuente.get("folio"):
+                if acta and dato.get("folio"):
+                    hoja = replace(hoja, folio=dato["folio"])
+                elif k == "valor" and isinstance(fuente, dict) and fuente.get("folio"):
                     hoja = replace(hoja, folio=fuente["folio"])
                 orden = dato.get("orden") or dato.get("oc")
                 yield (
@@ -306,6 +308,12 @@ def separar(bloque, codigos):
 
 
 def referencias_documentales(normal, entidad, disponibles, vincular):
+    # Una fecha puede figurar en varias actas. Si se indica el folio, incluso
+    # la fecha y las unidades tienen que proceder de ese mismo documento.
+    folios = {h.folio.upper() for _, h in disponibles if h.folio and h.ruta.startswith("/evidencias/")}
+    citados = {f for f in folios if re.search(r"(?<![\w-])" + re.escape(f) + r"(?![\w-])", normal, re.I)}
+    if citados:
+        disponibles = [(k, h) for k, h in disponibles if h.folio.upper() in citados]
     # Los sufijos de códigos no son cantidades. Acreditar el vínculo
     # con la fila documental antes de comprobar cualquier medición.
     registros = {c.upper() for c in alcance_obra.NC.findall(normal)}
