@@ -4,7 +4,7 @@ from obras import cadena, exigir
 
 def reemplazos(registros):
     return {r["datos"]["sustituye"]:r["id"] for r in registros
-            if r["tipo"]=="acta" and r["datos"].get("sustituye")}
+            if r["tipo"] in ("acta","anulacion") and r["datos"].get("sustituye")}
 
 
 def vigentes(registros):

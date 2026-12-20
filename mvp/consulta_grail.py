@@ -32,7 +32,7 @@ def _demo(con, ensayo, version):
                        (ensayo,)).fetchall()
 
 
-def _cartera(con, sid, obra, revision, cortes=None, vigilancia=None):
+def _cartera(con, sid, obra, revision, cortes=None, vigilancia=None, actas_historicas=None):
     import gestion
     if vigilancia is None:
         usuario = gestion.actual(con, sid)
@@ -48,7 +48,15 @@ def _cartera(con, sid, obra, revision, cortes=None, vigilancia=None):
     filas = con.execute("""SELECT id AS evento,revision AS version,proyecto,
         'obra-'||obra||'/evento-'||id AS categoria,observacion,tipo,resumen,fecha,partida
         FROM memoria_obra WHERE obra=? ORDER BY id DESC""", (obra,)).fetchall()
-    return filas if cortes is None else [f for f in filas if f["version"] in cortes]
+    if cortes is not None:
+        filas = [f for f in filas if f["version"] in cortes]
+    if actas_historicas is not None:
+        # Solo ids seleccionados en el servidor por memoria_temporal. Nunca ampliar el ámbito.
+        return [f for f in filas if f["tipo"]=="acta" and f["evento"] in actas_historicas]
+    # También se retira el original mientras su rectificación o anulación espera proyección.
+    retiradas = {json.loads(f["resumen"]).get("sustituye") for f in filas
+                 if f["tipo"] in ("acta","anulacion")}
+    return [f for f in filas if f["evento"] not in retiradas]
 
 
 def _consultar(db, registros, etiqueta, entidad, categoria, limite, obra=None, observacion=None, consulta=None, modo="cascade", *, version_consultada):
@@ -154,6 +162,7 @@ def _recuperar(ruta, filas, etiqueta, entidad, categoria, limite, obra, consulta
 
     evidencias = []
     documentos_indice = []
+    ids_visibles = {f["evento"] for f in filas}
     presupuesto = 22000
     for f in filas:
         cat, oid, evento = f["categoria"], f["observacion"], f["evento"]
@@ -175,11 +184,20 @@ def _recuperar(ruta, filas, etiqueta, entidad, categoria, limite, obra, consulta
         if d["source"] != fuente or d["raw_content"].rstrip("\n") != esperado:
             return _resultado("inconsistente")
         texto = d["raw_content"].rstrip("\n")
+        resumen = json.loads(f["resumen"])
+        if obra is not None and f["tipo"] == "acta" and resumen.get("diferencias"):
+            # Una diferencia histórica puede citar un valor retirado de otra acta.
+            activas = [x for x in resumen["diferencias"] if x["anterior"] in ids_visibles]
+            if len(activas) != len(resumen["diferencias"]):
+                resumen["diferencias"] = activas
+                texto = f"EVENTO_{obra}_{evento} · " + json.dumps(resumen)
         unidad = vinculadas[oid][0]
         relaciones = [r for r in unidad["relationship_ids"] if not entidad or entidad in r.split("|")[:2]]
         evidencia = dict(id=cat, categoria=cat, observacion=oid, version=f["version"],
                          fuente=fuente, tipo=f["tipo"], contenido=texto[:2000],
                          truncado=len(texto)>2000, unidad=unidad["id"], relaciones=relaciones[:12])
+        if obra is not None and f["tipo"] == "acta":
+            evidencia.update(fecha_hecho=resumen.get("corte"), conocido_en=f["fecha"].replace(" ","T")+"Z")
         if consulta or bloque is not None:
             evidencia.update(obra=obra if obra is not None else "DEMO-01",
                              partida=f["partida"] or None, fecha_registro=f["fecha"],
@@ -188,7 +206,7 @@ def _recuperar(ruta, filas, etiqueta, entidad, categoria, limite, obra, consulta
             # La referencia es un localizador. El acceso se comprueba al
             # seleccionar los registros y de nuevo al terminar la lectura.
             evidencia["contenido"] = texto
-            unidades = list(fragmentos_grail.dividir(evidencia, json.loads(f["resumen"])))
+            unidades = list(fragmentos_grail.dividir(evidencia, resumen))
             if bloque >= len(unidades):
                 return _resultado("sin_resultados")
             return _resultado("verificada", [fragmentos_grail.presentar(evidencia, unidades, bloque, ampliar=True)])
@@ -201,7 +219,7 @@ def _recuperar(ruta, filas, etiqueta, entidad, categoria, limite, obra, consulta
             if entidad and obra is None and re.fullmatch(r"P\d+", entidad):
                 evidencia["_partida"] = entidad
             evidencia["_elegible"] = elegible
-            documentos_indice.append((evidencia, json.loads(f["resumen"]), entidades, evento))
+            documentos_indice.append((evidencia, resumen, entidades, evento))
             continue
         presupuesto -= len(json.dumps(evidencia, ensure_ascii=False))
         if len(evidencias) == limite or presupuesto < 0:
@@ -219,7 +237,7 @@ def buscar(db, *, ensayo, version, entidad=None, categoria=None, limite=8, obser
                       entidad.strip().upper() if entidad else None, categoria, limite, observacion=observacion, consulta=consulta, modo=modo, version_consultada=version)
 
 
-def buscar_obra(*, sid, obra, revision, cortes=None, vigilancia=None, entidad=None, categoria=None, limite=8, observacion=None, consulta=None, modo="cascade"):
+def buscar_obra(*, sid, obra, revision, cortes=None, vigilancia=None, actas_historicas=None, entidad=None, categoria=None, limite=8, observacion=None, consulta=None, modo="cascade"):
     """La sesión es interna. Acepta el código de partida o el nombre de entidad completo."""
     import gestion
     _validar(obra, revision, entidad, categoria, limite)
@@ -227,5 +245,5 @@ def buscar_obra(*, sid, obra, revision, cortes=None, vigilancia=None, entidad=No
         entidad = entidad.strip().upper()
         if not entidad.startswith(("OBRA_", "EVENTO_")):
             entidad = f"OBRA_{obra}_{entidad}"
-    return _consultar(gestion.ruta_gestion(), lambda con: _cartera(con, sid, obra, revision, cortes, vigilancia),
+    return _consultar(gestion.ruta_gestion(), lambda con: _cartera(con, sid, obra, revision, cortes, vigilancia, actas_historicas),
                       f"obra-{obra}", entidad, categoria, limite, obra, observacion, consulta, modo, version_consultada=revision)

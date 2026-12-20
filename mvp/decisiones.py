@@ -50,7 +50,7 @@ def estado(registros):
 
 def cartera(con,oid):
     filas = con.execute("""SELECT * FROM memoria_obra WHERE obra=? AND tipo IN
-        ('decision','control','acta','solicitud','resolucion') ORDER BY id DESC""",(oid,))
+        ('decision','control','acta','anulacion','solicitud','resolucion') ORDER BY id DESC""",(oid,))
     grupos = {}
     for r in filas:
         k = r["partida"]

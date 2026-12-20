@@ -30,7 +30,7 @@ def observacion(r):
     if r["tipo"]=="suministro":
         relaciones[datos["promesa"]] = "VERIFICA" if datos["hito"]=="disponible" else "DOCUMENTA"
     if "sustituye" in datos:
-        relaciones[datos["sustituye"]] = "SUSTITUYE"
+        relaciones[datos["sustituye"]] = "ANULA" if r["tipo"]=="anulacion" else "SUSTITUYE"
     if r["tipo"] in ("solicitud","resolucion"):
         relaciones.update({id_:"CITA" for id_ in datos["fuentes"]})
         if "solicitud" in datos:

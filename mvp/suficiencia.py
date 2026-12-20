@@ -78,7 +78,7 @@ def revisar(meta, pasos, citas, vinculados):
             continue
         datos = next(iter(paso["datos"].values()))
         estado = normalizar(datos.get("estado", ""))
-        grail = nombre == "buscar_grail"
+        grail = nombre in ("buscar_grail","reconstruir_actas")
         if estado in (
             "no_disponible",
             "inconsistente",

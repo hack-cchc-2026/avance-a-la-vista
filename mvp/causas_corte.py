@@ -65,6 +65,9 @@ def cargar(con,oid,analisis,tipo):
     k,partidas,deltas = foco(tipo,alerta,obras)
     pasos = []
     fuentes = []
+    retiradas = {json.loads(r[0]).get("sustituye") for r in con.execute(
+        """SELECT resumen FROM memoria_obra WHERE obra=? AND partida=? AND revision<=?
+           AND tipo IN ('acta','anulacion')""",(oid,k,a["revision"]))}
     for rev,dia,o,p in zip(revisiones,[a["desde"],a["fecha"]],obras,partidas):
         actas = []
         citas = []
@@ -72,7 +75,7 @@ def cargar(con,oid,analisis,tipo):
                  AND (tipo='programa' OR (partida=? AND tipo='acta')) ORDER BY id DESC""",(oid,rev,k)):
             datos = json.loads(r["resumen"])
             if r["tipo"]=="acta":
-                if datos["corte"]!=dia or len(actas)>=4:
+                if r["id"] in retiradas or datos["corte"]!=dia or len(actas)>=4:
                     continue
                 actas.append(dict(id=r["id"],tipo="acta",datos=datos,verificada=False))
             fuentes.append(dict(r))

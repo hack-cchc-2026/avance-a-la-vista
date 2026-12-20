@@ -18,6 +18,8 @@ import indice_costo
 import productividad
 import abastecimiento
 import muestras_obra
+import memoria_temporal
+import memoria_cartera
 import validacion_plazo
 import efectividad
 import seguimiento
@@ -37,6 +39,7 @@ def preparar(con):
             partida TEXT NOT NULL, turno TEXT NOT NULL);
         CREATE INDEX IF NOT EXISTS por_hilo ON dialogos(obra,cuenta,partida,id);
     """)
+    memoria_cartera.preparar(con)
     extraccion_obra.preparar(con)
     seguimiento.preparar(con)
     # Incorporar las obras existentes sin activar DEMO-01.
@@ -179,6 +182,14 @@ def guardar(con,b,u,p,registros,doc=None):
             exigir(valores,"La corrección debe aportar datos comparables de la partida.")
             datos["sustituye"] = sustituye
         local = dict(fragmentos=fragmentos,llamadas=llamadas,huella=huella,nombre=cadena(b["archivo"]["nombre"],1,160))
+    elif accion=="anulacion":
+        import gestion
+        gestion.permitir(gestion.admin(u))
+        acta = numero(b.get("acta"),1)
+        origen = next((r for r in evidencia_obra.vigentes(registros) if r["id"]==acta),None)
+        exigir(origen and "dotacion_plan" not in origen["datos"],"Revisa el acta vigente de la partida.")
+        datos = dict(corte=origen["datos"]["corte"],sustituye=acta,estado="anulada")
+        local = dict(motivo=cadena(b.get("motivo"),5,300))
     elif accion in ("solicitud","resolucion"):
         datos,local = evidencia_obra.movimiento(b,registros)
     elif accion=="control":
@@ -189,10 +200,14 @@ def guardar(con,b,u,p,registros,doc=None):
         meta = date.fromisoformat(cadena(b.get("meta"),10,10)).isoformat()
         exigir(meta>=p["inicio"],"La meta es anterior al inicio programado.")
         datos = dict(meta=meta,inicio=p["inicio"],fin=p["fin"],saldo=p["cantidad"]-p["avance"])
-        datos["variables"] = indice_obra.variables(p,meta,registros)
-        datos["pronostico"] = indice_obra.evaluar(indice_obra.historial(con,oid),datos["variables"])
         local = dict(responsable=cadena(b.get("responsable"),2),evidencia=cadena(b.get("evidencia"),3,300))
         muestras_obra.emitir(con,b,u,p,datos,local)
+        datos["conocimiento"] = memoria_temporal.limite_emision(con,oid)
+        hasta = datos["conocimiento"]["hasta_evento"]
+        vistos = memoria_temporal.anteriores(registros,datos["corte"],hasta)
+        datos["variables"] = indice_obra.variables(p,meta,vistos)
+        anteriores = indice_obra.historial(con,oid,hasta_evento=hasta,antes_de=datos["corte"])
+        datos["pronostico"] = indice_obra.evaluar(anteriores,datos["variables"])
         indice_costo.emitir(con,oid,p,datos)
         productividad.emitir(con,b,p,datos)
         abastecimiento.emitir(b,datos,local)
@@ -284,6 +299,8 @@ def investigar(o,p,registros):
             detalle = f"entrega {d['entrega']}, costo {pesos(d['costo'])}"
         elif r["tipo"]=="acta":
             detalle = d["corte"]+" · "+", ".join(f"{h['ref']} {h['campo']} {h['valor']}" for h in d["hechos"][:4])
+        elif r["tipo"]=="anulacion":
+            detalle = f"acta #{d['sustituye']} anulada · {d['corte']}"
         elif r["tipo"] in ("solicitud","resolucion"):
             detalle = f"{d['campo']} · #{d['fuentes'][0]} y #{d['fuentes'][1]} · {d['estado']}"
         elif r["tipo"]=="decision":
@@ -348,6 +365,7 @@ def vista(con,b,u,o,p,registros):
                 sugerencias=sugerencias.partida(o,p,alertas,compromiso,tareas,conflictos),
                 tareas=tareas,conflictos=conflictos,reemplazos=evidencia_obra.reemplazos(registros),
                 pendientes=sum(not r["verificada"] for r in registros),chat=chat[::-1],roles=ROLES,
+                preferencia=memoria_cartera.preferencia(con,u["id"],b["id"],p["codigo"]),
                 proveedores=gateway.opciones())
 
 
@@ -378,6 +396,9 @@ def consultar(b,v,revisar,sid):
             historial.extend([dict(role="user",content=t["pregunta"]),
                               dict(role="assistant",content=t["conclusion"])])
     solicitud = f"Partida seleccionada {v['partida']}. {pregunta}"
+    if v.get("preferencia"):
+        formato = v["preferencia"]["formato"]
+        solicitud = f"Formato preferido por el usuario si no indica otro: {formato}. " + solicitud
     resultado = next(e for e in harness.investigar(solicitud,historial,catalogo,controlar,
                      proveedor=proveedor) if e["tipo"] == "resultado")
     pasos = []
