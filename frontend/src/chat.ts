@@ -41,7 +41,7 @@ export type Comparativa = {
 type Objetivo = { id: string; objetivo: string; detalle: string; estado: string; referencias: string[] }
 export type ResultadoChat = {
   suficiencia?: Objetivo[]
-  parcial?: 'tiempo' | 'acciones' | 'rondas'
+  parcial?: 'tiempo' | 'acciones' | 'rondas' | 'fuentes' | 'proveedor'
   nativo?: boolean
   cobertura?: number[]
   guardado?: boolean
@@ -272,7 +272,7 @@ function valido(
     typeof r.texto === 'string' &&
     !!r.texto.trim() &&
     (r.cobertura === undefined || (Array.isArray(r.cobertura) && r.cobertura.every(Number.isSafeInteger))) &&
-    (r.parcial === undefined || (r.nativo === true && ['tiempo','acciones','rondas'].includes(r.parcial)
+    (r.parcial === undefined || (r.nativo === true && ['tiempo','acciones','rondas','fuentes','proveedor'].includes(r.parcial)
       && Array.isArray(r.suficiencia) && r.suficiencia.length > 0)) &&
     (r.suficiencia === undefined || (Array.isArray(r.suficiencia) && r.suficiencia.every(m =>
       typeof m?.id === 'string' && typeof m.objetivo === 'string' && typeof m.detalle === 'string' &&
@@ -385,6 +385,7 @@ export async function conversar(
             'proveedor',
             'plan',
             'herramienta',
+            'bloqueo',
             'verificacion',
             'correccion',
           ].includes(e.tipo)

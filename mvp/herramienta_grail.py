@@ -1,4 +1,5 @@
 """Catálogo común. El modelo solo elige filtros y, en cartera, un alias del informe."""
+import bloqueos
 import consulta_grail
 import fuentes_demo
 import observabilidad
@@ -23,7 +24,10 @@ def herramienta(leer, revisar, *, alias=()):
         if not contrato.validar(filtros):
             raise ValueError("Filtros de memoria fuera del catálogo.")
         revisar()
-        datos = leer(**filtros)
+        try:
+            datos = leer(**filtros)
+        except ValueError:
+            raise bloqueos.FiltroInvalido("Filtros de memoria inválidos.") from None
         revisar()
         return datos
 
@@ -31,7 +35,7 @@ def herramienta(leer, revisar, *, alias=()):
         "Busca antecedentes verificados. Sin filtros devuelve eventos recientes. Combina entidad y texto "
         "para precisar la búsqueda o cambia los filtros si faltan antecedentes. En la demo, consulta o "
         "entidad también recupera la línea base original, que puede tener rectificaciones posteriores.",
-        parametros, ("fuente",) if alias else (), buscar, "GRAIL")
+        parametros, ("fuente",) if alias else (), buscar, "GRAIL", reintento_seguro=True)
     return contrato
 
 

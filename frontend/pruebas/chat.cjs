@@ -544,7 +544,9 @@ async function ensayo() {
     await ver(respuestaActa)
     const flujo = eventos(nuevo, 'nativo')
     flujo.splice(1, 0, { tipo: 'cobertura', escenarios: [8, 12], ms: 2 })
-    flujo.splice(-1, 0, { tipo: 'correccion', ms: 301 })
+    flujo.splice(-1, 0, { tipo: 'bloqueo', ms: 300, datos: {
+      codigo: 'sin_resultados', causa: 'Los filtros no devolvieron coincidencias.', reintentable: false,
+    } }, { tipo: 'correccion', ms: 301 })
     Object.assign(flujo.at(-1), {
       nativo: true, fuentes: ['I07'], cobertura: [8, 12],
       texto: 'Compara **ambas dotaciones** [E1].',
@@ -563,6 +565,8 @@ async function ensayo() {
     siguiente = { caso: 'nativo', flujo }
     await click('Enviar')
     await ver('1 corrección')
+    await traza.locator('summary').first().click()
+    await traza.locator('summary').filter({ hasText: 'Los filtros no devolvieron coincidencias.' }).waitFor()
     assert.equal(consultas.at(-1).version, nuevo.version)
     assert(!Object.hasOwn(consultas.at(-1), "previas"))
     assert(!(await almacen()).includes('contenido privado simulado'))

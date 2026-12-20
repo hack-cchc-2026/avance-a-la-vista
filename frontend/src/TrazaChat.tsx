@@ -196,6 +196,8 @@ function Sintesis({ r, eventos }: { r: ResultadoChat; eventos: Evento[] }) {
   const [activa, elegir] = React.useState<string>()
   const paso = r.pasos.find(p => p.solicitud.referencia === activa)
   const sinContraste = r.suficiencia?.some(m => m.estado === 'solo_cita')
+  const limite = r.parcial === 'proveedor' ? 'servicio interrumpido'
+    : r.parcial === 'fuentes' ? 'falta información de la obra' : 'límite de ' + r.parcial
   const correcciones = eventos.filter(e => e.tipo === 'correccion').length
   const panel = React.useId()
   const detalle = React.useRef<HTMLElement>(null)
@@ -261,7 +263,7 @@ function Sintesis({ r, eventos }: { r: ResultadoChat; eventos: Evento[] }) {
         </details>
       )}
       <div className="ch-balance">
-        <span>{r.parcial ? 'Investigación parcial · límite de ' + r.parcial : r.aclaracion ? 'Aclaración solicitada' : sinContraste ? 'Hay interpretaciones sin verificar' : 'Cifras y referencias comprobadas'}</span>
+        <span>{r.parcial ? 'Investigación parcial · ' + limite : r.aclaracion ? 'Aclaración solicitada' : sinContraste ? 'Hay interpretaciones sin verificar' : 'Cifras y referencias comprobadas'}</span>
         <span>{r.pasos.length} {r.pasos.length === 1 ? 'acción' : 'acciones'}</span>
         {!!r.cobertura?.length && <span>Dotaciones evaluadas · {r.cobertura.join(', ')} personas</span>}
         {correcciones > 0 && <span>{correcciones} {correcciones === 1 ? 'corrección' : 'correcciones'}</span>}
@@ -301,6 +303,9 @@ function titulo(e: Evento): string {
     case 'herramienta':
       if (e.codigo === 'GRAIL') return 'GRAIL · Consulta de memoria'
       return firma(e.codigo ?? '') + ' · ' + e.partida
+    case 'bloqueo':
+      if (e.datos?.reintentable === true) return 'Reintentando la lectura de GRAIL'
+      return typeof e.datos?.causa === 'string' ? e.datos.causa : 'Se revisan las alternativas'
     case 'suficiencia':
       return 'Revisión de objetivos pendientes · Ronda ' + e.ronda
     case 'verificacion':

@@ -4,6 +4,7 @@ import json
 import re
 from collections import defaultdict
 
+import bloqueos
 from afirmaciones import CITAS, extraer, normalizar
 
 ESTADOS = {
@@ -32,6 +33,8 @@ def firma(nombre, argumentos):
         filtros.setdefault("limite", 8)
         if "consulta" in filtros:
             filtros["consulta"] = " ".join(filtros["consulta"].casefold().split())
+        if "entidad" in filtros:
+            filtros["entidad"] = filtros["entidad"].strip().upper()
     return nombre, json.dumps(filtros, sort_keys=True, ensure_ascii=False)
 
 
@@ -84,6 +87,9 @@ def revisar(meta, pasos, citas, vinculados):
         ):
             estados["no_disponible"].append(ref)
             continue
+        if grail and datos.get("filtrado"):
+            estados["no_disponible"].append(ref)
+            continue
         if grail and (estado in ("pendiente", "parcial") or datos.get("pendientes")):
             estados["sincronizacion"].append(ref)
             continue
@@ -125,7 +131,7 @@ def revisar(meta, pasos, citas, vinculados):
                 if (
                     nombre == "simular_dotacion"
                     and fila.get("cotizacion_disponible") is False
-                    and meta["indicador"] in ("neto", "utilidad")
+                    and bloqueos.necesita_cotizacion(meta)
                     and fila.get(meta["indicador"]) is None
                 ):
                     estados["sin_cotizacion"].append(ref)
@@ -252,8 +258,16 @@ def orientar(balance, disponibles):
     ]
     if not faltan:
         return ""
+    estados = {m["estado"] for m in balance}
+    indicaciones = {
+        "sin_resultados": "Reformula la búsqueda o cambia los filtros.",
+        "sincronizacion": "Usa otra fuente autorizada o deja pendiente la sincronización.",
+        "no_disponible": "Busca otra fuente autorizada para esa meta o explicita la indisponibilidad.",
+        "sin_cotizacion": "Mantén los plazos comprobados. Para los importes pendientes hace falta cotización.",
+        "sin_conciliar": "Señala la conciliación pendiente y omite los importes sin ajustar.",
+    }
     ruta = (
-        "Reformula la consulta, cambia filtros o usa otra fuente autorizada. No repitas consultas."
+        "No repitas consultas. " + " ".join(v for k, v in indicaciones.items() if k in estados)
         if disponibles
         else "Sin más herramientas. Cita los hechos confirmados y explicita los límites."
     )

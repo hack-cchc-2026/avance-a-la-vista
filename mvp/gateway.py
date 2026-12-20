@@ -18,6 +18,14 @@ class NoDisponible(Exception):
     pass
 
 
+class InterrupcionProveedor(NoDisponible):
+    """Transporte interrumpido. No repetir automáticamente el POST."""
+
+
+class LimiteProveedor(InterrupcionProveedor):
+    """El proveedor rechazó la llamada por cuota o frecuencia."""
+
+
 HABILITADO = True
 
 
@@ -165,9 +173,15 @@ def _enviar(url, headers, cuerpo, timeout):
     try:
         conexion.request("POST", url.path.rstrip("/") + "/chat/completions", cuerpo, headers)
         res = conexion.getresponse()
+        if res.status == 429:
+            raise LimiteProveedor("El proveedor limitó las consultas.")
+        if res.status == 408 or 500 <= res.status < 600:
+            raise InterrupcionProveedor("Servicio temporalmente interrumpido.")
         if res.status != 200:
             raise NoDisponible("Servicio no disponible.")
         raw = res.read(65537)
+    except (TimeoutError, ConnectionError, http.client.HTTPException):
+        raise InterrupcionProveedor("Servicio temporalmente interrumpido.") from None
     finally:
         conexion.close()
     if len(raw) > 65536:
