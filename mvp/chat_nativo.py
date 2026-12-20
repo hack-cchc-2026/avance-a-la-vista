@@ -73,6 +73,15 @@ def ficha_gemelo(codigo, panel, memoria, partida):
     return datos
 
 
+TARIFA = ("costo_dia_atraso_clp (CLP por día adicional de atraso, costo incremental de extensión "
+          "sin multas, incluso con atraso cero)")
+
+
+def tarifa():
+    return dict(costo_dia_atraso_clp=motor.DIA_COST,
+                concepto_tarifa="Costo incremental de extensión por día de atraso, sin multas")
+
+
 def plazo_sin_oferta(panel, n):
     estado = panel["estado"]
     filas = motor.items(estado)
@@ -93,7 +102,7 @@ def escenario(panel, personas, alza_materiales=0, alcance="obra"):
     else:
         datos = plazo_sin_oferta(panel, personas)
         datos.update(neto=None, utilidad=None, falta="Cotización de movilización y prima del refuerzo")
-    datos.update(personas=personas, base_personas=c["personas"], objetivo=c["objetivo"],
+    datos.update(**tarifa(), personas=personas, base_personas=c["personas"], objetivo=c["objetivo"],
                  ahorro_extension=c["extension"]-datos["extension"], partida="P165",
                  alza_materiales_pct=alza_materiales, alcance=alcance, moneda="CLP",
                  vigencia=panel["estado"]["reloj"], supuestos="Sin variación de suministro ni productividad")
@@ -147,7 +156,7 @@ def capacidades(db, panel, recuerdos, anterior, vigente=lambda: None):
     def cierre():
         return {k:c[k] for k in ("obra","corte","objetivo","entrega","atraso","criticas","costo","utilidad",
                                   "extension","personas","promesa","margen")} | {
-            "sintetico":True, "moneda":"CLP", "version":panel["version"],
+            **tarifa(), "sintetico":True, "moneda":"CLP", "version":panel["version"],
             "condiciones_pendientes":[v for k,v in panel["condiciones"].items() if k not in estado["checks"]]}
     def evaluar_promesa():
         datos = cierre()
@@ -173,7 +182,7 @@ def capacidades(db, panel, recuerdos, anterior, vigente=lambda: None):
         "consultar_indice": Herramienta("Índice experimental de plazo de la promesa abierta en la demo. Indicador: indice.",
             dict(partida=dict(type="string",maxLength=32)), ("partida",), pronostico, "I07"),
         "cierre": Herramienta("Cierre vigente de obra, contrato, costos, plazo y restricciones pendientes. "
-                              "Indicadores: corte, objetivo, entrega, atraso, costo, utilidad, extension, personas, margen.",
+                              "Indicadores: corte, objetivo, entrega, atraso, costo, utilidad, extension, personas, margen, " + TARIFA + ".",
                              {}, (), cierre, "C01"),
         "buscar_grail": herramienta_grail.demo(db, panel, vigente),
         "simular_dotacion": Herramienta("Simula una cuadrilla en P165, la partida con ofertas en esta demo. "
@@ -181,7 +190,7 @@ def capacidades(db, panel, recuerdos, anterior, vigente=lambda: None):
             "salvo que se especifique P165. Una simulación no confirma disponibilidad ni suministro. "
             "El plan define el alza y el alcance. Para retirar el alza, declara cero en el plan. "
             "Indicadores: personas, entrega, atraso, "
-            "extension, ahorro_extension, refuerzo_adicional, utilidad, costo, neto, alza_materiales_pct, "
+            "extension, " + TARIFA + ", ahorro_extension, refuerzo_adicional, utilidad, costo, neto, alza_materiales_pct, "
             "sobrecosto, variacion_dotacion_pct. Contexto anterior " + json.dumps(anterior),
             dict(personas=dict(type="integer", minimum=6, maximum=12, enum=[6,8,10,12]),
                  alza_materiales=dict(type="number",minimum=0,maximum=1000),
