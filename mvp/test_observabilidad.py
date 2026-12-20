@@ -73,6 +73,21 @@ class Trazas(unittest.TestCase):
         ):
             self.assertNotIn(valor.encode(), self.archivo.read_bytes())
 
+    def test_objetivo_con_solo_cita_no_valida_el_turno(self):
+        resultado = {
+            "suficiencia": [{"estado": "confirmada"}, {"estado": "solo_cita"}],
+            "referencias": ["E1", "E2"],
+            "pasos": [],
+        }
+        for cambios, esperado in [
+            ({}, "sin_verificar"),
+            ({"parcial": "rondas"}, "parcial"),
+            ({"aclaracion": True}, "aclaracion"),
+        ]:
+            registro = traza._Turno().finalizar(resultado | cambios)
+            self.assertEqual(registro["estado"], esperado)
+            self.assertEqual(registro["confirmados"], 1)
+
     def test_error_y_revocacion_no_guardan_datos(self):
         with self.assertRaises(ValueError):
             self.ejecutar(gateway.NoDisponible())

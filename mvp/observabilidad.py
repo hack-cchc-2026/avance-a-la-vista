@@ -121,15 +121,16 @@ class _Turno:
         citas = []
         objetivos = []
         if resultado:
-            estado = (
-                "aclaracion"
-                if resultado.get("aclaracion")
-                else "parcial"
-                if resultado.get("parcial")
-                else "validada"
-            )
-            citas = [r for r in resultado["referencias"] if re.fullmatch(r"E[0-9]+", r)]
             objetivos = resultado.get("suficiencia", [])
+            if resultado.get("aclaracion"):
+                estado = "aclaracion"
+            elif resultado.get("parcial"):
+                estado = "parcial"
+            elif any(o["estado"] == "solo_cita" for o in objetivos):
+                estado = "sin_verificar"
+            else:
+                estado = "validada"
+            citas = [r for r in resultado["referencias"] if re.fullmatch(r"E[0-9]+", r)]
             for consulta in self.consultas:
                 ref = consulta.get("referencia")
                 consulta["citada"] = ref in citas
