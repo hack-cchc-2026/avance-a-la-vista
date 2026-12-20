@@ -4,6 +4,23 @@ import { fetchPanel } from './sesion'
 
 import type { Diferencia, Tarea, Validacion } from './Seguimiento54'
 type Base = { id: number; revision: number; autor: string; verificada: boolean }
+export type FuenteCorreccion = {
+  acta: number
+  ref: string
+  campo: string
+  valor: number | string
+  corte: string
+}
+export type Correccion = FuenteCorreccion & {
+  id: number
+  propia: boolean
+  turno?: number
+  afirmacion: string
+  motivo: 'fuente_omitida' | 'interpretacion'
+  estado: 'privada' | 'en_revision' | 'validada' | 'rechazada' | 'revocada' | 'obsoleta' | 'conflicto'
+  revision: number
+  fecha: string
+}
 export type Acta = Base & {
   tipo: 'acta'
   nombre: string
@@ -98,7 +115,13 @@ export type Vista = {
   gemelos: Record<string, string>
   alertas: { rol: string; detalle: string; paso: string }[]
   proveedores: { id: string; modelo: string }[]
+  preferencia: { formato: 'breve' | 'detallado'; version: number; vence: string } | null
+  fuentesCorreccion: FuenteCorreccion[]
+  correcciones: Correccion[]
+  validarCorrecciones: boolean
   chat: {
+    id: number
+    nativo?: boolean
     pregunta: string
     proveedor: string
     revision: number

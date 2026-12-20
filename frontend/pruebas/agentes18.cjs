@@ -2,6 +2,7 @@
 const assert = require('node:assert/strict')
 const { randomUUID } = require('node:crypto')
 const { chromium } = require('playwright')
+const correcciones = require('./correcciones.cjs')
 const url = process.env.PANEL_TEST
 assert.equal(url, 'http://127.0.0.1:18898')
 assert.equal(process.env.ENSAYO_TEMPORAL, 'SI')
@@ -50,7 +51,8 @@ async function probar() {
       assert.equal(r.status(), 200, 'Error en ' + ruta + ' · ' + r.status())
       return r.json()
     }
-    await post('registro', { usuario: 'qa.obras', nombre: 'Ensayo de obra', clave: randomUUID() })
+    const admin = { usuario: 'qa.obras', clave: randomUUID() }
+    await post('registro', { ...admin, nombre: 'Ensayo de obra' })
     for (const nombre of ['Proyecto Norte', 'Proyecto Sur']) {
       await post('obra', {
         accion: 'guardar',
@@ -226,11 +228,13 @@ async function probar() {
     assert.equal(await p.locator('.ct-fila').filter({ hasText: 'Proyecto Sur' }).count(), 0)
     await abrir('Proyecto Norte')
     assert.equal(await p.locator('.ao form').count(), 0)
+    assert.equal(await boton('Correcciones').count(), 0)
     await clic('Actas')
     await contraste.waitFor()
     assert.equal(await p.locator('.ao form').count(), 0)
     await clic('Promesas')
     assert.equal(await p.locator('.ao form').count(), 0)
+    await correcciones({ p, admin, post, abrir, esperar, clic, boton, ancho, norte: v })
     assert.deepEqual(errores, [])
     console.log(
       'PR 18 OK · dos obras P001 aisladas · contraste 8/12 por fecha · sin proveedor · gemelos · promesas · memoria y cursor · foco y borrador en conflicto · perfil lector · 375 y 1280 px',
