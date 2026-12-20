@@ -1,5 +1,5 @@
 import { avisoVerificacion, DetalleTurno, lectura, ObjetivosTurno } from './DetalleTurno'
-import { FuenteTerreno } from './FuenteTerreno'
+import { FuenteTerreno, ParteSemanal } from './FuenteTerreno'
 import { Mediciones, Metas } from './MedicionesObra'
 import { Hallazgos } from './Grail'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
@@ -29,8 +29,19 @@ type Props = {
   editar: (valor: boolean) => void
 }
 
+const nombresFuente: Record<string, string> = {
+  consultar_parte_personal: 'Parte semanal de personal',
+  consultar_avance_corte: 'Avance al corte',
+  comparar_despachos: 'Despachos',
+  conciliar_cambios: 'Cambios de contrato',
+  conciliar_retrabajo: 'Calidad y reparación',
+  conciliar_estado_pago: 'Estado de pago',
+  conciliar_inventario: 'Inventario',
+}
+
 function Fuente({ rol, dato }: { rol: string; dato: string }) {
   if (rol === 'consultar_terreno') return <FuenteTerreno dato={dato} />
+  if (rol === 'consultar_parte_personal') return <ParteSemanal dato={dato} />
   if (rol === 'buscar_grail' || rol === 'reconstruir_actas') {
     try {
       const datos = JSON.parse(dato).GRAIL
@@ -320,7 +331,7 @@ function Dialogo({ v, corregir }: { v: Vista; corregir?: (turno: number) => void
               {t.proveedor === 'reglas' ? 'Reglas locales' : 'Consulta asistida'}, revisión {t.revision},
               Memoria #{t.cursor}
             </small>
-            {t.parcial && t.parcial !== 'cita_invalida' && <b>Investigación parcial, {motivosParciales[t.parcial]}</b>}
+            {t.parcial && t.parcial !== 'cita_invalida' && <p><b>Investigación parcial, {motivosParciales[t.parcial]}</b></p>}
             {t.nativo && /\[E\d+\]/.test(t.conclusion) && <p style={{ whiteSpace: 'pre-wrap' }}>{textoLocal(t.conclusion)}</p>}
             <ActasCitadas v={v} turno={t} />
             <ObjetivosTurno turno={t} />
@@ -339,7 +350,7 @@ function Dialogo({ v, corregir }: { v: Vista; corregir?: (turno: number) => void
               </summary>
               {t.pasos.map((x, j) => (
                 <div key={j} style={{ overflowWrap: 'anywhere' }}>
-                  <b>{x.referencia && '[' + x.referencia + '] '}{x.rol === 'consultar_terreno' ? 'Terreno' : v.roles[x.rol] ?? x.rol}</b>
+                  <b>{x.referencia && '[' + x.referencia + '] '}{nombresFuente[x.rol] ?? v.roles[x.rol.replace(/^consultar_/, '')] ?? x.rol}</b>
                   <Fuente rol={x.rol} dato={x.dato} />
                 </div>
               ))}

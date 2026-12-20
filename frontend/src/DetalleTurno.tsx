@@ -38,10 +38,11 @@ export function ObjetivosTurno({ turno, referencia }: {
   const metas = turno.suficiencia
   if (!metas?.length) return null
   const confirmadas = metas.filter(m => m.estado === 'confirmada').length
+  const consultaPendiente = turno.parcial === 'fuentes' && confirmadas === metas.length
   return (
     <details className="ch-objetivos" open={!!turno.parcial || confirmadas < metas.length}>
       <summary>
-        Objetivos con respaldo ({confirmadas} de {metas.length})
+        {consultaPendiente ? 'Objetivos del plan con respaldo' : 'Objetivos con respaldo'} ({confirmadas} de {metas.length})
         <I name="ChevronDown" size={16} />
       </summary>
       {metas.map(m => (

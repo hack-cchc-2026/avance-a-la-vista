@@ -48,7 +48,7 @@ export const motivosParciales = {
   tiempo: 'límite de tiempo',
   acciones: 'límite de acciones',
   rondas: 'límite de rondas',
-  fuentes: 'falta información de la obra',
+  fuentes: 'queda parte de la consulta por verificar',
   proveedor: 'servicio interrumpido',
   plan_invalido: 'falta precisar la consulta',
   herramienta_rechazada: 'falta corregir los datos de la consulta',

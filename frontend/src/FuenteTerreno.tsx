@@ -1,4 +1,5 @@
 import { fecha, numero, textoLocal } from './formato'
+import { I } from './ui'
 import './FuenteTerreno.css'
 
 type Campo = { indicador: string; unidad: string; corte: string | null }
@@ -41,6 +42,53 @@ function origen(f: Medicion['fuente']) {
   ].filter(Boolean).join(', ')
 }
 
+type Parte = {
+  tipo?: string; partida?: string; equipo?: string; corte?: string; vigencia?: string
+  horas_turno?: number; unidad?: string; estado?: string; falta?: string
+  fuentes?: { parte?: { folio: string; ref: string } }
+}
+
+function Registro({ nombre, dato }: { nombre: string; dato: string }) {
+  return (
+    <details>
+      <summary>{nombre}<I name="ChevronDown" size={16} /></summary>
+      <p>{dato}</p>
+    </details>
+  )
+}
+
+// Equipo y horas pertenecen a un único parte. Nunca completar una semana con otra.
+export function ParteSemanal({ dato }: { dato: string }) {
+  let parte: Parte | undefined
+  try {
+    parte = JSON.parse(dato)?.PP
+  } catch {
+    return <p>{textoLocal(dato)}</p>
+  }
+  const { partida, equipo, corte: fechaCorte, horas_turno: horas, vigencia } = parte ?? {}
+  const origen = parte?.fuentes?.parte
+  const disponible = parte?.tipo === 'parte_personal' && !parte.estado && !parte.falta &&
+    typeof partida === 'string' && typeof equipo === 'string' &&
+    typeof fechaCorte === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(fechaCorte) &&
+    typeof horas === 'number' && Number.isSafeInteger(horas) && parte.unidad === 'horas' &&
+    typeof origen?.folio === 'string' && typeof origen.ref === 'string'
+  const motivo = parte?.estado === 'contradiccion' ? 'Hay más de un registro semanal. Revisa las horas antes de usarlas.'
+    : typeof parte?.falta === 'string' ? textoLocal(parte.falta) : 'Parte semanal sin confirmar.'
+  return (
+    <div className="ao-terreno">
+      {disponible ? (
+        <dl>
+          <div>
+            <dt>Equipo {equipo}<small>{partida}, folio {origen.folio}, {origen.ref}</small></dt>
+            <dd>{numero(horas)} horas<small>{corte(fechaCorte)}{vigencia === 'historica' && ' (histórico)'}</small></dd>
+          </div>
+        </dl>
+      ) : <p>{motivo}</p>}
+      <Registro nombre="Registro original del parte" dato={dato} />
+    </div>
+  )
+}
+
 // Es el registro del turno. Las citas usadas en la respuesta vienen aparte en citas_actas.
 export function FuenteTerreno({ dato }: { dato: string }) {
   let t: Terreno | undefined
@@ -49,7 +97,7 @@ export function FuenteTerreno({ dato }: { dato: string }) {
   } catch {
     return <p>{textoLocal(dato)}</p>
   }
-  const original = <details><summary>Registro original de Terreno</summary><p>{dato}</p></details>
+  const original = <Registro nombre="Registro original de Terreno" dato={dato} />
   if (!t || !legible(t)) return original
 
   return (

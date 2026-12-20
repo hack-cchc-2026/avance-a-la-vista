@@ -417,6 +417,39 @@ async function probar() {
     assert.equal(await anterior.locator('blockquote').count(), 0)
     assert.deepEqual(permisos, [true, false])
     console.log('✓ Dos folios por referencia, permiso por turno y cita ausente sin sustitución')
+    // El servidor puede pedir una aclaración aunque haya cubierto el plan inicial.
+    const pasoParte = (referencia, PP) => ({
+      rol: 'consultar_parte_personal', referencia, dato: JSON.stringify({ PP }),
+    })
+    actas.chat = [{
+      ...actas.chat[0], pregunta: 'Compara las horas de dos semanas', parcial: 'fuentes',
+      conclusion: '¿Qué segunda semana quieres consultar?', aclaracion: true, citas_actas: [],
+      suficiencia: [{ id: 'O1', objetivo: 'Consultar el parte', estado: 'confirmada', detalle: 'Con respaldo', referencias: ['E1'] }],
+      pasos: [
+        pasoParte('E1', { tipo: 'parte_personal', partida: 'P001', corte: '2030-05-26', vigencia: 'historica',
+          equipo: 'Q01', horas_turno: 164, unidad: 'horas', fuentes: { parte: { folio: 'D13', evento: 17, ref: 'F4' } } }),
+        pasoParte('E2', { falta: 'Sin ficha en la fecha solicitada.' }),
+        pasoParte('E3', { estado: 'contradiccion' }),
+      ],
+    }]
+    await p.reload()
+    await abrir('Proyecto Norte')
+    const semana = p.locator('article').filter({ hasText: 'Compara las horas de dos semanas' })
+    await semana.getByRole('button', { name: 'Ver detalles' }).click()
+    await semana.getByText('Objetivos del plan con respaldo (1 de 1)').waitFor()
+    assert.match(await semana.innerText(), /queda parte de la consulta por verificar/)
+    await semana.getByText('Fuentes y ejecución').click()
+    await semana.getByText('Equipo Q01').waitFor()
+    assert.match(await semana.innerText(), /164 horas/)
+    assert.match(await semana.innerText(), /26 may 2030/)
+    assert.match(await semana.innerText(), /D13, F4/)
+    assert.match(await semana.innerText(), /Sin ficha en la fecha solicitada/)
+    assert.match(await semana.innerText(), /Hay más de un registro semanal/)
+    assert.doesNotMatch(await semana.innerText(), /"PP"|consultar_parte_personal|Actas citadas/)
+    await semana.getByText('Registro original del parte').first().press('Enter')
+    assert.match(await semana.innerText(), /"horas_turno":164/)
+    await ancho()
+    console.log('✓ Parte semanal, falta de ficha y conflicto sin atribuir citas ni dar por cerrada la consulta')
     assert.deepEqual(errores, [])
     console.log(
       'PR 18 OK · dos obras P001 aisladas · contraste 8/12 por fecha · sin proveedor · gemelos · promesas · memoria y cursor · foco y borrador en conflicto · perfil lector · 375 y 1280 px',
