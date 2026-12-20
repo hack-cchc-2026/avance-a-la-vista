@@ -35,6 +35,14 @@ class Montaje(unittest.TestCase):
         h, = self.verificar(self.texto.replace("5 puntos", "7 puntos").replace("90", "92"), contenido=nuevo)
         self.assertEqual(h["valor"], "7")
 
+    def test_una_ubicacion_distinta_no_se_respalda_como_texto_libre(self):
+        for tramo in ("5 puntos del 86 al 90", "del 86 al 90", "5 puntos"):
+            for lugar in ("en obra", "en bodega", "en taller y en obra"):
+                frase = f"Terreno explica que {tramo} permanecen {lugar}, sin montaje confirmado, folio D04 [E1]."
+                with self.subTest(tramo=tramo, lugar=lugar), self.assertRaises(ValueError):
+                    self.verificar(frase)
+        self.assertFalse(self.verificar("Terreno confirma 85 puntos instalados en obra, folio D04 [E1]."))
+
     def test_no_completar_el_tramo_por_diferencia_ni_usar_un_folio_ajeno(self):
         for a, b in (("86", "85"), ("90", "89"), ("5 puntos", "4 puntos"), ("Terreno", "Contratista"),
                      ("D04", "D03"), ("permanecen", "no permanecen"), ("sin montaje", "con montaje"),

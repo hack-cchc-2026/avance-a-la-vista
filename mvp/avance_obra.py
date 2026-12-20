@@ -91,11 +91,17 @@ def en_taller(fila):
 
 def comprobar_taller(frase, contexto, folios, vincular):
     """Los extremos del tramo son identificadores, no dos mediciones de instalación."""
-    if "taller" not in frase or not re.search(r"\bpuntos?\b|\bdel \d+ al \d+", frase):
-        return frase
     tramos, recuentos = list(_TRAMO.finditer(frase)), list(_RECUENTO.finditer(frase))
+    # Una ubicación distinta no debe hacer que el tramo pase como texto libre.
+    puntos = re.search(r"\bpuntos?\b", frase)
+    tramo_de_puntos = tramos and (puntos or any(h.indicador == "en_taller" for _, h in contexto))
+    ubicacion = recuentos and re.search(r"\bpuntos? (?:permanecen|siguen|estan|quedan) en\b", frase)
+    menciona_taller = "taller" in frase and (puntos or tramos)
+    if not (tramo_de_puntos or ubicacion or menciona_taller):
+        return frase
     if (not tramos and not recuentos or len(tramos) > 1 or len(recuentos) > 1
             or not re.search(r"\bterreno\b", frase) or not re.search(r"\ben (?:el )?taller\b", frase)
+            or re.search(r"\ben (?:la )?(?:obra|bodega|faena|terreno)\b", frase)
             or re.search(r"\b(?:no|salieron|instalad\w*|montad\w*|"
                          r"pagad\w*|aceptad\w*|contratista|ito|tesoreria|firmad\w*)\b", frase)
             or not re.search(r"\b(?:sin (?:montaje|instalacion) confirmad[oa]|"
