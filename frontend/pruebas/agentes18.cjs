@@ -401,6 +401,15 @@ async function probar() {
       await p.setViewportSize({ width, height: 812 })
       await ancho()
       assert(await turno.evaluate(el => el.scrollWidth <= el.clientWidth))
+      assert(await costos.locator('dt, dd').evaluateAll(celdas => celdas.every(celda => {
+        const rango = document.createRange()
+        return [...celda.textContent.matchAll(/\S+/g)].every(palabra => {
+          rango.setStart(celda.firstChild, palabra.index)
+          rango.setEnd(celda.firstChild, palabra.index + palabra[0].length)
+          const lineas = Array.from(rango.getClientRects(), r => r.top)
+          return Math.max(...lineas) - Math.min(...lineas) < 2
+        })
+      })), 'Etiquetas de costos e importes sin palabras partidas')
       if (process.env.CAPTURA_18) {
         const path = require('node:path')
         await turno.screenshot({ path: path.join(path.dirname(process.env.CAPTURA_18), 'citas-' + width + '.png') })

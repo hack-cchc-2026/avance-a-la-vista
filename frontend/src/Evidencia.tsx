@@ -33,7 +33,7 @@ export function Evidencia({ datos, nivel = 0 }: { datos: Datos; nivel?: number }
   return (
     <dl className="ch-evidencia">
       {Object.entries(datos).map(([k, v]) => (
-        <div key={k}>
+        <div key={k} className={costos.has(k) && typeof v === 'number' ? 'ch-costo' : undefined}>
           <dt>{costos.get(k) ?? k.replaceAll('_', ' ')}</dt>
           <dd>{nivel < 3 && v && typeof v === 'object' ? (
             <details>
