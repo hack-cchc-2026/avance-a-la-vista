@@ -102,6 +102,19 @@ async function probar() {
     console.log('✓ A6 · Sin proveedor no se genera un turno de chat')
     await p.goto(base)
     await clic('Importar CChC')
+    await foto('plantillas', 390)
+    for (const [k, nombre] of [['presupuesto', 'Descargar plantilla de presupuesto'], ['programa', 'Descargar ejemplo de carta Gantt']]) {
+      const [descarga] = await Promise.all([
+        p.waitForEvent('download'), p.getByRole('link', { name: nombre }).click(),
+      ])
+      assert.match(descarga.suggestedFilename(), /\.xlsx$/)
+      await campo(k).setInputFiles(await descarga.path())
+    }
+    await envio('Ver vista previa', 'cchc')
+    await p.getByRole('heading', {name: 'Centro vecinal', exact: true}).first().waitFor()
+    assert.equal((await cartera()).length, 0)
+    await clic('Cambiar archivos')
+    await p.setViewportSize({ width: 1360, height: 850 })
     const [bueno, malo] = JSON.parse(
       execFileSync(
         process.env.PYTHON || 'python3',

@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { createPortal } from 'react-dom'
+import { problemaFicha, siguienteCodigo } from './validarFicha'
 import { I } from './ui'
 import { fecha, numero, pesos } from './formato'
 import { cuentaId, fetchPanel } from './sesion'
@@ -203,6 +205,9 @@ function Entero({
         defaultValue={valor}
         onChange={moneda ? (e) => mostrarImporte(e.currentTarget.valueAsNumber) : undefined}
       />
+      {nombre === 'precio' && importe === 0 && (
+        <small className="ct-aviso-precio">Precio $0. Esta partida no suma al presupuesto.</small>
+      )}
       {moneda && importe >= 1000 && importe <= max && Number.isInteger(importe) && (
         <small className="ct-importe" aria-hidden="true">{pesos(importe)}</small>
       )}
@@ -212,19 +217,21 @@ function Entero({
 
 function Partida({
   indice,
+  sugerencia,
   original,
   calculo,
   solo,
   eliminar,
 }: {
   indice: number
+  sugerencia?: string
   original?: PartidaObra
   calculo?: Calculada['partidas'][number]
   solo: boolean
   eliminar: () => void
 }) {
   const [abierta, abrir] = useState(!original)
-  const [codigo, cambiarCodigo] = useState(original?.codigo || '')
+  const [codigo, cambiarCodigo] = useState(original?.codigo ?? sugerencia ?? '')
   const [actividad, cambiarActividad] = useState(original?.actividad || '')
   return (
     <details className="ct-partida" open={abierta} onToggle={(e) => abrir(e.currentTarget.open)}>
@@ -255,7 +262,7 @@ function Partida({
             required
             pattern="[A-Za-z0-9_\-]+"
             maxLength={20}
-            defaultValue={original?.codigo}
+            defaultValue={original?.codigo ?? sugerencia}
             onChange={(e) => cambiarCodigo(e.target.value)}
           />
         </label>
@@ -371,6 +378,22 @@ export function EditorObra({
   const resumen = useRef<HTMLDivElement>(null)
   const formulario = useRef<HTMLFormElement>(null)
   const agregada = useRef(false)
+  const sugerencias = useRef(new Map<number, string>())
+  const [error, indicar] = useState<{ campo: HTMLInputElement; mensaje: string }>()
+  useEffect(() => {
+    if (!error) return
+    const { campo } = error
+    const detalle = campo.closest('details')
+    if (detalle) detalle.open = true
+    campo.setAttribute('aria-invalid', 'true')
+    campo.setAttribute('aria-describedby', 'error-ficha')
+    campo.focus()
+    campo.scrollIntoView({ block: 'center' })
+    return () => {
+      campo.removeAttribute('aria-invalid')
+      campo.removeAttribute('aria-describedby')
+    }
+  }, [error])
 
   useEffect(() => {
     if (previa) resumen.current?.scrollIntoView({ block: 'center' })
@@ -383,10 +406,12 @@ export function EditorObra({
   }, [filas])
 
   function cambiar() {
+    indicar(undefined)
     calcular(undefined)
     modificar()
   }
   function agregar() {
+    sugerencias.current.set(proxima.current, siguienteCodigo(formulario.current!))
     agregada.current = true
     listar([...filas, proxima.current++])
     cambiar()
@@ -401,12 +426,19 @@ export function EditorObra({
     if (!form || solo || (desactualizado && !previsualizar)) return
     const invalido = form.querySelector<HTMLInputElement>('input:invalid')
     if (invalido) {
-      const detalle = invalido.closest('details')
-      if (detalle) detalle.open = true
-      invalido.reportValidity()
+      if (invalido.name === 'corte') invalido.reportValidity()
+      else indicar({ campo: invalido, mensaje: invalido.validationMessage })
       return
     }
     const obra = leerObra(form)
+    const problema = problemaFicha(obra)
+    if (problema) {
+      const grupo = problema.fila === undefined ? form : form.querySelectorAll('.ct-partida')[problema.fila]
+      const campo = grupo.querySelector<HTMLInputElement>('input[name="' + problema.campo + '"]')!
+      indicar({ campo, mensaje: problema.mensaje })
+      return
+    }
+    indicar(undefined)
     const sintetico = original ? undefined : new FormData(form).has('sintetico')
     const corte = form.querySelector<HTMLInputElement>('input[name="corte"]')?.value || undefined
     const cuenta = cuentaId()
@@ -458,6 +490,10 @@ export function EditorObra({
         }}
         onSubmit={enviar}
       >
+        {error && createPortal(
+          <small role="alert" id="error-ficha" className="ct-atraso">{error.mensaje}</small>,
+          error.campo.parentElement!
+        )}
         <fieldset disabled={solo} className="ct-tarjeta ct-pila">
           <h2>Ficha y contrato</h2>
           {!original && (
@@ -546,6 +582,7 @@ export function EditorObra({
             <Partida
               key={id}
               indice={i}
+              sugerencia={sugerencias.current.get(id)}
               solo={solo}
               original={original?.partidas[id]}
               calculo={datos?.partidas[i]}

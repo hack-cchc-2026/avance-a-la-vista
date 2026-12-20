@@ -190,6 +190,26 @@ async function probar() {
     await texto('Agrega una partida o quita la fecha de corte.')
     assert.equal(guardados.length, 0)
     await clic('Agregar partida')
+    assert.equal(await query('[name=codigo]').inputValue(), 'P01')
+    await texto('Precio $0. Esta partida no suma al presupuesto.')
+    const errorCampo = async (nombre, mensaje) => {
+      await clic('Guardar obra')
+      const campo = query('[name=' + nombre + ']:focus')
+      assert.equal(await campo.getAttribute('aria-invalid'), 'true')
+      assert.equal(await campo.getAttribute('aria-describedby'), 'error-ficha')
+      assert.match(await query('#error-ficha').innerText(), mensaje)
+      assert.equal(guardados.length, 0)
+    }
+    await campos({ actividad: 'Prueba', termino: '2030-03-31' })
+    await errorCampo('termino', /anterior al inicio/)
+    await campos({ termino: '2030-05-15', avance: '2' })
+    await errorCampo('avance', /supera la cantidad/)
+    await campos({ avance: '0', pre: 'P99' })
+    await query('.ct-partida summary').click()
+    await errorCampo('pre', /inexistente/)
+    await campos({ pre: 'P01' })
+    await errorCampo('pre', /ciclo/)
+    await campos({ pre: '' })
     await campos({
       codigo: 'E01',
       actividad: 'Fundaciones',
