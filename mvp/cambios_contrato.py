@@ -94,6 +94,25 @@ def orden_documental(fila):
             return clave[6:].upper(), valor[1]
 
 
+def separar_codigos(frase, fila, codigo):
+    """Distinguir el cambio y la orden anterior del importe de la orden del encabezado."""
+    contenido = normalizar(fila["contenido"])
+    cambios = set(CAMBIO.findall(frase))
+    if cambios:
+        if len(cambios) != 1 or cambios != set(CAMBIO.findall(contenido)):
+            raise ValueError("El cambio citado no corresponde a la orden.")
+        frase = CAMBIO.sub(" ", frase)
+    if re.search(r"\b(?:cobrad[oa]s?|pagad[oa]s?|se cobro|se pago|transferid[oa]s?)\b", frase):
+        raise ValueError("La orden acredita reconocimiento y no demuestra pago.")
+    # Solo el párrafo firmado puede acreditar que la segunda orden se suma
+    # a la anterior. El código de la anterior nunca es el titular del importe.
+    anteriores = re.findall(r"\badicional(?:es)? a (oc-[0-9]+)\b", contenido)
+    if len(anteriores) == 1 and codigo.lower() != anteriores[0]:
+        anterior = re.escape(anteriores[0])
+        frase = re.sub(rf"\b(?:adicional(?:es)? a|no anula) {anterior}\b", " ", frase)
+    return frase
+
+
 def conciliar(partida, grail):
     r = dict(tipo="cambios_contrato", partida=partida["codigo"], estado=grail["estado"])
     if grail["estado"] not in ("verificada", "sin_resultados"):

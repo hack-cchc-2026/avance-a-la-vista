@@ -223,6 +223,8 @@ def extraer(dato, ruta="", partida="", corte="", u="", historico=False, campo=""
                 codigo, valor = orden
                 yield Hecho(ruta + "/contenido", partida, "reconocido_clp", str(valor), "clp",
                             dato["fecha_hecho"], "vigente", False, orden=codigo, folio=dato["folio"])
+                yield Hecho(ruta + "/fecha_hecho", partida, "corte", dato["fecha_hecho"], "",
+                            dato["fecha_hecho"], "vigente", False, orden=codigo, folio=dato["folio"])
             for indicador, valor, medida_acta in avance_obra.desde_grail(dato):
                 yield Hecho(ruta + "/contenido", partida, indicador, str(valor), unidad(medida_acta),
                             dato["fecha_hecho"], situacion, historico, folio=dato.get("folio", ""))
@@ -403,7 +405,7 @@ def _texto_con_revision(texto, revision):
     def comprobar(m):
         if type(revision) is not int or m[1] != str(revision):
             raise ValueError("La revisión debe coincidir con la de la fuente citada.")
-        if not re.match(r"[ \t]*(?:$|\n|[.;,](?!\d)|[)·])", texto[m.end():]):
+        if not re.match(r"[ \t]*(?:$|\n|[.:;,](?!\d)|[)·])", texto[m.end():]):
             raise ValueError("Separa la revisión de la cifra y de su unidad.")
         return "revision"
 
@@ -553,6 +555,14 @@ def asociar(texto, evidencias, cifras):
             fuentes = disponibles
             if obra_propia:
                 normal, fuentes = referencias_documentales(normal, entidad, disponibles, vincular)
+            ordenes_acta = []
+            if titular := re.search(r"\bOC-\d+\b", normal.upper()):
+                ordenes_acta = [(k, h) for k, h in fuentes if h.indicador == "reconocido_clp"
+                                and h.orden == titular[0] and re.fullmatch(r"/evidencias/\d+/contenido", h.ruta)]
+                if len(ordenes_acta) == 1:
+                    k, h = ordenes_acta[0]
+                    fila = evidencias[k]["datos"]["evidencias"][int(h.ruta.split("/")[2])]
+                    normal = cambios_contrato.separar_codigos(normal, fila, h.orden)
             ordenes = set(re.findall(r"\bOC-\d+\b", normal.upper()))
             if len(ordenes) > 1:
                 raise ValueError("Cita cada orden en una frase distinta con su propio folio. "
@@ -591,12 +601,10 @@ def asociar(texto, evidencias, cifras):
                 raise ValueError("Separa las cifras por fecha de corte.")
             if cortes:
                 contexto = [(k, h) for k, h in contexto if h.corte in cortes]
-            if ordenes and not NUMERO.search(normal):
-                ordenes_acta = [(k, h) for k, h in contexto if h.indicador == "reconocido_clp"
-                                and h.orden in ordenes and h.ruta.startswith("/evidencias/")]
-                if ordenes_acta:
-                    vincular([(k, replace(h, indicador="localizador_acta", valor=h.orden, unidad=""))
-                              for k, h in ordenes_acta], "orden del acta")
+            if ordenes and len(ordenes_acta) == 1 and not NUMERO.search(normal):
+                k, h = ordenes_acta[0]
+                vincular([(k, replace(h, indicador="localizador_acta", valor=h.orden, unidad=""))],
+                         "orden del acta")
             # Identificar un contrato no equivale a citar su monto. Conservar
             # el enlace al único encabezado que relaciona el código y el folio.
             codigos_sc = {c.upper() for c in alcance_obra.SC.findall(original)}
@@ -739,6 +747,16 @@ def asociar(texto, evidencias, cifras):
                 if negativa and objetivo != "aprobada":
                     raise ValueError("Indica el estado registrado en lugar de inferirlo por negación.")
                 vincular([(k, h) for k, h in candidatos if h.estado in validos], m[0])
+        # Un folio cualitativo puede localizar el párrafo, pero no confirmar
+        # una medida ni convertir una interpretación del modelo en un hecho.
+        if len(refs) == 1 and evidencias[refs[0]].get("codigo") == "GRAIL" and not any(
+                h["segmento"] == numero for h in vinculados.get(refs[0], [])):
+            citados = {s.upper() for s in _FOLIO_ACTA.findall(bloque)}
+            ubicaciones = [(k, h) for k, h in disponibles if h.indicador == "fecha_hecho"
+                           and h.folio.upper() in citados and re.fullmatch(r"/evidencias/\d+/fecha_hecho", h.ruta)]
+            if len(ubicaciones) == 1:
+                k, h = ubicaciones[0]
+                vincular([(k, replace(h, indicador="localizador_acta", valor=h.folio, unidad=""))], "folio")
     for ref in inventarios.intersection(vinculados):
         respaldo_inventario.verificar_saldo(evidencias[ref]["datos"], vinculados[ref])
     resto = texto[anterior:]

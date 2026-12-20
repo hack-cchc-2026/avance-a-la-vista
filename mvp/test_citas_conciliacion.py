@@ -84,6 +84,9 @@ class Citas(unittest.TestCase):
         harness.verificar(texto, evidencia, hechos)
         self.assertEqual({h["folio"] for h in hechos["1"]}, {"E01"})
         self.assertIn("/evidencias/1/contenido", {h["ruta"] for h in hechos["1"]})
+        enlaces = {}
+        harness.verificar("Se consultó el acta E01 [E1].", evidencia, enlaces)
+        self.assertEqual([(h["indicador"], h["folio"]) for h in enlaces["1"]], [("localizador_acta", "E01")])
         for antes, despues in (("E01", "D08"), ("E01", "D07"), ("4,", "2,"), ("06-16", "06-15"),
                                ("INST", "CAM"), ("[E1]", "[E01]")):
             with self.subTest(despues=despues), self.assertRaises(ValueError):
@@ -104,6 +107,21 @@ class Citas(unittest.TestCase):
         hechos = {}
         harness.verificar(texto, evidencia, hechos)
         self.assertEqual(hechos["1"][0]["orden"], "OC-02")
+        adicional = ("Revisión 4: OC-02 (folio E02, 2030-06-16) reconoce 40000000 CLP "
+                     "por áreas comunes CC-2, adicionales a OC-01 [E1].")
+        harness.verificar(adicional, evidencia)
+        harness.verificar("OC-02 no anula OC-01 [E1].", evidencia)
+        for antes, despues in (("OC-01", "OC-03"), ("CC-2", "CC-5"), ("reconoce", "pagado"),
+                               ("adicionales a", "en sustitución de"), ("40000000", "38000000")):
+            with self.subTest(cambio=despues), self.assertRaises(ValueError):
+                harness.verificar(adicional.replace(antes, despues), evidencia)
+        with self.assertRaises(ValueError):
+            harness.verificar("OC-02 anula OC-01 [E1].", evidencia)
+        contenido = fila["contenido"]
+        fila["contenido"] = contenido.replace(", adicionales a OC-01", "")
+        with self.assertRaises(ValueError):
+            harness.verificar("OC-02 no anula OC-01 [E1].", evidencia)
+        fila["contenido"] = contenido
         for cambio in ("OC-01", "OC-01 y OC-02", "OC-99"):
             with self.subTest(cambio=cambio), self.assertRaises(ValueError):
                 harness.verificar(texto.replace("OC-02", cambio), evidencia)
