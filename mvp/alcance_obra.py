@@ -45,6 +45,9 @@ Para verificar si la obra de destino recibió un traslado (también al retomar u
 o guía de despacho), usa conciliar_inventario y traslado_conciliado. El indicador recibido
 es el ingreso acumulado en origen. GD- es identificador de guía, distinto del folio del acta.
 El motor obtiene las guías, el acuse y el recuento. Omite los filtros que no se hayan dado.
+Para investigar una diferencia tras un movimiento, el propio balance contiene los
+comprobantes, el saldo pendiente y las alertas para orientar la revisión. Usa buscar_grail
+además si se pregunta por el contenido documental específico.
 Para conciliar cambios de alcance, adicionales, órdenes y minutas usa conciliar_cambios.
 Los códigos CC- identifican cambios de alcance. Si una continuación pide un listado
 de asuntos abiertos, amplía el alcance a todos los cambios de la partida.

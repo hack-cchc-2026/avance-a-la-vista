@@ -34,6 +34,9 @@ class Cambios(unittest.TestCase):
             ("OC-02 reconoce 40000000 CLP en E02", "/ordenes/oc-02/ingreso_clp", {"E02"}),
             ("R2 sustituye a R1, no se acumulan", "/sustituye/cc-2", {"D08"}),
             ("Solo una orden firmada por el mandante reconoce ingreso", "/requisito_ingreso", {"D06"}),
+            ("Para reconocer ingresos se exige una orden de cambio firmada por el mandante. "
+             "La orden no acredita el cobro efectivo. Folio D06", "/requisito_ingreso", {"D06"}),
+            ("Ingreso total 5678000000 CLP", "/ingreso_total_clp", {"D01", "D02", "E02"}),
         ):
             with self.subTest(texto=texto):
                 hechos = verificar("CC", self.d, texto + ", revisión 4 [E1].")
@@ -47,6 +50,11 @@ class Cambios(unittest.TestCase):
             "R2 no sustituye a R1", "R2 sustituye a R1 según D07", "R2 sustituye a R1, se acumulan",
             "OC-02 reconoce 38000000 CLP", "OC-02 reconoce 78000000 CLP", "OC-02 reconoce 40000000 CLP en D02",
             "OC-02 reconoce 40000000 CLP de CC-3", "Partida TAB, OC-02 se suma a OC-01",
+            "OC-02 se suma a OC-01 según E99", "OC-02 está anulada", "R2 sustituye a R1 según E55",
+            "Ingreso total 5678000000 CLP según D04", "Ingreso total 5678000000 CLP según folio E1",
+            "Saldo contractual según E99",
+            "Solo una orden firmada por el mandante reconoce ingreso y acredita el cobro efectivo",
+            "Para reconocer ingresos no se exige una orden firmada por el mandante según D06",
         ):
             with self.subTest(texto=texto), self.assertRaises(ValueError):
                 verificar("CC", self.d, texto + " [E1].")

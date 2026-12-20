@@ -233,8 +233,22 @@ def corte(datos, campo):
     return datos["corte"]
 
 
+_COSTOS = ("costo:", "revision:", "ratificacion:")
+_COMPONENTES = {
+    "contrato_original_clp": ("base",),
+    "costo_inicial_clp": ("base",),
+    "utilidad_inicial_clp": ("base",),
+    "adicionales_clp": _COSTOS,
+    "reconocido_clp": ("orden:",),
+    "descubierto_clp": (*_COSTOS, "orden:"),
+    "ingreso_total_clp": ("base", "orden:"),
+    "costo_total_clp": ("base", "gastos", *_COSTOS),
+    "utilidad_proyectada_clp": ("base", "gastos", "orden:", *_COSTOS),
+}
+
+
 def fuentes_citadas(datos, hechos):
-    """Para un saldo individual enlazar la medición o el costo y las órdenes de ese cambio."""
+    """Limitar el enlace a los operandos del resultado o a la relación citada."""
     fuentes = datos.get("fuentes", {})
     if not hechos:
         return ()
@@ -245,7 +259,8 @@ def fuentes_citadas(datos, hechos):
             claves.add(campo)
             continue
         if not h.get("orden"):
-            return fuentes.values()
+            claves.update(k for k in fuentes if k.startswith(_COMPONENTES.get(campo, ())))
+            continue
         cambio = h["orden"].lower()
         if campo == "adicional_a":
             claves.update(("adicional_a:" + cambio, "orden:" + datos["adicional_a"][cambio]))
@@ -259,9 +274,9 @@ def fuentes_citadas(datos, hechos):
         if campo == EJECUTADO:
             claves.add("ejecucion:" + cambio)
         elif campo == "descubierto_clp":
-            claves.update(("costo:" + cambio, "revision:" + cambio, "ratificacion:" + cambio))
+            claves.update(prefijo + cambio for prefijo in _COSTOS)
         else:
-            return fuentes.values()
+            continue
         claves.update("orden:" + oc for oc, orden in datos["ordenes"].items() if orden["cambio"] == cambio)
     return [f for clave, f in fuentes.items() if clave in claves]
 
@@ -270,7 +285,10 @@ def ruta_citada(texto, datos, numero, fecha):
     """Solo admitir una cifra por cita, con su concepto y su moneda."""
     if datos.get("estado") != "conciliado":
         raise ValueError("Sin conciliación vigente.")
-    if re.search(r"\b(cobrad[oa]s?|pagad[oa]s?|se cobro|se pago|recaudad[oa])\b", texto):
+    # La cautela sobre el alcance de una orden no niega el requisito de firma.
+    texto = re.sub(r"\bno (?:acredita|demuestra|prueba|implica) (?:el |un )?(?:cobro|pago)(?: efectivo)?\b",
+                   "", texto)
+    if re.search(r"\b(cobrad[oa]s?|pagad[oa]s?|cobro|pago|recaudad[oa])\b", texto):
         raise ValueError("Una orden no acredita cobro efectivo.")
     ordenes = set(ORDEN.findall(texto))
     for orden in ordenes:
@@ -279,7 +297,7 @@ def ruta_citada(texto, datos, numero, fecha):
     fechas = set(fecha.findall(texto))
     cambios = set(CAMBIO.findall(texto))
     revisiones = set(REVISION.findall(texto))
-    if len(ordenes) > 1 or revisiones or (ordenes and re.search(r"\b(?:anula|sustituye|reemplaza)\b", texto)):
+    if len(ordenes) > 1 or revisiones or (ordenes and re.search(r"\b(?:anula\w*|sustitu\w*|reemplaz\w*)\b", texto)):
         if (fechas - {datos["corte"]} or cambios or (ordenes and revisiones)
                 or numero.search(ORDEN.sub("", fecha.sub("", texto)))):
             raise ValueError("Cita la relación documental separada de los importes y saldos.")
@@ -313,7 +331,7 @@ def ruta_citada(texto, datos, numero, fecha):
     if not cifras:
         if ejecutado:
             raise ValueError("Cita el saldo ejecutado sin cobertura del cambio en CLP.")
-        if (datos.get("requisito_ingreso") and "orden" in texto and "ingreso" in texto
+        if (datos.get("requisito_ingreso") and not (ordenes or cambios) and "orden" in texto and "ingreso" in texto
                 and re.search(r"\bfirmada por (?:el )?mandante\b", texto)
                 and re.search(r"\b(?:solo|exige|requiere|necesita|necesaria)\b", texto)
                 and not re.search(r"\b(?:no|sin|basta|borrador|minuta|correo)\b", texto)

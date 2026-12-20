@@ -36,7 +36,9 @@ _REVISION = re.compile(
     r"(?: (?:vigente|consultada))?",
     re.I,
 )
-_FOLIO_ACTA = re.compile(r"\b(?:D[0-9]{2,}|E0[0-9]+)\b", re.I)
+# Aquí solo se examina el texto anterior a [En]. El marcador de herramienta
+# ya se separó. Un folio de evento puede tener dos o más dígitos sin cero inicial.
+_FOLIO_ACTA = re.compile(r"\b(?:[DE][0-9]{2,}|(?<=folio )[a-z]+[0-9]+)\b", re.I)
 _NEGRITA = re.compile(r"\*\*([^*\n]+)\*\*")
 NUMERO = re.compile(r"(?<!\w)[−-]?\$?\d+(?:[.,]\d+)*(?!\w)")
 UNIDAD = re.compile(
@@ -563,14 +565,16 @@ def asociar(texto, evidencias, cifras):
                 raise ValueError("Cita la conciliación contractual por separado.")
             datos = evidencias[refs[0]]["datos"]
             ruta = cambios_contrato.ruta_citada(normalizar(bloque), datos, NUMERO, FECHA)
+            folios = {s.upper() for s in _FOLIO_ACTA.findall(bloque)}
             if ruta:
                 opciones = [(k, h) for k, h in disponibles if h.ruta == ruta]
-                folios = {s.upper() for s in _FOLIO_ACTA.findall(bloque)}
                 if folios:
                     origenes = cambios_contrato.fuentes_citadas(datos, [asdict(h) for _, h in opciones])
                     if folios - {f["folio"].upper() for f in origenes}:
                         raise ValueError("El folio no respalda ese concepto del cambio.")
                 vincular(opciones, ruta)
+            elif folios:
+                raise ValueError("Enlaza el folio con el hecho contractual que respalda.")
             continue
         if any(evidencias[k].get("codigo") == "DS" for k in refs):
             if len(refs) != 1:

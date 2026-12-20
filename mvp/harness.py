@@ -276,7 +276,7 @@ def _investigar(pregunta, historial, catalogo, vigente, *, proveedor="deepseek",
             "Cita juntos el código del subcontrato, su importe CLP y el folio del contrato. "
             "Para consultas documentales usa buscar_grail en modo document, con términos breves por "
             "concepto y un límite pequeño. Lee el contenido antes de concluir. Si solo recibes un título "
-            "busca por folio o usa recuperar_con. Si se abrevió la evidencia, usa releer_evidencia. "
+            "busca por folio o usa recuperar_con. Relee solo si falta un dato esencial en el resumen. "
             "Cita el folio literal junto a la referencia para abrir el párrafo. Separa documentos. "
             "Distingue lo que dice el registro, lo que falta y las hipótesis que propones revisar. "
             "No equipares el presupuesto al valor contratado. Usa solo los parámetros del programa "
@@ -291,7 +291,8 @@ def _investigar(pregunta, historial, catalogo, vigente, *, proveedor="deepseek",
             "La reserva no acredita traslado. Para documentación de transporte consulta las actas "
             "de logística y control. Para devoluciones busca también por custodia y segregación. "
             "Distingue la fecha del registro de un compromiso de devolución. "
-            "Para resolver una diferencia usa el pendiente neto. Si informas el subtotal previo a traslados "
+            "Para resolver una diferencia usa el pendiente neto. Usa las alertas del balance para orientar "
+            "la investigación. Si informas el subtotal previo a traslados "
             "y hay traslados conciliados, cita también el saldo pendiente actual en otra frase. "
             "La merma admisible no es una medición real. Una diferencia no prueba sustracción ni autoriza bajas.")
     if "conciliar_cambios" in catalogo:
