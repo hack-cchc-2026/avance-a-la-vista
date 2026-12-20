@@ -276,8 +276,11 @@ def asociar(texto, evidencias, cifras):
                 raise ValueError(
                     "Sin respaldo individual para "
                     + detalle[:70]
-                    + ". Revisa partida, indicador, unidad, corte, estado y cita. "
-                    "Corrige o explica qué falta verificar sin afirmar el dato."
+                    + " en "
+                    + grupo[0].strip()[:80]
+                    + ". Revisa partida, indicador, unidad, corte y estado. "
+                    "Omite la afirmación de esa cita si no puedes verificarla. Conserva los datos "
+                    "de otras simulaciones con sus propias referencias."
                 )
             k, h = opciones[0]
             registro = {a: b for a, b in asdict(h).items() if b}
@@ -399,7 +402,9 @@ def asociar(texto, evidencias, cifras):
                     ]
                 if len({h.estado for _, h in candidatos}) > 1:
                     raise ValueError(
-                        "Estados contradictorios. Distingue las fuentes y sus cortes antes de concluir."
+                        f"Hay varios estados en {grupo[0].strip()[:80]} para «{m[0]}». "
+                        "Consulta una fuente más específica u omite ese estado y explicita "
+                        "que falta verificarlo. Conserva los resultados numéricos respaldados."
                     )
                 validos = (
                     {"pendiente", "propuesta", "rechazada"}

@@ -101,6 +101,14 @@ class Afirmaciones(unittest.TestCase):
         self.verificar("Compra OC-778 aprobada [E1]", compras)
         self.rechaza("La compra no está aprobada [E1]", {"compra": "aprobada"})
 
+    def test_correccion_identifica_la_cita_que_debe_revisar_el_modelo(self):
+        with self.assertRaisesRegex(ValueError, r"en \[E2\]"):
+            self.verificar("EST 8 personas [E1]. ELE 8 personas [E2].", self.est, self.ele)
+        with self.assertRaisesRegex(ValueError, r"en \[E1\]"):
+            self.verificar(
+                "Compra aprobada [E1].", {"compras": [{"estado": "pendiente"}, {"estado": "aprobada"}]}
+            )
+
     def test_correccion_y_procedencia(self):
         ver = harness.Herramienta("Ver", {}, (), lambda: {"filas": [self.est, self.ele]}, "R04")
         with patch(
