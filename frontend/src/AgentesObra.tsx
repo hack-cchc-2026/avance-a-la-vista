@@ -36,6 +36,46 @@ function Cita({ acta, referencia }: { acta: Acta; referencia: string }) {
   )
 }
 
+const estadosLectura = {
+  constatado: 'Dato explícito',
+  declarado: 'Declaración',
+  propuesta: 'Propuesta pendiente de validación',
+  incierto: 'Requiere verificación',
+  historico: 'Antecedente histórico',
+}
+const firmas = {
+  firmada: 'El documento indica firma',
+  sin_firma: 'Falta firma',
+  no_indicada: 'Firma sin constancia',
+}
+
+function Lectura({ acta }: { acta: Acta }) {
+  if (!acta.lectura?.length) return null
+  return (
+    <details>
+      <summary>
+        Lectura documental · {acta.lectura.length}
+        <I name="ChevronDown" size={16} />
+      </summary>
+      {acta.lectura.map((r, i) => (
+        <div key={i}>
+          <small>{[r.folio, r.ref, r.partida, r.sector].filter(Boolean).join(' · ')}</small>
+          {r.valor !== undefined && (
+            <b>{r.concepto} · {r.unidad === 'fecha' ? fecha(String(r.valor), true)
+              : r.valor.toLocaleString('es-CL') + ' ' + r.unidad}</b>
+          )}
+          <small>
+            {estadosLectura[r.estado]} · {firmas[r.firma]}
+            {r.sector && ' · Solo este sector'}
+            {r.vigencia === 'sustituida' && ' · Versión sustituida'}
+            {r.vigencia === 'anulada' && ' · Acta anulada'}
+          </small>
+        </div>
+      ))}
+    </details>
+  )
+}
+
 function Documento({ acta }: { acta: Acta }) {
   const { corte, diferencias, hechos } = acta.datos
   return (
@@ -51,7 +91,10 @@ function Documento({ acta }: { acta: Acta }) {
           Consulta el estado en Actas.
         </small>
       )}
-      {!hechos.length && <p>Sin hechos comparables para esta partida.</p>}
+      {!hechos.length && !acta.lectura?.some((r) => r.concepto && !r.sector && r.vigencia === 'vigente') && (
+        <p>Sin hechos comparables para esta partida.</p>
+      )}
+      <Lectura acta={acta} />
       {acta.consultables ? (
         <small>
           {acta.consultables === 1 ? '1 fragmento apto' : acta.consultables + ' fragmentos aptos'} para

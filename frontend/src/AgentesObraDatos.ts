@@ -25,6 +25,18 @@ export type Correccion = FuenteCorreccion & {
 export type Acta = Base & {
   tipo: 'acta'
   consultables: number
+  lectura?: {
+    ref: string
+    folio: string | null
+    partida: string
+    sector: string | null
+    concepto?: string
+    valor?: number | string
+    unidad?: string
+    estado: 'constatado' | 'declarado' | 'historico' | 'incierto' | 'propuesta'
+    firma: 'firmada' | 'sin_firma' | 'no_indicada'
+    vigencia: 'vigente' | 'historica' | 'sustituida' | 'anulada'
+  }[]
   nombre: string
   fragmentos: Record<string, { origen: string; texto: string }>
   datos: {

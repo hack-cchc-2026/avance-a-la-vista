@@ -109,13 +109,17 @@ class Citas(unittest.TestCase):
         return consulta_grail.buscar_obra(**dict(args, **kw))
 
     def test_antes_y_despues_de_la_huella_navegacion_y_aislamiento(self):
-        d4 = self.acta(D04)
+        # Reproducir el resumen antiguo sin hechos y sin reingerir el documento.
+        with patch("agentes_obra.hechos", return_value=[]):
+            d4 = self.acta(D04)
         self.assertFalse(d4["datos"]["hechos"])
+        self.assertEqual(d4["lectura"][0]["valor"], 85)
         self.assertEqual(d4["consultables"], 1)
         self.assertEqual(self.buscar(consulta="instalados")["estado"], "pendiente")
         with patch("actas_grail.sello", return_value=""):
             self.proyectar()  # Antes de E250-01 la observación solo incluía el resumen.
-        self.acta(D05)
+        d5 = self.acta(D05)
+        self.assertEqual(d5["datos"]["hechos"][0]["valor"], 75)
         self.proyectar()
         consulta = agente_obra_nativo.capacidades(self.sid, 1, 1, texto_partida="INST")[0]["buscar_grail"]
         self.assertFalse(consulta.validar(dict(consulta="acta", texto_partida="BOM")))
@@ -137,9 +141,15 @@ class Citas(unittest.TestCase):
             for opciones in [dict(texto_partida=None), dict(texto_partida="BOM"), dict(obra=2),
                              dict(cortes=(2,)),dict(actas_historicas=set()), dict(entidad="BOM")]:
                 self.assertFalse(self.buscar(observacion=ref, **opciones)["evidencias"])
-        self.assertEqual(self.buscar(texto_partida=None, consulta="acta")["estado"], "sin_resultados")
-        self.assertFalse(self.buscar(texto_partida=None)["evidencias"])
-        self.assertNotIn("acta",self.api("agentes",dict(self.ctx,accion="ver"))["gemelos"]["memoria"])
+        # Solo los campos estructurados del registro nuevo quedan disponibles sin texto.
+        for filtro in (dict(consulta="acta"), {}):
+            filas = self.buscar(texto_partida=None, **filtro)["evidencias"]
+            self.assertEqual([e["evento"] for e in filas], [d5["id"]])
+            self.assertNotIn("fragmento", filas[0])
+            self.assertNotIn("se reciben conformes", str(filas).lower())
+        memoria = self.api("agentes",dict(self.ctx,accion="ver"))["gemelos"]["memoria"]
+        self.assertIn("aceptado 75", memoria)
+        self.assertNotIn("instalado 85", memoria)
 
     def test_rol_notas_y_firma(self):
         fuente = self.acta(D04 + "\nBOM. Dotación ajena\nNota privada\nTexto restringido")

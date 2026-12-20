@@ -239,8 +239,16 @@ async function probar() {
     // Archivo real. Simular únicamente el proveedor y su cita, sin enviar texto a la red.
     const ctx = { id: v.id, partida: v.partida, revision: v.revision }
     const origen = await post('agentes', { ...ctx, accion: 'ver' })
-    const actas = await post('agentes', {
+    const medicion = await post('agentes', {
       ...ctx, accion: 'acta', cursor: origen.cursor, corte: '2030-04-16',
+      archivo: {
+        nombre: 'avance.txt',
+        base64: Buffer.from('MT-25 | 2030-04-16 | Terreno\nPartida: P001\nSe registraron 38 m² instalados.').toString('base64'),
+      },
+    })
+    assert.equal(medicion.registros[0].datos.hechos[0].campo, 'instalado')
+    const actas = await post('agentes', {
+      ...ctx, accion: 'acta', cursor: medicion.cursor, corte: '2030-04-16',
       archivo: {
         nombre: 'medicion.txt',
         base64: Buffer.from('D04 | 2030-04-16 | Terreno\nPartida vinculada: P001\nMedición pendiente del sector este.').toString('base64'),
@@ -268,6 +276,11 @@ async function probar() {
     await abrir('Proyecto Norte')
     await clic('Actas')
     await p.getByText('Sin hechos comparables para esta partida.').waitFor()
+    const origenMedicion = p.locator('article').filter({ hasText: 'avance.txt' })
+    await origenMedicion.getByText('Lectura documental · 1').click()
+    await origenMedicion.getByText('MT-25 · F3 · P001').waitFor()
+    await origenMedicion.getByText('Avance instalado · 38 m²').waitFor()
+    await ancho()
     await clic('Consultar')
     const permiso = p.getByRole('checkbox', { name: /Compartir fragmentos/ })
     assert(!(await permiso.isChecked()))

@@ -45,12 +45,19 @@ def dividir(e, datos):
     if datos and "{" in texto:
         resumen = dict(datos)
         extractos = resumen.pop("_extractos", [])
+        if extractos and resumen.get("hechos"):
+            # Si se autorizó la línea original, el mismo dato proyectado no compite con su cita.
+            referencias = {f["ref"] for f in extractos}
+            resumen["hechos"] = [h for h in resumen["hechos"]
+                                 if h.get("metodo") != "documental" or h.get("ref") not in referencias]
         if not extractos or resumen.get("hechos"):
             for ruta, contexto, fila in _unidades(resumen):
                 bloque = json.dumps(fila, ensure_ascii=False)
                 yield ruta, contexto, bloque, None
         for f in extractos:
             contexto = dict(ref=f["ref"], origen=f["origen"], corte=resumen["corte"])
+            if f.get("restringida"):
+                contexto["restringida"] = True
             if "unidad" in f:
                 contexto.update(unidad=f["unidad"], cantidad=f["cantidad"])
             if f["folio"]:
