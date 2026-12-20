@@ -69,6 +69,9 @@ def coincide(meta, fila, solicitud):
     directa = fila.get("partida") or solicitud["argumentos"].get("partida")
     if partida and directa and partida.upper() != str(directa).upper():
         return False
+    if solicitud["herramienta"] == "conciliar_retrabajo" and meta.get("indicador") in (
+            "observado_lote", "observado_lote_pct"):
+        return bool(fila.get("lote") and fila["lote"] == meta.get("identificador", "").upper())
     if solicitud["herramienta"] == "conciliar_inventario":
         return inventario.corresponde(meta, fila)
     if solicitud["herramienta"] == "conciliar_estado_pago":
