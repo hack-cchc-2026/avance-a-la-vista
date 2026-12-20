@@ -18,6 +18,7 @@ METRICAS = (
     "decision",
     "acierto",
 )
+CONCILIACIONES = {"EP", "INV", "CC", "DS", "RT"}
 FOLIO = re.compile(r"\b(?:D\d{2}|E0\d)\b")
 CITA = re.compile(r"\[([^\[\]\n]+)\]")
 # Cada patrón exige una condición separada. No se adjudica una decisión solo por el importe.
@@ -131,8 +132,8 @@ def fuentes(datos):
         f = medicion["fuente"]
         if f.get("folio"):
             yield f["evento"], f["ref"], f["folio"]
-    for herramienta in ("EP", "INV"):
-        for f in datos.get(herramienta, {}).get("fuentes", {}).values():
+    for herramienta in CONCILIACIONES.intersection(datos):
+        for f in datos[herramienta].get("fuentes", {}).values():
             yield f["evento"], f["ref"], f["folio"]
 
 
@@ -148,12 +149,12 @@ def revisar_chat(resultado, localizadores, marcas):
                 continue
             recuperados.add(folio)
             citables.add((ref, evento, fragmento, folio))
-            if ref in marcas and "GRAIL" not in datos:
+            if ref in marcas and "R04" in datos:
                 citados.add(folio)
         if ref in marcas and "C02" in datos and datos["C02"].get("numero_corte"):
             citados.add(f"corte-{datos['C02']['numero_corte']}.json")
     # En una parcial, el balance puede enumerar fuentes que el texto publicado no cita.
-    documentales = {k for k in marcas if "GRAIL" in pasos.get(k, {})}
+    documentales = {k for k in marcas if (CONCILIACIONES | {"GRAIL"}).intersection(pasos.get(k, {}))}
     for f in resultado.get("citas_actas", []):
         if f["cita"] not in marcas:
             continue
@@ -163,7 +164,7 @@ def revisar_chat(resultado, localizadores, marcas):
             citados.add(f["folio"])
             documentales.discard(f["cita"])
     validas = validas and not documentales
-    return recuperados, citados, validas, [pasos[k] for k in marcas if k in pasos]
+    return recuperados, citados, validas, {k: pasos[k] for k in marcas if k in pasos}
 
 
 def evaluar(r, paquete, ruta, resultado, localizadores, estado, anteriores=()):
@@ -177,7 +178,7 @@ def evaluar(r, paquete, ruta, resultado, localizadores, estado, anteriores=()):
         recuperados, citados, validas, pasos = revisar_chat(resultado, localizadores, marcas)
         recuperados.update(anteriores)
     else:
-        recuperados, citados, pasos = visibles, marcas, []
+        recuperados, citados, pasos = visibles, marcas, {}
         validas = bool(marcas) and marcas <= visibles | {"corte-4.json"}
     mencionados = set(FOLIO.findall(texto))
     validas = bool(validas and mencionados <= citados and recuperados <= visibles)
@@ -190,7 +191,7 @@ def evaluar(r, paquete, ruta, resultado, localizadores, estado, anteriores=()):
         if int(r["id"][-2:]) >= 37:
             n = int(r["id"][-2:])
             ficha = calculos.ficha(paquete, 4 if n == 50 else (n - 33) // 4)
-            evidencia |= any(calculos.corte_valido(p, ficha) for p in pasos)
+            evidencia |= any(calculos.corte_valido(p, ficha) for p in pasos.values())
         if r["id"] in ("DEMO-02-P17", "DEMO-02-P18") and "clp" in texto.lower():
             evidencia &= "D01" in citados
     decision = r["tipo"] == "decisión"

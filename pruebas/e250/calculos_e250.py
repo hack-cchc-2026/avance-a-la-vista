@@ -124,12 +124,139 @@ def corte_valido(datos, esperado):
     return all(ficha_citada.get(k) == v for k, v in esperado.items())
 
 
+def roles(dato, fuentes):
+    """Verificar el papel del folio además del localizador que coteja la pauta."""
+    return all(dato.get("fuentes", {}).get(rol, {}).get("folio") == folio for rol, folio in fuentes.items())
+
+
+def contrato(d, n, valor, texto):
+    campo, concepto = {
+        14: ("utilidad_inicial_clp", "utilidad[ _]inicial"),
+        15: ("adicionales_clp", "adicionales|costo de los cambios"),
+        16: ("descubierto_clp", "sin cobertura|descubierto"),
+        17: ("utilidad_proyectada_clp", "utilidad[ _]proyectada"),
+        18: ("descubierto_clp", "sin cobertura|descubierto"),
+    }[n]
+    if d.get(campo) != valor or not re.search(concepto, texto):
+        return False
+    if n in (14, 17):
+        if (d.get("contrato_original_clp"), d.get("costo_inicial_clp")) != (5600000000, 5152000000):
+            return False
+        if not roles(d, {"base": "D01"}):
+            return False
+    if n == 14:
+        return True
+    costos = {"oc-01": 38000000, "cc-2": 62000000, "cc-3": 47000000, "cc-4": 28000000}
+    if d.get("costos_clp") != costos or d.get("adicionales_clp") != sum(costos.values()):
+        return False
+    if not roles(d, {"costo:" + k: f"D{i:02}" for i, k in enumerate(costos, 2)}):
+        return False
+    if n == 15:
+        return True
+    reconocidos = dict.fromkeys(costos, 0)
+    reconocidos["oc-01"] = 38000000
+    fuentes = {"orden:oc-01": "D02", "politica": "D06"}
+    if n == 18:
+        reconocidos["cc-2"] = 40000000
+        fuentes["orden:oc-02"] = "E02"
+    return (
+        d.get("reconocidos_clp") == reconocidos
+        and d.get("reconocido_clp") == sum(reconocidos.values())
+        and roles(d, fuentes)
+    )
+
+
+def despacho(d, n, valor, texto):
+    # La frecuencia histórica de P14 no se calcula en esta herramienta.
+    if n == 14 or d.get("orden") != "OC-T":
+        return False
+    opcion, recargo, dias, concepto = {
+        15: ("espera", 0, 12, "espera"),
+        16: ("expreso", 8000000, 4, "expres"),
+        17: ("espera", 0, 12, "sustitu|reemplaz"),
+        18: ("parcial", 3000000, 2, "parcial"),
+    }[n]
+    operacion = d.get("operaciones", {}).get(opcion, {})
+    if not re.search(concepto, texto) or (
+        operacion.get("recargo_clp"),
+        operacion.get("atraso_final_dias"),
+        operacion.get("tarifa_diaria_clp"),
+    ) != (recargo, dias, 2000000):
+        return False
+    costo = recargo + dias * 2000000
+    fuentes = {
+        "espera": {"espera": "D02", "taller": "D05"},
+        "expreso": {"expreso": "D07"},
+        "parcial": {"oferta_parcial": "E01", "parcial": "E02"},
+    }
+    if d.get(opcion + "_clp") != costo or not roles(d, {"diario": "D03", **fuentes[opcion]}):
+        return False
+    if n == 17:
+        return (
+            "ahorr" in texto
+            and d.get("sustitucion_clp") == 15000000
+            and roles(d, {"sustitucion": "D08", "cancelacion": "D09"})
+            and d.get("ahorro_sustitucion_clp") == costo - 15000000 == valor
+        )
+    if n == 18 and ("segunda entrega" not in texto or not re.search(r"\bsi |condicion|sujet|supedit", texto)):
+        return False
+    return valor == costo
+
+
+def retrabajo(d, n, valor, texto):
+    # RT no publica los porcentajes de P16 y P17. No atribuirle una división del modelo.
+    if n not in (14, 15, 18) or d.get("unidad") != "m²":
+        return False
+    adicional = 200 if n == 18 else 0
+    saldo = 1200 - adicional
+    if (d.get("observado"), d.get("recibido_adicional"), d.get("retrabajo_pendiente")) != (
+        1200,
+        adicional,
+        saldo,
+    ):
+        return False
+    if n == 14:
+        return (
+            roles(d, {"instalado": "D01", "aceptado": "D02"})
+            and d.get("instalado") == 6000
+            and d.get("aceptado_inicial") == d.get("aceptado") == 4800
+            and saldo == valor
+            and bool(re.search("observad|por aceptar|pendiente|abiert|por reparar", texto))
+        )
+    sectores = d.get("sectores", {})
+    originales = {"aulas norte": 600, "biblioteca": 300, "comedor": 300}
+    if sectores.keys() != originales.keys():
+        return False
+    for sector, superficie in originales.items():
+        pendiente = superficie - (adicional if sector == "aulas norte" else 0)
+        if (sectores[sector].get("observado"), sectores[sector].get("pendiente")) != (superficie, pendiente):
+            return False
+    fuentes = {"observado": "D03", "tarifa": "D04"}
+    if adicional:
+        fuentes["recepcion_E03"] = "E03"
+    return (
+        roles(d, fuentes)
+        and d.get("tarifa_clp") == 32000
+        and d.get("costo_retrabajo_clp") == saldo * 32000 == valor
+        and bool(re.search("retrabajo|repara|pendiente|previsto", texto))
+    )
+
+
 def motor(r, paquete, datos, valor, unidad, texto):
     """Comprobar los operandos del resultado citado, no un número en cualquier paso."""
     obra, n = int(r["id"][6]), int(r["id"][-2:])
     if n >= 37:
         esperado = ficha(paquete, 4 if n == 50 else (n - 33) // 4)
         return corte_valido(datos, esperado)
+    if obra in (4, 5, 6):
+        codigo, comprobar = {4: ("CC", contrato), 5: ("DS", despacho), 6: ("RT", retrabajo)}[obra]
+        dato = datos.get(codigo, {})
+        partida = r.get("partida") or paquete[0][-1][1]["partidas"][0]["codigo"]
+        return (
+            dato.get("estado") == "conciliado"
+            and dato.get("partida") == partida
+            and comprobar(dato, n, valor, texto)
+        )
     if obra == 3:
         pago = datos.get("EP", {})
         campo, concepto = (
@@ -179,8 +306,13 @@ def evaluar(r, paquete, texto, pasos_citados):
         if not contiene(t, valor, unidad):
             continue
         cifra = True
-        if any(motor(r, paquete, d, valor, unidad, t) for d in pasos_citados):
-            return True, True
+        for frase in re.split(r"[;\n]|\.(?=\s|$)", texto):
+            dato = normalizar(frase)
+            if contiene(dato, valor, unidad) and any(
+                f"[{ref}]" in frase and motor(r, paquete, pasos_citados[ref], valor, unidad, dato)
+                for ref in pasos_citados
+            ):
+                return True, True
         for expresion, resultado in ECUACION.findall(t):
             if not re.match(rf"\s*(?:clp\s*|\$\s*)?{valor}(?!\d)", resultado) or not contiene(
                 resultado, valor, unidad
