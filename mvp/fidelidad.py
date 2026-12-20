@@ -19,8 +19,10 @@ respetando las sustituciones explícitas. Verifica también los supuestos de sim
 el porcentaje y su alcance. No des por cubierto un requisito ausente del plan.
 En cubiertos indica solo los ids de metas fieles.
 - completo exige todos los ids, sin omisiones, distorsiones ni invenciones.
-- corregir exige errores. Indica en fragmentos los extractos literales de la petición
-que faltan o se deformaron. No describas el problema en texto libre.
+- corregir exige errores. En fragmentos copia solo extractos exactos del campo pregunta
+(último mensaje del usuario) que faltan o se deformaron. Nunca copies el historial ni
+el plan. Si el requisito se deduce del historial o no hay un fragmento exacto en
+pregunta, devuelve fragmentos vacío. No describas el problema en texto libre.
 - aclarar se reserva para ambigüedad real de la petición tras considerar el historial.
 Formula una única pregunta pública entre ¿ y ?, sin decidir por el usuario.
 """
@@ -38,7 +40,12 @@ def esquema(ids):
             "estado": {"type": "string", "enum": ["completo", "corregir", "aclarar"]},
             "cubiertos": {"type": "array", "maxItems": 12, "items": {"type": "string", "enum": ids}},
             "errores": {"type": "array", "maxItems": 3, "items": {"type": "string", "enum": list(FALLOS)}},
-            "fragmentos": {"type": "array", "maxItems": 12, "items": {"type": "string", "maxLength": 180}},
+            "fragmentos": {
+                "type": "array",
+                "description": "Solo citas exactas de la última pregunta. Si no las hay, devuelve [].",
+                "maxItems": 12,
+                "items": {"type": "string", "maxLength": 180},
+            },
             "aclaracion": {"type": "string", "maxLength": 300},
         },
     }
@@ -52,7 +59,7 @@ def esquema(ids):
     }
 
 
-def interpretar(respuesta, ids, pregunta):
+def interpretar(respuesta, ids, pregunta, historial=()):
     llamadas = respuesta.get("tool_calls") or []
     if len(llamadas) != 1 or llamadas[0]["function"]["name"] != "auditar_plan":
         raise ValueError(INVALIDO)
@@ -78,7 +85,7 @@ def interpretar(respuesta, ids, pregunta):
         or any(f not in FALLOS for f in fallos)
         or not isinstance(fragmentos, list)
         or len(fragmentos) > 12
-        or any(not cobertura.publico(f, 180) or f not in pregunta for f in fragmentos)
+        or any(not cobertura.publico(f, 180) for f in fragmentos)
         or not isinstance(aclaracion, str)
     ):
         raise ValueError(INVALIDO)
@@ -97,6 +104,12 @@ def interpretar(respuesta, ids, pregunta):
     if datos["estado"] == "completo" and set(cubiertos) == set(ids) and not fallos and not fragmentos:
         return [], ""
     if datos["estado"] == "corregir" and fallos:
+        # Una referencia heredada puede motivar una corrección, pero nunca se
+        # atribuye al último mensaje. Rechazar cualquier texto sin respaldo.
+        previas = [m["content"] for m in historial if m["role"] == "user"]
+        if any(f not in pregunta and not any(f in p for p in previas) for f in fragmentos):
+            raise ValueError(INVALIDO)
+        fragmentos = [f for f in fragmentos if f in pregunta]
         return [
             {"errores": fallos, "fragmentos": fragmentos, "revisar": [i for i in ids if i not in cubiertos]}
         ], ""
@@ -128,7 +141,7 @@ def auditar(plan, historial, catalogo, proveedor, registro, control):
         {"role": "user", "content": json.dumps(entrada, ensure_ascii=False)},
     ]
     respuesta = _consultar(proveedor, mensajes, esquema(ids), registro, control)
-    return interpretar(respuesta, ids, entrada["pregunta"])
+    return interpretar(respuesta, ids, entrada["pregunta"], entrada["historial"])
 
 
 def revisar(alcance, historial, catalogo, proveedor, registro, control, evento):
