@@ -3,31 +3,89 @@ import json
 import re
 
 
-ALCANCE = """Llama una vez a delimitar_escenarios para registrar las dotaciones pedidas en
-el último mensaje. Al comparar dos cantidades registra ambos extremos sin inventar
-opciones intermedias, salvo que el usuario pida recorrer el intervalo completo.
-Conserva las cantidades solicitadas aunque no haya oferta. Resuelve
-referencias y números escritos con palabras usando el historial. En un seguimiento
-incluye solo opciones aún solicitadas. Excluye fechas, códigos, porcentajes e importes.
-Si no hay una cantidad concreta de personas, usa una lista vacía. No respondas al usuario."""
+ALCANCE = """Llama exactamente una vez a delimitar_escenarios para planificar el último mensaje.
+No lo respondas. Declara una meta pública y verificable por subpregunta, partida y fuente
+necesaria, sin razonamiento, instrucciones ni datos privados. Lista solo herramientas alternativas
+que por sí solas servirían a esa meta. Para cálculos usa el motor correspondiente, para
+antecedentes usa buscar_grail. Separa antecedentes de cálculos. Para un indicador cuantitativo
+usa el nombre exacto del campo si lo conoces. Omite indicador para metas cualitativas.
+Incluye partida e identificador (ej. OC-777) únicamente cuando correspondan a la meta.
+Recupera del historial de esta conversación los referentes y supuestos todavía aplicables.
+Si preguntan por la otra partida y hay una única alternativa, usa su código. Si faltan datos
+para identificarla o varias opciones son plausibles, devuelve aclaracion con una única pregunta
+entre ¿ y ?, personas y metas vacías. No inventes opciones. Si no hay ambigüedad omite aclaracion.
+Catálogo autorizado para este turno
+"""
+DOTACION = """En personas registra solo las dotaciones a simular solicitadas en el último mensaje.
+Incluye ambos extremos aunque no haya oferta. No agregues opciones intermedias salvo petición
+de recorrer el intervalo completo. Resuelve números escritos con palabras usando el historial.
+En un seguimiento incluye solo opciones aún solicitadas. Excluye fechas, códigos, porcentajes
+e importes. Para consultas de dotación observada o sin cantidad a simular devuelve personas vacía."""
+LIMITES = {"partida": 32, "identificador": 64, "indicador": 64}
 
-HERRAMIENTA = dict(type="function", function=dict(
-    name="delimitar_escenarios", description="Registra las dotaciones que debe cubrir la investigación.",
-    parameters=dict(type="object", additionalProperties=False, required=["personas"],
-                    properties=dict(personas=dict(type="array",maxItems=12,
-                        items=dict(type="integer",minimum=0,maximum=100000))))))
+
+def guia(catalogo):
+    fuentes = "\n".join(f"{k} · {h.descripcion}" for k, h in catalogo.items())
+    personas = DOTACION if "simular_dotacion" in catalogo else "Devuelve personas vacía."
+    return ALCANCE + fuentes + "\n" + personas
 
 
-def interpretar(respuesta):
+def esquema(catalogo):
+    meta = dict(type="object", additionalProperties=False, required=["objetivo", "herramientas"],
+                properties=dict(objetivo=dict(type="string", maxLength=180),
+                                herramientas=dict(type="array", minItems=1, maxItems=4,
+                                                  items=dict(type="string", enum=list(catalogo))),
+                                **{k: dict(type="string", maxLength=v) for k, v in LIMITES.items()}))
+    parametros = dict(type="object", additionalProperties=False, required=["personas", "metas"],
+                      properties=dict(personas=dict(type="array", maxItems=12,
+                                                    items=dict(type="integer", minimum=0, maximum=100000)),
+                                      metas=dict(type="array", maxItems=12, items=meta),
+                                      aclaracion=dict(type="string", maxLength=300)))
+    return dict(type="function", function=dict(name="delimitar_escenarios",
+                description="Registra solo objetivos públicos y fuentes propuestas.", parameters=parametros))
+
+
+def publico(valor, limite):
+    return (isinstance(valor, str) and 0 < len(valor) <= limite and valor.strip() and
+            valor.isprintable() and not re.search(r"<|>|\b(?:reasoning|analysis|bearer|api_key)\b", valor, re.I))
+
+
+def interpretar(respuesta, catalogo):
     llamadas = respuesta.get("tool_calls") or []
     if len(llamadas) != 1 or llamadas[0]["function"]["name"] != "delimitar_escenarios":
         raise ValueError("Falta delimitar los escenarios de la consulta.")
-    argumentos = json.loads(llamadas[0]["function"]["arguments"])
-    opciones = argumentos.get("personas") if isinstance(argumentos,dict) and set(argumentos)=={"personas"} else None
+    args = json.loads(llamadas[0]["function"]["arguments"])
+    if not isinstance(args, dict) or not {"personas", "metas"} <= args.keys() <= {"personas", "metas", "aclaracion"}:
+        raise ValueError("Falta un plan de investigación válido.")
+    opciones, propuestas, aclaracion = args["personas"], args["metas"], args.get("aclaracion", "")
     if (not isinstance(opciones, list) or len(opciones) > 12 or
+            (opciones and "simular_dotacion" not in catalogo) or
             any(type(n) is not int or not 0 <= n <= 100000 for n in opciones)):
         raise ValueError("El modelo no identificó un alcance válido para la investigación.")
-    return list(dict.fromkeys(opciones))
+    if aclaracion != "":
+        if (opciones or propuestas != [] or not publico(aclaracion, 300)
+                or not re.fullmatch(r"¿[^¿?]+\?", aclaracion) or re.search(r"\[E\d+\]", aclaracion)):
+            raise ValueError("El pedido de aclaración no es válido.")
+        return [], [], aclaracion
+    if not isinstance(propuestas, list) or not 1 <= len(propuestas) <= 12:
+        raise ValueError("Faltan objetivos verificables o se superó el máximo del turno.")
+    metas = []
+    for n, m in enumerate(propuestas, 1):
+        if (not isinstance(m, dict) or not {"objetivo", "herramientas"} <= m.keys()
+                <= {"objetivo", "herramientas", *LIMITES} or not publico(m["objetivo"], 180)):
+            raise ValueError("Objetivo de investigación inválido.")
+        herramientas = m["herramientas"]
+        if (not isinstance(herramientas, list) or not 1 <= len(herramientas) <= 4 or
+                any(not isinstance(h, str) or h not in catalogo for h in herramientas)):
+            raise ValueError("Fuentes del objetivo fuera del catálogo autorizado.")
+        meta = dict(id=f"O{n}", objetivo=m["objetivo"].strip(), herramientas=list(dict.fromkeys(herramientas)))
+        for k, limite in LIMITES.items():
+            if k in m and m[k] != "":
+                if not publico(m[k], limite):
+                    raise ValueError("Referencia del objetivo inválida.")
+                meta[k] = m[k].strip()
+        metas.append(meta)
+    return list(dict.fromkeys(opciones)), metas, ""
 
 
 def verificar_escenarios(objetivos, pasos, refs, texto, permitidas):

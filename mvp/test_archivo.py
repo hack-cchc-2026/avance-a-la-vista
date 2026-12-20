@@ -97,7 +97,7 @@ class Archivo(unittest.TestCase):
                 categoria = f"DEMO-01/ensayo-1/2030-04-15/v{v}"
                 con.execute("UPDATE memoria SET categoria=?,observacion=? WHERE version=?",
                             (categoria,str(v),v))
-        pasos = [alcance(),llamadas(peticion("a","leer_adjunto"),peticion("b","contrastar_documentos",partida="P165")),
+        pasos = [alcance(fuente="contrastar_documentos"),llamadas(peticion("a","leer_adjunto"),peticion("b","contrastar_documentos",partida="P165")),
                  fin("Conciliar con jefatura [E1] [E2].")]
         with patch("gateway.turno",side_effect=pasos) as flash:
             informe=enviar(self.app,"Contrasta el adjunto.",documento=doc["token"],compartir_texto=True)

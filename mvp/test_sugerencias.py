@@ -56,7 +56,7 @@ class Sugerencias(unittest.TestCase):
                 consulta = dict(b, accion="chat", pregunta=q, cursor=vista["cursor"])
                 consulta.update(proveedor="deepseek", consentimiento=True)
                 with patch("gateway.opciones",return_value=[dict(id="deepseek")]), patch(
-                        "gateway.turno",side_effect=[llamadas(peticion("a","consultar_direccion",partida=codigo)),
+                        "gateway.turno",side_effect=[alcance(fuente="consultar_direccion"), llamadas(peticion("a","consultar_direccion",partida=codigo)),
                                                     fin("Revisa la programación [E1].")]):
                     respuesta = api("agentes", consulta)
                 self.assertEqual(respuesta["corte"], vista["corte"])
