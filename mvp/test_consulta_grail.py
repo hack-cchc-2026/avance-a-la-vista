@@ -98,6 +98,22 @@ class Lectura(TestCase):
         self.assertNotEqual(e["id"],otro["evidencias"][0]["id"])
 
     @skipUnless(importlib.util.find_spec("grail"), "Requiere graphgrail")
+    def test_identificador_ambiguo_no_se_puede_citar(self):
+        self.app.accion("dotacion", personas=12)
+        self.app.accion("dotacion", personas=8)
+        self.proyectar()
+        actual = self.buscar(limite=1)["evidencias"][0]
+        # La primera fila coincide con el índice. Un filtro o el límite ocultaría
+        # que otro evento de SQLite apunta a la misma observación del proyecto.
+        with self.con:
+            self.con.execute("UPDATE memoria SET observacion=? WHERE version=1",
+                             (actual["observacion"],))
+        for filtros in (dict(limite=1), dict(categoria=actual["categoria"]),
+                        dict(observacion=actual["observacion"])):
+            with self.subTest(filtros=filtros):
+                self.assertEqual(self.buscar(**filtros), dict(estado="inconsistente", evidencias=[]))
+
+    @skipUnless(importlib.util.find_spec("grail"), "Requiere graphgrail")
     def test_fallo_cambio_y_discrepancia(self):
         self.proyectar()
         with patch("grail.MemoryProject.recall",side_effect=RuntimeError("privado")):
