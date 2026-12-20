@@ -14,6 +14,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from unittest.mock import patch
 
+import actas_grail
 import agentes_obra
 import gestion
 import grail_obras
@@ -95,9 +96,15 @@ def preparar(paquete):
                 raise ValueError("Proyección de GRAIL incompleta.")
             vistas[partida] = vista
 
-        # Cada pregunta usa el alcance que muestra la UI, sin persistir el diálogo.
-        def consultar(pregunta, *, partida=principal):
-            vista = vistas[partida]
+        # El historial de ensayo nunca se escribe en la cartera.
+        def consultar(pregunta, *, partida=principal, historial=(), localizadores=None):
+            vista = dict(vistas[partida], chat=list(historial))
+            if localizadores is not None:
+                otras = {p["codigo"] for p in cortes[-1][1]["partidas"]} - {partida}
+                for r in vista["registros"]:
+                    if r["tipo"] == "acta" and r["consultables"]:
+                        for f in actas_grail.fragmentos(r, partida, otras, r["datos"]["corte"]):
+                            localizadores[r["id"], f["ref"]] = f["folio"]
             b = dict(
                 ctx,
                 partida=partida,
