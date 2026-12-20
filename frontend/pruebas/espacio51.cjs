@@ -1,3 +1,4 @@
+const path = require('node:path')
 // Navegación y aislamiento. Exclusivo del lanzador de ensayo con servidor sin proveedores.
 const { chromium } = require('playwright')
 const assert = require('node:assert/strict')
@@ -121,14 +122,7 @@ async function prueba() {
     assert(await ayuda.isHidden())
     await p.mouse.move(1, 1)
     const detalle = p.locator('.calculo51')
-    await detalle.locator('summary').click()
-    assert.deepEqual(await detalle.locator('dd').allTextContents(), [
-      '+$1.000.000',
-      '−$1.800.000',
-      '+$800.000',
-    ])
-    await foto('Desglose')
-    await detalle.locator('summary').click()
+    assert.equal(await p.locator('.siguiente51, .atajos55, .ch-ideas').count(), 0)
     await click('Contraer navegación')
     assert(await p.locator('.rail51').evaluate((n) => n.offsetWidth < 80))
     await click('Expandir navegación')
@@ -161,18 +155,7 @@ async function prueba() {
       assert(nav.height > 0 && nav.y + nav.height <= pie.y + 1, 'Secciones antes del pie a ' + ancho)
     }
     await foto('movil', 390)
-    assert.match(await p.locator('.siguiente51').innerText(), /Pasar de 8 a 12 personas en Pavimento de terciado estructural del Bloque D/)
-    await click('Preguntas del corte')
-    const menu = p.getByRole('dialog', { name: 'Preguntas del corte' })
-    const consulta = menu.getByRole('group', { name: 'Preguntas del corte' }).getByRole('button').first()
-    const sugerida = await consulta.getAttribute('title')
-    assert.match(sugerida, /Pavimento de terciado estructural del Bloque D/)
-    await consulta.click()
-    await menu.waitFor({ state: 'hidden' })
-    const borradorMovil = p.getByRole('textbox', { name: 'Mensaje para Odin Agent' })
-    await p.waitForFunction(() => document.activeElement?.tagName === 'TEXTAREA')
-    assert.equal(await borradorMovil.inputValue(), sugerida)
-    await borradorMovil.fill('')
+    const sugerida = 'Cómo influye el pavimento en la entrega?'
     await ventana(1440)
     await click('Abrir Odin Agent')
     const campo = p.getByRole('textbox', { name: 'Mensaje para Odin Agent' })
@@ -181,7 +164,7 @@ async function prueba() {
     await p.getByRole('heading', { level: 2, name: 'Odin Agent', exact: true }).waitFor()
     await btn('Revisar localmente').waitFor()
     await foto('acoplado')
-    await p.locator('.ch-ideas button').first().click()
+    await campo.fill(sugerida)
     const borrador = await campo.inputValue()
     const vigente = await estado()
     assert.match(vigente.sugerencias[0], /P165/)
@@ -225,7 +208,9 @@ async function prueba() {
     await click('Volver a Archivo')
     await click('Hoy')
     await click('Abrir Odin Agent')
-    await p.locator('.ch-ejemplo').click()
+    await p.locator('.ch-pie input[type=file]').setInputFiles(
+      path.join(process.env.EJEMPLOS || path.resolve(__dirname, '../../mvp/demo/ejemplos'), '04_ruta.xlsx')
+    )
     const bandeja = p.getByRole('region', { name: 'Adjunto de la consulta' })
     await bandeja.waitFor()
     const texto = await campo.inputValue()
@@ -262,10 +247,6 @@ async function prueba() {
       await bandeja.getByRole('button', { name: /^Quitar( adjunto)?$/ }).click()
     const vigentes = await estado()
     assert.match(vigentes.sugerencias[0], /P040/)
-    const preguntas = p.getByRole('group',{name:'Preguntas del corte'}).getByRole('button')
-    const titulos = await preguntas.evaluateAll(nodos => nodos.map(n => n.title))
-    assert.match(titulos[0], /Espejos y cristales de servicios comunes/)
-    assert(!titulos.some(t => /\b(?:P\d{3}|H05)\b/.test(t)))
     assert(!vigentes.sugerencias.join(' ').includes('P165'))
     await campo.fill('Compara las alternativas de dotación de P165 y la ruta crítica')
     assert(await btn('Enviar').isDisabled())

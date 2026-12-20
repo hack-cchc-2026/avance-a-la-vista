@@ -29,7 +29,7 @@ import { filtroChat } from './resguardoChat'
 import { Intercambio } from './TrazaChat'
 import { avisoVerificacion } from './DetalleTurno'
 import simbolo from './assets/simbolo.svg'
-import { Inicio, Preguntas } from './PreguntasChat'
+import { Inicio } from './PreguntasChat'
 import './chat-lateral.css'
 
 type Props = {
@@ -104,7 +104,7 @@ function ChatActual({
   const [permiso, autorizar] = useState(false)
   const [expirado, vencer] = useState(false)
   const [arrastre, resaltar] = useState(false)
-  const [modal, abrir] = useState<'historial' | 'eliminar' | 'datos' | 'preguntas' | null>(null)
+  const [modal, abrir] = useState<'historial' | 'eliminar' | 'datos' | null>(null)
   const [pendiente, bajar] = useState(false)
   const servicios = useEstadoServidor(visible)
   const perfil = servicios.estado === 'cargando' ? null : servicios.flash
@@ -492,35 +492,6 @@ function ChatActual({
       ) : null}
     </div>
   )
-  const atajos = (
-    <>
-      <Preguntas p={p} elegir={elegir} breve />
-      {p.sugerencias.length > 0 && (
-        <button
-          type="button"
-          className="preguntas55"
-          aria-haspopup="dialog"
-          onClick={() => abrir('preguntas')}
-        >
-          <I name="ListChecks" size={16} /> Preguntas del corte
-        </button>
-      )}
-      {modal === 'preguntas' && (
-        <Modal title="Preguntas del corte" sub={fecha(p.calculo.corte, true)} close={() => abrir(null)}>
-          <div className="lista-preguntas55">
-            <Preguntas
-              p={p}
-              elegir={(texto) => {
-                abrir(null)
-                elegir(texto)
-                requestAnimationFrame(() => campo.current?.focus())
-              }}
-            />
-          </div>
-        </Modal>
-      )}
-    </>
-  )
   const problema = aviso && (
     <div className="ch-error" role="alert">
       <span>{aviso}</span>
@@ -562,7 +533,6 @@ function ChatActual({
             {avisoIA}
             {informacionIA}
             <div className="debajo55">
-              {atajos}
               {ultimo && (
                 <button
                   className="plegar55"
@@ -841,7 +811,7 @@ function ChatActual({
               </div>
             ) : !hilo && !turno ? (
               !adjunto && !leyendo ? (
-                <Inicio p={p} elegir={elegir} ejemploRuta={() => void cargar()} />
+                <Inicio />
               ) : impacto ? (
                 <section className="ch-efecto" aria-label="Impacto simulado de la planilla">
                   <div className="ch-rotulo">
@@ -913,7 +883,6 @@ function ChatActual({
         {!lector && (
           <div className="ch-pie">
             <div className="ch-adjuntos">
-              {hilo && !turno && !adjunto && !leyendo && p.sugerencias.length > 0 && atajos}
               {leyendo && (
                 <div className="ch-leyendo" role="status">
                   Validando en el servidor local…

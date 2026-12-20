@@ -112,7 +112,7 @@ async function prueba() {
     await capa.waitFor({ state: 'detached' })
     assert.equal(await final.evaluate(n => getComputedStyle(n).opacity), '1')
 
-    const comparar = p.locator('.siguiente51 .alternativa51')
+    const comparar = p.locator('.analizar51')
     await legible(comparar)
     await comparar.hover()
     await legible(comparar)

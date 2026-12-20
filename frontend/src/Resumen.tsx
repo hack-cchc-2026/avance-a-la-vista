@@ -148,6 +148,8 @@ function Controller({
       : null
   const impacto = previa ?? cambio
   const capacidad = caso.fase === 'Investigar capacidad' && !!alternativa && !!previa && !!tarea
+  // El resultado de reforzar se revisa al preguntar o en Decisión. El resumen no lo anticipa.
+  if (capacidad) return null
   const partida = caso.partida ?? 'H05'
   const compararAhora = comparar ?? (() => ir('Decisión'))
   const soloComparar = texto.accion.startsWith('Comparar')

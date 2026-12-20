@@ -159,15 +159,16 @@ async function probar() {
       [1440, 900],
     ])
       await foto('hoy-' + w, w, h)
-    await btn('Comparar escenarios').click()
-    await p.locator('#comparador:focus').waitFor()
+    // El resumen no anticipa el resultado del refuerzo. La comparación se abre desde el menú.
+    assert.equal(await p.getByRole('region', { name: 'Nota del Controller' }).count(), 0)
+    await btn('Decisión').click()
+    await p.locator('#comparador').waitFor()
     assert.equal((await estado()).version, version)
     await btn('Hoy').click()
-    const comparar = inicial.sugerencias.find((q) => q.includes('12 personas'))
-    assert(comparar)
-    const compararDotaciones = p.getByRole('button', { name: /^Comparar cuadrillas · Pavimento de terciado estructural$/ })
-    const preguntaVisible = await compararDotaciones.getAttribute('title')
-    await compararDotaciones.click()
+    // Sin preguntas sugeridas. La consulta la escribe la persona.
+    assert.equal(await p.locator('.atajos55, .preguntas55').count(), 0)
+    const preguntaVisible = '¿Cómo cambiarían la utilidad y la entrega al pasar de 8 a 12 personas?'
+    await campo.fill(preguntaVisible)
     assert.equal(await campo.inputValue(), preguntaVisible)
     await campo.fill(preguntaVisible + ' Revisa riesgos.')
     await btn('Odin Agent').click()
@@ -188,7 +189,7 @@ async function probar() {
       assert.equal(await titulo.innerText(), 'Odin Agent')
     }
     await btn('Hoy').click()
-    await compararDotaciones.click()
+    await campo.fill(preguntaVisible)
     assert(await btn('Enviar').isDisabled())
     await campo.press('Enter')
     assert.equal(envios.length, 0)
@@ -198,7 +199,7 @@ async function probar() {
     await p.locator('.envio55:enabled').waitFor()
     assert.equal(await p.getByRole('checkbox', { name: /Autorizar envío a/ }).count(), 0)
     assert.equal(await p.getByText(/Se comparte la pregunta/).count(), 0)
-    await compararDotaciones.click()
+    await campo.fill(preguntaVisible)
     for (const width of [320, 390, 768]) {
       await foto('aviso-' + width, width, 844)
       const area = await campo.boundingBox()
@@ -218,7 +219,7 @@ async function probar() {
     assert.equal(envios.length, 0)
     await btn('Enviar').click()
     await p.getByText('Consulta simulada con fuentes de la obra.').waitFor()
-    assert.equal(envios[0].pregunta, comparar)
+    assert.equal(envios[0].pregunta, preguntaVisible)
     assert.equal(envios[0].consentimiento, true)
     await p.locator('.ultimo55').getByRole('button', { name: 'Ver detalles' }).click()
     await p.locator('.ultimo55').getByText('Cifras y referencias comprobadas').waitFor()
