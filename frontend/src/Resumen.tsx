@@ -74,6 +74,28 @@ function Indicadores({ p }: { p: Panel }) {
   )
 }
 
+const diaYMes = new Intl.DateTimeFormat('es-CL', { day: 'numeric', month: 'long', timeZone: 'UTC' })
+
+function notaDelCierre(p: Panel) {
+  const { impacto, investigacion: caso } = p
+  if (
+    impacto?.utilidad !== 0 ||
+    impacto.antes.id !== p.activo.id ||
+    impacto.despues.id !== p.activo.id ||
+    p.activo.atraso ||
+    caso.fase !== 'Recopilar evidencia' ||
+    !caso.tareas.length
+  ) return mensajeController(p)
+
+  const n = caso.tareas.length
+  const faltan = n === 1 ? 'Falta 1 respaldo' : `Faltan ${n} respaldos`
+  return {
+    titulo: `${faltan} para comprometer el ${diaYMes.format(new Date(p.calculo.objetivo))}`,
+    detalle: caso.tareas[0].pregunta,
+    accion: 'Revisar respaldos',
+  }
+}
+
 function Controller({
   p,
   ir,
@@ -81,7 +103,7 @@ function Controller({
   comparar,
   lector,
 }: Pick<Props, 'p' | 'ir' | 'revisar' | 'comparar' | 'lector'>) {
-  const texto = mensajeController(p)
+  const texto = notaDelCierre(p)
   const r = revision(p)
   const caso = p.investigacion
   const tarea = caso.tareas.find((t) => t.estado === 'no') ?? caso.tareas[0]
@@ -109,7 +131,8 @@ function Controller({
     r.sugerida &&
     !r.cantidad &&
     caso.fase !== 'Bloqueada' &&
-    p.impacto?.despues.id === p.activo.id
+    p.impacto?.despues.id === p.activo.id &&
+    p.impacto.utilidad !== 0
       ? p.impacto
       : null
   const impacto = previa ?? cambio
