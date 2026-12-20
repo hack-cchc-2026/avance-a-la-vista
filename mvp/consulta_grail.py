@@ -7,6 +7,7 @@ import re
 import sqlite3
 
 import indice_grail
+import fragmentos_grail
 
 
 def _resultado(estado, evidencias=None, **datos):
@@ -26,7 +27,7 @@ def _demo(con, ensayo, version):
     vigente = con.execute("SELECT version,ensayo FROM memoria ORDER BY version DESC LIMIT 1").fetchone()
     if not vigente or tuple(vigente) != (version, ensayo):
         return None
-    return con.execute("""SELECT version AS evento,version,proyecto,categoria,observacion,tipo,resumen
+    return con.execute("""SELECT version AS evento,version,proyecto,categoria,observacion,tipo,resumen,fecha, NULL as partida
         FROM memoria JOIN eventos USING(version) WHERE ensayo=? ORDER BY version DESC""",
                        (ensayo,)).fetchall()
 
@@ -77,12 +78,21 @@ def _consultar(db, registros, etiqueta, entidad, categoria, limite, obra=None, o
                             advertencia="Solo antecedentes históricos. No permiten confirmar el cierre vigente.")
             if not confirmadas:
                 return _resultado("pendiente", **vigencia)
+            bloque = None
             if observacion is not None:
                 if not isinstance(observacion, str) or not observacion or len(observacion) > 120:
                     raise ValueError("Identificador de GRAIL inválido.")
+                solicitud = re.fullmatch(r"([^#]+)#b(\d{1,8})", observacion)
+                if solicitud:
+                    observacion, bloque = solicitud[1], int(solicitud[2])
+                    if consulta:
+                        raise ValueError("Para abrir un bloque indica solo su referencia y el alcance.")
                 coincide = next((f for f in confirmadas if f["observacion"] == observacion), None)
                 if not coincide or (categoria and categoria != coincide["categoria"]):
                     return _resultado("pendiente", **vigencia) if pendientes else _resultado("sin_resultados")
+                if any(r["tipo"]=="acta" and json.loads(r["resumen"]).get("sustituye")==coincide["evento"]
+                       for r in confirmadas):
+                    return _resultado("sin_resultados")
                 categoria = coincide["categoria"]
             raiz = db.parent / ".grail" / db.name
             ruta = raiz / clave
@@ -92,7 +102,8 @@ def _consultar(db, registros, etiqueta, entidad, categoria, limite, obra=None, o
             if (ruta/".escribiendo").exists():
                 return _resultado("pendiente", escribiendo=True, **vigencia)
             try:
-                resultado = _recuperar(ruta, confirmadas, etiqueta, entidad, categoria, limite, obra, consulta, modo)
+                resultado = _recuperar(ruta, confirmadas, etiqueta, entidad, categoria, limite, obra,
+                                       consulta, modo, bloque, version_consultada, pendientes)
             except Exception:
                 # El SDK es opcional. No exponer errores de archivos ni usar SQLite como sustituto.
                 return _resultado("no_disponible")
@@ -105,7 +116,7 @@ def _consultar(db, registros, etiqueta, entidad, categoria, limite, obra=None, o
         return _resultado("no_disponible")
 
 
-def _recuperar(ruta, filas, etiqueta, entidad, categoria, limite, obra, consulta, modo):
+def _recuperar(ruta, filas, etiqueta, entidad, categoria, limite, obra, consulta, modo, bloque, version, pendientes):
     from grail import MemoryProject
     from pyarrow.parquet import ParquetFile
 
@@ -169,12 +180,26 @@ def _recuperar(ruta, filas, etiqueta, entidad, categoria, limite, obra, consulta
         evidencia = dict(id=cat, categoria=cat, observacion=oid, version=f["version"],
                          fuente=fuente, tipo=f["tipo"], contenido=texto[:2000],
                          truncado=len(texto)>2000, unidad=unidad["id"], relaciones=relaciones[:12])
+        if consulta or bloque is not None:
+            evidencia.update(obra=obra if obra is not None else "DEMO-01",
+                             partida=f["partida"] or None, fecha_registro=f["fecha"],
+                             vigencia="historica" if pendientes or f["version"] != version else "revision_actual")
+        if bloque is not None:
+            # La referencia es un localizador. El acceso se comprueba al
+            # seleccionar los registros y de nuevo al terminar la lectura.
+            evidencia["contenido"] = texto
+            unidades = list(fragmentos_grail.dividir(evidencia, json.loads(f["resumen"])))
+            if bloque >= len(unidades):
+                return _resultado("sin_resultados")
+            return _resultado("verificada", [fragmentos_grail.presentar(evidencia, unidades, bloque, ampliar=True)])
         if consulta:
             entidades = {ent for u in vinculadas[oid] for ent in u["entity_ids"]
                          if not ent.startswith("EVENTO_") and ent != f"OBRA_{obra}"}
             evidencia["contenido"] = texto
             elegible = (not categoria or cat == categoria) and (
                 not entidad or any(entidad in u["entity_ids"] for u in vinculadas[oid]))
+            if entidad and obra is None and re.fullmatch(r"P\d+", entidad):
+                evidencia["_partida"] = entidad
             evidencia["_elegible"] = elegible
             documentos_indice.append((evidencia, json.loads(f["resumen"]), entidades, evento))
             continue
