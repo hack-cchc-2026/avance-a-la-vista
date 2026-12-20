@@ -15,6 +15,7 @@ import {
   type Ejecutar,
 } from './carteraDatos'
 import { EditorObra } from './CarteraObra'
+import { ResumenObra } from './ResumenObra'
 import './cartera.css'
 import { EstadoServidor } from './EstadoServidor'
 import { Evolucion } from './Evolucion'
@@ -300,8 +301,9 @@ function Demo({
 type Vista =
   | { pagina: 'obras' | 'cchc' | 'usuarios' | 'perfil' | 'configuracion' }
   | { pagina: 'usuario'; cuenta?: Cuenta }
-  | { pagina: 'obra'; obra?: Obra }
-  | { pagina: 'agentes'; obra: Obra; partida?: string }
+  | { pagina: 'resumen'; id: number }
+  | { pagina: 'obra'; obra?: Obra; irAPartidas?: boolean }
+  | { pagina: 'agentes'; obra: Obra; partida?: string; desdeResumen?: boolean }
   | { pagina: 'evolucion'; id?: number }
 
 function MisObras({
@@ -341,8 +343,8 @@ function MisObras({
             {!o.partidas.length && !o.archivada && (
               <small>
                 {datos.yo.rol === 'lector' || o.semanal
-                  ? 'Faltan partidas y fechas para consultar al Controller.'
-                  : 'Agrega partidas y fechas para consultar al Controller.'}
+                  ? 'Faltan partidas y fechas para consultar a OdinIA.'
+                  : 'Agrega partidas y fechas para consultar a OdinIA.'}
               </small>
             )}
           </div>
@@ -361,7 +363,7 @@ function MisObras({
             <button
               className="vbtn"
               aria-describedby={'obra-' + o.id}
-              onClick={() => ir({ pagina: 'obra', obra: o })}
+              onClick={() => ir({ pagina: 'resumen', id: o.id })}
             >
               Abrir obra
             </button>
@@ -380,7 +382,7 @@ function MisObras({
                 aria-describedby={'obra-' + o.id}
                 onClick={() => ir({ pagina: 'agentes', obra: o })}
               >
-                Controller
+                Consultar a OdinIA
               </button>
             )}
             {admin && o.semanal && !o.archivada && (
@@ -747,7 +749,7 @@ function Espacio({
   const seccion =
     pagina === 'usuario'
       ? 'usuarios'
-      : pagina === 'obra' || pagina === 'agentes' || pagina === 'cchc'
+      : pagina === 'obra' || pagina === 'resumen' || pagina === 'agentes' || pagina === 'cchc'
         ? 'obras'
         : pagina
   const navegacion = [
@@ -767,9 +769,10 @@ function Espacio({
     return () => window.removeEventListener('beforeunload', proteger)
   }, [sucio])
 
-  const obraAbierta = vista.pagina === 'obra' || vista.pagina === 'agentes' ? vista.obra : undefined
-  const seleccionada = datos.obras.find((o) => o.id === obraAbierta?.id)
-  const sinAcceso = !!obraAbierta && !seleccionada
+  // El resumen lee la revisión vigente. El editor y las consultas conservan su versión de origen.
+  const idAbierto = vista.pagina === 'resumen' ? vista.id : 'obra' in vista ? vista.obra?.id : undefined
+  const seleccionada = datos.obras.find((o) => o.id === idAbierto)
+  const sinAcceso = idAbierto !== undefined && !seleccionada
   useEffect(() => {
     if (!sinAcceso) return
     editar(false)
@@ -878,7 +881,7 @@ function Espacio({
         <Aviso
           error={
             accesoRevocado || sinAcceso
-              ? 'Se cerró la ficha porque esta obra ya no está asignada a tu cuenta.'
+              ? 'Se cerró la obra porque ya no está asignada a tu cuenta.'
               : desactualizado
                 ? 'Otra sesión guardó una revisión nueva. Copia tus cambios y vuelve a abrir la ficha para continuar.'
                 : error
@@ -894,7 +897,7 @@ function Espacio({
           className="ct-vista"
           disabled={ocupado}
           onChange={() => {
-            if (pagina !== 'agentes' && pagina !== 'evolucion') editar(true)
+            if (pagina !== 'agentes' && pagina !== 'evolucion' && pagina !== 'resumen') editar(true)
             confirmar('')
             limpiar()
           }}
@@ -909,20 +912,38 @@ function Espacio({
               actualizado={recargar}
             />
           )}
+          {vista.pagina === 'resumen' && seleccionada && (
+            <ResumenObra
+              obra={seleccionada}
+              rol={datos.yo.rol}
+              volver={() => ir({ pagina: 'obras' })}
+              ficha={(irAPartidas) => ir({ pagina: 'obra', obra: seleccionada, irAPartidas })}
+              consultar={(partida) => ir({ pagina: 'agentes', obra: seleccionada, partida, desdeResumen: true })}
+              evolucion={() => ir({ pagina: 'evolucion', id: seleccionada.id })}
+              importar={() => ir({ pagina: 'cchc' })}
+            />
+          )}
           {vista.pagina === 'agentes' && seleccionada && (
             <AgentesObra
               key={[vista.obra.id, vista.obra.revision].join(':')}
               obra={vista.obra}
               inicial={vista.partida}
+              desdeResumen={vista.desdeResumen}
               desactualizada={vista.obra.revision !== seleccionada.revision}
               revisar={recargar}
-              recargarObra={() =>
-                ir({ pagina: 'agentes', obra: seleccionada, partida: vista.partida })
-              }
+              recargarObra={(codigo) => {
+                if (vista.desdeResumen && !seleccionada.partidas.some(p => p.codigo === codigo)) {
+                  ir({ pagina: 'resumen', id: seleccionada.id })
+                  return
+                }
+                ir({ ...vista, obra: seleccionada, partida: vista.desdeResumen ? codigo : vista.partida })
+              }}
               lector={datos.yo.rol === 'lector' || vista.obra.archivada}
               volver={() =>
                 ir(
-                  vista.partida ? { pagina: 'evolucion', id: seleccionada.id } : { pagina: 'obras' }
+                  vista.desdeResumen
+                    ? { pagina: 'resumen', id: seleccionada.id }
+                    : vista.partida ? { pagina: 'evolucion', id: seleccionada.id } : { pagina: 'obras' }
                 )
               }
               ficha={() => ir({ pagina: 'obra', obra: seleccionada })}
@@ -941,7 +962,7 @@ function Espacio({
                   })
                   mostrar(
                     { pagina: 'obras' },
-                    'Obra ' + id + ' creada desde CChC. Revisa la línea base en Abrir obra.'
+                    'Obra ' + id + ' creada desde CChC. Abre la obra y revisa la línea base en su ficha.'
                   )
                   await recargar()
                 })
@@ -982,6 +1003,7 @@ function Espacio({
           {vista.pagina === 'obra' && !sinAcceso && (
             <EditorObra
               key={vista.obra?.id}
+              irAPartidas={vista.irAPartidas}
               desactualizado={!!desactualizado}
               original={vista.obra}
               solo={datos.yo.rol === 'lector' || !!vista.obra?.archivada || !!vista.obra?.semanal}

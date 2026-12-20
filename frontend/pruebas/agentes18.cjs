@@ -92,7 +92,7 @@ async function probar() {
       await p
         .locator('.ct-fila')
         .filter({ hasText: nombre })
-        .getByRole('button', { name: 'Controller', exact: true })
+        .getByRole('button', { name: 'Consultar a OdinIA', exact: true })
         .click()
       await p.locator('.ao[aria-busy="false"]').waitFor()
       await p.getByRole('heading', { name: nombre, exact: true }).waitFor()
