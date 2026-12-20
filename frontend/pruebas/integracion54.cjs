@@ -180,7 +180,7 @@ async function probar() {
     const { tarea } = await envio('Aprobar y crear tarea', 'decision')
     await clic('Revisar tarea')
     await clic('Actas')
-    await p.getByText('Tarea #' + tarea + ' en ELE', { exact: true }).waitFor()
+    await p.getByText('Tarea #' + tarea + ' en Instalación eléctrica', { exact: true }).waitFor()
     const registro = await acta(
       'ELE. Avance validado 46 un.\nELE. Costo real 5888000 CLP.',
       '2026-01-27',

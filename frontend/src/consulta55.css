@@ -584,3 +584,23 @@
     transform: none;
   }
 }
+
+/* El sector y el código acompañan al tema, también en paneles estrechos. */
+.atajos55 button {
+  flex: 1 1 180px;
+  min-width: 0;
+  justify-content: flex-start;
+  text-align: left;
+  padding-block: 6px;
+}
+.atajos55 button b {
+  display: block;
+  overflow-wrap: anywhere;
+}
+.atajos55 button em {
+  display: block;
+  margin: 2px 0 0;
+  font: inherit;
+  font-size: 0.9em;
+  line-height: 1.3;
+}
