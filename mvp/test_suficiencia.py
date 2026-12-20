@@ -225,6 +225,20 @@ class Suficiencia(unittest.TestCase):
                 self.assertEqual(res["suficiencia"][1]["referencias"], ["E2"])
                 self.assertIn("10 personas, atraso 2 días", res["texto"])
 
+    def test_clasificacion_recuperada_con_cita_rechazada(self):
+        import suficiencia
+
+        paso = dict(solicitud=dict(herramienta="ranking_partidas", referencia="E1",
+                                   argumentos={"indicador": "desvio_clp"}),
+                    datos={"RANK": dict(corte="2030-04-15", unidad="CLP",
+                                        partidas=[dict(partida="P023", desvio_clp=3000),
+                                                  dict(partida="P030", desvio_clp=0)])})
+        balance = [dict(id="O1", estado="recuperada", referencias=["E1"], detalle="Fuente localizada")]
+        texto = suficiencia.informe(balance, {}, pasos=[paso])
+        self.assertIn("P023, 3000 CLP [E1]", texto)
+        self.assertIn("P030, 0 CLP [E1]", texto)
+        self.assertNotIn("Fuente localizada", texto)
+
     def test_informe_mixto_conserva_frases_sin_duplicar_el_mismo_cierre(self):
         import suficiencia
 

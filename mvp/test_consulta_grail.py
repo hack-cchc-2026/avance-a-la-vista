@@ -81,6 +81,7 @@ class Lectura(TestCase):
         self.assertEqual([e["version"] for e in r["evidencias"]], [1])
         e = r["evidencias"][0]
         self.assertEqual(e["fuente"], "eventos:1")
+        self.assertEqual(e["vigencia"], "historica")
         self.assertIn("Cierre original", e["contenido"])
         self.assertTrue(e["relaciones"])
         self.assertEqual(self.buscar(categoria=e["categoria"])["evidencias"][0]["observacion"], e["observacion"])
@@ -90,6 +91,7 @@ class Lectura(TestCase):
         reciente = self.buscar(limite=2)
         self.assertTrue(reciente["parcial"])
         self.assertEqual([d["version"] for d in reciente["evidencias"]],[32,31])
+        self.assertEqual([d["vigencia"] for d in reciente["evidencias"]], ["revision_actual", "historica"])
         self.app.reiniciar()
         self.proyectar()
         self.assertEqual(self.buscar()["estado"], "desactualizada")

@@ -48,14 +48,50 @@ class Chat(unittest.TestCase):
     def test_cambio_de_ruta(self):
         self.app.aplicar("04_ruta.xlsx")
         with patch.object(gateway,"turno",side_effect=[alcance(12), conforme(),simulacion(12)]+[fin("12 personas, 800000 [E1]")]*6):
-            enviar(self.app,"¿Conviene reforzar?",code=422)
+            r = enviar(self.app,"¿Conviene reforzar?")
+            self.assertEqual(r["parcial"], "cita_invalida")
+            self.assertIn("12 personas", r["texto"])
+            self.assertNotIn("800000", r["texto"])
 
     def test_rechaza(self):
         for respuesta in [fin("12 personas, 99999 [E1]"),fin("12 personas [E3]"),fin("Apruebo")]:
             with patch.object(gateway,"turno",side_effect=[alcance(12), conforme(),simulacion(12)]+[respuesta]*6):
-                enviar(self.app,"¿Conviene reforzar?",code=422)
+                r = enviar(self.app,"¿Conviene reforzar?")
+                self.assertEqual(r["parcial"], "cita_invalida")
+                self.assertNotIn(respuesta["content"], r["texto"])
+                self.assertEqual(r["referencias"], ["E1"])
         with patch.object(gateway,"turno",side_effect=gateway.NoDisponible):
             enviar(self.app,"¿Conviene reforzar?",code=422)
+
+    def test_escenarios_sin_redaccion_valida(self):
+        acciones = llamadas(*(peticion(str(n), "simular_dotacion", personas=n) for n in (6, 8, 12)))
+        with patch.object(gateway, "turno", side_effect=[
+                alcance(6, 8, 12), conforme(), acciones, *[fin("12 personas, 99999 [E4]")] * 6]):
+            r = enviar(self.app, "Compara 6, 8 y 12 personas en P165")
+        self.assertEqual(r["parcial"], "cita_invalida")
+        self.assertEqual(r["referencias"], ["E1", "E2", "E3"])
+        for n, paso in zip((6, 8, 12), r["pasos"]):
+            linea = next(t for t in r["texto"].splitlines() if t.startswith(f"- {n} personas"))
+            datos = paso["datos"]["S05"]
+            self.assertIn(datos["entrega"], linea)
+            for campo in ("refuerzo", "utilidad", "extension"):
+                self.assertIn(f"${datos[campo]:,}".replace(",", "."), linea)
+        self.assertNotIn("99999", r["texto"])
+
+    def test_proveedor_falla_al_corregir_una_cita(self):
+        with patch.object(gateway, "turno", side_effect=[
+                alcance(6), conforme(), simulacion(6), fin("6 personas [E8]"), gateway.NoDisponible()]):
+            r = enviar(self.app, "¿Qué pasa con 6 personas?")
+        self.assertEqual(r["parcial"], "proveedor")
+        self.assertIn("6 personas", r["texto"])
+        self.assertEqual(r["referencias"], ["E1"])
+
+    def test_plan_agregado_con_fuente_inexistente(self):
+        with patch.object(gateway, "turno", return_value=alcance(fuente="fuera_del_catalogo")) as modelo:
+            r = enviar(self.app, "¿Cuáles son las 3 partidas con mayor sobrecosto?")
+        self.assertEqual(r["parcial"], "plan_invalido")
+        self.assertFalse(r["pasos"])
+        modelo.assert_called_once()
 
     def test_gemelos(self):
         self.app.accion("responder_gemelo",gemelo="bodega",partida="P165",clave="material",

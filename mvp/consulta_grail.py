@@ -264,6 +264,10 @@ def _recuperar(ruta, filas, etiqueta, entidad, categoria, limite, obra, consulta
                          truncado=len(texto)>2000, unidad=unidad["id"], relaciones=relaciones[:12])
         if obra is not None and f["tipo"] == "acta":
             evidencia.update(evento=evento, fecha_hecho=resumen.get("corte"), conocido_en=f["fecha"].replace(" ","T")+"Z")
+        # En la demo una búsqueda estructural también puede devolver varios
+        # cierres de la misma fecha. La versión decide la vigencia de cada fila.
+        if obra is None:
+            evidencia["vigencia"] = "historica" if pendientes or f["version"] != version else "revision_actual"
         if consulta or bloque is not None or extractos:
             evidencia.update(obra=obra if obra is not None else "DEMO-01",
                              partida=f["partida"] or None, fecha_registro=f["fecha"],
