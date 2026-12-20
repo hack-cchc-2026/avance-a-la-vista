@@ -7,11 +7,23 @@ from http.server import BaseHTTPRequestHandler
 from servidor_http import Servidor
 from instalacion import MAX
 from gestion import preparar,atender
+
+
+def origen_permitido(host, origin):
+    """El proxy conserva Host y Origin. Nunca confiar en X-Forwarded-Host."""
+    if host.split(':')[0] in ('localhost', '127.0.0.1'):
+        esperado = 'http://' + host
+    else:
+        publico = os.environ.get('ODINIA_HOST', '').strip()
+        esperado = 'https://' + publico
+        if not publico or host != publico or os.environ.get('ODINIA_ORIGIN', '').rstrip('/') != esperado:
+            return False
+    return origin is None or origin == esperado
+
+
 class Local(BaseHTTPRequestHandler):
     def ejecutar(self):
-        names=('localhost','127.0.0.1')
-        host=self.headers.get('Host','')
-        if host.split(':')[0] not in names or self.headers.get('Origin','http://'+host)!='http://'+host:
+        if not origen_permitido(self.headers.get('Host', ''), self.headers.get('Origin')):
             self.send_error(403);return
         data=b''
         if self.command=='POST':
