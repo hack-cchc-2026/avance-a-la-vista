@@ -49,7 +49,9 @@ Si no existe un modelo para lo solicitado, aclara qué escenario o respaldo falt
 La conciliación del estado de pago incluye los documentos de GRAIL, sus operaciones y
 la autoridad de decisión. Resuelve el monto respaldado, el adelanto si se paga todo,
 los protocolos y los abonos vigentes con la partida. El adelanto económico expuesto_clp
-está calculado por el motor para el cobro completo, sin requerir programa ni condicion."""
+está calculado por el motor para el cobro completo, sin requerir programa ni condicion.
+Si se plantea cambiar el precio, la aceptación o los abonos, o simular un desembolso
+parcial, pide aclaración. El motor solo usa valores documentados."""
 
 LITERAL = {"type": "string", "minLength": 1, "maxLength": 180}
 PROGRAMA = {
@@ -72,6 +74,12 @@ SUPUESTO = re.compile(
     r"\b(?:si (?:se |el |la |los |las |hoy )?\w+|suponiendo|hipotetic[oa]|simulad[ao]|"
     r"simulacion|ejecutando|cerrariamos|quedaria|resultaria|bajo el supuesto|de ejecutarse)\b"
 )
+CAMBIO_PAGO = re.compile(
+    r"\b(?:suponiendo|hipotetic[oa]|simulad[ao]|simulacion|bajo el supuesto|"
+    r"(?:si |al )(?:se )?(?:cambi|aument|disminu|redu|modific|reemplaz|vari)\w*|"
+    r"(?:otro|nuevo|distinto) precio|(?:pagar|desembolsar|abonar|paga|desembolsa) "
+    r"(?:parcialmente|solo|la mitad|una parte|un porcentaje))\b|\d\s*%"
+)
 
 
 def subcontrato(meta):
@@ -89,13 +97,9 @@ def hipotesis(meta):
         return True
     objetivo = normalizar(meta["objetivo"])
     if meta.get("herramientas") == ["conciliar_estado_pago"]:
-        # «Verificar si hubo un abono» pregunta por un hecho. Conservar supuestos
-        # de otro precio, cantidad o pago parcial que el motor no representa.
-        objetivo = re.sub(r"\b(?:verificar|determinar|comprobar|confirmar|establecer|evaluar|revisar|y) si\b",
-                          "", objetivo)
-        if meta.get("indicador") == "expuesto_clp":
-            objetivo = re.sub(r"\b(?:quedaria|resultaria|si (?:se )?paga (?:todo|(?:el )?(?:cobro|importe|monto) "
-                              r"(?:total|integro|completo)))\b", "", objetivo)
+        # El cobro íntegro ya tiene exposición calculada. «Si» también introduce
+        # preguntas indirectas por hechos y decisiones, sin alterar la operación.
+        return bool(CAMBIO_PAGO.search(objetivo))
     # Defensa sobre la descripción de la meta incluso si se omite el supuesto estructurado.
     return (meta.get("indicador", "").endswith("_clp")
             and bool(SUPUESTO.search(objetivo)))

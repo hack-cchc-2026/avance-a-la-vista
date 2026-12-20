@@ -135,6 +135,9 @@ class Conciliacion(unittest.TestCase):
         self.assertFalse(alcance_obra.revisar(meta, "¿Cuánto quedaría adelantado?"))
         self.assertTrue(alcance_obra.revisar(dict(meta, condicion="si cambia el precio"), "si cambia el precio"))
         self.assertTrue(alcance_obra.hipotesis(dict(meta, objetivo="Adelanto si cambia el precio")))
+        self.assertFalse(alcance_obra.hipotesis(dict(meta, objetivo="Adelanto si se desembolsa todo")))
+        self.assertFalse(alcance_obra.hipotesis(dict(META, objetivo="Decidir si corresponde aprobar el cobro")))
+        self.assertTrue(alcance_obra.hipotesis(dict(meta, objetivo="Exposición al pagar la mitad")))
 
     def test_fecha_de_protocolo_y_fecha_de_aceptacion(self):
         pago = calcular([*BASE, PROTOCOLO])
