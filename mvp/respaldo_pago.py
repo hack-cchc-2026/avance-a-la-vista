@@ -28,6 +28,11 @@ _SIN_GIRO = re.compile(
     r"|(?:importe|monto|saldo|cobro|giro)(?: (?:nuevo|recien respaldado))? (?:aun )?"
     r"(?:no (?:se ha transferido|se transfirio|fue transferido)|sigue sin (?:efectuarse|transferirse))"
     r"|sin (?:nueva )?transferencia)\b")
+_SALDO = re.compile(
+    r"\bsaldo (?:aceptado )?pendiente(?: de pago)?(?: de lo aceptado| del (?:monto|importe) aceptado)?\b")
+_PAGO_PARCIAL = re.compile(
+    r"\b(?:no se (?:ha pagado|pago) (?:todo|integramente) lo aceptado"
+    r"|lo aceptado (?:se ha pagado|esta pagado|esta cubierto) (?:solo )?parcialmente)\b")
 _FOLIO = re.compile(r"\b[a-z]{1,4}\d{2,}\b")
 _PAGO_COMPLETO = re.compile(
     r"\b(?:si (?:se )?(?:paga|desembolsa)|al (?:pagar|desembolsar))(?: integramente)? "
@@ -71,6 +76,11 @@ def indicadores(texto, datos, patron_numero, patron_fecha):
         raise ValueError("Falta el mandato de jefatura financiera.")
     for frase in re.split(r"[;\n]|(?<=\.)\s+", texto):
         mencionados = set(_FOLIO.findall(frase)) & folios
+        if _PAGO_PARCIAL.search(frase):
+            if not 0 < datos["pagado_clp"] < datos["aceptado_clp"] or "no es cierto" in frase:
+                raise ValueError("Contrasta la cobertura con el acumulado aceptado y los pagos.")
+            frase = _PAGO_PARCIAL.sub(" ", frase)
+            yield "pago_parcial"
         if _TRANSFERENCIA.search(_SIN_GIRO.sub(" ", frase)):
             raise ValueError("El respaldo no acredita una transferencia. Separa el acumulado de un nuevo giro.")
         if _SIN_GIRO.search(frase):
@@ -91,7 +101,7 @@ def indicadores(texto, datos, patron_numero, patron_fecha):
         if not re.fullmatch(rf"[−-]?\$?{ENTERO}", n):
             raise ValueError("Usa enteros sin decimales.")
         valor = int(n.replace(".", "").replace("$", "").replace("−", "-"))
-        frase = re.sub(r"\bsaldo (?:aceptado )?pendiente de pago\b", "saldo", frase)
+        frase = _SALDO.sub("saldo", frase)
         frase = _DESCUENTO.sub("", _PAGO_COMPLETO.sub("", frase.replace("sin respaldo", "expuesto")))
         campos = {k for k, patron in _CONCEPTOS.items() if re.search(rf"\b(?:{patron})\b", frase)}
         if not ("$" in n or re.search(r"\bclp\b", frase)):

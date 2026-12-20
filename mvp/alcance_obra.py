@@ -103,7 +103,8 @@ Puedes investigar antes de pedir precisiones. Distingue pedir un respaldo de eje
 Los costos de esperar, expreso, sustitución y parcial son escenarios documentados, no
 requieren condicion ni programa. Para preguntas por confirmación de entrega omite indicador.
 En estados de pago usa conciliar_estado_pago con la partida. El motor ya consulta las actas,
-el protocolo, el mandato y los pagos. El monto nuevo respaldado o a elevar a jefatura es
+el protocolo, el mandato y los pagos. Para el cobro solicitado por el contratista en el
+período usa cobro_clp en CLP. El monto nuevo respaldado o a elevar a jefatura es
 respaldado_clp. El adelanto frente al cobro completo es expuesto_clp, incluso al actualizar
 un acta. Es un resultado incorporado en el motor, omite condicion y programa. Para decidir
 sobre un desembolso verifica respaldado_clp. Para abonos efectivos usa pagado_clp.

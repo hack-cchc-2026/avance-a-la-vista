@@ -243,6 +243,10 @@ def extraer(dato, ruta="", partida="", corte="", u="", historico=False, campo=""
             return
         if dato.get("tipo") == "conciliacion_pago":
             if dato.get("estado") == "conciliado":
+                if 0 < dato["pagado_clp"] < dato["aceptado_clp"]:
+                    yield Hecho(ruta + "/pagado_clp", dato["partida"], "pago_parcial", "parcial",
+                                "", dato["corte"], "conciliado", False, orden=dato["solicitud"],
+                                relacion="pago_parcial", folio=dato["fuentes"]["abono"]["folio"])
                 if dato.get("sin_transferencia"):
                     origen = dato["fuentes"]["sin_transferencia"]
                     yield Hecho(ruta + "/sin_transferencia", dato["partida"], "sin_transferencia",

@@ -32,6 +32,7 @@ _ORIGENES = {
     "aceptado_clp": ("contrato", "aceptacion_ito_firmada"),
     "pagado_clp": ("abono",),
     "saldo_clp": ("contrato", "criterio", "aceptacion_ito_firmada", "abono"),
+    "pago_parcial": ("contrato", "aceptacion_ito_firmada", "abono"),
     "sin_transferencia": ("sin_transferencia",),
 }
 

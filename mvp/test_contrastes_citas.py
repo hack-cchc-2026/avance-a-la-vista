@@ -61,6 +61,8 @@ class Pagos(unittest.TestCase):
             ("Acumulado pagado 336000000 CLP", {"E03"}),
             ("Valor aceptado 384000000 CLP", {"E02", "D01"}),
             ("Saldo aceptado pendiente de pago 48000000 CLP", {"D01", "E02", "D07", "E03"}),
+            ("Saldo pendiente de lo aceptado 48000000 CLP", {"D01", "E02", "D07", "E03"}),
+            ("No se ha pagado todo lo aceptado", {"D01", "E02", "E03"}),
         ):
             hechos = verificar("EP", self.d, texto + " [E1].")
             self.assertEqual(folios(estado_pago, self.d, hechos), origenes)
@@ -85,6 +87,8 @@ class Pagos(unittest.TestCase):
         self.assertEqual(datos["saldo_clp"], 0)
         with self.assertRaises(ValueError):
             verificar("EP", datos, self.giro)
+        with self.assertRaises(ValueError):
+            verificar("EP", datos, "Lo aceptado se ha pagado parcialmente [E1].")
 
 
 class Ofertas(unittest.TestCase):
