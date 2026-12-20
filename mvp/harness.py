@@ -436,6 +436,13 @@ def _investigar(pregunta, historial, catalogo, vigente, *, proveedor="deepseek",
                     raise
                 except ValueError as error:
                     logging.getLogger(__name__).warning("Plan inicial rechazado. %s", str(error)[:180])
+                    llamadas_plan = alcance.get("tool_calls") or []
+                    if (len(llamadas_plan) != 1 or llamadas_plan[0]["function"]["name"] != "delimitar_escenarios"
+                            or isinstance(error, json.JSONDecodeError)):
+                        raise
+                    plan = json.loads(llamadas_plan[0]["function"]["arguments"])
+                    if not isinstance(plan, dict) or plan.get("personas") != []:
+                        raise
                     raise fidelidad.CoberturaIncompleta() from None
             contratos, objetivos, metas, pregunta_aclaratoria, extra = yield from fidelidad.revisar(
                 alcance, mensajes[1:], catalogo, proveedor, registro, control, evento, anterior,
