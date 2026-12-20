@@ -5,11 +5,11 @@ import re
 
 ALCANCE = """Llama exactamente una vez a delimitar_escenarios para planificar el último mensaje.
 No lo respondas. Declara una meta pública y verificable por subpregunta, partida y fuente
-necesaria, sin razonamiento, instrucciones ni datos privados. Lista solo herramientas alternativas
+necesaria, sin razonamiento, instrucciones ni datos confidenciales. Lista solo herramientas alternativas
 que por sí solas servirían a esa meta. Para cálculos usa el motor correspondiente, para
 antecedentes usa buscar_grail. Separa antecedentes de cálculos. Para un indicador cuantitativo
 usa el nombre exacto del campo si lo conoces. Omite indicador para metas cualitativas.
-Incluye partida e identificador (ej. OC-777) únicamente cuando correspondan a la meta.
+Incluye partida e identificador únicamente cuando correspondan a la meta.
 Recupera del historial de esta conversación los referentes y supuestos todavía aplicables.
 Si preguntan por la otra partida y hay una única alternativa, usa su código. Si faltan datos
 para identificarla o varias opciones son plausibles, devuelve aclaracion con una única pregunta
