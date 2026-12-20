@@ -35,6 +35,28 @@ Registro sintético · Oficina técnica · CLP netos"""
 
 
 class Contenido(unittest.TestCase):
+    def test_reserva_de_inventario_y_codigos_con_nombre_comun(self):
+        def extraer(texto, vinculo=True):
+            cabecera = f"AX8 | {CORTE} | Obra\n"
+            if vinculo:
+                cabecera += "Partida vinculada: INST\n"
+            filas = {f"F{i}": dict(texto=t, origen=f"línea {i}")
+                     for i,t in enumerate((cabecera+texto).splitlines(),1)}
+            local = dict(fragmentos=filas, huella=actas_grail.huella(filas))
+            return actas_grail.fragmentos(local, "INST", {"DRENAJE", "W2-014"}, CORTE)
+
+        for texto in ("Saldo L7 reservado para gimnasio.", "Se estima el drenaje complementario."):
+            self.assertEqual(extraer(texto)[0]["texto"], texto)
+        for texto in ("Reservado para jefatura", "Mensaje reservado para bodega",
+                      "Saldo L7 reservado para obra. Nota privada de turno.",
+                      "Nota interna\nSaldo L7 reservado para gimnasio.", "drenaje. Avance pendiente",
+                      "La partida drenaje está pendiente.", "El código de la partida es el drenaje.",
+                      "Cambió el DRENAJE del contrato.", "Se estima el w2-014 en 30 días.",
+                      "Partida vinculada: drenaje\nEl avance es de 50 metros."):
+            with self.subTest(texto=texto):
+                self.assertFalse(extraer(texto))
+        self.assertFalse(extraer("Se estima el drenaje complementario.", vinculo=False))
+
     def test_sin_hecho_ni_fragmentos(self):
         for texto in [
             D04.replace(CORTE, "2030-06-17"),
