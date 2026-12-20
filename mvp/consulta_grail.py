@@ -111,6 +111,9 @@ def _consultar(db, registros, etiqueta, entidad, categoria, limite, obra=None, o
             # cola podría omitir una corrección de los antecedentes posteriores.
             confirmadas = [f for f in filas if f["observacion"]]
             pendientes = len(filas) - len(confirmadas)
+            # Una cita debe identificar un único evento antes de filtrar o paginar.
+            if len({f["observacion"] for f in confirmadas}) != len(confirmadas):
+                return _resultado("inconsistente")
             if confirmadas != filas[pendientes:]:
                 return _resultado("inconsistente")
             vigencia = dict(pendientes=pendientes, parcial=True, vigencia="historica",
