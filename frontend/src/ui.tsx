@@ -2,6 +2,8 @@ import React, { useEffect, useRef, type ReactNode } from 'react'
 import {
   Eye,
   EyeOff,
+  Moon,
+  Sun,
   Settings2,
   LogOut,
   ArrowDown,
@@ -68,6 +70,8 @@ import {
 const icons = {
   Eye,
   EyeOff,
+  Moon,
+  Sun,
   Settings2,
   LogOut,
   ArrowDown,

@@ -37,6 +37,7 @@ import { solicitarApi } from './motor'
 import './v5.css'
 import './espacio51.css'
 import './consulta55.css'
+import { BotonTema } from './Tema'
 import './vida.css'
 import './oscuro.css'
 import './vida'
@@ -750,6 +751,7 @@ function PanelObra({
                   <I name="RotateCcw" size={17} />
                 </button>
               )}
+              <BotonTema />
               <CuentaMenu cuenta={cuenta} salir={salir} configurar={() => configurar(true)} />
             </div>
           </header>

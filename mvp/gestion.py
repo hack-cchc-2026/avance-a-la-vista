@@ -392,8 +392,8 @@ def atender(metodo,target,cuerpo=b"",cabecera=""):
                                      "/DMSans.woff","/DMSans-Bold.woff","/DMMono.woff"}:
             p = instalacion.ROOT/"web"/("gestion.html" if ruta=="/" else ruta[1:])
             return 200,mimetypes.guess_type(p.name)[0],p.read_bytes(),None,None
-        if metodo=="GET" and ruta=="/ejecutivo.js":
-            return 200,"text/javascript",(instalacion.ROOT/"web/ejecutivo.js").read_bytes(),None,None
+        if metodo=="GET" and ruta in {"/ejecutivo.js", "/tema.js"}:
+            return 200,"text/javascript",(instalacion.ROOT/"web"/ruta[1:]).read_bytes(),None,None
         if metodo=="GET" and ruta=="/api/version":
             # La versión es común a la cartera y la demo. Consultarla no activa DEMO-01.
             with closing(conectar()) as con:

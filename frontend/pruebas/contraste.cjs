@@ -14,7 +14,7 @@ function leer(texto, selector) {
 }
 const claro = leer(fuentes, ':root')
 const noche = fs.readFileSync('src/oscuro.css', 'utf8')
-const oscuro = { ...claro, ...leer(noche, ':root') }
+const oscuro = { ...claro, ...leer(noche, '&:root') }
 const modos = { claro, oscuro, elevado: { ...oscuro, ...leer(noche, 'dialog') } }
 const fondoPlano = oscuro['fondo-plano'].match(/#[a-f\d]{6}/gi).join(' ')
 let modo = 'claro'
