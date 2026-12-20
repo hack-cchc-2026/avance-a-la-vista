@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { type Obra, ErrorGestion, gestionar } from './carteraDatos'
-import { fecha, numero, pesos, retraso, textoLocal } from './formato'
+import { fecha, numero, pesos, pesosConSigno, retraso, textoLocal } from './formato'
 import { respectoAlPlazo } from './Comparador'
 import { I, Modal } from './ui'
 import { Plano } from './Modelo'
@@ -56,7 +56,6 @@ type Props = {
   investigar: (o: Obra, partida: string) => void
 }
 
-const firmado = (n: number) => (n > 0 ? '+' : '') + pesos(n)
 const dias = (n: number) => (n === 1 ? '1 día' : numero(n) + ' días')
 
 function Historia({ informe }: { informe: Informe }) {
@@ -67,11 +66,10 @@ function Historia({ informe }: { informe: Informe }) {
         <details className="iv-cambio">
           <summary>
             <span>
-              <I name="History" size={16} /> Obra completa · {fecha(t.desde)} →{' '}
-              {fecha(t.fecha, true)}
+              <I name="History" size={16} /> Del {fecha(t.desde)} al {fecha(t.fecha, true)}
             </span>
             <span>
-              {firmado(x.utilidad)} de utilidad · {respectoAlPlazo(x.dias)}{' '}
+              {pesosConSigno(x.utilidad)} de utilidad ({respectoAlPlazo(x.dias)}){' '}
               <I name="ChevronDown" size={16} />
             </span>
           </summary>
@@ -97,7 +95,7 @@ function Historia({ informe }: { informe: Informe }) {
                   <th scope="row">{titulo}</th>
                   <td>{pesos(x.antes[k])}</td>
                   <td>{pesos(x.despues[k])}</td>
-                  <td>{firmado(d)}</td>
+                  <td>{pesosConSigno(d)}</td>
                 </tr>
               ))}
               <tr>
@@ -119,7 +117,7 @@ function Historia({ informe }: { informe: Informe }) {
       )}
       {t && revision !== t.revision && (
         <p className="iv-nota">
-          Hay cambios posteriores al corte v{t.revision}. El plan vigente v{revision} proyecta{' '}
+          Hay cambios posteriores al corte del {fecha(t.fecha, true)}. El plan vigente proyecta{' '}
           {pesos(informe.utilidad)} de utilidad y entrega el {fecha(informe.entrega, true)}.
         </p>
       )}
@@ -152,7 +150,7 @@ function Comparacion({ plan, a, r }: { plan: Informe; a: Principal; r?: Resultad
           <div>
             <span>{r ? 'Cambio en utilidad' : 'Utilidad vigente'}</span>
             <strong className={r && r.utilidad < 0 ? 'iv-menos' : ''}>
-              {r ? firmado(r.utilidad) : pesos(plan.utilidad)}
+              {r ? pesosConSigno(r.utilidad) : pesos(plan.utilidad)}
             </strong>
           </div>
         </div>
@@ -170,7 +168,7 @@ function Comparacion({ plan, a, r }: { plan: Informe; a: Principal; r?: Resultad
                     ' adelantaría la obra solo ' +
                     dias(Math.abs(r.dias)) +
                     '.'
-                  : 'El motor recalculó las dependencias de la obra.'}
+                  : 'Se recalcularon las dependencias de la obra.'}
               {!!r.nuevas.length && (
                 <>
                   {' '}
@@ -188,7 +186,7 @@ function Comparacion({ plan, a, r }: { plan: Informe; a: Principal; r?: Resultad
         <thead>
           <tr>
             <th scope="col">Indicador</th>
-            <th scope="col">Plan v{plan.revision}</th>
+            <th scope="col">Plan vigente</th>
             <th scope="col">Simulación</th>
           </tr>
         </thead>
@@ -264,7 +262,7 @@ function Autorizar({
   if (tarea)
     return (
       <div className="b54-tarea" role="status">
-        <b>Tarea #{tarea} creada · Acta pendiente</b>{' '}
+        <b>Tarea #{tarea} creada. Falta el acta.</b>{' '}
         <button className="vbtn dark" onClick={abrir}>
           Revisar tarea
         </button>
@@ -273,12 +271,12 @@ function Autorizar({
   return (
     <details className="b54-origen b54-aprobar">
       <summary>
-        Autorizar intervención · {r.partida} · Tope {pesos(r.tope)}
+        Autorizar intervención en {r.partida} con tope de {pesos(r.tope)}
       </summary>
       <form onSubmit={enviar}>
         <fieldset className="b54" disabled={guardando}>
           <p>
-            Variación de costo {firmado(r.costo)} · Avance actual {r.avance} de {r.cantidad}{' '}
+            Variación de costo {pesosConSigno(r.costo)}. Avance actual de {r.avance} de {r.cantidad}{' '}
             {r.unidad}
           </p>
           <label className="ct-campo">
@@ -400,7 +398,7 @@ function Simulador({
       if (turno.current !== id) return
       if (e instanceof ErrorGestion && [401, 403, 409].includes(e.codigo)) return desactualizar()
       fallo(
-        e instanceof ErrorGestion ? e.message : 'No se pudo consultar el motor. Vuelve a intentar.'
+        e instanceof ErrorGestion ? e.message : 'No se pudo simular el cambio. Vuelve a intentar.'
       )
     } finally {
       if (id === turno.current) esperar(false)
@@ -430,7 +428,7 @@ function Simulador({
         )}
         <form onSubmit={simular}>
           <h3>Supuestos de {a.partida}</h3>
-          <small>Holgura actual · {dias(holgura)}</small>
+          <small>{dias(holgura)} de holgura</small>
           <label htmlFor="iv-dias">Días a recortar</label>
           <div className="iv-reducir">
             <button
@@ -473,7 +471,7 @@ function Simulador({
           </div>
           <small id="iv-limite">
             {maximo
-              ? 'Hasta ' + dias(maximo) + ' según el motor'
+              ? 'Hasta ' + dias(maximo)
               : 'Solo puedes modificar el costo.'}
           </small>
           <label htmlFor="iv-clp">Nuevo costo pendiente total</label>
@@ -499,7 +497,7 @@ function Simulador({
             <span>CLP</span>
           </div>
           <small id="iv-base">
-            {editando && valido ? pesos(pendiente) : 'Saldo total'} · Incluye el refuerzo
+            {editando && valido ? pesos(pendiente) : 'Saldo total'} con refuerzo incluido
           </small>
           <button
             className="vbtn primary"
@@ -583,12 +581,12 @@ export function Intervencion({ obra, cuenta, recargar, investigar, admin }: Prop
   )
     return null
   return (
-    <section className="iv" aria-label="Intervención del Controller">
+    <section className="iv" data-revision={plan.revision} aria-label="Intervención del Controller">
       {plan.tareas.map((t) => (
         <div className="b54-fila" key={t.decision.id}>
           <div>
             <b>
-              Tarea #{t.decision.id} · {t.partida} ·{' '}
+              Tarea #{t.decision.id} en {t.partida}.{' '}
               {t.cierre
                 ? t.cierre.datos.estado
                 : t.actas.length
@@ -596,8 +594,8 @@ export function Intervencion({ obra, cuenta, recargar, investigar, admin }: Prop
                   : 'Acta pendiente'}
             </b>
             <p>
-              {t.decision.responsable} · {t.decision.datos.meta} {t.decision.datos.unidad} al{' '}
-              {fecha(t.decision.datos.fecha, true)} · Tope {pesos(t.decision.datos.tope)}
+              {t.decision.responsable}, meta de {t.decision.datos.meta} {t.decision.datos.unidad} al{' '}
+              {fecha(t.decision.datos.fecha, true)}. Tope de {pesos(t.decision.datos.tope)}.
             </p>
           </div>
           <button className="vbtn" onClick={() => investigar(obra, t.partida)}>
@@ -609,12 +607,8 @@ export function Intervencion({ obra, cuenta, recargar, investigar, admin }: Prop
         <div className="iv-entrada">
           <Plano />
           <div>
-            <span>
-              Controller · Plan vigente v{revision} · {a.motivo}
-            </span>
-            <h2>
-              {a.partida} · {a.actividad}
-            </h2>
+            <span>{a.motivo}</span>
+            <h2>{a.actividad} ({a.partida})</h2>
             <p>{textoLocal(a.paso)}</p>
           </div>
           <button className="vbtn" onClick={() => abrir(true)}>
@@ -626,12 +620,8 @@ export function Intervencion({ obra, cuenta, recargar, investigar, admin }: Prop
       <Historia informe={plan} />
       {abierto && a && (
         <Modal
-          title={a.partida + ' · ' + a.actividad}
-          sub={
-            'Plan vigente v' +
-            revision +
-            (admin ? ' · Simulación y aprobación' : ' · Simulación de solo lectura')
-          }
+          title={a.actividad + ' (' + a.partida + ')'}
+          sub={admin ? 'Simulación y aprobación' : 'Simulación de solo lectura'}
           close={() => {
             abrir(false)
             if (revisar) recargar()
@@ -659,19 +649,19 @@ export function Intervencion({ obra, cuenta, recargar, investigar, admin }: Prop
           )}
           <details className="iv-respaldo">
             <summary>
-              <I name="FileStack" size={17} /> Evidencia · Entrada #{a.fuente}
-              {a.caso ? ' · Caso #' + a.caso : ''} <I name="ChevronDown" size={16} />
+              Evidencia de la entrada #{a.fuente}
+              {a.caso ? ' (caso #' + a.caso + ')' : ''} <I name="ChevronDown" size={16} />
             </summary>
             <p>
-              {a.grail ? 'Entrada verificada en GRAIL' : 'Sin verificación de GRAIL'} · Motor Python
-              · Reglas locales
+              Verificación de la entrada principal en la memoria de obra{' '}
+              {a.grail ? 'completada' : 'pendiente'} (revisión {plan.revision}).
             </p>
             {a.verificar.map((t) => (
               <p key={t}>{textoLocal(t)}</p>
             ))}
             {Object.entries(a.gemelos).map(([rol, dato]) => (
               <p key={rol}>
-                <b>{rol}</b> · {textoLocal(dato)}
+                <b>{rol}</b> {textoLocal(dato)}
               </p>
             ))}
           </details>

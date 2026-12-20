@@ -1,8 +1,7 @@
 import { useRef, useEffect, useState, type CSSProperties, type FormEvent, type KeyboardEvent } from 'react'
 import { solicitarApi, type Accion, type Panel, type Respaldo, type Rol } from './motor'
-import { sinRefuerzo } from './propuesta'
+import { nombreDotacion, sinRefuerzo } from './propuesta'
 import { textoLocal } from './formato'
-import { Plano } from './Modelo'
 import { I, type IconName } from './ui'
 import { OpcionesRespuesta } from './OpcionesRespuesta'
 import './gemelos.css'
@@ -134,16 +133,20 @@ function Matriz({ inventario, decimales }: { inventario: Inventario; decimales: 
   )
 }
 
-function Evidencia({ ficha, verSolicitud }: { ficha: Ficha; verSolicitud?: () => void }) {
+function Evidencia({ ficha, panel, verSolicitud }: {
+  ficha: Ficha
+  panel: Panel
+  verSolicitud?: () => void
+}) {
   const { inventario, notas, decimales } = clasificar(ficha)
+  const indicandoDotacion = (texto: string) => ficha.rol === 'direccion'
+    ? texto.replace(/\bA\d+\b/g, id => nombreDotacion(panel, id))
+    : texto
   return (
     <section className="sheet gm-evidencia">
-      <div className="plano-azul gm-tarea">
-        <Plano />
-        <h2>
-          <I name={iconos[ficha.rol]} size={22} /> {ficha.nombre}
-        </h2>
-        <p>{textoLocal(ficha.tarea)}</p>
+      <div className="gm-tarea">
+        <h2>{ficha.nombre}</h2>
+        <p>{textoLocal(indicandoDotacion(ficha.tarea))}</p>
       </div>
       <div className="gm-datos">
         {inventario.size > 0 && <Matriz inventario={inventario} decimales={decimales} />}
@@ -152,7 +155,7 @@ function Evidencia({ ficha, verSolicitud }: { ficha: Ficha; verSolicitud?: () =>
             {notas.map(([nombre, dato], i) => (
               <div key={i}>
                 <dt>{nombre}</dt>
-                <dd>{textoLocal(dato)}</dd>
+                <dd>{textoLocal(indicandoDotacion(dato))}</dd>
               </div>
             ))}
           </dl>
@@ -169,15 +172,12 @@ function Evidencia({ ficha, verSolicitud }: { ficha: Ficha; verSolicitud?: () =>
         {ficha.historial.length > 0 && (
           <details>
             <summary>
-              <I name="History" size={16} /> Historial de GRAIL <I name="ChevronDown" size={16} />
+              <I name="History" size={16} /> Ver historial <I name="ChevronDown" size={16} />
             </summary>
-            <p>Estos antecedentes pueden corresponder a una propuesta anterior.</p>
+            <p>Puede incluir respuestas de una propuesta anterior.</p>
             {ficha.historial.map((h) => (
               <p key={h.version}>
-                <strong>
-                  v{h.version} · {h.estado}
-                </strong>{' '}
-                · {h.observacion}
+                <strong>{h.estado} (cierre {h.version})</strong> {h.observacion}
               </p>
             ))}
           </details>
@@ -235,9 +235,8 @@ function Responder({
         <OpcionesRespuesta
           valor={respuesta}
           elegir={(valor) => editar({ respuesta: valor, referencia })}
-          descripcion="gm-regla gm-consecuencia"
+          descripcion="gm-consecuencia"
         />
-        <p id="gm-regla">Roles simulados. Solo jefatura decide.</p>
         <p id="gm-consecuencia" role="status">
           {respuesta === 'no'
             ? 'El respaldo quedará bloqueado.'
@@ -252,7 +251,7 @@ function Responder({
             required
             minLength={2}
             maxLength={120}
-            placeholder="Folio, vale o antecedente pendiente"
+            placeholder="Folio o número de vale"
             value={referencia}
             onChange={(e) => editar({ respuesta, referencia: e.target.value })}
             aria-describedby="gm-ayuda"
@@ -263,7 +262,7 @@ function Responder({
       {otros.length > 0 && (
         <p className="aviso-borrador" id="gm-borradores" role="status">
           <I name="CircleAlert" size={17} />
-          Al guardar cambiará la versión y se descartará lo escrito sin guardar en {otros.join(', ')}.
+          Guardar descarta los borradores de {otros.join(', ')}.
         </p>
       )}
       <div className="gm-pie">
@@ -276,7 +275,7 @@ function Responder({
           disabled={ocupado || !!falta}
           aria-describedby={otros.length ? 'gm-falta gm-borradores' : 'gm-falta'}
         >
-          <I name="ClipboardCheck" size={17} /> Guardar respuesta
+          Guardar respuesta
         </button>
       </div>
     </form>
@@ -376,7 +375,7 @@ function Fichas({
       .then((r) => {
         if (!vigente) return
         if (r.version !== version || r.ensayo !== ronda || r.partida !== partida)
-          throw new Error('El cierre cambió. Recarga la página para revisar la versión vigente.')
+          throw new Error('El cierre cambió. Recarga la página para revisar los datos actuales.')
         mostrar(r)
       })
       .catch((e) => {
@@ -398,7 +397,7 @@ function Fichas({
   const solicitud =
     partida === ruta &&
     p.investigacion.tareas.some((t) => t.rol === rol && t.clave !== 'capacidad')
-  const lectura = !control || sinRefuerzo(p)
+  const lectura = !control || sinRefuerzo(p) || lector
   async function refrescar() {
     if (error) await recargar()
     actualizar((x) => x + 1)
@@ -412,7 +411,7 @@ function Fichas({
             : !error &&
               vista && (
                 <>
-                  Memoria GRAIL · <b>{vista.memoria}</b> · v{vista.version}
+                  Memoria de obra <b>{vista.memoria.toLocaleLowerCase('es-CL')}</b>
                 </>
               )}
         </p>
@@ -421,7 +420,7 @@ function Fichas({
           aria-disabled={ocupado || cargando}
           onClick={() => !ocupado && !cargando && void refrescar()}
         >
-          <I name="RotateCcw" size={15} /> {error ? 'Reintentar' : 'Actualizar memoria'}
+          <I name="RotateCcw" size={15} /> {error ? 'Reintentar' : 'Actualizar'}
         </button>
       </div>
       {error ? (
@@ -448,6 +447,7 @@ function Fichas({
             >
               <Evidencia
                 key={rol}
+                panel={p}
                 verSolicitud={solicitud ? () => controller(rol) : undefined}
                 ficha={
                   sinRefuerzo(p) && partida === 'P165'
@@ -458,20 +458,12 @@ function Fichas({
               {consultar && (
                 <section className="sheet gm-paso">
                   <h2>
-                    {capacidad
-                      ? 'Primero, confirmar la capacidad'
-                      : 'Revisar ' + (ruta ?? 'la ruta crítica')}
+                    {capacidad ? capacidad.pregunta : ruta ? 'Ruta crítica en ' + ruta : 'Ruta crítica'}
                   </h2>
-                  <p>
-                    {capacidad
-                      ? capacidad.pregunta
-                      : 'El refuerzo de P165 no adelanta la entrega. Revisa las condiciones de la ruta vigente.'}
-                  </p>
                   {capacidad && (
                     <p>
-                      La consulta corresponde a {p.activo.personas} personas. La confirmación de Terreno
-                      en el Controller simula {p.investigacion.propuesta}. Una respuesta negativa
-                      conserva la dotación actual.
+                      Si Terreno confirma, se simulan {p.investigacion.propuesta} personas.
+                      Si responde «No», se mantienen las {p.activo.personas} actuales.
                     </p>
                   )}
                   <button
@@ -479,7 +471,7 @@ function Fichas({
                     className="vbtn primary"
                     onClick={() => controller(capacidad?.rol)}
                   >
-                    {capacidad ? 'Responder en Controller' : 'Revisar en Controller'}
+                    {capacidad && !lector ? 'Responder en Controller' : 'Revisar en Controller'}
                     <I name="ArrowRight" size={17} />
                   </button>
                 </section>
@@ -530,12 +522,9 @@ export function Gemelos({
   return (
     <div className="gm-page">
       <div className="cabecera">
-        <div>
-          <h1 ref={titulo} tabIndex={-1}>
-            Gemelos de obra
-          </h1>
-          <p>Consulta la evidencia de cada rol simulado y verifica los respaldos del refuerzo.</p>
-        </div>
+        <h1 ref={titulo} tabIndex={-1}>
+          Gemelos de obra
+        </h1>
         <button className="vbtn" onClick={() => controller()}>
           Ver investigación <I name="ArrowRight" size={17} />
         </button>
@@ -546,14 +535,14 @@ export function Gemelos({
           <select value={partida} onChange={(e) => seleccionar(e.target.value)} disabled={ocupado}>
             {p.partidas.map((r) => (
               <option key={r.id} value={r.id}>
-                {r.id} · {r.actividad} · {r.zona}
+                {r.id} {r.actividad}{r.zona && ', ' + r.zona}
               </option>
             ))}
           </select>
         </label>
         {partida === 'P165' && sinRefuerzo(p) ? (
           <p>
-            <I name="GitFork" size={17} /> Solo consulta · {p.investigacion.fase}
+            <I name="GitFork" size={17} /> {p.investigacion.fase} (solo consulta)
           </p>
         ) : partida === 'P165' ? (
           <p className="gm-conteo" role="status">

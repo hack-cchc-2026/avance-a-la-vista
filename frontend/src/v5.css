@@ -54,6 +54,8 @@
   outline-offset: 2px;
 }
 .v5-menu {
+  max-height: calc(100dvh - 88px);
+  overflow-y: auto;
   position: absolute;
   z-index: 80;
   top: calc(100% + 4px);

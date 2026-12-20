@@ -1,7 +1,7 @@
 /* Decisión de dotación */
 .dc-page {
-  --dc-pad: clamp(19px, 1.7vw, 27px);
-  --dc-space: clamp(16px, 1.5vw, 22px);
+  --dc-pad: clamp(20px, 1.7vw, 28px);
+  --dc-space: clamp(16px, 1.5vw, 24px);
 }
 .dc-flow {
   display: flex;
@@ -37,11 +37,12 @@
   gap: var(--dc-space);
 }
 .dc-team {
-  gap: 18px;
+  gap: 16px;
   color: var(--navy);
 }
-.dc-team p {
-  margin-top: 1px;
+.dc-team p,
+.gt-view .dc-note {
+  margin-top: 4px;
 }
 .dc-team .selector {
   width: 196px;
@@ -183,6 +184,9 @@
 .dc-comparison .vbtn {
   font-size: 0.895rem;
 }
+.dc-comparison .dc-salto {
+  display: none;
+}
 .dc-chips {
   gap: 7px;
   flex-wrap: wrap;
@@ -203,23 +207,9 @@
   margin-top: 12px;
 }
 .dc-top {
-  position: relative;
-  isolation: isolate;
-  overflow: hidden;
   color: var(--surface);
   padding: var(--dc-pad);
-  background: linear-gradient(110deg, var(--slate-dark) 5%, var(--navy) 70%, var(--slate-high));
-}
-.dc-top .plano {
-  position: absolute;
-  width: 37%;
-  height: auto;
-  right: 0;
-  top: -5%;
-  color: var(--contour);
-  opacity: 0.7;
-  z-index: -1;
-  mask-image: linear-gradient(to bottom, #000 25%, transparent 95%);
+  background: var(--slate-dark);
 }
 .dc-top > span {
   color: var(--on-slate);
@@ -438,11 +428,12 @@
   .dc-grid {
     grid-template-columns: minmax(0, 1fr);
   }
-  .dc-top .plano {
-    width: 161px;
+  .dc-comparison .dc-salto {
+    display: inline-flex;
+    min-height: 44px;
   }
   .dc-team {
-    gap: 9px;
+    gap: 8px;
   }
   .dc-list {
     display: grid;
@@ -458,12 +449,12 @@
   .dc-team {
     justify-content: space-between;
     flex-wrap: wrap;
-    gap: 7px;
+    gap: 8px;
   }
   .dc-team > div:first-child {
     display: flex;
     flex-wrap: wrap;
-    gap: 3px 10px;
+    gap: 4px 12px;
     align-items: baseline;
   }
   .dc-list {
@@ -482,11 +473,6 @@
   }
   .dc-comparison .vbtn {
     width: 100%;
-  }
-  .dc-top .plano {
-    width: 125px;
-    opacity: 0.42;
-    top: 0;
   }
   .dc-role .selector {
     flex-grow: 1;

@@ -2,6 +2,7 @@ import { filtroChat } from './resguardoChat'
 import { mensajePublico } from './formato'
 import { fetchPanel } from './sesion'
 import type { Impacto } from './carga'
+import type { Fragmentos } from './EvidenciaDocumental'
 
 export type Datos = Record<string, unknown>
 export type Evento = {
@@ -9,6 +10,7 @@ export type Evento = {
   ms: number
   datos?: Datos
   referencia?: string
+  pagina?: number
   codigo?: string
   partida?: string
   herramientas?: string[]
@@ -39,6 +41,8 @@ export type Comparativa = {
     refuerzo_adicional: number
   }[]
 }
+type Cita = { id: string; origen: string; texto: string }
+type Originales = { tipo: 'texto' | 'planilla'; fragmentos: Fragmentos }
 type Objetivo = { id: string; objetivo: string; detalle: string; estado: string; referencias: string[] }
 export const motivosParciales = {
   tiempo: 'límite de tiempo',
@@ -65,8 +69,9 @@ export type ResultadoChat = {
   ms: number
   texto: string
   fuentes: string[]
+  referencias?: string[]
   discrepancias?: string[]
-  citas?: { id: string; origen: string; texto: string }[]
+  citas?: Cita[]
   operacion?:
     | ({ extension: number; refuerzo: number; motor: number } & (
         { deepseek: number; neto?: never } | { neto: number; deepseek?: never }
@@ -93,12 +98,15 @@ export type Hilo = { id: string; ensayo: number; turnos: Turno[]; actualizado: n
 export const prefijoChat = (cuenta: number, ensayo: number) =>
   `p165.chat.v5.${cuenta}.demo.${ensayo}.`
 export const claveHilo = (cuenta: number, h: Hilo) => prefijoChat(cuenta, h.ensayo) + h.id
-const datosValidos = (v: unknown) => v !== null && typeof v === 'object' && !Array.isArray(v)
+const datosValidos = (v: unknown): v is Datos =>
+  v !== null && typeof v === 'object' && !Array.isArray(v)
 function pasoValido(e: Evento) {
   return (
     !!e &&
     typeof e.tipo === 'string' &&
     Number.isFinite(e.ms) &&
+    (e.tipo !== 'relectura' || (typeof e.referencia === 'string' && /^E[1-9]\d*$/.test(e.referencia) &&
+      Number.isSafeInteger(e.pagina) && Number(e.pagina) >= 1)) &&
     (e.tipo !== 'cobertura' || (Array.isArray(e.escenarios) && e.escenarios.every(Number.isSafeInteger))) &&
     (e.tipo !== 'contraste' || (Number.isSafeInteger(e.cantidad) && Number(e.cantidad) >= 0)) &&
     (e.tipo !== 'plan' ||
@@ -108,6 +116,12 @@ function pasoValido(e: Evento) {
     (e.tokens == null || Number.isFinite(e.tokens))
   )
 }
+// El historial anterior guardaba diferencias incluso al pedir una aclaración sin citar el acta.
+export function filtroHistorial(clave: string, valor: unknown) {
+  if (clave === 'respuesta' && datosValidos(valor) && Array.isArray(valor.fuentes) &&
+      !valor.fuentes.includes('DOC')) delete valor.discrepancias
+  return filtroChat(clave, valor)
+}
 export function leerHilos(cuenta: number, ensayo: number) {
   const hilos: Hilo[] = []
   let advertencia = ''
@@ -115,7 +129,7 @@ export function leerHilos(cuenta: number, ensayo: number) {
     for (const clave of Object.keys(localStorage)) {
       if (!clave.startsWith(prefijoChat(cuenta, ensayo))) continue
       try {
-        const h: Hilo = JSON.parse(localStorage.getItem(clave) ?? 'null', filtroChat)
+        const h: Hilo = JSON.parse(localStorage.getItem(clave) ?? 'null', filtroHistorial)
         if (
           h.ensayo !== ensayo ||
           typeof h.id !== 'string' ||
@@ -178,6 +192,7 @@ function evidencia({
   datos,
   codigo,
   referencia,
+  pagina,
   partida,
   herramientas,
   ronda,
@@ -188,6 +203,7 @@ function evidencia({
   cantidad,
   escenarios,
 }: Evento): Evento {
+  if (tipo === 'relectura') return { tipo, ms, referencia, pagina }
   return {
     escenarios,
     tipo: tipo === 'proveedor' ? 'respuesta' : tipo,
@@ -206,17 +222,27 @@ function evidencia({
   }
 }
 function resultadoVisible(r: ResultadoChat): ResultadoChat {
+  const citas = r.citas?.map(({ id, origen, texto }) => ({ id, origen, texto }))
+  const { tipo, version, ensayo, ms, fuentes, discrepancias } = r
   if (r.nativo) {
-    const { tipo, version, ensayo, ms, fuentes, cobertura, guardado, aclaracion, texto, pasos } = r
-    return { tipo, version, ensayo, ms, fuentes, cobertura, guardado, aclaracion, texto,
-      parcial: r.parcial, suficiencia: r.suficiencia?.map(({id, objetivo, detalle, estado, referencias}) =>
+    const { cobertura, guardado, aclaracion, texto } = r
+    return {
+      tipo, version, ensayo, ms, fuentes, cobertura, guardado, aclaracion, texto,
+      nativo: true,
+      parcial: r.parcial,
+      suficiencia: r.suficiencia?.map(({ id, objetivo, detalle, estado, referencias }) =>
         ({ id, objetivo, detalle, estado, referencias })),
-      citas: r.citas, discrepancias: r.discrepancias, consultas: r.consultas ?? r.llamadas.length,
-      pasos: pasos.map(({ ronda, hechos, solicitud: { partida, herramienta, argumentos, referencia }, datos }) =>
-        ({ ronda, hechos, solicitud: { partida, herramienta, argumentos, referencia }, datos })),
-      nativo: true, llamadas: r.llamadas.map(({ modelo, tokens }) => ({ modelo, tokens, id: null })) }
+      citas,
+      discrepancias: fuentes.includes('DOC') ? discrepancias : undefined,
+      consultas: r.consultas ?? r.llamadas.length,
+      pasos: r.pasos.map(({ ronda, hechos, solicitud, datos }) => {
+        const { partida, referencia, herramienta, argumentos } = solicitud
+        return { ronda, hechos, solicitud: { partida, referencia, herramienta, argumentos }, datos }
+      }),
+      llamadas: r.llamadas.map(({ modelo, tokens }) => ({ modelo, tokens, id: null })),
+    }
   }
-  const { tipo, version, ensayo, ms, fuentes, operacion: o, citas, discrepancias } = r
+  const o = r.operacion
   return {
     tipo,
     version,
@@ -267,17 +293,120 @@ export function exportarHilo(hilo: Hilo) {
   return JSON.parse(JSON.stringify(datosPublicos, filtroChat))
 }
 export class CambioCierre extends Error {}
+function referenciasValidas(r: ResultadoChat) {
+  const citas = new Set([...r.texto.matchAll(/\[(E\d+)\]/g)].map(m => m[1]))
+  if (r.aclaracion === true) {
+    // Un plan parcial puede pedir precisión, sin atribuir evidencia a esa pregunta.
+    return !citas.size && !r.fuentes.length && (!r.parcial
+      ? !r.suficiencia?.length
+      : !r.pasos.length && !r.suficiencia?.some(m => m.referencias.length || m.estado === 'confirmada'))
+  }
+  // Los parciales pueden traer referencias solo en el balance de objetivos.
+  for (const meta of r.suficiencia ?? []) {
+    if (meta.estado === 'confirmada' && !meta.referencias.length) return false
+    for (const ref of meta.referencias) {
+      if (!r.parcial && !citas.has(ref)) return false
+      citas.add(ref)
+    }
+  }
+  if (r.referencias !== undefined && (!Array.isArray(r.referencias) ||
+      r.referencias.length !== citas.size || new Set(r.referencias).size !== citas.size ||
+      !r.referencias.every(ref => citas.has(ref)))) return false
+  if (!citas.size) return !!r.parcial && !r.fuentes.length
+  // Cada referencia debe identificar un único paso del turno y su fuente.
+  const vistas = new Set<string>()
+  const fuentes = new Set<string>()
+  for (const { solicitud, datos } of r.pasos) {
+    const ref = solicitud.referencia
+    if (!ref || !citas.has(ref)) continue
+    const codigos = Object.keys(datos)
+    if (!/^E[1-9]\d*$/.test(ref) || vistas.has(ref) || codigos.length !== 1) return false
+    vistas.add(ref)
+    fuentes.add(codigos[0])
+  }
+  return vistas.size === citas.size && fuentes.size === r.fuentes.length &&
+    [...fuentes].every(k => r.fuentes.includes(k))
+}
+function adjuntoValido(r: ResultadoChat, historial: boolean, conAdjunto: boolean, originales?: Originales) {
+  const { citas, discrepancias } = r
+  if (citas !== undefined && (!Array.isArray(citas) || !citas.every(c =>
+    datosValidos(c) && typeof c.id === 'string' && typeof c.origen === 'string' && typeof c.texto === 'string'
+  ))) return false
+  if (!r.nativo) return true
+  if (!r.fuentes.includes('DOC')) {
+    // Una aclaración o un parcial pueden llegar antes de la primera lectura.
+    return !citas?.length && (conAdjunto ? !!r.parcial || r.aclaracion === true : !discrepancias?.length)
+  }
+  if (!historial && (!conAdjunto || !originales)) return false
+  // Los hilos antiguos omitían los dos campos al guardar la respuesta.
+  if (historial && citas === undefined && discrepancias === undefined) {
+    return !/\bF\d+\b/.test(r.texto) && !r.pasos.some(p => p.datos.DOC &&
+      p.hechos?.some(h => typeof h.ruta === 'string' && h.ruta.startsWith('/fragmentos/')))
+  }
+  if (!citas || !discrepancias || (!r.parcial && r.fuentes.length < 2)) return false
+
+  // El servidor retira las páginas y publica una única cita por fragmento seleccionado.
+  const publicas = new Map<string, Cita>()
+  for (const c of citas) {
+    if (!/^F[1-9]\d*$/.test(c.id) || publicas.has(c.id) || !c.origen.trim() || !c.texto.trim()) return false
+    const f = originales?.fragmentos[c.id]
+    if (originales && (!f || f.origen !== c.origen || f.texto !== c.texto)) return false
+    publicas.set(c.id, c)
+  }
+  for (const [id] of r.texto.matchAll(/\bF\d+\b/g)) {
+    if (!publicas.has(id)) return false
+  }
+  let tipo = originales?.tipo
+  let total: number | undefined
+  for (const { solicitud, datos, hechos } of r.pasos) {
+    const ref = solicitud.referencia
+    const doc = datos.DOC
+    if (!doc || !ref || !/^E[1-9]\d*$/.test(ref)) continue
+    const citado = r.texto.includes('[' + ref + ']') ||
+      (r.parcial && r.suficiencia?.some(meta => meta.referencias.includes(ref)))
+    if (!citado) continue
+    const diferencias = doc.discrepancias
+    if (solicitud.herramienta !== 'leer_adjunto' || doc.aplicado !== false ||
+        (doc.tipo !== 'texto' && doc.tipo !== 'planilla') || (tipo && doc.tipo !== tipo) ||
+        typeof doc.total !== 'number' || !Number.isSafeInteger(doc.total) || doc.total < Math.max(1, publicas.size) ||
+        (total !== undefined && doc.total !== total) ||
+        !Array.isArray(diferencias) || diferencias.length !== discrepancias.length ||
+        diferencias.some((d, i) => d !== discrepancias[i])) return false
+    tipo = doc.tipo
+    total = doc.total
+    for (const hecho of hechos ?? []) {
+      const id = typeof hecho.ruta === 'string' && /^\/fragmentos\/(F\d+)\//.exec(hecho.ruta)?.[1]
+      if (!id) continue
+      const cita = publicas.get(id)
+      if (!cita) return false
+      if (historial && hecho.origen === undefined) continue
+      if (hecho.origen !== id + ' · ' + cita.origen) return false
+    }
+  }
+  if (total === undefined) return false
+  const cantidad = originales && Object.keys(originales.fragmentos).length
+  if (tipo === 'planilla') {
+    const limite = total
+    return citas.length > 0 && (cantidad === undefined || total === cantidad) &&
+      citas.every(c => Number(c.id.slice(1)) <= limite)
+  }
+  // Un acta puede omitir filas reservadas sin renumerar las demás o carecer de una cita inequívoca.
+  return cantidad === undefined || total <= cantidad
+}
 function valido(
   r: ResultadoChat,
   version: number,
   ensayo: number,
-  origen: 'motor' | 'historial' = 'motor'
+  origen: 'motor' | 'historial' = 'motor',
+  conAdjunto = false,
+  originales?: Originales
 ) {
   const o = r.operacion
   // El motor debe enviar su contrato original. Solo el navegador guarda el nombre neutro.
   const informado = origen === 'historial' && o?.deepseek === undefined ? o?.neto : o?.deepseek
   return (
     r.tipo === 'resultado' &&
+    (r.nativo === undefined || typeof r.nativo === 'boolean') &&
     (r.respaldo_local === undefined || typeof r.respaldo_local === 'boolean') &&
     r.ensayo === ensayo &&
     r.version === version &&
@@ -298,8 +427,7 @@ function valido(
     (r.fuentes.length > 0 || (r.nativo === true && (r.aclaracion === true || !!r.parcial))) &&
     r.fuentes.every((k) =>
       r.nativo === true
-        ? typeof k === 'string' && /^[A-Za-z0-9_.-]{1,64}$/.test(k) &&
-          Array.isArray(r.pasos) && r.pasos.some(p => p?.datos && Object.hasOwn(p.datos, k))
+        ? typeof k === 'string' && /^[A-Za-z0-9_.-]{1,64}$/.test(k)
         : ['DOC', 'C01', 'P02', 'R04', 'B03', 'T06', 'S05', 'GRAIL'].includes(k)
     ) &&
     Number.isFinite(r.ms) &&
@@ -307,6 +435,7 @@ function valido(
     r.pasos.every(
       (p) =>
         typeof p?.solicitud?.partida === 'string' &&
+        (p.solicitud.referencia === undefined || typeof p.solicitud.referencia === 'string') &&
         (p.solicitud.herramienta === undefined || typeof p.solicitud.herramienta === 'string') &&
         (p.solicitud.argumentos === undefined || datosValidos(p.solicitud.argumentos)) &&
         (p.hechos === undefined || (Array.isArray(p.hechos) && p.hechos.every(datosValidos))) &&
@@ -314,6 +443,7 @@ function valido(
         datosValidos(p.datos) &&
         Object.values(p.datos).every(datosValidos)
     ) &&
+    (r.nativo ? referenciasValidas(r) : origen === 'historial' || r.pasos.length > 0) &&
     (r.consultas === undefined || (Number.isSafeInteger(r.consultas) && r.consultas >= 0)) &&
     Array.isArray(r.llamadas) &&
     r.llamadas.every(
@@ -324,12 +454,7 @@ function valido(
     ) &&
     (r.discrepancias === undefined ||
       (Array.isArray(r.discrepancias) && r.discrepancias.every((d) => typeof d === 'string'))) &&
-    (r.citas === undefined ||
-      (Array.isArray(r.citas) &&
-        r.citas.every(
-          (c) =>
-            typeof c.id === 'string' && typeof c.origen === 'string' && typeof c.texto === 'string'
-        ))) &&
+    adjuntoValido(r, origen === 'historial', conAdjunto, originales) &&
     (o == null ||
       ([o.motor, informado, o.extension, o.refuerzo].every(Number.isSafeInteger) &&
         o.motor === informado))
@@ -347,7 +472,8 @@ export async function conversar(
   datos: Solicitud,
   ensayo: number,
   signal: AbortSignal,
-  paso: (e: Evento) => void
+  paso: (e: Evento) => void,
+  originales?: Originales
 ): Promise<ResultadoChat> {
   const res = await fetchPanel('/api/chat/eventos', {
     method: 'POST',
@@ -384,7 +510,8 @@ export async function conversar(
         )
           throw new CambioCierre('La respuesta pertenece a otro cierre.')
         if (e.tipo === 'resultado') {
-          if (e.nativo !== true || e.respaldo_local || !valido(e, datos.version, ensayo))
+          if (e.nativo !== true || e.respaldo_local ||
+              !valido(e, datos.version, ensayo, 'motor', !!datos.documento, originales))
             throw new Error('La respuesta no supera la comprobación de cifras y fuentes.')
           return resultadoVisible(e)
         }
@@ -392,6 +519,7 @@ export async function conversar(
           [
             'cierre',
             'documento',
+            'relectura',
             'contraste',
             'cobertura',
             'suficiencia',

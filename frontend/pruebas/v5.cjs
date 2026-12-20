@@ -72,6 +72,12 @@ async function probar() {
   const captura = async (nombre, anchos = [320, 390, 768, 1080, 1280, 1440]) => {
     for (const w of anchos) {
       await ajustar(w)
+      if (nombre === '05-GRAIL') {
+        const margen = await btn('Adjuntar en el chat').evaluate((boton) =>
+          boton.querySelector('svg').getBoundingClientRect().left - boton.getBoundingClientRect().left
+        )
+        assert(margen >= 8, 'El icono de adjuntar queda pegado al borde a ' + w + ' px')
+      }
       if (w === 390 || w === 1440)
         await p.screenshot({
           path: '../.local/pruebas/' + nombre + '-' + w + '.png',
@@ -199,7 +205,7 @@ async function probar() {
     assert.equal(base.calculo.utilidad, 43926426)
     assert.equal(base.calculo.entrega, '2030-09-04')
     assert.equal(base.calculo.partidas.length, 200)
-    await clic('Configurar obra')
+    await p.getByRole('button',{ name: /^Configurar obra, / }).click()
     await p.getByLabel('Nombre de la obra').fill('Centro de servicios · Norte')
     await p.route('**/api/gestion', (r) => r.abort(), { times: 1 })
     await p.evaluate(() => window.dispatchEvent(new Event('focus')))
@@ -211,7 +217,7 @@ async function probar() {
     )
     await peticion('ficha', 'Guardar ficha')
     await p.reload()
-    await texto('Centro de servicios · Norte')
+    await texto('Simulación de Centro de servicios · Norte')
     await captura(
       '04-Hoy',
       [
@@ -248,6 +254,15 @@ async function probar() {
     await clic('Archivo')
     await btn('Adjuntar en el chat').waitFor()
     const explorador = p.getByRole('region', { name: 'Explorar GRAIL' })
+    if (process.env.GRAIL !== 'SI') {
+      const inactiva = explorador.getByText(/Sincronización inactiva/)
+      await inactiva.waitFor()
+      await p.route('**/api/version', (r) => r.fulfill({ status: 503, json: {} }), { times: 1 })
+      await p.evaluate(() => window.dispatchEvent(new Event('online')))
+      await explorador.getByText(/No se pudo verificar el estado de GRAIL/).waitFor()
+      await clic('Actualizar')
+      await inactiva.waitFor()
+    }
     await explorador.getByRole('combobox', { name: 'Partida', exact: true }).selectOption('P040')
     await explorador.getByText(/Fuentes de origen/).click()
     await explorador.getByText('Programación original', { exact: true }).waitFor()
@@ -261,7 +276,7 @@ async function probar() {
       await clic('Revisar acta')
       assert.equal(await p.getByLabel('Fecha de referencia').inputValue(), '2030-04-15')
       if (i === 2) {
-        await texto('Posibles contradicciones · 2')
+        await texto('Posibles contradicciones (2)')
         await captura('06-Lectura')
       }
       await clic('Archivar evidencia')

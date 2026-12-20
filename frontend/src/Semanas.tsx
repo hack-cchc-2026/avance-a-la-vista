@@ -74,7 +74,7 @@ export function CrearSemanas(props: Confirmar) {
   const { ocupado, error, enviar, incierto, salir } = useEnvio(props)
   return (
     <Modal
-      sub="Datos simulados · Rancagua"
+      sub="Simulación en Rancagua"
       title="Nuevo ensayo semanal"
       close={salir}
       kind="ev-modal"
@@ -157,7 +157,7 @@ export function CargarSemana({
       close={salir}
       kind="ev-modal"
     >
-      <p>{obra.nombre} · Datos simulados</p>
+      <p>{obra.nombre} (simulación)</p>
       {obsoleta && !ocupado && (
         <p className="ev-error" role="alert">
           El corte cambió en otra sesión. Puedes revisar este archivo antes de cerrar y actualizar
@@ -195,7 +195,7 @@ export function CargarSemana({
           <label>
             <I name="CloudUpload" size={26} />
             <b>{leyendo ? 'Leyendo…' : 'Seleccionar CSV'}</b>
-            <small>Archivo esperado · {nombre}</small>
+            <small>Se espera {nombre}</small>
             <input
               aria-label="Seleccionar CSV"
               type="file"

@@ -163,7 +163,7 @@ export function Modal({
   kind = '',
 }: {
   title: string
-  sub: string
+  sub?: string
   close: () => void
   children: ReactNode
   kind?: string
@@ -213,7 +213,7 @@ export function Modal({
       <div className="dialog-inner">
         <header className="flex items-center justify-between gap-4">
           <div>
-            <div className="eyebrow">{sub}</div>
+            {sub && <div className="eyebrow">{sub}</div>}
             <h2 id="dlg-title">{title}</h2>
           </div>
           <button aria-label="Cerrar" className="iconBtn" onClick={close}>

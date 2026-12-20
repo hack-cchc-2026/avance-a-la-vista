@@ -2,10 +2,9 @@ import React, { useEffect, useRef, useState } from 'react'
 import { I, Modal, Selector } from './ui'
 import { fecha, numero, pesos, retraso } from './formato'
 import { ConMontos } from './Cifras'
-import { Plano } from './Modelo'
 import { Comparador, respectoAlPlazo, type Consulta } from './Comparador'
 import { Gantt } from './Gantt'
-import { requisitos, revision, sinRefuerzo } from './propuesta'
+import { nombreDotacion, requisitos, revision, sinRefuerzo } from './propuesta'
 import {
   rolPorClave,
   solicitarApi,
@@ -30,7 +29,7 @@ type Firma = { tipo: Resolucion; version: number; propuesta: string }
 const estadoRespuesta = {
   pendiente: 'Pendiente',
   si: 'Confirmado',
-  no: 'No · Bloqueado',
+  no: 'Bloqueado',
   desconocido: 'Por verificar',
 }
 
@@ -45,7 +44,7 @@ function Impacto({ panel }: { panel: Panel }) {
   const origen = escenarios.find((e) => e.id === antes.id)
   const titulo =
     antes.id === despues.id
-      ? 'Última carga · ' + despues.id
+      ? 'Última carga con ' + nombreDotacion(panel, despues.id)
       : origen
         ? 'De ' + origen.personas + ' a ' + activo.personas + ' personas'
         : antes.id + ' → ' + despues.id
@@ -58,7 +57,7 @@ function Impacto({ panel }: { panel: Panel }) {
           {utilidad > 0 ? '+' : ''}
           {pesos(utilidad)}
         </strong>{' '}
-        de utilidad · {plazo}
+        de utilidad ({plazo})
       </p>
       {impacto.antes.id !== impacto.despues.id && (
         <div className="costes-refuerzo">
@@ -119,13 +118,13 @@ function PruebaRendimiento({
   return (
     <Modal
       title="¿Se mantiene la entrega?"
-      sub={'Prueba de rendimiento · v' + version}
+      sub="Prueba de rendimiento"
       close={cerrar}
     >
       <div className="dc-flow">
         {distinta ? (
           <p className="dc-alert" role="alert">
-            Cambió el cierre. Actualiza el panel y vuelve a probar con la nueva versión.
+            Cambió el cierre. Actualiza el panel y vuelve a probar.
           </p>
         ) : fallo ? (
           <p className="dc-alert" role="alert">
@@ -140,7 +139,7 @@ function PruebaRendimiento({
             <table className="dc-tension">
               <thead>
                 <tr>
-                  <th>Opción</th>
+                  <th>Personas</th>
                   <th>{numero(panel.estado.horas)} h/m²</th>
                   <th>{numero(lectura.horas)} h/m²</th>
                 </tr>
@@ -150,10 +149,7 @@ function PruebaRendimiento({
                   const prueba = lectura.escenarios.find((alternativa) => alternativa.id === e.id)
                   return (
                     <tr key={e.id} className={panel.activo.id === e.id ? 'dc-selected' : ''}>
-                      <th scope="row">
-                        {e.id}
-                        <small>{e.personas} pers.</small>
-                      </th>
+                      <th scope="row">{e.personas}</th>
                       <td>
                         {recepcion(e.entrega)}
                         <br />
@@ -177,11 +173,11 @@ function PruebaRendimiento({
             </table>
             <p className="dc-note">
               Prueba de solo lectura. Se mantienen la dotación, el cierre y los respaldos de{' '}
-              {panel.activo.id}.
+              {panel.activo.personas} personas.
             </p>
           </>
         ) : (
-          <p role="status">Consultando escenarios del motor…</p>
+          <p role="status">Consultando escenarios…</p>
         )}
         <button className="vbtn dark" onClick={cerrar}>
           Volver a escenarios
@@ -193,6 +189,11 @@ function PruebaRendimiento({
 
 function Escenarios({ panel, vista, ver }: Consulta) {
   const [tension, probar] = useState<number | null>(null)
+  function enfocar(id: string, block: ScrollLogicalPosition) {
+    const destino = document.getElementById(id)
+    destino?.focus({ preventScroll: true })
+    destino?.scrollIntoView({ block })
+  }
   return (
     <section
       id="comparador"
@@ -208,15 +209,19 @@ function Escenarios({ panel, vista, ver }: Consulta) {
           <button
             className="linkbtn"
             type="button"
-            onClick={() => {
-              const ruta = document.getElementById('ruta-consultada')
-              ruta?.focus({ preventScroll: true })
-              ruta?.scrollIntoView({ block: 'center' })
-            }}
+            onClick={() => enfocar('ruta-consultada', 'center')}
           >
-            <I name="ArrowDown" size={16} /> Ir a la ruta de {vista.id}
+            <I name="ArrowDown" size={16} /> Ver ruta con {vista.personas} personas
           </button>
         )}
+        <button
+          className="linkbtn dc-salto"
+          type="button"
+          onClick={() => enfocar('propuesta-actual', 'start')}
+        >
+          <I name="ArrowDown" size={16} />
+          {panel.decision === 'pendiente' ? 'Ver propuesta' : 'Ver decisión'}
+        </button>
         <button className="vbtn" onClick={() => probar(panel.version)}>
           <I name="FlaskConical" size={17} />
           Probar 8,5 h/m²
@@ -239,7 +244,9 @@ function Ruta({ panel, vista, ver, verPartida }: Consulta & Pick<Props, 'verPart
       <div className="dc-promise">
         <div className="dc-flex">
           <h3>
-            Promesa de entrega · {activo.id} activa · {fecha(calculo.objetivo)}
+            {vista.id === activo.id
+              ? 'Entrega comprometida'
+              : 'Compromiso vigente con ' + activo.personas + ' personas'} para el {fecha(calculo.objetivo, true)}
           </h3>
           <span className={'etiqueta ' + (promesa === 'Respaldada' ? 'verde' : 'naranja')}>
             {promesa}
@@ -247,19 +254,19 @@ function Ruta({ panel, vista, ver, verPartida }: Consulta & Pick<Props, 'verPart
         </div>
         {sinRefuerzo(panel) ? (
           <p>
-            Entrega proyectada · {recepcion(activo.entrega)} · {retraso(activo.atraso)}
+            Entrega prevista para el {recepcion(activo.entrega)} ({retraso(activo.atraso)})
           </p>
         ) : activo.dias > 0 ? (
           <p>
-            Meta a tres turnos <b className="numero">{numero(activo.meta)} m²</b>
+            Meta a tres turnos <b className="numero">{numero(activo.meta)} m²</b>.
             {revision !== null && obs !== null ? (
               <>
                 {' '}
-                · Al ritmo observado <b className="numero">{numero(revision)} m²</b> ({numero(obs)}{' '}
+                Al ritmo observado <b className="numero">{numero(revision)} m²</b> ({numero(obs)}{' '}
                 h/m²).
               </>
             ) : (
-              ' · Rendimiento sin medir.'
+              ' Rendimiento sin medir.'
             )}
           </p>
         ) : (
@@ -296,19 +303,18 @@ function Seguimiento({ panel, accion, ocupado, controller, lector }: Omit<Props,
       <p className="dc-motive">
         <ConMontos texto={panel.motivo} />
       </p>
-      <span className="dc-note">{registro?.rol} · Motivo registrado en bitácora</span>
+      <span className="dc-note">
+        {registro?.rol && 'Decisión de ' + registro.rol + '. '}Motivo en bitácora
+      </span>
       {aprobada ? (
         <>
           <div className="dc-review">
-            <h3>
-              {control ? 'Acta registrada' : '1 tarea'} ·{' '}
-              {registro?.responsable ?? 'Responsable por confirmar'}
-            </h3>
+            <h3>{control ? 'Acta registrada' : 'Tarea asignada'}</h3>
+            <p>{registro?.responsable ?? 'Responsable por confirmar'}</p>
             {control ? (
               <p>
-                Avance al <time dateTime={control.fecha}>{fecha(control.fecha, true)}</time>
-                {' · '}
-                {numero(control.avance)} m²
+                Avance de {numero(control.avance)} m² al{' '}
+                <time dateTime={control.fecha}>{fecha(control.fecha, true)}</time>
               </p>
             ) : (
               <p>
@@ -322,7 +328,7 @@ function Seguimiento({ panel, accion, ocupado, controller, lector }: Omit<Props,
                 .
               </p>
             )}
-            {registro?.meta !== undefined && <b>Meta acumulada · {numero(registro.meta)} m²</b>}
+            {registro?.meta !== undefined && <b>Meta acumulada de {numero(registro.meta)} m²</b>}
             {registro?.tarea_id && (
               <div className="dc-receipt">
                 Tarea <span className="numero">{registro.tarea_id}</span>
@@ -333,7 +339,7 @@ function Seguimiento({ panel, accion, ocupado, controller, lector }: Omit<Props,
             <div className="dc-alert" role="alert">
               <I name="Bell" />
               <div>
-                <h3>Alerta abierta · Falta el acta</h3>
+                <h3>Falta el acta</h3>
                 <p>Solicitar la medición en terreno. Ahorro por conciliar.</p>
               </div>
             </div>
@@ -389,10 +395,11 @@ function Respaldos({
     if (sinEfecto) return investigacion.recomendacion
     if (vencida) return 'La oferta venció. Jefatura puede rechazarla o iniciar un nuevo ensayo.'
     if (!activo.dias) return 'P165 está terminada. No procede aprobar un refuerzo.'
+    if (!optima) return 'Falta verificar la dotación de menor costo.'
     if (optima !== activo.id)
       return (
-        'La alternativa de menor costo disponible es ' +
-        optima +
+        'La alternativa de menor costo disponible es de ' +
+        nombreDotacion(panel, optima) +
         '. Revisa la dotación antes de aprobar.'
       )
     if (!completa)
@@ -441,23 +448,23 @@ function Respaldos({
       aria-label="Control de la propuesta"
     >
       <div className="dc-top">
-        <Plano />
         <span>
-          {cerrada ? 'Decisión registrada' : sinEfecto ? investigacion.fase : 'Propuesta activa'} ·{' '}
-          <bdi className="numero">{propuesta || activo.id}</bdi>
+          {cerrada ? 'Decisión registrada' : sinEfecto ? investigacion.fase : 'Propuesta activa'}
         </span>
         {sinEfecto ? (
           <>
             <h2>
               {investigacion.partida ? 'Revisar ' + investigacion.partida : 'Revisar programa'}
             </h2>
-            <p>Sugerida · {optima} por costo</p>
-            <p>Entrega proyectada · {recepcion(activo.entrega)}</p>
+            {optima && <p>Menor costo con {nombreDotacion(panel, optima)}</p>}
+            <p>Entrega prevista para el {recepcion(activo.entrega)}</p>
           </>
         ) : (
           <>
             <h2>{activo.personas} personas en P165</h2>
-            <p>{optima ? 'Sugerida · ' + optima : 'Sugerencia pendiente'}</p>
+            {!cerrada && optima !== activo.id && (
+              <p>{optima ? 'Menor costo con ' + nombreDotacion(panel, optima) : 'Sugerencia pendiente'}</p>
+            )}
           </>
         )}
       </div>
@@ -493,7 +500,7 @@ function Respaldos({
             {!sinEfecto && (
               <>
                 <div className="dc-flex">
-                  <h2>{jefatura ? 'Respaldos · Solo lectura' : 'Respaldos por rol'}</h2>
+                  <h2>{jefatura ? 'Respaldos (solo lectura)' : 'Respaldos por rol'}</h2>
                   <b className="dc-count" aria-live="polite">
                     {confirmados} de 4
                   </b>
@@ -544,8 +551,8 @@ function Respaldos({
             {consultando ? (
               <div className="dc-flow">
                 <p className="dc-note">
-                  Estás consultando {vista.id}. Los respaldos y la decisión corresponden a{' '}
-                  {activo.id}.
+                  Estás consultando la ruta con {vista.personas} personas. Los respaldos y la decisión
+                  corresponden a la dotación de {activo.personas}.
                 </p>
                 {!lector && habilitada && (
                   <button
@@ -568,7 +575,7 @@ function Respaldos({
                     document.getElementById('propuesta-actual')?.focus()
                   }}
                 >
-                  Volver a {activo.id} activa
+                  Volver a la dotación activa
                 </button>
               </div>
             ) : (
@@ -590,7 +597,7 @@ function Respaldos({
                         disabled={!permiso || !!impedimento}
                         onClick={() => pedir('aprobar')}
                       >
-                        Aprobar {activo.id}
+                        Aprobar {activo.personas} personas
                         <I name="ArrowRight" size={16} />
                       </button>
                     )}
@@ -620,7 +627,7 @@ function Respaldos({
       {!lector && firma && (
         <Modal
           title={aprobando ? 'Aprobar propuesta' : 'Rechazar propuesta'}
-          sub={'Jefatura · Propuesta ' + firma.propuesta}
+          sub={'Propuesta ' + firma.propuesta + ' para jefatura'}
           close={() => !ocupado && solicitar(null)}
         >
           <form className="dc-flow" onSubmit={resolver}>
@@ -631,16 +638,17 @@ function Respaldos({
               </div>
             ) : (
               <div className="dc-review">
-                <h3>
-                  {activo.id} · {activo.personas} personas · {recepcion(activo.entrega)} ·{' '}
-                  {moneda(activo.utilidad)}
-                </h3>
+                <h3>{activo.personas} personas en P165</h3>
+                <p>
+                  Entrega prevista para el {recepcion(activo.entrega)} con {moneda(activo.utilidad)}{' '}
+                  de utilidad.
+                </p>
                 <p>
                   {aprobando
                     ? 'Se creará una tarea para verificar el avance en terreno.'
                     : 'Se cerrará la propuesta sin crear una tarea.'}
                 </p>
-                {aprobando && <b>Meta acumulada · {numero(activo.meta)} m²</b>}
+                {aprobando && <b>Meta acumulada de {numero(activo.meta)} m²</b>}
                 {aprobando && activo.atraso > 0 && (
                   <p className="dc-caution">
                     La medida deja {retraso(activo.atraso)} respecto al{' '}
@@ -664,7 +672,7 @@ function Respaldos({
                 disabled={ocupado || !vigente}
                 placeholder="Indica la evidencia o restricción que respalda tu decisión."
               />
-              <span className="dc-note">Mínimo 5 caracteres · {motivo.length} de 300</span>
+              <span className="dc-note">{motivo.length} de 300 caracteres (mínimo 5)</span>
             </label>
             {fallo && vigente && (
               <p role="alert" className="dc-caution">
@@ -718,19 +726,19 @@ export function Decision(props: Props) {
         <div>
           <h1>Decisión de dotación</h1>
           <p>
-            P165 · {partida?.actividad} · {partida?.zona}
+            P165 {partida?.actividad}{partida?.zona && ', ' + partida.zona}
           </p>
         </div>
         {lector ? (
-          <span className="etiqueta">Solo lectura · {panel.activo.id} activa</span>
+          <span className="etiqueta">{personas} personas (solo lectura)</span>
         ) : (
           <div className="dc-team">
             <div>
-              <b>Personas disponibles</b>
+              <b>Dotación activa</b>
               <p id="dc-consecuencia" className="dc-note">
                 {sinRefuerzo(panel)
                   ? 'La dotación no cambia la entrega'
-                  : motivoBloqueo || 'Cambiar reinicia los respaldos'}
+                  : motivoBloqueo || 'Cambiarla reinicia los respaldos'}
               </p>
             </div>
             <Selector
@@ -738,7 +746,7 @@ export function Decision(props: Props) {
               descripcion="dc-consecuencia"
               values={[6, 8, 12]}
               labels={['6', '8', '12']}
-              aria="Personas disponibles en P165"
+              aria="Dotación activa en P165"
               current={personas}
               disabled={!habilitada}
               busy={ocupado}

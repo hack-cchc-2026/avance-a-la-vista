@@ -1,18 +1,24 @@
 .gr-explorar, .gr-hallazgos { min-width: 0; overflow-wrap: anywhere }
 .gr-cifras, .gr-explorar form, .gr-fuente { display: flex; flex-wrap: wrap; gap: 12px 24px; align-items: center }
-.gr-cifras { padding-block: 14px; border-block: 1px solid var(--edge) }
-.gr-cifras span { flex: 1 1 155px; color: var(--muted); font-size: .91rem }
-.gr-cifras b { display: block; color: var(--ink); font-size: 1.32rem }
-.gr-explorar p { margin-block: 12px }
-.gr-explorar form { margin-bottom: 18px; align-items: end }
+.gr-cifras { padding-block: 16px; border-block: 1px solid var(--edge) }
+.gr-cifras span { flex: 1 1 156px; color: var(--mid); font-size: var(--texto-control) }
+.gr-cifras b { display: block; color: var(--ink); font: 500 1.25rem var(--mono) }
+.gr-explorar p { margin-block: 12px; color: var(--mid); font-size: var(--texto-control) }
+.gr-explorar form { margin-bottom: 16px; align-items: end }
 .gr-explorar label { display: grid; gap: 4px; min-width: 0 }
-.gr-explorar select { background: var(--surface); color: var(--ink); border: 1px solid var(--edge); border-radius: 8px; min-height: 44px; padding-inline: 12px; font: inherit }
+.gr-explorar select { background: var(--surface); color: var(--ink); border: 1px solid var(--control-edge); border-radius: 8px; min-height: 44px; padding-inline: 12px; font: inherit }
 .gr-fuente { justify-content: space-between; padding-block: 10px; border-top: 1px solid var(--edge) }
-.gr-hallazgos { border-left: 3px solid var(--navy); padding: 8px 12px; margin-block: 10px; line-height: 1.5 }
+.gr-hallazgos { background: var(--light); padding: 12px 16px; margin-block: 12px; line-height: 1.5; border-radius: 8px }
 .gr-hallazgos summary, .gr-explorar summary { cursor: pointer; padding-block: 10px; min-height: 44px }
 .gr-hallazgos pre { white-space: pre-wrap; font: inherit; margin-block: 8px; max-height: 17rem; overflow: auto }
 .gr-hallazgos ul { padding-left: 18px }
 .gr-ficha { margin: 10px 0; max-height: 20rem; overflow: auto }
 .gr-ficha div { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); gap: 12px; border-bottom: 1px solid var(--edge); padding-block: 6px }
 .gr-ficha dt { color: var(--muted); text-transform: capitalize }
-.gr-ficha dd { margin: 0; font-weight: 550; text-align: right }
+.gr-ficha dd { margin: 0; font-weight: 500; text-align: right; font-variant-numeric: tabular-nums }
+@media (max-width: 540px) {
+  .gr-cifras { display: grid; gap: 8px }
+  .gr-cifras span { display: flex; flex-direction: row-reverse; justify-content: space-between; gap: 12px }
+  .gr-cifras b { white-space: nowrap; font-size: var(--texto-control) }
+  .gr-explorar form { display: grid; grid-template-columns: minmax(0, 1fr) }
+}

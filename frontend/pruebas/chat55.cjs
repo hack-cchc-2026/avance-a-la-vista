@@ -50,30 +50,41 @@ async function probar() {
       if (u.pathname === '/api/controller') return r.continue()
       if (u.pathname === '/api/chat/eventos' && servicio) {
         const memoria = { estado: 'pendiente', evidencias: [], pendientes: 2 }
+        const plazo = req.postDataJSON().pregunta === '¿Cuál es el plazo?'
+        const codigo = plazo ? 'C01' : 'S05'
+        const herramienta = plazo ? 'cierre' : 'simular_dotacion'
+        const argumentos = plazo ? {} : { personas: 12 }
+        const oferta = inicial.calculo.escenarios.find(e => e.personas === 12)
+        const evidencia = plazo ? { entrega: inicial.calculo.entrega, atraso: inicial.calculo.atraso } : {
+          ...oferta, partida: 'P165', base_personas: inicial.estado.personas,
+          moneda: 'CLP', alcance: 'obra', alza_materiales_pct: 0,
+          neto: oferta.utilidad - inicial.calculo.utilidad,
+          ahorro_extension: inicial.calculo.extension - oferta.extension,
+          refuerzo_adicional: oferta.refuerzo - inicial.calculo.refuerzo,
+        }
         const eventos = [
           { tipo: 'cierre', ensayo, version, ms: 1 },
+          { tipo: 'consulta', ronda: 1, ms: 2 },
+          { tipo: 'plan', herramientas: [herramienta], partida: herramienta, ms: 4 },
+          { tipo: 'herramienta', partida: herramienta, codigo, referencia: 'E1', datos: evidencia, ms: 6 },
           { tipo: 'herramienta', codigo: 'GRAIL', partida: 'buscar_grail', referencia: 'E2', datos: memoria, ms: 10 },
           { tipo: 'proveedor', id: 'diagnostico-interno', tokens: 123, ms: 15 },
+          { tipo: 'verificacion', ms: 31 },
           {
             tipo: 'resultado', nativo: true,
             version,
             ensayo,
             ms: 32,
-            fuentes: ['S05'],
-            texto: 'Consulta simulada con fuentes de la obra.',
+            fuentes: [codigo], referencias: ['E1'],
+            texto: 'Consulta simulada con fuentes de la obra. ' + (plazo
+              ? 'Entrega prevista el ' + evidencia.entrega + ' [E1].'
+              : 'Con 12 personas el neto es CLP ' + evidencia.neto + ' [E1].'),
             llamadas: [{ modelo: 'modelo-interno', id: 'diagnostico-interno', tokens: 123 }],
             pasos: [
               {
                 ronda: 1,
-                solicitud: { partida: 'P165', herramienta: 'simular_dotacion', referencia: 'E1' },
-                datos: {
-                  S05: {
-                    personas: 12, neto: 800000, ahorro_extension: 1800000, refuerzo_adicional: 1000000,
-                    equipo_base: 8,
-                    entrega_base: '2030-09-04',
-                    entrega: '2030-08-31',
-                  },
-                },
+                solicitud: { partida: herramienta, herramienta, argumentos, referencia: 'E1' },
+                datos: { [codigo]: evidencia },
               },
               {
                 ronda: 1,
@@ -126,7 +137,7 @@ async function probar() {
         .locator('.rail51 .grupo51')
         .first()
         .getByRole('button')
-        .evaluateAll((bs) => bs.map((b) => b.title)),
+        .evaluateAll((bs) => bs.map((b) => b.getAttribute('aria-label'))),
       ['Hoy', 'Chat IA', 'Análisis', 'Partidas', 'Importar']
     )
     for (const [w, h] of [
@@ -139,9 +150,14 @@ async function probar() {
       [1440, 900],
     ])
       await foto('hoy-' + w, w, h)
+    await btn('Comparar escenarios').click()
+    await p.locator('#comparador:focus').waitFor()
+    assert.equal((await estado()).version, version)
+    await btn('Hoy').click()
     const comparar = inicial.sugerencias.find((q) => q.includes('12 personas'))
     assert(comparar)
-    await btn(comparar).click()
+    const compararDotaciones = p.getByRole('button', { name: /^Comparar dotaciones P165/ })
+    await compararDotaciones.click()
     assert.equal(await campo.inputValue(), comparar)
     await campo.fill(comparar + ' Revisa riesgos.')
     await btn('Chat IA').click()
@@ -159,7 +175,7 @@ async function probar() {
     ])
       await foto('chat-' + w, w, h)
     await btn('Hoy').click()
-    await btn(comparar).click()
+    await compararDotaciones.click()
     assert(await btn('Enviar').isDisabled())
     await campo.press('Enter')
     assert.equal(envios.length, 0)
@@ -169,24 +185,42 @@ async function probar() {
     await p.locator('.envio55:enabled').waitFor()
     assert.equal(await p.getByRole('checkbox', { name: /Autorizar envío a/ }).count(), 0)
     assert.equal(await p.getByText(/Se comparte la pregunta/).count(), 0)
-    await btn(comparar).click()
+    await compararDotaciones.click()
+    for (const width of [320, 390, 768]) {
+      await foto('aviso-' + width, width, 844)
+      const area = await campo.boundingBox()
+      const envio = await btn('Enviar').boundingBox()
+      const aviso = await btn('Qué se envía').boundingBox()
+      assert(area.width > width * 0.45, 'El aviso no puede comprimir la pregunta')
+      assert(Math.abs(area.y + area.height / 2 - envio.y - envio.height / 2) < 2)
+      assert(aviso.y >= area.y + area.height, 'El aviso va bajo la consulta')
+      assert.equal(await campo.inputValue(), comparar)
+    }
     await foto('envio-directo', 390, 844)
+    await btn('Qué se envía').click()
+    await p.getByRole('dialog').getByText(/11 llamadas con costo/).waitFor()
+    await p.keyboard.press('Escape')
+    assert(await btn('Enviar').isEnabled())
     await foto('asistida')
     assert.equal(envios.length, 0)
     await btn('Enviar').click()
     await p.getByText('Consulta simulada con fuentes de la obra.').waitFor()
     assert.equal(envios[0].consentimiento, true)
     await p.locator('.ultimo55').getByText('Cifras y referencias comprobadas').waitFor()
+    await btn('Consultar evidencia E1').click()
+    await p.locator('.ch-detalle').getByText('Simulador (S05)').waitFor()
+    await btn('Volver a la respuesta').click()
     await btn('Chat IA').click()
     await p.getByText('Consulta simulada con fuentes de la obra.').waitFor()
     await foto('simulada')
     const traza = p.locator('.ch-traza').filter({ hasText: 'Cronología de la ejecución' }).last()
     await traza.locator('summary').first().click()
-    await traza.getByText('GRAIL · Consulta de memoria').click()
-    await traza.getByText('2 eventos pendientes').waitFor()
-    await traza.getByText('E2 · Consultada sin cita directa').waitFor()
-    await traza.getByText('P165', { exact: true }).waitFor()
-    assert.equal(await traza.getByText('0 elementos').count(), 0)
+    const memoria = traza.locator('li').filter({ hasText: 'Consulta de memoria (GRAIL)' })
+    await memoria.locator('summary').click()
+    await memoria.getByText('2 eventos pendientes').waitFor()
+    await memoria.getByText('[E2] Consultada sin cita directa').waitFor()
+    await memoria.getByText('P165', { exact: true }).waitFor()
+    assert.equal(await memoria.getByText('0 elementos').count(), 0)
     await foto('grail-pendiente')
     await traza.locator('summary').first().click()
     const [file] = await Promise.all([p.waitForEvent('download'), btn('Descargar JSON').click()])
@@ -203,6 +237,8 @@ async function probar() {
       /diagnostico-interno|modelo-interno|deepseek|flash|salida_modelo|"tokens"|proveedor/i
     )
     const respuesta = JSON.parse(datos).turnos.at(-1).respuesta
+    assert.equal(respuesta.pasos[0].solicitud.referencia, 'E1')
+    assert.deepEqual(respuesta.fuentes, ['S05'])
     const sim = respuesta.pasos[0].datos.S05
     assert.equal(sim.neto, 800000)
     assert.equal(sim.neto, sim.ahorro_extension - sim.refuerzo_adicional)
@@ -218,6 +254,10 @@ async function probar() {
     await campo.fill('¿Cuál es el plazo?')
     await btn('Enviar').click()
     await p.getByText('Consulta simulada con fuentes de la obra.').nth(1).waitFor()
+    await ultimo.getByRole('button', { name: 'Consultar evidencia E1' }).click()
+    await ultimo.locator('.ch-detalle').getByText('Costos (C01)').waitFor()
+    await btn('Volver a la respuesta').click()
+    assert.equal(envios.at(-1).hilo, envios[0].hilo)
     assert(!Object.hasOwn(envios.at(-1), "previas"))
     await campo.fill('Consulta anterior')
     await btn('Enviar').click()
@@ -227,7 +267,7 @@ async function probar() {
     assert.equal(ctx.pages().length, 1)
     assert.deepEqual(errores, [])
     console.log(
-      '✓ Hoy ↔ Chat IA, borrador único, instrucciones del motor, fuentes, envío directo al servicio configurado, rechazo de respaldo local, JSON y recarga sin cambiar el cierre'
+      '✓ Hoy ↔ Chat IA, borrador único, instrucciones del motor, fuentes, servicio simulado con envío directo, rechazo de respaldo local, JSON y recarga sin cambiar el cierre'
     )
   } finally {
     await browser.close()

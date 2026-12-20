@@ -122,7 +122,7 @@ export function LineaBase({ datos: x }: { datos: BaseCChC }) {
         </dl>
         <p>
           El motor distribuye {pesos(x.directo)} según el peso de cada actividad en la Gantt. El
-          reparto es estimado. Actividades sin costo asignado ·{' '}
+          reparto es estimado. Actividades sin costo asignado{' '}
           {x.tareas.filter((t) => !t.uf).length}.
         </p>
       </section>
@@ -200,11 +200,11 @@ export function ImportarCChC({
     <section className="b54 b54-importar">
       <header className="ct-titulo">
         <div>
-          <p>CChC · {vista ? 'Vista previa sin guardar' : 'Nueva obra'}</p>
+          <p>{vista ? 'Vista previa sin guardar' : 'Nueva obra'}</p>
           <h1>{vista ? vista.datos.nombre : 'Presupuesto y programa'}</h1>
           {vista && (
             <p>
-              {vista.datos.ubicacion} · {fecha(vista.datos.inicio, true)} →{' '}
+              {vista.datos.ubicacion}, del {fecha(vista.datos.inicio, true)} al{' '}
               {fecha(vista.datos.termino, true)}
             </p>
           )}
@@ -242,9 +242,9 @@ export function ImportarCChC({
               <label key={k}>
                 <I name={i ? 'CalendarDays' : 'FileSpreadsheet'} size={26} />
                 <span>
-                  0{i + 1} · {i ? 'Carta Gantt' : 'Presupuesto de construcción'}
+                  {i + 1}. {i ? 'Carta Gantt' : 'Presupuesto de construcción'}
                 </span>
-                <small>{i ? 'Excel o XML de MS Project' : 'Excel · plantilla CChC'}</small>
+                <small>{i ? 'Excel o XML de MS Project' : 'Plantilla CChC en Excel'}</small>
                 <input name={k} type="file" accept={i ? '.xlsx,.xml' : '.xlsx'} required />
               </label>
             ))}

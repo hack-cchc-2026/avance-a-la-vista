@@ -17,7 +17,7 @@ const iconos: Record<Rol, IconName> = {
   terreno: 'HardHat',
   bodega: 'Box',
 }
-const motores = { reglas: 'Indicadores del motor', deepseek: 'Consulta asistida' }
+const motores = { reglas: 'Reglas de obra', deepseek: 'Consulta con IA' }
 type Motor = keyof typeof motores
 type Fuente = {
   rol: Rol
@@ -84,15 +84,15 @@ function Evidencia({ f, prioridad }: { f: Fuente; prioridad: number }) {
       </summary>
       <div>
         <p>
-          {f.dato} ·{' '}
+          {f.dato}{' '}
           <strong>
             <ConMontos texto={textoLocal(f.valor)} />
           </strong>
         </p>
-        <small>Fuente · {f.fuente}</small>
+        <small>Fuente de obra<br />{f.fuente}</small>
         {f.historial.map((h) => (
           <small key={h.version}>
-            GRAIL v{h.version} · {h.estado}
+            Cierre {h.version} ({h.estado})
           </small>
         ))}
       </div>
@@ -110,10 +110,10 @@ function Resultado({ r }: { r: Informe }) {
       )}
       <div className="ic-conclusion plano-azul">
         <div className="juntos">
-          <h3>{r.origen === 'reglas' ? 'Recomendación del motor' : 'Análisis del agente'}</h3>
+          <h3>{r.origen === 'reglas' ? 'Recomendación' : 'Análisis con IA'}</h3>
           <span data-memoria={r.memoria}>
             <I name={r.memoria === 'Verificada' ? 'CircleCheck' : 'CircleAlert'} size={16} />
-            GRAIL · {r.memoria}
+            Memoria {r.memoria.toLocaleLowerCase('es-CL')}
           </span>
         </div>
         <p>
@@ -124,7 +124,7 @@ function Resultado({ r }: { r: Informe }) {
         ))}
         <div className="ic-prueba">
           <strong>
-            <I name="FlaskConical" size={16} /> Simulación del motor · {pruebas[r.prueba]}
+            {pruebas[r.prueba]}
           </strong>
           <p>
             <ConMontos texto={textoLocal(r.simulacion)} />
@@ -166,7 +166,7 @@ function Resultado({ r }: { r: Informe }) {
             <div>
               {r.pendientes.map((t) => (
                 <p key={t.clave}>
-                  <strong>{t.nombre}</strong> · <ConMontos texto={textoLocal(t.pregunta)} />
+                  <strong>{t.nombre}</strong> <ConMontos texto={textoLocal(t.pregunta)} />
                 </p>
               ))}
               {!r.pendientes.length && <p>Sin solicitudes pendientes para los gemelos.</p>}
@@ -184,7 +184,7 @@ const estadoFlash = {
     'Consulta asistida sin configurar. Cada ciclo puede generar hasta cinco llamadas externas de pago.',
   error: 'No se pudo comprobar la disponibilidad del servicio externo.',
   disponible:
-    'El servicio externo puede recibir alertas, indicadores, estados de los cuatro gemelos y antecedentes de GRAIL. Hasta cinco llamadas externas con costo por ciclo.',
+    'El servicio externo puede recibir alertas, indicadores, estados de los cuatro gemelos y antecedentes de la memoria de obra. Hasta cinco llamadas externas con costo por ciclo.',
 }
 
 function Ciclo({
@@ -222,8 +222,8 @@ function Ciclo({
           version,
         })
         if (r?.version !== version || r.ensayo !== ensayo || r.partida !== partida)
-          throw new Error('409 · El informe corresponde a otro cierre.')
-        if (!completo(r, proveedor)) throw new Error('El motor entregó un informe incompleto.')
+          throw new Error('409 El informe corresponde a otro cierre.')
+        if (!completo(r, proveedor)) throw new Error('El informe está incompleto.')
         mostrar(r)
       } catch (e) {
         avisar(e instanceof Error ? e.message : 'No se pudo obtener el informe.')
@@ -287,8 +287,8 @@ function Ciclo({
       </div>
       <div role="status" className={ocupado ? 'ic-cargando' : 'sr-only'}>
         {ocupado
-          ? motores[ocupado] + ' · Consultando a los cuatro gemelos y contrastando evidencias…'
-          : informe && 'Informe disponible · ' + motores[informe.origen] + ' · GRAIL ' + informe.memoria}
+          ? 'Contrastando la evidencia de los cuatro gemelos…'
+          : informe && 'Informe disponible. ' + motores[informe.origen] + '. Memoria ' + informe.memoria.toLocaleLowerCase('es-CL') + '.'}
       </div>
       {error && (
         <p className="alerta" role="alert">
@@ -321,12 +321,12 @@ export function InformeController({
   return (
     <Modal
       kind="ic-dialog"
-      title="Investigación autónoma"
-      sub={(partida || 'H05') + ' · Ensayo ' + ensayo + ' · v' + p.version}
+      title="Informe para jefatura"
+      sub={(partida || 'H05') + ' (ensayo ' + ensayo + ')'}
       close={cerrar}
     >
       <p className="ic-alcance">
-        <I name="LockKeyhole" size={16} /> Datos sintéticos · Solo lectura
+        Simulación de solo lectura
       </p>
       {partida ? (
         <Ciclo

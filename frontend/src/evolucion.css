@@ -198,14 +198,15 @@
   flex-wrap: wrap;
 }
 .ev-valor strong {
-  font: 570 clamp(1.95rem, 3vw, 2.78rem)/1.2 var(--mono);
+  font: 570 clamp(1.95rem, 3vw, 2.78rem)/1.2 var(--cifras);
   letter-spacing: -0.038em;
   overflow-wrap: anywhere;
   max-width: 100%;
   font-variant-numeric: tabular-nums;
 }
 .ev-delta {
-  font: 520 0.91rem/1.4 var(--mono);
+  font: 520 0.91rem/1.4 var(--cifras);
+  font-variant-numeric: tabular-nums;
   color: var(--mid);
 }
 .ev-delta small {
@@ -232,7 +233,8 @@
 }
 .ev-plot text {
   fill: var(--muted);
-  font: 450 11.5px var(--mono);
+  font: 450 11.5px var(--cifras);
+  font-variant-numeric: tabular-nums;
 }
 .ev-plot text.ev-fecha-activa {
   fill: var(--accent-text);
@@ -258,10 +260,12 @@
   font-weight: 500;
 }
 .ev-pop b {
-  font: 580 1rem var(--mono);
+  font: 580 1rem var(--cifras);
+  font-variant-numeric: tabular-nums;
 }
 .ev-pop small {
-  font: 460 0.8rem var(--mono);
+  font: 460 0.8rem var(--cifras);
+  font-variant-numeric: tabular-nums;
   color: var(--mid);
 }
 .ev-leyenda,
@@ -483,7 +487,8 @@
 }
 .ev-tabla tbody th,
 .ev-tabla td {
-  font: 460 0.88rem var(--mono);
+  font: 460 0.88rem var(--cifras);
+  font-variant-numeric: tabular-nums;
 }
 .ev-tabla td b {
   font-weight: 610;
@@ -557,19 +562,12 @@
   border-top: 1px solid var(--edge);
 }
 .ev-inicio,
-.ev-bienvenida,
+.ev-bienvenida {
+  padding: var(--ev-pad);
+  box-shadow: none;
+}
 .ev-aviso {
   padding: clamp(24px, 4vw, 56px);
-}
-.ev-inicio {
-  display: flex;
-  gap: 28px;
-  align-items: center;
-}
-.ev-inicio .ev-plano {
-  color: var(--navy);
-  width: 116px;
-  flex: none;
 }
 .ev-inicio p,
 .ev-bienvenida p,
@@ -580,40 +578,20 @@
   margin-top: 8px;
 }
 .ev-bienvenida {
-  display: grid;
-  grid-template-columns: 1.1fr 1fr;
-  gap: 36px;
+  display: flex;
+  justify-content: space-between;
+  gap: 24px;
   align-items: center;
-  overflow: hidden;
-  padding: 0;
 }
-.ev-bienvenida > div:first-child {
-  padding: clamp(24px, 4vw, 56px) 0 clamp(24px, 4vw, 56px) clamp(24px, 4vw, 56px);
-}
-.ev-bienvenida .ev-plano {
-  align-self: stretch;
-  display: grid;
-  place-items: center;
-  min-height: 360px;
-  overflow: hidden;
-}
-.ev-bienvenida .ev-plano svg {
-  width: min(66%, 325px);
-  color: var(--accent);
-}
-.ev-bienvenida h1 {
-  margin: 12px 0;
-}
-.ev-bienvenida p {
-  max-width: 44ch;
-  font-size: 1.12rem;
+.ev-bienvenida > div {
+  max-width: 62ch;
 }
 .ev-bienvenida .vbtn {
-  margin: 24px 0 15px;
+  flex: none;
 }
 .ev-bienvenida small {
   display: block;
-  max-width: 45ch;
+  margin-top: 12px;
   color: var(--muted);
   font-size: 0.9rem;
   line-height: 1.44;
@@ -929,25 +907,9 @@ dialog.ev-informe::backdrop {
     display: none;
   }
   .ev-bienvenida {
-    grid-template-columns: 1fr;
-    gap: 0;
-  }
-  .ev-bienvenida .ev-plano {
-    grid-row: 1;
-    min-height: 184px;
-  }
-  .ev-bienvenida .ev-plano svg {
-    width: 155px;
-  }
-  .ev-bienvenida > div:first-child {
-    padding: 22px;
-  }
-  .ev-inicio {
-    display: grid;
+    flex-direction: column;
+    align-items: flex-start;
     gap: 20px;
-  }
-  .ev-inicio .ev-plano {
-    width: 84px;
   }
   .ev-fin .vbtn {
     padding-inline: 10px;

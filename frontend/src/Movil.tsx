@@ -3,7 +3,7 @@ import type { Panel } from './motor'
 import { I, Modal } from './ui'
 import { EstadoServidor } from './EstadoServidor'
 import { fecha } from './formato'
-import { mensajeController, resultado } from './propuesta'
+import { resultado } from './propuesta'
 
 export const vistas = {
   Resumen: 'LayoutDashboard',
@@ -33,17 +33,20 @@ type Props = {
   verDireccion: (id: string) => void
 }
 
-export function ContextoMovil({ p, children }: { p: Panel; children: React.ReactNode }) {
+export function ContextoMovil({
+  p, obra, mostrarPlazo, children,
+}: {
+  p: Panel
+  obra: string
+  mostrarPlazo: boolean
+  children: React.ReactNode
+}) {
   const [detalle, abrir] = useState(false)
   return (
     <>
       <button className="contexto-movil marco" aria-haspopup="dialog" onClick={() => abrir(true)}>
-        <strong>{p.calculo.obra}</strong>
-        <span>
-          <span className="rotulo-corte">Corte </span>
-          {fecha(p.calculo.corte, true)}
-        </span>
-        {children}
+        <strong title={obra}>{obra}</strong>
+        {mostrarPlazo && children}
         <I name="ChevronDown" size={16} />
         <span className="sr-only">Ver detalles del cierre</span>
       </button>
@@ -51,14 +54,14 @@ export function ContextoMovil({ p, children }: { p: Panel; children: React.React
         <Modal
           kind="hoja"
           title="Cierre de obra"
-          sub={p.calculo.obra + ' · Datos simulados'}
+          sub={obra}
           close={() => abrir(false)}
         >
           <dl className="detalle-cierre">
             <div>
               <dt>Corte</dt>
               <dd>
-                {fecha(p.calculo.corte, true)} · v{p.version}
+                {fecha(p.calculo.corte, true)}
               </dd>
             </div>
             <div>
@@ -66,9 +69,9 @@ export function ContextoMovil({ p, children }: { p: Panel; children: React.React
               <dd>CLP sin IVA</dd>
             </div>
             <div>
-              <dt>Alternativa</dt>
+              <dt>Dotación</dt>
               <dd>
-                {p.activo.id} · {p.activo.personas} personas
+                {p.activo.personas} personas en P165
               </dd>
             </div>
             <div>
@@ -76,7 +79,6 @@ export function ContextoMovil({ p, children }: { p: Panel; children: React.React
               <dd>{children}</dd>
             </div>
           </dl>
-          <p>Roles simulados. Solo jefatura decide.</p>
         </Modal>
       )}
     </>
@@ -84,23 +86,17 @@ export function ContextoMovil({ p, children }: { p: Panel; children: React.React
 }
 
 // El acceso fijo solo navega. Ninguna transición por sí sola guarda una respuesta.
-function siguiente({ p, ir, verPartida, verDireccion, vista }: Props): [string, () => void] {
+function siguiente({ p, ir, verPartida, verDireccion, vista }: Props): [string, () => void] | null {
   const { fase, partida, tareas } = p.investigacion
+  if (vista !== 'Controller' || tareas.length) return null
   if (fase === 'Control registrado') return ['Ver bitácora', () => ir('Bitácora')]
-  if (fase === 'Cambio de ruta' && partida && !tareas.length) {
-    if (vista !== 'Controller') return ['Revisar ' + partida, () => ir('Controller')]
+  if (fase === 'Para jefatura') return ['Revisar para decidir', () => ir('Decisión', 'rol-ensayo')]
+  if (fase === 'Cambio de ruta' && partida) {
     if (p.estado.restriccion === 'no')
       return ['Ver gemelo de Dirección', () => verDireccion(partida)]
     return ['Ver partida ' + partida, () => verPartida(partida)]
   }
-  if (fase === 'Para jefatura') return ['Revisar para decidir', () => ir('Decisión', 'rol-ensayo')]
-  if (fase === 'Seguimiento' || fase === 'Falta acta')
-    return ['Registrar acta', () => ir('Controller', 'solicitudes')]
-  if (fase === 'Recopilar evidencia') return ['Revisar respaldos', () => ir('Controller')]
-  if (fase === 'Cambio de ruta') return ['Revisar restricción', () => ir('Controller')]
-  if (tareas.length || fase === 'Sin refuerzo')
-    return [mensajeController(p).accion, () => ir('Controller')]
-  return [mensajeController(p).accion, () => ir('Decisión')]
+  return null
 }
 
 export function PieMovil(props: Props) {
@@ -108,12 +104,7 @@ export function PieMovil(props: Props) {
   const [mas, abrir] = useState(false)
   const pie = useRef<HTMLDivElement>(null)
   const indice = principales.indexOf(vista)
-  const [titulo, continuar] = siguiente(props)
-  const cierre =
-    vista === 'Controller' &&
-    !p.investigacion.tareas.length &&
-    ['Para jefatura', 'Control registrado', 'Cambio de ruta'].includes(p.investigacion.fase)
-  const acceso = cierre || vista === 'Partidas' || (vista === 'Bitácora' && !p.estado.control)
+  const acceso = props.lector ? null : siguiente(props)
 
   useLayoutEffect(() => {
     const barra = pie.current!
@@ -143,13 +134,12 @@ export function PieMovil(props: Props) {
 
   return (
     <>
-      <div ref={pie} className="pie-movil" data-cierre={cierre || undefined}>
-        {acceso && !props.lector && (
+      <div ref={pie} className="pie-movil" data-cierre={acceso ? true : undefined}>
+        {acceso && (
           <div className="accion-movil">
             <span>{resultado(p.activo)}</span>
-            <button className="vbtn primary" onClick={continuar}>
-              {titulo}
-              <I name="ArrowRight" size={17} />
+            <button className="vbtn primary" onClick={acceso[1]}>
+              {acceso[0]}
             </button>
           </div>
         )}
@@ -181,7 +171,6 @@ export function PieMovil(props: Props) {
         <Modal
           kind="hoja"
           title="Más opciones"
-          sub={p.calculo.obra + ' · Datos simulados'}
           close={() => abrir(false)}
         >
           <div className="otras-vistas">
