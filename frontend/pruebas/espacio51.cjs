@@ -4,6 +4,61 @@ const assert = require('node:assert/strict')
 const base = process.env.PANEL_TEST
 assert.equal(base, 'http://127.0.0.1:18895')
 assert.equal(process.env.ENSAYO_TEMPORAL, 'SI')
+
+async function probarVariaciones(p, click) {
+  const guardar = async (ruta, accion) => {
+    const [respuesta] = await Promise.all([p.waitForResponse(base + '/api/' + ruta), accion()])
+    assert.equal(respuesta.status(), 200)
+    const cierre = await respuesta.json()
+    await p.locator('.superior51[data-version="' + cierre.version + '"]').waitFor()
+    return cierre
+  }
+  await click('Abrir demo')
+  await click('Nuevo ensayo')
+  await guardar('accion', () => click('Restaurar base'))
+  await p.locator('.detalles51 summary').click()
+  const doce = await guardar('accion', () => p.getByRole('radio', { name: '12', exact: true }).click())
+  const { ac, etc } = doce.calculo.partidas.find((fila) => fila.id === 'P019')
+  const nota = p.getByRole('region', { name: 'Nota del Controller' })
+  const titulo = nota.getByRole('heading')
+  assert.equal(await titulo.innerText(), '+$800.000 frente a 8 personas')
+  // En la última carga se traspasan $10.000 de costo pendiente a real sin cambiar el total.
+  const pendientes = 'Faltan 4 respaldos para comprometer el 31 de agosto'
+  for (const [real, restante, variacion, mensaje] of [
+    [ac, etc - 500000, 500000, '+$500.000 frente a la carga anterior'],
+    [ac, etc, -500000, '−$500.000 frente a la carga anterior'],
+    [ac + 10000, etc - 10000, 0, pendientes],
+  ]) {
+    await click('Importar')
+    await p.getByLabel('Adjuntar archivos').setInputFiles({
+      name: 'costos-simulados.csv',
+      mimeType: 'text/csv',
+      buffer: Buffer.from(`partida_id,ac_clp,etc_clp\nP019,${real},${restante}\n`),
+    })
+    await click('Ver vista previa')
+    const cierre = await guardar('aplicar', () => click('Aplicar al cierre'))
+    assert.equal(cierre.historial[0].detalle.impacto.utilidad, variacion)
+    assert.equal(await titulo.innerText(), mensaje)
+  }
+  await p.reload()
+  assert.equal(await titulo.innerText(), pendientes)
+  const form = p.locator('.inv-solicitud form:visible')
+  for (const [n, esperado] of [
+    'Faltan 3 respaldos para comprometer el 31 de agosto',
+    'Faltan 2 respaldos para comprometer el 31 de agosto',
+    'Falta 1 respaldo para comprometer el 31 de agosto',
+    'Pendiente de jefatura',
+  ].entries()) {
+    await click('Revisar respaldos')
+    await form.locator('input[value=si]').locator('..').click()
+    await form.locator('input[name=referencia]').fill('Respaldo simulado ' + (n + 1))
+    await guardar('accion', () => form.locator('button[type=submit]').click())
+    await click('Hoy')
+    assert.equal(await titulo.innerText(), esperado)
+  }
+  console.log('✓ Variaciones positiva, negativa y nula tras importar. Respaldos actualizados al confirmar')
+}
+
 async function prueba() {
   const browser = await chromium.launch({ executablePath: process.env.CHROME })
   try {
@@ -369,8 +424,9 @@ async function prueba() {
     await btn('Abrir demo').waitFor()
     assert.equal((await estado()).version, actualizado.version)
     assert.equal(ctx.pages().length, 1)
-    assert.deepEqual(errores, [])
     console.log('✓ Cuatro cortes, consulta ejecutiva local e historial sin modificar la demo')
+    await probarVariaciones(p, click)
+    assert.deepEqual(errores, [])
   } finally {
     await browser.close()
   }
