@@ -457,53 +457,73 @@ def orientar(balance, disponibles):
     )
 
 
-def informe(balance, hechos, texto="", *, revalidados=False, incluir_estados=True):
-    """Registro de comprobaciones para el caso en que no se puede publicar una conclusión."""
-    # Preservar las frases del agente con fuentes respaldadas aunque
-    # comparta una línea con otra comparación. No cortar a mitad de frase.
-    validas = {r for m in balance if m["estado"] == "confirmada" for r in m["referencias"]}
-    validas -= {
-        r for m in balance if m["estado"] not in ("confirmada", "sin_cotizacion") for r in m["referencias"]
-    }
-    lineas = []
-    publicadas = set()
+def _medida(h):
+    campo = h["indicador"].replace("_", " ")
+    valor = h.get("valor")
+    unidad = h.get("unidad", "")
+    if campo == "atraso":
+        return f"Atraso de {valor} días"
+    if campo == "entrega":
+        return f"Entrega proyectada para {valor}"
+    return " · ".join(str(v) for v in (h.get("partida"), h.get("orden"), h.get("corte"),
+                                         campo, valor, unidad if unidad != campo else "")
+                       if v is not None and v != "")
+
+
+def informe(balance, hechos, texto="", *, revalidados=False, incluir_estados=True, metas=(), pasos=()):
+    """Conservar las mediciones comprobadas aunque varias metas compartan una cita."""
+    por_ref = defaultdict(list)
+    for item in balance:
+        for ref in item["referencias"]:
+            por_ref[ref].append(item)
+    # Una frase libre no se puede atribuir por su cita cuando hay varias metas.
+    # En ese caso reconstruir únicamente las hojas comprobadas de cada objetivo.
+    exclusivas = {ref for ref, items in por_ref.items()
+                  if sum(m["estado"] == "confirmada" for m in items) == 1
+                  and all(m["estado"] in ("confirmada", "sin_cotizacion") for m in items)}
+    lineas, cubiertos = [], set()
     for linea in texto.splitlines():
-        partes = re.split(r"(?<=\]\.)\s+|(?<=\.\])\s+", linea)
-        seguras = []
-        for parte in partes:
+        for parte in re.split(r"(?<=\]\.)\s+|(?<=\.\])\s+", linea):
             citas = set(re.findall(r"\[(E[0-9]+)\]", parte))
-            if citas and citas <= validas:
-                seguras.append(parte)
-                publicadas.update(citas)
-        if seguras:
-            lineas.append(" ".join(seguras))
-    if incluir_estados and not lineas:
-        lineas.append("Investigación parcial. Revisa los resultados por objetivo.")
-    # El panel oculta las líneas técnicas O1, O2… en la vista breve.
+            if citas and citas <= exclusivas:
+                lineas.append(parte)
+                cubiertos.update(m["id"] for r in citas for m in por_ref[r] if m["estado"] == "confirmada")
     if any(item["estado"] == "memoria_desactivada" for item in balance):
         lineas.append("Memoria documental desactivada. No se pudo verificar la documentación pendiente.")
+    planes = {m["id"]: m for m in metas}
+    cierres = {p["solicitud"]["referencia"]: p["datos"]["C01"] for p in pasos
+               if p["solicitud"]["herramienta"] == "cierre" and "C01" in p["datos"]}
     for item in balance:
         refs = item["referencias"]
-        if item["estado"] == "confirmada" and publicadas.intersection(refs):
+        if item["estado"] != "confirmada":
+            if incluir_estados:
+                lineas.append(item["id"] + " · " + item["detalle"] + " " + " ".join("[" + r + "]" for r in refs))
             continue
-        if incluir_estados:
-            lineas.append(item["id"] + " · " + item["detalle"] + " " + " ".join("[" + r + "]" for r in refs))
-        if item["estado"] == "confirmada":
-            for ref in refs:
-                # Una referencia puede sostener un indicador y carecer de otro.
-                # Sin prosa solo llegan hechos revalidados de metas confirmadas.
-                if (not revalidados and ref not in validas) or ref in publicadas:
+        meta = planes.get(item["id"])
+        for ref in refs:
+            if ref in exclusivas and item["id"] in cubiertos:
+                continue
+            pendientes = cierres.get(ref, {}).get("condiciones_pendientes", [])
+            if pendientes and re.search(r"restriccion|condicion|respaldo", normalizar(item.get("objetivo", ""))):
+                linea = "Falta confirmar " + ", ".join(pendientes) + f" [{ref}]."
+                if linea not in lineas:
+                    lineas.append(linea)
+                cubiertos.add(item["id"])
+            for h in hechos.get(ref[1:], []):
+                if meta and meta.get("indicador"):
+                    if not indicador(meta, h["indicador"]) or revisar(
+                        meta, pasos, [ref[1:]], {ref[1:]: [h]}
+                    )["estado"] != "confirmada":
+                        continue
+                elif not revalidados and any(m["estado"] != "confirmada" for m in por_ref[ref]):
                     continue
-                publicadas.add(ref)
-                for h in hechos.get(ref[1:], [])[:8]:
-                    lineas.append(
-                        " · ".join(
-                            str(h[k])
-                            for k in ("partida", "orden", "corte", "indicador", "valor", "unidad")
-                            if h.get(k) and not (k == "unidad" and h[k] == h["indicador"])
-                        )
-                        + " ["
-                        + ref
-                        + "]"
-                    )
+                linea = _medida(h) + f" [{ref}]."
+                if linea not in lineas:
+                    lineas.append(linea)
+                cubiertos.add(item["id"])
+        if item["id"] not in cubiertos:
+            tema = item.get("objetivo", "este objetivo").strip().rstrip(".")
+            lineas.append(f"Hay respaldo para «{tema}». Revisa el detalle para ver la fuente.")
+    if incluir_estados and not cubiertos:
+        lineas.insert(0, "Investigación parcial. Revisa los resultados por objetivo.")
     return "\n".join(lineas)
