@@ -12,6 +12,7 @@ import resguardo
 import evidencia_obra
 import documentos
 import decisiones
+import dialogo_obra
 import gateway
 import extraccion_obra
 import indice_obra
@@ -42,6 +43,7 @@ def preparar(con):
             id INTEGER PRIMARY KEY, obra INTEGER NOT NULL, cuenta INTEGER NOT NULL,
             partida TEXT NOT NULL, turno TEXT NOT NULL);
         CREATE INDEX IF NOT EXISTS por_hilo ON dialogos(obra,cuenta,partida,id);
+        CREATE INDEX IF NOT EXISTS por_dialogo ON dialogos(obra,cuenta,partida,json_extract(turno,'$.hilo'),id);
     """)
     memoria_cartera.preparar(con)
     correcciones.preparar(con)
@@ -384,8 +386,7 @@ def vista(con,b,u,o,p,registros):
     indice["productividad"] = productividad.estado(con,b["id"],p,registros)
     indice["costo"] = indice_costo.estado(con,b["id"])
     indice["validacion"] = validacion_plazo.evaluar(muestras)
-    chat = [dict(json.loads(r["turno"]),id=r["id"]) for r in con.execute("""SELECT id,turno FROM dialogos
-        WHERE obra=? AND cuenta=? AND partida=? ORDER BY id DESC LIMIT 20""",(b["id"],u["id"],p["codigo"]))]
+    chat = dialogo_obra.leer(con,u["id"],b["id"],p["codigo"],dialogo_obra.hilo(b),20)
     return dict(id=b["id"],revision=b["revision"],partida=p["codigo"],cursor=entrada(registros),
                 costo_pendiente=indice_costo.pendiente(registros),
                 muestras=muestras, intervenciones=efectividad.comparar(muestras,p),
@@ -394,7 +395,7 @@ def vista(con,b,u,o,p,registros):
                 gemelos=fichas,alertas=alertas,registros=registros,abierta=compromiso,
                 sugerencias=sugerencias.partida(o,p,alertas,compromiso,tareas,conflictos),
                 tareas=tareas,conflictos=conflictos,reemplazos=reemplazos,
-                pendientes=sum(not r["verificada"] for r in registros),chat=chat[::-1],roles=ROLES,
+                pendientes=sum(not r["verificada"] for r in registros),chat=chat,roles=ROLES,
                 preferencia=memoria_cartera.preferencia(con,u["id"],b["id"],p["codigo"]),
                 proveedores=gateway.opciones(),
                 **correcciones.vista(con,dict(b,partida=p["codigo"]),u,registros))
@@ -422,15 +423,8 @@ def consultar(b,v,revisar,sid):
 
     catalogo["memoria_partida"] = harness.Herramienta(
         "Resumen de actas, discrepancias y alertas de la partida seleccionada.",{},(),memoria,"MEM")
-    historial = []
-    objetados = {c["turno"] for c in v["correcciones"] if c["propia"] and c["estado"] not in ("rechazada","revocada")}
-    for t in v["chat"][-4:]:
-        if t["id"] in objetados:
-            continue
-        if (t.get("nativo") and resguardo.reutilizable(t) and t["revision"] == v["revision"] and t["cursor"] == v["cursor"]
-                and t["proveedor"] == proveedor):
-            historial.extend([dict(role="user",content=t["pregunta"]),
-                              dict(role="assistant",content=t["conclusion"])])
+    hilo = dialogo_obra.hilo(b)
+    historial = dialogo_obra.historial(v,proveedor,hilo,compartir)
     solicitud = f"Partida seleccionada {v['partida']}. {pregunta}"
     if v.get("preferencia"):
         formato = v["preferencia"]["formato"]
@@ -466,7 +460,7 @@ def consultar(b,v,revisar,sid):
                           ronda=paso["ronda"],dato=json.dumps(paso["datos"],ensure_ascii=False)))
     return dict(pregunta=pregunta,proveedor=proveedor,revision=v["revision"],cursor=v["cursor"],
                 suficiencia=resultado.get("suficiencia",[]), parcial=resultado.get("parcial"),
-                compartir_texto=compartir,citas_actas=citas,
+                compartir_texto=compartir,citas_actas=citas,hilo=hilo,
                 nativo=True,metas=resultado["metas"],conclusion=resultado["texto"],aclaracion=resultado["aclaracion"],
                 llamadas=resultado["llamadas"],pasos=pasos,referencias=resultado["referencias"])
 
@@ -505,6 +499,8 @@ def operar(b,sid):
         v = vista(con,b,u,o,p,registros)
     if accion!="chat":
         return v
+    exigir(b.keys() <= {"id","revision","partida","accion","cursor","pregunta","proveedor",
+                        "consentimiento","compartir_texto","hilo"}, "Revisa los campos de la consulta.")
     # No retener bloqueos mientras el proveedor planifica y ordena la evidencia.
     turno = consultar(b,v,revisar,sid)
     with closing(gestion.conectar()) as con,con:
