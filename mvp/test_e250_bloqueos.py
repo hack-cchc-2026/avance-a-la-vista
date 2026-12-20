@@ -137,6 +137,40 @@ class Investigacion(unittest.TestCase):
         self.assertEqual(r["parcial"], "plan_invalido")
         self.assertFalse(r["pasos"])
 
+    def test_p41_sin_cita_pide_el_respaldo_del_objetivo_y_conserva_las_fuentes(self):
+        m = dict(objetivo="Costo directo del 2030-06-02", herramientas=["consultar_administracion"])
+        consulta = llamadas(peticion("c", "consultar_administracion", partida="TAB"),
+                            peticion("b", "buscar_grail", consulta="costos"))
+        fallo = fin("Revisar la información [E2].")
+        r = self.ejecutar(P41, [plan(m), conforme(), consulta, *[fallo] * 3], rondas=2)
+        self.assertEqual(r["parcial"], "rondas")
+        self.assertEqual(r["suficiencia"][0]["estado"], "sin_cita")
+        self.assertEqual(r["referencias"], ["E1"])
+        self.assertNotIn("O1", r["texto"])
+        self.assertNotIn("Falta citar", r["texto"])
+        self.assertNotIn("Qué fecha", r["texto"])
+        self.assertIn("documento o folio", r["texto"])
+        self.assertIn(m["objetivo"], r["texto"])
+        self.assertIn(harness.CIERRE_PARCIAL, [m["content"] for m in self.modelo.call_args.args[1]])
+
+    def test_p50_sin_coincidencias_prefiere_la_pregunta_del_agente(self):
+        aclarar = "¿En qué ficha puedo comprobar los gastos generales de ese corte?"
+        consulta = llamadas(peticion("b", "buscar_grail", consulta="ficha económica"))
+        r = self.ejecutar(P50, [
+            plan(ARCHIVO), conforme(), consulta, fin("Revisar antecedentes [E1].\n" + aclarar),
+        ], rondas=2)
+        self.assertEqual(r["parcial"], "rondas")
+        self.assertEqual(r["suficiencia"][0]["estado"], "sin_resultados")
+        self.assertEqual(r["texto"], aclarar)
+        self.assertEqual(r["referencias"], ["E1"])
+
+    def test_no_copiar_citas_del_plan_ni_montos_ajenos_en_la_aclaracion(self):
+        metadato = {"estado": "sin_hecho", "objetivo": "El costo es 987654 [E9]"}
+        aclarar = harness._pedir_respaldo("¿Confirmas el costo 987654?", [metadato], P41)
+        self.assertNotIn("987654", aclarar)
+        self.assertNotIn("E9", aclarar)
+        self.assertIn("documento o folio", aclarar)
+
     def test_parametros_invalidos_consumen_accion_sin_consulta_ni_cita(self):
         invalida = llamadas(peticion("x", "reconstruir_actas", fecha_hecho="2030-06-16"))
         r = self.ejecutar(P50, [plan(ARCHIVO), conforme(), invalida, ACTAS], max_acciones=1)

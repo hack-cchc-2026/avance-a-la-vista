@@ -76,6 +76,13 @@ CLP enteros sin separadores de miles. Responde de forma concisa en texto plano c
 En seguimientos conserva los supuestos vigentes salvo cambio solicitado. Explicita los porcentajes
 aplicados y compara los importes bajo esos supuestos. Indica lo que falta y evita inventar cifras. No expongas razonamiento interno."""
 
+CIERRE_PARCIAL = """Cierra la consulta con los hallazgos de este turno. Para un cálculo, conserva
+los componentes que sí tienen respaldo y cita cada uno. No publiques un total sin verificar.
+Si queda un objetivo pendiente, termina con una sola pregunta breve en línea separada, entre
+¿ y ?, sobre el documento, folio o dato concreto que permitiría verificarlo. Evita pedir
+información ya indicada por el usuario, como una fecha de corte. La pregunta no debe contener
+afirmaciones, referencias de herramientas, cantidades nuevas ni códigos internos del plan."""
+
 
 def serializar(obj):
     return json.dumps(obj, ensure_ascii=False, allow_nan=False, sort_keys=True)
@@ -165,6 +172,27 @@ def _hallazgos(textos, evidencias, metas, pasos, control):
                         and h not in firmes.setdefault(ref[1:], [])):
                     firmes[ref[1:]].append(h)
     return balance, firmes
+
+
+def _pedir_respaldo(texto, balance, pregunta):
+    """Preferir la pregunta pública del agente sin copiar el resto del borrador."""
+    def admisible(s):
+        return (cobertura.publico(s, 300) and not re.search(r"[\[\]«»]|\bO\d+\b", s)
+                and set(CIFRA.findall(s)) <= set(CIFRA.findall(pregunta))
+                and set(FECHA.findall(s)) <= set(FECHA.findall(pregunta)))
+
+    if texto and texto.strip():
+        ultima = texto.strip().splitlines()[-1].lstrip(" -•")
+        if admisible(ultima) and re.fullmatch(r"¿[^¿?]+\?", ultima):
+            return ultima
+    # Si el modelo agotó sus turnos, pedir solo la fuente de la primera
+    # meta pendiente. Los estados y las referencias siguen en la traza.
+    for m in balance:
+        objetivo = m["objetivo"].strip(" ¿?")
+        if (m["estado"] != "confirmada" and admisible(objetivo)
+                and not re.search(r"[¿?]", objetivo)):
+            return f"¿Qué documento o folio puedo consultar para verificar «{objetivo}»?"
+    return "¿Qué documento o folio puedo consultar para comprobar el dato pendiente?"
 
 
 class _FinDePresupuesto(Exception):
@@ -283,6 +311,8 @@ def _investigar(pregunta, historial, catalogo, vigente, *, proveedor="deepseek",
                 "de personas y cita cada simulación al comparar. Si alguna no está admitida, "
                 "responde solo con una pregunta entre ¿ y ? sin citas ni afirmaciones.")
     borrador = ""
+    obra_propia = bool(metas and "simular_dotacion" not in catalogo and "leer_adjunto" not in catalogo)
+    cierre_orientado = False
 
     def parcial(motivo, balance=None, hechos=None, texto="", pregunta_pendiente="", descartado=""):
         vigente()
@@ -294,21 +324,22 @@ def _investigar(pregunta, historial, catalogo, vigente, *, proveedor="deepseek",
             control()
         balance = balance or suficiencia.evaluar(metas, pasos, personas=objetivos)
         hechos = hechos or {}
-        if motivo == "herramienta_rechazada" and not pregunta_pendiente:
-            pregunta_pendiente = (
-                "¿Qué fecha de corte o número de promesa debo usar para consultar las actas?"
-                if recuperacion.rechazada == "reconstruir_actas"
-                else "¿Puedes precisar la partida y el corte para comprobar el dato pendiente?"
-            )
-        if motivo == "cita_invalida":
-            pregunta_pendiente = "¿Puedes indicar el documento o la fuente que respalda el dato pendiente?"
+        pedir = obra_propia and motivo in ("rondas", "acciones", "fuentes", "herramienta_rechazada", "cita_invalida")
+        if (motivo == "herramienta_rechazada" and not pregunta_pendiente and not texto
+                and recuperacion.rechazada == "reconstruir_actas" and not FECHA.search(pregunta)):
+            pregunta_pendiente = "¿Qué fecha de corte o número de promesa debo usar para consultar las actas?"
+        if pedir:
+            pregunta_pendiente = _pedir_respaldo(pregunta_pendiente or texto, balance, pregunta)
+        elif motivo == "herramienta_rechazada" and not pregunta_pendiente:
+            pregunta_pendiente = "¿Puedes precisar la partida y el corte para comprobar el dato pendiente?"
         refs = list(dict.fromkeys(ref for m in balance for ref in m["referencias"]))
         for ref, filas in hechos.items():
             if "E"+ref in refs:
                 pasos[int(ref)-1]["hechos"] = filas
-        informe = suficiencia.informe(balance, hechos, texto, revalidados=bool(revalidar and hechos))
+        informe = suficiencia.informe(balance, hechos, texto, revalidados=bool(revalidar and hechos),
+                                      incluir_estados=not pedir)
         if pregunta_pendiente:
-            informe = informe + "\n" + pregunta_pendiente if pasos else pregunta_pendiente
+            informe = informe + "\n" + pregunta_pendiente if pasos and informe else pregunta_pendiente
         return evento("resultado", nativo=True, metas=metas, cobertura=[], suficiencia=balance,
                       parcial=motivo, texto=informe, pasos=pasos,
                       llamadas=registro, fuentes=list(dict.fromkeys(evidencias[r[1:]]["codigo"] for r in refs)),
@@ -332,6 +363,9 @@ def _investigar(pregunta, historial, catalogo, vigente, *, proveedor="deepseek",
                 "Finaliza el informe. Las herramientas ya se ejecutaron en este turno. "
                 "Usa los resultados de este turno y respeta sus límites de verificación. "
                 "Responde con los datos obtenidos y sus citas sin solicitar más herramientas.")))
+        if obra_propia and not disponibles and not cierre_orientado:
+            mensajes.append(dict(role="system", content=CIERRE_PARCIAL))
+            cierre_orientado = True
         try:
             respuesta = gateway.turno(proveedor, list(mensajes), disponibles, archivo=archivo,
                                        registro=registro, timeout=min(25, control()))
@@ -352,7 +386,7 @@ def _investigar(pregunta, historial, catalogo, vigente, *, proveedor="deepseek",
             try:
                 vinculados = {}
                 refs = verificar(texto, evidencias, vinculados)
-                if not refs and (recuperacion.rechazada or borrador):
+                if not refs and (recuperacion.rechazada or borrador or (obra_propia and pasos)):
                     yield parcial("fuentes", pregunta_pendiente=texto)
                     return
                 if refs and "leer_adjunto" in catalogo:

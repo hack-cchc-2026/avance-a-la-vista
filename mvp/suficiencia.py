@@ -283,7 +283,7 @@ def orientar(balance, disponibles):
     )
 
 
-def informe(balance, hechos, texto="", *, revalidados=False):
+def informe(balance, hechos, texto="", *, revalidados=False, incluir_estados=True):
     """Registro de comprobaciones para el caso en que no se puede publicar una conclusión."""
     # Preservar las frases del agente con fuentes respaldadas aunque
     # comparta una línea con otra comparación. No cortar a mitad de frase.
@@ -303,13 +303,14 @@ def informe(balance, hechos, texto="", *, revalidados=False):
                 publicadas.update(citas)
         if seguras:
             lineas.append(" ".join(seguras))
-    if not lineas:
+    if incluir_estados and not lineas:
         lineas.append("Investigación parcial. Revisa los resultados por objetivo.")
     for item in balance:
         refs = item["referencias"]
         if item["estado"] == "confirmada" and publicadas.intersection(refs):
             continue
-        lineas.append(item["id"] + " · " + item["detalle"] + " " + " ".join("[" + r + "]" for r in refs))
+        if incluir_estados:
+            lineas.append(item["id"] + " · " + item["detalle"] + " " + " ".join("[" + r + "]" for r in refs))
         if item["estado"] == "confirmada":
             for ref in refs:
                 # Una referencia puede sostener un indicador y carecer de otro.
