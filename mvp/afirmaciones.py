@@ -150,6 +150,12 @@ def extraer(dato, ruta="", partida="", corte="", u="", historico=False, campo=""
             situacion = dato["estado"]
         acta = dato.get("tipo") == "acta" and str(fuente).startswith("memoria_obra:")
         if acta:
+            if (dato.get("estado") == "vigente" and not dato.get("truncado") and dato.get("fragmento")
+                    and isinstance(ubicacion, dict) and ubicacion.get("ref") == dato["fragmento"]
+                    and dato.get("folio") and ubicacion.get("folio") == dato["folio"]):
+                for codigo in dict.fromkeys(alcance_obra.NC.findall(dato.get("contenido") or "")):
+                    yield Hecho(ruta + "/contenido", partida, "registro_documental", codigo.upper(), "",
+                                corte, situacion, historico, orden=codigo.upper(), folio=dato["folio"])
             if importe := respaldo_contrato.extraer(dato):
                 codigo, valor = importe
                 yield Hecho(ruta + "/contenido", partida, "subcontrato_clp", valor, "clp",
@@ -233,6 +239,9 @@ def extraer(dato, ruta="", partida="", corte="", u="", historico=False, campo=""
             indicador = "entrega" if re.search(r"\b(entrega|recepcion)\b", linea) else campo
             yield Hecho(ruta, p, indicador, f, "", fecha, situacion, historico)
         limpia = FECHA.sub(" ", linea)
+        if campo == "texto_acta":
+            for patron in (alcance_obra.NC, alcance_obra.PARTIDA_W, alcance_obra.SC):
+                limpia = patron.sub(" ", limpia)
         for m in NUMERO.finditer(limpia):
             if limpia[: m.start()].endswith("#"):
                 continue
@@ -296,6 +305,27 @@ def separar(bloque, codigos):
             yield parte, next(iter(ids), "")
 
 
+def referencias_documentales(normal, entidad, disponibles, vincular):
+    # Los sufijos de códigos no son cantidades. Acreditar el vínculo
+    # con la fila documental antes de comprobar cualquier medición.
+    registros = {c.upper() for c in alcance_obra.NC.findall(normal)}
+    partidas = {c.upper() for c in alcance_obra.PARTIDA_W.findall(normal)}
+    if partidas:
+        if len(partidas) != 1 or not any(h.partida.upper() in partidas for _, h in disponibles):
+            raise ValueError("Comprueba la partida y su fuente antes de citarla.")
+        normal = alcance_obra.PARTIDA_W.sub(" ", normal)
+    if registros:
+        folios = {c.upper() for c in re.findall(r"\bd\d+\b", normal)}
+        opciones = [(k, h) for k, h in disponibles if h.indicador == "registro_documental"
+                    and registros == {h.orden} and (not entidad or entidad == h.partida.upper())
+                    and (not folios or folios == {h.folio.upper()})]
+        vincular(opciones, "registro de no conformidad, partida y folio")
+        filas = {(k, h.ruta.rsplit("/", 1)[0]) for k, h in opciones}
+        disponibles = [(k, h) for k, h in disponibles if (k, h.ruta.rsplit("/", 1)[0]) in filas]
+        normal = alcance_obra.NC.sub(" ", normal)
+    return normal, disponibles
+
+
 def asociar(texto, evidencias, cifras):
     """Devuelve por cita las rutas de hechos que sustentan el texto precedente."""
     hechos = {k: list(extraer(v["datos"], partida=v.get("partida", ""))) for k, v in evidencias.items()}
@@ -355,16 +385,19 @@ def asociar(texto, evidencias, cifras):
             subcontrato = respaldo_contrato.menciona(normal)
             original = normal
             normal = alcance_obra.SC.sub(" ", normal)
+            fuentes = disponibles
+            if obra_propia:
+                normal, fuentes = referencias_documentales(normal, entidad, disponibles, vincular)
             ordenes = set(re.findall(r"\bOC-\d+\b", normal.upper()))
             if len(ordenes) > 1:
                 raise ValueError("Separa las órdenes y cita sus fuentes individualmente.")
-            if ordenes and not any(h.orden in ordenes for _, h in disponibles):
+            if ordenes and not any(h.orden in ordenes for _, h in fuentes):
                 raise ValueError("La orden no está respaldada por la cita.")
             normal = re.sub(r"\boc-\d+\b", " ", normal)
             vigencia = re.search(r"\b(hoy|vigente|actualmente|actual)\b", normal)
             contexto = [
                 (k, h)
-                for k, h in disponibles
+                for k, h in fuentes
                 if (not entidad or h.partida.upper() == entidad)
                 and (not ordenes or h.orden in ordenes)
                 and not (h.historico and vigencia)
@@ -472,6 +505,7 @@ def asociar(texto, evidencias, cifras):
                     (k, h)
                     for k, h in candidatos
                     if not FECHA.fullmatch(h.valor)
+                    and h.indicador != "registro_documental"
                     and (h.indicador != "subcontrato_clp" or campo == h.indicador)
                     and (
                         respaldo_bodega.cantidad_exacta(m[0], h.valor)

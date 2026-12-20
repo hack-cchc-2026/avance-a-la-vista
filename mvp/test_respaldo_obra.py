@@ -88,6 +88,26 @@ class Citas(unittest.TestCase):
             resultado, _ = verificar(dict(meta, estado=estado), "consultar_terreno", datos, texto, partida="INST")
             self.assertEqual(resultado, esperado)
 
+    def test_codigo_documental_y_partida_no_son_mediciones(self):
+        fila = acta("D14", partida="W3-001",
+                    contenido="Registro NC-1 de W3-001. Cierre de señalización, sin recepción de cantidades.",
+                    ubicacion=dict(corte=FECHA, ref="F4", folio="D14", asunto="Calidad"))
+        otra = dict(fila, contenido="Registro NC-10 de W3-001. No se pudo inspeccionar.")
+        meta = dict(id="O1", objetivo="Alcance de la no conformidad", partida="W3-001",
+                    herramientas=["buscar_grail"], identificador="NC-1")
+        texto = "En W3-001, NC-1 se limita a señalización según D14 [E1]."
+        estado, hechos = contrastar(meta, texto, otra, fila)
+        self.assertEqual(estado, "solo_cita")
+        self.assertEqual([(h["ruta"], h["valor"]) for h in hechos["1"]],
+                         [("/evidencias/1/contenido", "NC-1")])
+        with self.assertRaises(ValueError):
+            contrastar(meta, "Se recibió 1 punto de NC-1 en W3-001 [E1].", fila)
+        for error in (texto.replace("D14", "D15"), texto.replace("NC-1", "NC-11"),
+                      texto.replace("W3-001", "W3-011")):
+            with self.subTest(frase=error), self.assertRaises(ValueError):
+                contrastar(meta, error, fila)
+        self.assertNotEqual(contrastar(dict(meta,indicador="aceptado"), texto, fila)[0], "confirmada")
+
     def test_presupuesto_no_confirma_el_subcontrato_con_o_sin_coincidencia(self):
         meta = dict(id="O1", objetivo="Verificar el valor vigente del subcontrato de la partida INST.",
                     herramientas=["consultar_administracion"], partida="INST")

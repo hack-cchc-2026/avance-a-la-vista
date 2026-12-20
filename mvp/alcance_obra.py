@@ -7,8 +7,11 @@ from archivo import normalizar
 
 
 GUIA = """Para metas numéricas incluye el indicador y la unidad conocida. Si se solicitó una
-fecha concreta usa fecha ISO, para un folio explícito usa folio y para un estado solicitado
-usa estado. Omite filtros desconocidos. El valor de un subcontrato exige una meta con
+fecha concreta usa fecha ISO. Reserva folio para el folio del documento. El código de una
+no conformidad, una orden o un subcontrato va en identificador. Una pregunta por el alcance
+de un acta, incluida una posible exclusión de cantidades, puede resolverse con la propia acta.
+Solo añade una meta de medición si se pide una cantidad. Para un estado solicitado usa estado.
+Omite filtros desconocidos. El valor de un subcontrato exige una meta con
 indicador subcontrato_clp, la partida y solo buscar_grail. Busca el contrato y su código en
 las actas. Ni presupuesto ni pagos acreditan el importe contratado.
 Para una hipótesis añade en condicion la frase literal de la petición que cambia el escenario.
@@ -17,13 +20,17 @@ Para simular_programa se requiere una meta exclusiva con partida, indicador y ob
 con dias y texto_dias, cita literal de la duración total en días. Si cambia el costo pendiente,
 incluye pendiente_clp y texto_pendiente con el importe literal. Nunca deduzcas una duración
 de una fecha, una urgencia o el momento de ejecución. Si el supuesto no se puede representar
-con las fuentes disponibles pide aclaración. No sustituyas un escenario económico por uno de plazo."""
+con las fuentes disponibles pide aclaración. No sustituyas un escenario económico por uno de plazo.
+La holgura del programa y el margen entre dos fechas de suministro son medidas distintas.
+Si el contexto admite ambas interpretaciones, pregunta a cuál se refiere antes de medir."""
 
 AUDITORIA = """Distingue importe contractual, presupuesto de partida, costo y pago. Un importe
 de subcontrato solo se acredita con su documento. Si la fuente anuncia subcontrato_clp,
 ese indicador representa el valor del subcontrato en CLP. El código y el folio son datos de
 procedencia que se buscan al ejecutar, no filtros que el usuario deba conocer de antemano.
 La moneda del indicador es la unidad del registro. No implica asumir un importe.
+Las fechas de suministro y la red de actividades definen holguras diferentes.
+Solicita aclaración si falta el referente y comprueba que se use la fuente adecuada.
 Comprueba que la meta preserve todo supuesto
 del usuario. El cierre observado no responde a una hipótesis. Una simulación necesita duración
 total explícita, misma partida y mismos costos. No interpretes una fecha como una duración.
@@ -43,6 +50,8 @@ DIAS = re.compile(r"(?<![\w.,+−-])(\d{1,4}|un|uno|una)\s+dias?\b")
 IMPORTE = r"(?:\d{1,3}(?:\.\d{3})+|\d{1,15})"
 PESOS = re.compile(rf"(?<![\w.,+−-])(?:(?:clp\b|\$)\s*({IMPORTE})(?!\w|[.,]\d)|({IMPORTE})\s*clp\b)")
 SC = re.compile(r"(?<![\w-])sc-[a-z0-9]+(?:-[a-z0-9]+)*(?![\w-])", re.I)
+NC = re.compile(r"(?<![\w-])nc-\d+(?![\w-])", re.I)
+PARTIDA_W = re.compile(r"(?<![\w-])w\d+-\d+(?![\w-])", re.I)
 VALOR = re.compile(r"\b(?:valor|precio|importe|monto|total|cuantia|cuanto vale)\b")
 SUPUESTO = re.compile(
     r"\b(?:si (?:se |el |la |los |las |hoy )?\w+|suponiendo|hipotetic[oa]|simulad[ao]|"
