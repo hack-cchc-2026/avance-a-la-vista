@@ -1,6 +1,5 @@
 """Inicia el panel P165 sobre el servidor local de OdinIA."""
 import argparse
-import contextlib
 import hashlib
 import importlib.util
 import json
@@ -9,7 +8,6 @@ import os
 from pathlib import Path
 import re
 import shutil
-import signal
 import subprocess
 import sys
 import threading
@@ -187,17 +185,15 @@ def main():
     nativo.atender = servir_con_panel(gestion.atender, estado_servicios)
 
     url = f"http://127.0.0.1:{args.puerto}/"
-    signal.signal(signal.SIGTERM, signal.default_int_handler)
     try:
-        with nativo.ThreadingHTTPServer(("127.0.0.1", args.puerto), nativo.Local) as servidor:
+        with nativo.Servidor(("127.0.0.1", args.puerto), nativo.Local) as servidor:
             gestion.preparar(supervisor.abrir)
             seguimiento.iniciar()
             supervisor.abrir("grail_obras.py")
             print(url, flush=True)
             if not args.sin_navegador:
                 threading.Timer(0.4, webbrowser.open, args=(url,)).start()
-            with contextlib.suppress(KeyboardInterrupt):
-                servidor.serve_forever()
+            servidor.servir()
     finally:
         supervisor.cerrar()
 
