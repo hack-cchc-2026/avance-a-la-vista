@@ -9,14 +9,19 @@ N = lectura_acta.ENTERO
 PRECIO = re.compile(rf"(?:reparacion|retrabajo)(?: integral)? a ({N}) clp por m2(?: observado)?(?:, .+)?")
 RECEPCION = re.compile(rf"(?:se aceptaron|aceptados) ({N}) m2 corregidos de ([\w -]{{1,64}}), adicionales al acta anterior")
 LOTE = re.compile(r"([\w ,\-]{1,120}) recibi(?:o|eron) (?:el )?lote ([a-z0-9-]{1,20})")
+DECLARACION = re.compile(rf"se informa correccion de ({N}) m2 de ([\w -]{{1,64}})")
 INDICADORES = {
     "instalado": "instalado", "aceptado": "aceptado", "observado": "observado",
     "tarifa_clp": "tarifa", "retrabajo_pendiente": "observado",
-    "costo_retrabajo_clp": "tarifa",
+    "costo_retrabajo_clp": "tarifa", "costo_observado_clp": "tarifa",
+    "observado_lote": "observado", "observado_lote_pct": "observado", "aceptado_pct": "aceptado",
+    "correccion_declarada": "declaracion", "recibido_adicional": "reinspeccion",
 }
 DESCRIPCION = (
     "Concilia en GRAIL las superficies instaladas, aceptadas y observadas, los lotes por sector "
     "y el retrabajo abierto de la partida. Solo resta correcciones recibidas por inspección. "
+    "Pasa lote para obtener su superficie observada y su % sobre el total original. "
+    "Separa corrección declarada de recepción adicional. Cita los operandos por separado. "
     "Costo previsto pendiente, nunca incurrido ni pagado. No acredita causas. "
     "Cita una cantidad por frase con concepto y unidad (m² o CLP). Indicadores: " + ", ".join(INDICADORES)
 )
@@ -42,6 +47,8 @@ def _leer(fila, partida):
             yield "tarifa", int(m[1].replace(".", ""))
         if rol in ("inspeccion", "ito") and "reinspeccion" in asunto and (m := RECEPCION.fullmatch(frase)):
             yield "adicional", (int(m[1].replace(".", "")), m[2])
+        if rol == "instalador" and (m := DECLARACION.fullmatch(frase)):
+            yield "declaracion", (int(m[1].replace(".", "")), m[2])
         if rol == "bodega" and (m := LOTE.fullmatch(frase)):
             for sector in re.split(r", | y ", m[1]):
                 yield "lote", (sector, m[2].upper())
@@ -51,7 +58,12 @@ def _fuente(f):
     return {k: f[k] for k in ("evento", "folio", "ref", "corte")}
 
 
-def conciliar(partida, grail):
+def _porcentaje(parte, total):
+    # Redondear una sola vez al centésimo de punto porcentual.
+    return round(100 * parte / total, 2)
+
+
+def conciliar(partida, grail, lote=None):
     salida = dict(tipo="retrabajo", partida=partida["codigo"], unidad="m²", estado=grail["estado"])
     if grail["estado"] not in ("verificada", "sin_resultados"):
         return salida
@@ -89,9 +101,9 @@ def conciliar(partida, grail):
     if (len(sectores) != len(base["observado"])
             or base["instalado"] - base["aceptado"] != observado):
         return conflicto("mediciones_y_sectores")
-    for (sector, lote), f in datos["lote"]:
+    for (sector, asignado), f in datos["lote"]:
         if sector in sectores:
-            if sectores[sector].setdefault("lote", lote) != lote:
+            if sectores[sector].setdefault("lote", asignado) != asignado:
                 return conflicto("lote")
             fuentes["lote_" + f["folio"]] = f
 
@@ -108,20 +120,36 @@ def conciliar(partida, grail):
         if f["corte"] <= corte_base or sector not in sectores or not 0 < n <= sectores[sector]["pendiente"]:
             return conflicto("reinspeccion")
         recibidas[identidad] = (n, sector, f["corte"])
-        fuentes["recepcion_" + identidad] = f
+        fuentes["reinspeccion" if len(recibidas) == 1 else "recepcion_" + identidad] = f
         sectores[sector]["pendiente"] -= n
 
     saldo = sum(d["pendiente"] for d in sectores.values())
+    if datos["declaracion"] and (declaracion := vigente("declaracion")):
+        (cantidad, sector), origen = declaracion
+        if sector in sectores and 0 < cantidad <= sectores[sector]["observado"]:
+            salida["correccion_declarada"] = cantidad
+            fuentes["declaracion"] = origen
+
+    # El registro de observaciones conserva su denominador original tras la reinspección.
+    aceptado = base["instalado"] - saldo
     salida.update(fuentes=fuentes, corte=max(f["corte"] for f in fuentes.values()),
-                  retrabajo_pendiente=saldo)
+                  instalado=base["instalado"], aceptado=aceptado, observado=observado,
+                  aceptado_inicial=base["aceptado"], recibido_adicional=observado - saldo,
+                  sectores=sectores, retrabajo_pendiente=saldo)
+    if base["instalado"] > 0:
+        salida["aceptado_pct"] = _porcentaje(aceptado, base["instalado"])
+    if lote and observado > 0 and all("lote" in s for s in sectores.values()):
+        cantidades = [s["observado"] for s in sectores.values() if s["lote"] == lote.upper()]
+        if cantidades:
+            subtotal = sum(cantidades)
+            salida.update(lote=lote.upper(), observado_lote=subtotal,
+                          observado_lote_pct=_porcentaje(subtotal, observado))
     if faltantes:
         return dict(salida, estado="incompleto", faltantes=faltantes)
     if "tarifa_clp" not in salida:
         return conflicto("tarifa")
     return dict(salida, estado="conciliado",
-                instalado=base["instalado"], aceptado=base["instalado"] - saldo,
-                observado=observado, aceptado_inicial=base["aceptado"], recibido_adicional=observado - saldo,
-                sectores=sectores,
+                costo_observado_clp=observado * salida["tarifa_clp"],
                 costo_retrabajo_clp=saldo * salida["tarifa_clp"], costo_incurrido_clp=None,
                 alcance="La tarifa estima el saldo pendiente. El costo incurrido requiere conciliación separada.",
                 causa="No acreditada. La trazabilidad por lote y procedimiento no determina la causa.")
@@ -140,17 +168,33 @@ def acreditado(datos, campo):
             or (campo == "retrabajo_pendiente" and problemas == {"tarifa"}))
 
 
+def _menciona_lote(frase, datos):
+    return "lote" in frase or any(
+        "lote" in s and re.search(r"\b" + re.escape(s["lote"].lower()) + r"\b", frase)
+        for s in datos.get("sectores", {}).values())
+
+
+def _exigir_lote(frase, datos):
+    lotes = {s["lote"].lower() for s in datos.get("sectores", {}).values() if "lote" in s}
+    mencionados = {l for l in lotes if re.search(r"\b" + re.escape(l) + r"\b", frase)}
+    if mencionados != {datos.get("lote", "").lower()}:
+        raise ValueError("Cita únicamente el lote conciliado.")
+
+
 def indicadores(texto, datos, numero, fecha):
     """Una cifra por frase. La tarifa no acredita gasto ni la trazabilidad causalidad."""
     for frase in re.split(r"[;\n]|(?<=\.)\s+", texto):
         afirmativa = not re.search(r"\b(?:no|sin|falta)\b", frase)
         if afirmativa and re.search(
             r"\b(?:causo|causad[oa]|atribuible|provoco|debido a|culpa|origino|es responsable|"
-            r"causa (?:es|confirmada|acreditada)|fue la causa|se debe a|defectuos[oa])\b", frase
+            r"causa (?:es|confirmada|acreditada)|(?:fue|es) la causa|se debe a|defectuos[oa])\b", frase
         ):
             raise ValueError("La trazabilidad no acredita causalidad.")
+        if afirmativa and re.search(r"\b(?:ensayos?|muestras?|laboratorio)\b", frase):
+            raise ValueError("Los lotes por sector no acreditan resultados de laboratorio.")
         folios = {f["folio"].lower() for f in datos.get("fuentes", {}).values()}
-        if set(re.findall(r"\b[de]\d{2,}\b", frase)) - folios:
+        citados = set(re.findall(r"\b[de]\d{2,}\b", frase))
+        if citados - folios:
             raise ValueError("El folio no pertenece a la conciliación.")
         if set(fecha.findall(frase)) - {datos.get("corte")}:
             raise ValueError("Cita la fecha vigente de la conciliación.")
@@ -158,9 +202,25 @@ def indicadores(texto, datos, numero, fecha):
         valores = numero.findall(frase)
         if not valores:
             continue
+        if "%" in frase:
+            if not re.fullmatch(r"[0-9]+(?:[.,][0-9]{1,2})?", valores[0]) or len(valores) != 1:
+                raise ValueError("Expresa un solo porcentaje por frase.")
+            if not re.search(re.escape(valores[0]) + r"\s*%", frase):
+                raise ValueError("Usa la unidad % junto al porcentaje.")
+            if "observa" in frase and "acept" not in frase:
+                campo = "observado_lote_pct"
+                _exigir_lote(frase, datos)
+            elif "acept" in frase and "observa" not in frase and not _menciona_lote(frase, datos):
+                campo = "aceptado_pct"
+            else:
+                raise ValueError("Distingue la superficie aceptada de la observada por lote.")
+            if not acreditado(datos, campo) or float(valores[0].replace(",", ".")) != datos[campo]:
+                raise ValueError("Porcentaje sin respaldo para " + campo)
+            yield campo
+            continue
         if (len(valores) != 1
                 or not re.fullmatch(rf"\$?{N}", valores[0])
-                or re.search(r"\b(?:mil|millones?|usd|eur|pagado|incurrido|gastado|desembolsado)\b|%", frase)):
+                or re.search(r"\b(?:mil|millones?|usd|eur|pagado|incurrido|gastado|desembolsado)\b", frase)):
             raise ValueError("Separa cada cifra y no atribuyas un gasto efectivo al retrabajo previsto.")
         if ("clp" in frase or "$" in frase) and re.search(r"\b(?:instalado|aceptado|desembolso|real|gasto)\b", frase):
             raise ValueError("La tarifa solo acredita el presupuesto del retrabajo pendiente.")
@@ -169,19 +229,34 @@ def indicadores(texto, datos, numero, fecha):
                 if not re.search(r"(?:/\s*|\bpor (?:cada )?)(?:m2|metro cuadrado)\b", frase):
                     raise ValueError("Cita la tarifa de reparación en CLP por m².")
                 campo = "tarifa_clp"
+            elif "observad" in frase and "pendiente" not in frase:
+                campo = "costo_observado_clp"
             elif re.search(r"\b(?:retrabajo|reparar|reparacion|pendiente|previsto)\b", frase):
                 campo = "costo_retrabajo_clp"
             else:
                 raise ValueError("Identifica el costo pendiente de reparación.")
         elif re.search(r"\bm2\b", frase):
-            campos = [k for k, pat in (("instalado", r"instal\w*"), ("aceptado", r"aceptad\w*"),
+            campos = [k for k, pat in (("correccion_declarada", r"declar\w*|informad\w*"),
+                       ("recibido_adicional", r"adicional\w*"), ("instalado", r"instalad[oa]s?|instalaron"),
+                       ("aceptado", r"aceptad\w*"),
                        ("observado", r"observad\w*"), ("retrabajo_pendiente", r"pendientes?|abiert\w*|por reparar"))
                       if re.search(rf"\b(?:{pat})\b", frase)]
+            if set(campos) == {"aceptado", "recibido_adicional"}:
+                campos = ["recibido_adicional"]
+            if campos == ["observado"] and _menciona_lote(frase, datos):
+                _exigir_lote(frase, datos)
+                campos = ["observado_lote"]
             if len(campos) != 1:
                 raise ValueError("Expresa cada superficie con un solo concepto.")
             campo = campos[0]
         else:
             raise ValueError("Expresa el retrabajo en m² o CLP.")
+        if campo in ("correccion_declarada", "recibido_adicional"):
+            rol = INDICADORES[campo]
+            origenes = {f["folio"].lower() for k, f in datos.get("fuentes", {}).items()
+                        if k == rol or (rol == "reinspeccion" and k.startswith("recepcion_"))}
+            if citados - origenes:
+                raise ValueError("Separa el correo de corrección del acta de reinspección.")
         if not acreditado(datos, campo) or int(valores[0].replace(".", "").replace("$", "")) != datos[campo]:
             raise ValueError("La cantidad citada no coincide con " + campo)
         yield campo

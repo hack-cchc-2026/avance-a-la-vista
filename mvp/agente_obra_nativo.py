@@ -91,10 +91,10 @@ def capacidades(sid, oid, revision, *, texto_partida=None):
                     rol=rol, datos=fichas[rol], alertas=[a["detalle"] for a in alertas if a["rol"] == rol][:8])
 
     def con_actas(calcular):
-        def ejecutar(partida):
+        def ejecutar(partida, **filtros):
             _, p, _ = contexto(partida)
             actas = consulta_grail.actas_calculo(sid, oid, revision, partida)
-            resultado = calcular(p, actas)
+            resultado = calcular(p, actas, **filtros)
             vigente()
             return dict(resultado, fuente=fuente)
         return ejecutar
@@ -178,7 +178,8 @@ def capacidades(sid, oid, revision, *, texto_partida=None):
             despachos.DESCRIPCION, codigo, ("partida",), con_actas(despachos.comparar), "DS")
         if any(normalizar(p["unidad"]) == "m2" for p in obra["partidas"]):
             catalogo["conciliar_retrabajo"] = Herramienta(
-                retrabajo.DESCRIPCION, codigo, ("partida",), con_actas(retrabajo.conciliar), "RT")
+                retrabajo.DESCRIPCION, dict(codigo, lote=dict(type="string", maxLength=20)),
+                ("partida",), con_actas(retrabajo.conciliar), "RT")
         catalogo["conciliar_inventario"] = Herramienta(
             "Balance de materiales de la partida en GRAIL. Calcula salidas de patio, cubicación con merma "
             "admisible, exceso inicial sobre lo previsto, adicionales y segregación. Distingue reserva, "

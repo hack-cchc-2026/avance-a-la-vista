@@ -111,3 +111,61 @@ class Integracion(unittest.TestCase):
         self.assertFalse(chat["parcial"])
         self.assertEqual(chat["suficiencia"][0]["estado"], "confirmada")
         self.assertEqual({f["folio"] for f in chat["citas_actas"]}, {"D01","D02","D03","D04","D05","E03"})
+
+class IndicadoresCalidad(unittest.TestCase):
+    def lote(self, docs=DOCS[:10], lote="L7"):
+        return retrabajo.conciliar(PARTIDA, dict(estado="verificada", evidencias=docs), lote=lote)
+
+    def test_p14_a_p17_con_operandos_y_folios(self):
+        r = self.lote()
+        self.assertEqual((r["observado_lote"], r["observado"], r["observado_lote_pct"]), (900, 1200, 75))
+        self.assertEqual((r["aceptado"], r["instalado"], r["aceptado_pct"]), (4800, 6000, 80))
+        self.assertEqual((r["tarifa_clp"], r["costo_observado_clp"]), (32000, 38400000))
+        self.assertEqual(self.lote(lote="L8")["observado_lote_pct"], 25)
+        self.assertNotIn("observado_lote_pct", self.lote(lote="L9"))
+        self.assertNotIn("observado_lote_pct", self.lote(DOCS[:4]))
+        self.assertEqual({f["folio"] for f in r["fuentes"].values()}, {f"D0{i}" for i in range(1, 7)})
+        hechos = {}
+        harness.verificar("Observados en L7 900 m² [E1]. L7 concentra 75 % de la superficie observada [E1]. "
+                          "Aceptado 80 % de lo instalado [E1]. Costo de todo lo observado 38400000 CLP [E1].",
+                          {"1": dict(codigo="RT", datos=r)}, hechos)
+        self.assertEqual([h["indicador"] for h in hechos["1"]],
+                         ["observado_lote", "observado_lote_pct", "aceptado_pct", "costo_observado_clp"])
+
+    def test_p06_p13_p18_p33_misma_cifra_distinta_autoridad(self):
+        r = self.lote()
+        self.assertEqual((r["correccion_declarada"], r["recibido_adicional"]), (200, 0))
+        self.assertFalse(retrabajo.acreditado(r, "recibido_adicional"))
+        with self.assertRaises(ValueError):
+            harness.verificar("Aceptados 200 m² adicionales [E1].", {"1": dict(codigo="RT", datos=r)})
+        r = self.lote(DOCS)
+        self.assertEqual((r["recibido_adicional"], r["retrabajo_pendiente"]), (200, 1000))
+        self.assertEqual((r["costo_observado_clp"], r["costo_retrabajo_clp"]), (38400000, 32000000))
+        hechos = {}
+        harness.verificar("El instalador declara 200 m² corregidos [E1]. Aceptados 200 m² adicionales [E1].",
+                          {"1": dict(codigo="RT", datos=r)}, hechos)
+        self.assertEqual([h["folio"] for h in hechos["1"]], ["D06", "E03"])
+        for falsa in ["Recibidos 200 m² adicionales según D06", "Declarados 200 m² según E03",
+                      "El ensayo confirma que L8 cumple"]:
+            with self.subTest(falsa=falsa), self.assertRaises(ValueError):
+                harness.verificar(falsa + " [E1].", {"1": dict(codigo="RT", datos=r)})
+
+    def test_no_sustituir_lote_ni_porcentaje(self):
+        fuente = {"1": dict(codigo="RT", datos=self.lote())}
+        for frase in ["L8 concentra 75 % de las observaciones", "L7 tiene 1200 m² observados",
+                      "L7 representa 80 % de la superficie observada", "Se aceptó el 75 % de lo instalado",
+                      "L7 es la causa del defecto", "Aceptado 80 CLP"]:
+            with self.subTest(frase=frase), self.assertRaises(ValueError):
+                harness.verificar(frase + " [E1].", fuente)
+
+    def test_ausencia_de_tarifa_superposicion_y_base_cero(self):
+        sin_tarifa = self.lote(DOCS[:3] + DOCS[4:])
+        self.assertNotIn("costo_observado_clp", sin_tarifa)
+        self.assertNotIn("costo_retrabajo_clp", sin_tarifa)
+        repetido = dict(DOCS[2], texto=DOCS[2]["texto"].replace("comedor", "biblioteca"))
+        self.assertNotIn("observado_lote_pct", self.lote(DOCS[:2] + [repetido] + DOCS[3:10]))
+        cero = [dict(f, texto=f["texto"].replace("6.000", "0").replace("4.800", "0")
+                     .replace("600", "0").replace("300", "0")) for f in DOCS[:10]]
+        r = self.lote(cero)
+        self.assertNotIn("aceptado_pct", r)
+        self.assertNotIn("observado_lote_pct", r)

@@ -32,7 +32,11 @@ de una fecha, una urgencia o el momento de ejecución. Si el supuesto no se pued
 con las fuentes disponibles pide aclaración. No sustituyas un escenario económico por uno de plazo.
 Para conciliar calidad en m² usa conciliar_retrabajo si está disponible. El saldo de
 observaciones abiertas es retrabajo_pendiente y la previsión de reparación es costo_retrabajo_clp.
-Distingue corrección declarada y recepción de inspección. No atribuyas causa a lotes o procedimientos.
+Usa costo_observado_clp para reparar todo lo observado a tarifa base, aun si hubo reinspección.
+Para distribución por superficie usa observado_lote_pct con identificador de lote, unidad %,
+observado_lote del mismo lote y observado global. Pasa lote en la consulta. Para porcentaje de
+aceptación usa aceptado_pct (%) sobre instalado. Separa correccion_declarada del instalador y
+recibido_adicional de la inspección. No atribuyas causa a lotes o procedimientos.
 La holgura del programa y el margen entre dos fechas de suministro son medidas distintas.
 Si ambas medidas son posibles, pregunta a cuál se refiere antes de medir.
 Para balances de materiales, conciliar_inventario ya cruza las actas de la partida.
