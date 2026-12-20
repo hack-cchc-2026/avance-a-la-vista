@@ -116,7 +116,8 @@ def pertinente(meta, h, nombre):
     if nombre == "conciliar_cambios" and meta.get("indicador") == "regularizar_clp":
         if not h.ruta.startswith("/regularizar_clp/") or meta.get("identificador"):
             return False
-    elif nombre == "conciliar_cambios" and h.indicador in ("descubierto_clp", cambios_contrato.EJECUTADO):
+    elif nombre == "conciliar_cambios" and h.indicador in (
+            "descubierto_clp", cambios_contrato.EJECUTADO, "sin_orden_firmada"):
         pedidos = set(cambios_contrato.CAMBIO.findall(normalizar(meta["objetivo"])))
         if meta.get("identificador"):
             pedidos.add(normalizar(meta["identificador"]))
@@ -408,6 +409,8 @@ def evaluar(metas, pasos, citas=None, vinculados=None, texto="", personas=()):
                 if not any(
                     h.get("segmento") == numero
                     and h["indicador"] != "corte"
+                    and (h["indicador"] != "sin_orden_firmada" or not meta.get("identificador")
+                         or h.get("orden") == meta["identificador"].upper())
                     and (ref not in inventarios or h.get("relacion"))
                     and (ref not in propias or h.get("relacion") or h["indicador"] == "referencia_documental")
                     for ref in fuentes

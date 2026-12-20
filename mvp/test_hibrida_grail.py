@@ -67,3 +67,41 @@ class Hibrida(TestCase):
             real = indice.recuperar("p", docs, "How many workers were on site?", "local", 1)
             self.assertEqual(real["semantica"], "multilingual-e5-small")
             self.assertEqual(real["evidencias"][0]["observacion"], "1")
+
+    def test_reemplazo_del_modelo_y_tokenizador_en_la_misma_ruta(self):
+        from pathlib import Path
+        from tempfile import TemporaryDirectory
+        import semantica_grail as sem
+
+        class Vector:
+            def __matmul__(self, otro):
+                return 1.0
+
+        indice.reconstruir()
+        self.addCleanup(indice.reconstruir)
+        with TemporaryDirectory() as ruta, patch.dict(os.environ, ODINIA_E5=ruta), \
+                patch.object(sem, "_codificar", return_value=Vector()) as codificar:
+            pesos = Path(ruta) / "model_quantized.onnx"
+            tokens = Path(ruta) / "tokenizer.json"
+            pesos.write_bytes(b"v1")
+            tokens.write_bytes(b"v1")
+
+            def consultar(proyecto, llamadas):
+                valores, estado = sem.similitudes(proyecto, "personal", ["dotación"])
+                self.assertEqual((valores, estado), ([1.0], "multilingual-e5-small"))
+                self.assertEqual(codificar.call_count, llamadas)
+
+            consultar("a", 2)
+            consultar("a", 3)  # Solo se codifica la nueva consulta.
+            consultar("b", 5)
+            pesos.write_bytes(b"revision-2")
+            consultar("a", 7)
+            tokens.write_bytes(b"revision-2")
+            consultar("a", 9)
+            indice.reconstruir()
+            consultar("a", 11)
+            # Si cambia el modelo entre la consulta y sus pasajes, descartar todo el canal.
+            with patch.object(sem, "_revision", side_effect=["antes", "después"]):
+                self.assertEqual(sem.similitudes("a", "personal", ["dotación"]), ([], "no_disponible"))
+            pesos.unlink()
+            self.assertEqual(sem.similitudes("a", "personal", ["dotación"]), ([], "no_disponible"))

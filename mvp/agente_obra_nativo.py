@@ -190,7 +190,8 @@ def capacidades(sid, oid, revision, *, texto_partida=None):
             "Balance de materiales de la partida en GRAIL. Calcula salidas de patio, cubicación con merma "
             "admisible, exceso inicial sobre lo previsto, adicionales y segregación. Distingue reserva, "
             "despacho firmado y traslado con acuse, sin duplicar guías. Determina lo pendiente de aclarar "
-            "y su valor, incluso tras un recuento. Solo lectura. Indicadores: " + ", ".join(inventario.INDICADORES) + ".",
+            "y su valor, incluso tras un recuento. Incluye el control previo a una baja cuando lo establece "
+            "Administración. Solo lectura. Indicadores: control_baja, " + ", ".join(inventario.INDICADORES) + ".",
             codigo, ("partida",), con_actas(inventario.conciliar), "INV")
         catalogo["consultar_parte_personal"] = Herramienta(
             parte_personal.DESCRIPCION, dict(codigo, fecha=dict(type="string", maxLength=10)),

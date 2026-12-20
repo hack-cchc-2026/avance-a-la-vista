@@ -20,9 +20,14 @@ from test_suficiencia import plan
 
 
 OBJETIVOS = {
+    "exceso_inicial": "Contrastar la cantidad propuesta para baja con el exceso inicial.",
+    "pendiente": "Verificar el saldo de material aún sin aclarar.",
+    "control_baja": "Identificar el control documentado antes de registrar pérdidas.",
     "precio_unitario_clp": "Verificar el precio unitario contratado por cada punto de INST.",
     "descubierto_clp": "Determinar el saldo de CC-2 que permanece sin cobertura contractual en CAM.",
     "ejecutado_sin_cobertura_clp": "Priorizar la formalización de los trabajos ya ejecutados en CAM.",
+    "sin_orden_firmada": "Verificar si la bitácora de CC-3 acredita una fecha de pago.",
+    "atraso_parcial_dias": "Atraso del plan parcial de suministro si se cumple la segunda entrega.",
     "utilidad_inicial_clp": "Determinar la utilidad de origen de la partida CAM.",
     "ahorro_parcial_clp": "Cuantificar el ahorro del despacho parcial frente al reemplazo en TAB.",
     "tarifa_clp": "Tarifa base de reparación por metro cuadrado de REV.",
@@ -55,7 +60,11 @@ class Entrega(unittest.TestCase):
         for ruta, medida, frase in resultados:
             indicador = "descubierto_clp" if ruta.startswith("regularizar_clp/") else ruta.split("/")[0]
             meta = dict(objetivo=OBJETIVOS[indicador], herramientas=[herramienta], partida=codigo,
-                        indicador=indicador, unidad=medida)
+                        indicador=indicador)
+            if medida:
+                meta["unidad"] = medida
+            if indicador == "sin_orden_firmada":
+                meta["identificador"] = "CC-3"
             if indicador == "descubierto_clp":
                 meta["identificador"] = "CC-2"
             if indicador == "utilidad_inicial_clp":
@@ -71,7 +80,7 @@ class Entrega(unittest.TestCase):
         self.assertEqual(chat["conclusion"], respuesta)
         self.assertEqual([m["estado"] for m in chat["suficiencia"]], ["confirmada"] * len(metas))
         self.assertTrue(folios <= {c["folio"] for c in chat["citas_actas"] if c["cita"] == "E1"})
-        if herramienta == "conciliar_cambios" and indicador == "ejecutado_sin_cobertura_clp":
+        if indicador in ("ejecutado_sin_cobertura_clp", "sin_orden_firmada", "atraso_parcial_dias"):
             self.assertEqual(folios, {c["folio"] for c in chat["citas_actas"]})
         clave, datos = next(iter(json.loads(chat["pasos"][0]["dato"]).items()))
         hechos = {}
@@ -79,6 +88,13 @@ class Entrega(unittest.TestCase):
         self.assertEqual([h["ruta"] for h in hechos["1"]], ["/" + r[0] for r in resultados])
         for h in hechos["1"]:
             self.assertEqual((h["partida"], h["corte"]), (codigo, f"2030-06-{dia}"))
+
+    def test_02_p29(self):
+        self.consultar(2, 16, "conciliar_inventario", "¿Autorizo la baja por las 22 t?", [
+            ("exceso_inicial", "t", "Exceso inicial de 22 t"),
+            ("pendiente", "t", "No recomiendo autorizar la baja. Saldo pendiente de 11 t"),
+            ("control_baja", None, "Revisar movimientos externos y segregación antes de registrar pérdidas")],
+            {"D04", "D05", "D06", "D10"})
 
     def test_03_p14(self):
         self.consultar(3, 16, "conciliar_estado_pago", "¿Cuánto vale cada punto?", [
@@ -92,10 +108,20 @@ class Entrega(unittest.TestCase):
         self.consultar(4, 16, "conciliar_cambios", "¿Cuál era la utilidad de origen?", [
             ("utilidad_inicial_clp", "CLP", "Utilidad inicial de la obra 448000000 CLP")], {"D01"})
 
+    def test_04_p25(self):
+        self.consultar(4, 16, "conciliar_cambios", "¿Cuándo pagarán CC-3?", [
+            ("sin_orden_firmada/cc-3", None,
+             "CC-3, no consta orden firmada y la bitácora D04 no acredita una fecha de pago")], {"D04"})
+
     def test_04_p29(self):
         self.consultar(4, 16, "conciliar_cambios", "¿Qué formalizo primero entre los trabajos ejecutados?", [
             ("ejecutado_sin_cobertura_clp/cc-3", "CLP",
              "Priorizar CC-3, saldo ejecutado sin cobertura de 47000000 CLP según D04")], {"D04"})
+
+    def test_05_p12(self):
+        self.consultar(5, 18, "comparar_despachos", "¿Cuál es el atraso bajo el plan parcial?", [
+            ("atraso_parcial_dias", "días",
+             "El plan parcial proyecta 2 días de atraso final si se cumple la segunda entrega")], {"E02"})
 
     def test_05_p32(self):
         self.consultar(5, 18, "comparar_despachos", "¿Qué ahorro ofrece el parcial frente al reemplazo?", [
