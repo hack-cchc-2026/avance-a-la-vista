@@ -31,7 +31,8 @@ def normalizar(texto):
 CITAS = re.compile(r"\[E\d+\](?:[ \t,]*\[E\d+\])*")
 FECHA = re.compile(r"\b\d{4}-\d{2}-\d{2}\b")
 _REVISION = re.compile(
-    r"\brevision(?: (?:consultada|vigente|de la (?:ficha|obra)))?(?:[ \t]*:[ \t]*|[ \t]+)v?([0-9]+)\b"
+    r"\brevisi[oó]n(?: (?:consultada|vigente|de la (?:ficha|obra)))?(?:[ \t]*:[ \t]*|[ \t]+)v?([0-9]+)\b",
+    re.I,
 )
 NUMERO = re.compile(r"(?<!\w)[−-]?\$?\d+(?:[.,]\d+)*(?!\w)")
 UNIDAD = re.compile(
@@ -391,7 +392,7 @@ def referencias_documentales(normal, entidad, disponibles, vincular):
 
 def _texto_conciliacion(bloque, datos):
     """Contrastar la revisión con esta fuente, sin convertirla en cantidad ni importe."""
-    texto = normalizar(re.sub(r"\*\*([^*\n]+)\*\*", r"\1", bloque))
+    texto = re.sub(r"\*\*([^*\n]+)\*\*", r"\1", bloque)
     fuente = datos.get("fuente")
     revision = fuente.get("revision") if isinstance(fuente, dict) else None
 
@@ -441,6 +442,8 @@ def asociar(texto, evidencias, cifras):
         anterior = grupo.end()
         refs = re.findall(r"\[E(\d+)\]", grupo[0])
         disponibles = [(k, h) for k in dict.fromkeys(refs) for h in hechos[k]]
+        if len(refs) == 1 and evidencias[refs[0]].get("codigo") in ("EP", "INV", "CC", "DS", "RT"):
+            bloque = _texto_conciliacion(bloque, evidencias[refs[0]]["datos"])
 
         def vincular(opciones, detalle, cita=grupo[0], segmento=numero):
             if not opciones:
@@ -479,7 +482,7 @@ def asociar(texto, evidencias, cifras):
                 raise ValueError("Cita la conciliación por separado.")
             datos = evidencias[refs[0]]["datos"]
             respaldo = respaldo_inventario if refs[0] in inventarios else respaldo_pago
-            for campo in respaldo.indicadores(_texto_conciliacion(bloque, datos), datos, NUMERO, FECHA):
+            for campo in respaldo.indicadores(normalizar(bloque), datos, NUMERO, FECHA):
                 vincular([(k, h) for k, h in disponibles if h.indicador == campo], campo)
             continue
         if any(evidencias[k].get("codigo") == "RT" for k in refs):

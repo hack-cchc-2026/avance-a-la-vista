@@ -182,7 +182,8 @@ def _hallazgos(textos, evidencias, metas, pasos, control):
 def _referencias_conciliadas(metas, balance, evidencias):
     """Orientar una corrección solo con campos localizados por el plan en el turno actual."""
     referencias = []
-    herramientas = {"EP": "conciliar_estado_pago", "INV": "conciliar_inventario"}
+    herramientas = {"EP": "conciliar_estado_pago", "INV": "conciliar_inventario",
+                    "CC": "conciliar_cambios", "DS": "comparar_despachos", "RT": "conciliar_retrabajo"}
     for meta, item in zip(metas, balance):
         if item["estado"] != "recuperada" or not meta.get("indicador"):
             continue
@@ -194,9 +195,10 @@ def _referencias_conciliadas(metas, balance, evidencias):
             for h in afirmaciones.extraer(e["datos"]):
                 if suficiencia.pertinente(meta, h, nombre):
                     campo = dict(objetivo=item["id"], referencia=ref, indicador=h.indicador)
-                    if re.fullmatch(r"[a-z]{1,16}[23]?(?:/[a-z]{1,8})?", h.unidad):
+                    if re.fullmatch(r"[a-z]{1,16}[23]?(?:/[a-z]{1,8}[23]?)?", h.unidad):
                         campo["unidad"] = h.unidad
-                    referencias.append(campo)
+                    if campo not in referencias:
+                        referencias.append(campo)
     return referencias
 
 

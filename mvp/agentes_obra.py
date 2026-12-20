@@ -401,6 +401,33 @@ def vista(con,b,u,o,p,registros):
                 **correcciones.vista(con,dict(b,partida=p["codigo"]),u,registros))
 
 
+def _citas_terreno(paso, vista):
+    """Abrir solo la medición vinculada por el verificador, en la vista autorizada."""
+    datos = paso["datos"]["R04"]
+    origen = datos["fuente"]
+    if (origen["obra"] != vista["id"] or origen["revision"] != vista["revision"]
+            or datos["partida"] != vista["partida"]):
+        return
+    actas = {r["id"]: r for r in vista["registros"] if r["tipo"] == "acta"
+             and r["revision"] == vista["revision"] and r["consultables"]}
+    for h in paso.get("hechos", []):
+        m = re.fullmatch(r"/mediciones/(\d+)/valor", h["ruta"])
+        if not m or int(m[1]) >= len(datos["mediciones"]):
+            continue
+        medida = datos["mediciones"][int(m[1])]
+        fuente = medida["fuente"]
+        acta = actas.get(fuente["evento"])
+        if (fuente["tipo"] != "acta" or not acta or fuente["revision"] != vista["revision"]
+                or medida["partida"] != vista["partida"]):
+            continue
+        if any(f.get("campo") == medida["indicador"] and f["ref"] == fuente["ref"]
+               and f["folio"] == fuente.get("folio") and f["vigencia"] == "vigente"
+               and f["valor"] == medida["valor"] and f["unidad"] == medida["unidad"]
+               and f["corte"] == medida["corte"] and not f.get("sector") for f in acta["lectura"]):
+            yield dict(acta=acta["id"], ref=fuente["ref"], folio=fuente.get("folio"),
+                       cita=paso["solicitud"]["referencia"])
+
+
 def consultar(b,v,revisar,sid):
     import agente_obra_nativo
     import harness
@@ -444,6 +471,10 @@ def consultar(b,v,revisar,sid):
         filas_citadas = {int(m[1]) for h in paso.get("hechos", [])
                          if (m := re.match(r"^/evidencias/(\d+)/", h["ruta"]))}
         evidencias = paso["datos"].get("GRAIL", {}).get("evidencias", [])
+        if s["referencia"] in resultado["referencias"] and "R04" in paso["datos"]:
+            for cita in _citas_terreno(paso, v):
+                if cita not in citas:
+                    citas.append(cita)
         conciliacion = next((paso["datos"][k] for k in ("EP", "CC", "INV", "DS", "RT") if k in paso["datos"]), {})
         if s["referencia"] in resultado["referencias"] and conciliacion.get("partida") == v["partida"]:
             for f in conciliacion.get("fuentes", {}).values():
