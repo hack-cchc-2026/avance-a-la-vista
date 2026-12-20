@@ -93,6 +93,10 @@ function eventos(panel, caso, adjunto) {
       version: caso === 'divergente' ? version + 1 : version,
       texto,
       fuentes: planilla ? [codigo, 'DOC'] : [codigo],
+      suficiencia: caso === 'acta' ? [{
+        id: 'O1', objetivo: 'Disponibilidad', estado: 'solo_cita',
+        detalle: 'Fuente citada · interpretación sin verificar', referencias: ['E1']
+      }] : undefined,
       operacion: null,
       discrepancias: caso === 'acta' ? ['Diferencia simulada · v2 F1 frente a adjunto F1'] : [],
       citas: referencia ? [{ id: 'F1', ...referencia }] : [],
@@ -320,6 +324,9 @@ async function ensayo() {
     await permiso.check()
     await enviar('acta', segunda, doc)
     await ver(respuestaActa)
+    await ver('Hay interpretaciones sin verificar')
+    await ver('Objetivos con respaldo · 0 de 1')
+    assert(await p.locator('.ch-objetivos[open]').getByText(/Fuente citada · interpretación sin verificar/).isVisible())
     await ver('Diferencia simulada · v2 F1 frente a adjunto F1')
     const traza = p.locator('.ch-turno').last().locator('.ch-traza').first()
     await traza.locator('summary').first().click()

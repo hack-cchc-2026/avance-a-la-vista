@@ -21,7 +21,10 @@ ROLES = {"R04":"terreno", "P02":"direccion", "B03":"bodega", "T06":"administraci
 DESCRIPCIONES = {
     "R04": "Terreno, avance, saldo y productividad",
     "P02": "Dirección, ruta crítica y fecha de la partida. Indicadores: fin, holgura.",
-    "B03": "Bodega, saldo de materiales y faltantes",
+    "B03": "Bodega por recurso y partida al corte original. Para cada material cita su nombre, "
+           "cantidad, unidad y corte. Compara el disponible con lo requerido, sin sumar cuarentena. "
+           "Solo si está conciliado, faltante cero acredita suficiencia. Separa materiales con sus citas. "
+           "Indicadores: disponible, requerido, cuarentena, faltante.",
     "T06": "Administración, decisión, respaldos y seguimiento de H05",
 }
 
@@ -50,7 +53,11 @@ def ficha_gemelo(codigo, panel, memoria, partida):
         return dict(estado="Partida ausente en el cierre")
     ficha = gemelos.proyectar(panel, memoria, partida, ROLES[codigo])["fichas"][0]
     datos = dict(rol=ficha["nombre"], estado=ficha["estado"], fuente=ficha["fuente"])
+    if codigo == "B03":
+        datos.update(partida=partida, recursos=ficha["recursos"])
     for i, (nombre, valor) in enumerate(ficha["datos"]):
+        if codigo == "B03" and nombre not in ("Pedido al emitir la promesa", "Respuesta registrada"):
+            continue
         if nombre not in ("OC", "Cuadrilla"):
             datos[f"d{i}"] = f"{nombre} · {valor}"
     if codigo == "P02":
