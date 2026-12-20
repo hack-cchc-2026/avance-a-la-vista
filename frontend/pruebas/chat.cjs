@@ -666,9 +666,10 @@ async function ensayo() {
     const simular = (referencia, personas, tasa = 0) => {
       const oferta = nuevo.calculo.escenarios.find(e => e.personas === personas)
       const datos = oferta ? {
-        ...oferta, neto: oferta.utilidad - nuevo.calculo.utilidad,
+        entrega: oferta.entrega, personas, atraso: oferta.atraso, utilidad: oferta.utilidad,
+        refuerzo: oferta.refuerzo, tiene_cotizacion: true, neto: oferta.utilidad - nuevo.calculo.utilidad,
       } : {
-        personas, entrega: '2030-09-02', atraso: 2, cotizacion_disponible: false, utilidad: null, neto: null,
+        personas, entrega: '2030-09-02', atraso: 2, tiene_cotizacion: false, utilidad: null, neto: null,
       }
       return {
         ronda: 1, solicitud: { partida: 'P165', herramienta: 'simular_dotacion', referencia },
@@ -707,6 +708,7 @@ async function ensayo() {
     assert.match(await tabla.innerText(), /44\.726\.426/)
     assert.match(await tabla.innerText(), /−\$800\.000/)
     assert.match(await tabla.innerText(), /Sin cotización/)
+    assert.equal(await tabla.getByText('Solo cotización').count(), 2)
     await ver('Neto frente a 12 personas en CLP sin IVA. Sin alza de materiales')
     const sintesis = p.locator('.ch-texto').filter({ hasText: 'las dotaciones' }).first()
     assert((await sintesis.innerText()).includes('4 sep 2030 $43.926.426. Neto −$800.000'))
