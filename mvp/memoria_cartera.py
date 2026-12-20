@@ -2,6 +2,7 @@
 
 import json
 
+import correcciones
 import evidencia_obra
 import memoria_temporal
 from obras import exigir, numero
@@ -31,11 +32,13 @@ def trabajo(con, cuenta, obra, partida, revision, cursor):
            ORDER BY id DESC LIMIT 4""",
         (obra, cuenta, partida),
     )
+    objetados = correcciones.objetados(con, cuenta, obra, partida)
     turnos = []
     for evento, texto in filas:
         t = json.loads(texto)
         if (
-            t.get("nativo")
+            evento not in objetados
+            and t.get("nativo")
             and t["revision"] == revision
             and t["cursor"] == cursor
             and not t.get("parcial")
@@ -61,6 +64,20 @@ def preferencia(con, cuenta, obra, partida):
         (cuenta, obra, partida),
     ).fetchone()
     return {"fuente": "usuario", **dict(fila)} if fila else None
+
+
+def cambiar_preferencia(con, ambito, formato):
+    if formato is None:
+        con.execute("PRAGMA secure_delete=ON")
+        con.execute("DELETE FROM preferencias_privadas WHERE cuenta=? AND obra=? AND partida=?", ambito)
+        return
+    exigir(formato in ("breve", "detallado"), "Elige un formato de respuesta.")
+    con.execute(
+        """INSERT INTO preferencias_privadas VALUES(?,?,?,1,?,datetime('now','+90 days'))
+           ON CONFLICT(cuenta,obra,partida) DO UPDATE SET
+           version=version+1,formato=excluded.formato,vence=excluded.vence""",
+        (*ambito, formato),
+    )
 
 
 def procedimientos(con, obra, partida, registros):
@@ -113,22 +130,15 @@ def operar(con, b, sid):
     if clase == "trabajo":
         if accion == "borrar":
             con.execute("PRAGMA secure_delete=ON")
+            con.execute("DELETE FROM correcciones WHERE cuenta=? AND obra=? AND partida=?", ambito)
             con.execute("DELETE FROM dialogos WHERE cuenta=? AND obra=? AND partida=?", ambito)
         else:
             exigir(accion == "leer", "Solo se admite consulta o borrado del diálogo propio.")
         return dict(base, turnos=trabajo(con, *ambito, revision, cursor))
     if clase == "preferencias":
-        if accion == "guardar":
-            exigir(b.get("formato") in ("breve", "detallado"), "Elige un formato de respuesta.")
-            con.execute(
-                """INSERT INTO preferencias_privadas VALUES(?,?,?,1,?,datetime('now','+90 days'))
-                   ON CONFLICT(cuenta,obra,partida) DO UPDATE SET
-                   version=version+1,formato=excluded.formato,vence=excluded.vence""",
-                (*ambito, b["formato"]),
-            )
-        elif accion == "borrar":
-            con.execute("PRAGMA secure_delete=ON")
-            con.execute("DELETE FROM preferencias_privadas WHERE cuenta=? AND obra=? AND partida=?", ambito)
+        if accion in ("guardar", "borrar"):
+            exigir(accion == "borrar" or b.get("formato") is not None, "Elige un formato de respuesta.")
+            cambiar_preferencia(con, ambito, b.get("formato"))
         else:
             exigir(accion == "leer", "Acción de preferencias inválida.")
         return dict(base, preferencia=preferencia(con, *ambito))

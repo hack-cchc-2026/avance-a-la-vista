@@ -90,7 +90,10 @@ def medir(c, corpus, filas, estado):
 
 
 def ejecutar():
-    corpus, casos = preparar()
+    return ejecutar_juego(*preparar())
+
+
+def ejecutar_juego(corpus, casos):
     resultados, contextos = [], {}
     with TemporaryDirectory() as ruta, patch.dict(os.environ, {"OBRA_DB": str(Path(ruta)/"ensayo.db")}):
         asyncio.run(poblar(corpus))

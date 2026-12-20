@@ -14,6 +14,7 @@ import despliegue
 import gateway
 import perfil_ia
 import agentes_obra
+import correcciones
 import evolucion
 import causas_corte
 from obras import exigir, cadena, numero, validar
@@ -137,6 +138,7 @@ def cuenta(con,b,yo=None):
         con.execute("""UPDATE cuentas SET nombre=?,usuario=?,rol=?,activa=?,obras=?,sal=?,clave=?,
                        revision=revision+1,fallos=0,bloqueo=0 WHERE id=?""",
                     (nombre,usuario,rol,activa,permisos,sal,clave,uid))
+        correcciones.retirar_permisos(con,uid,rol,activa,obras)
         if not activa or rol!="administrador":
             con.execute("UPDATE vigilancia SET autoriza=NULL,procesado=NULL WHERE autoriza=?",(uid,))
         con.execute("DELETE FROM sesiones WHERE cuenta=?",(uid,))

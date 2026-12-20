@@ -6,8 +6,9 @@ import { fecha, pesos, textoLocal } from './formato'
 import { I } from './ui'
 import './AgentesObra.css'
 import { Diferencias, ControlTareas, ValidacionPlazo } from './Seguimiento54'
+import { CorreccionesObra, FormatoRespuesta } from './CorreccionesObra'
 
-const vistas = ['Consultar', 'Gemelos', 'Actas', 'Promesas', 'Memoria'] as const
+const vistas = ['Consultar', 'Gemelos', 'Actas', 'Promesas', 'Memoria', 'Correcciones'] as const
 type Panel = (typeof vistas)[number]
 type Props = {
   inicial?: string
@@ -188,11 +189,11 @@ function Historial({ v, panel }: { v: Vista; panel: Panel }) {
   )
 }
 
-function Dialogo({ v }: { v: Vista }) {
+function Dialogo({ v, corregir }: { v: Vista; corregir?: (turno: number) => void }) {
   return (
     <>
-      {[...v.chat].reverse().map((t, i) => (
-        <article key={v.chat.length - i}>
+      {[...v.chat].reverse().map((t) => (
+        <article key={t.id}>
           <small>
             {t.proveedor === 'reglas' ? 'Reglas locales' : 'Consulta asistida'} · Revisión {t.revision} ·
             Memoria #{t.cursor}
@@ -200,6 +201,10 @@ function Dialogo({ v }: { v: Vista }) {
           </small>
           <h3>{t.pregunta}</h3>
           <p style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{textoLocal(t.conclusion)}</p>
+          {v.correcciones.some((c) => c.propia && c.turno === t.id &&
+            c.estado !== 'rechazada' && c.estado !== 'revocada') && (
+            <small>Tu corrección excluye esta respuesta del contexto de próximas consultas.</small>
+          )}
           {t.siguiente && <p><b>Siguiente paso</b> · {t.siguiente}</p>}
           <details>
             <summary>
@@ -217,6 +222,11 @@ function Dialogo({ v }: { v: Vista }) {
               </p>
             ))}
           </details>
+          {corregir && t.nativo && t.revision === v.revision && (
+            <button className="linkbtn ao-corregir" onClick={() => corregir(t.id)}>
+              <I name="PencilLine" size={16} /> Corregir respuesta
+            </button>
+          )}
         </article>
       ))}
     </>
@@ -356,6 +366,7 @@ export function AgentesObra({
     () => obra.partidas.find((p) => p.codigo === inicial)?.codigo ?? obra.partidas[0]?.codigo
   )
   const [panel, cambiar] = useState<Panel>('Consultar')
+  const [turno, proponer] = useState<number>()
   const [v, mostrar] = useState<Vista>()
   const [error, alertar] = useState('')
   const [aviso, notificar] = useState('')
@@ -386,10 +397,11 @@ export function AgentesObra({
       enviando.current = null
     }
   }, [id, revision, codigo, secuencia, revisar])
-  function navegar(destino: Panel, otra = codigo, recargar = false) {
+  function navegar(destino: Panel, otra = codigo, recargar = false, propuesta?: number) {
     if (sucio && !window.confirm('¿Descartar el borrador sin guardar?')) return
     editar(false)
     cambiar(destino)
+    proponer(propuesta)
     notificar('')
     alertar('')
     if (otra !== codigo || recargar) {
@@ -403,8 +415,10 @@ export function AgentesObra({
   async function enviar(e: FormEvent<HTMLFormElement>) {
     e.preventDefault()
     if (!v || lector || cargando || conflicto || desactualizada || enviando.current) return
-    const datos = new FormData(e.currentTarget)
+    const boton = (e.nativeEvent as SubmitEvent).submitter
+    const datos = new FormData(e.currentTarget, boton)
     const accion =
+      boton?.dataset.accion ||
       e.currentTarget.dataset.accion ||
       (panel === 'Consultar'
         ? 'chat'
@@ -422,6 +436,13 @@ export function AgentesObra({
     notificar('')
     try {
       const campos: Record<string, unknown> = Object.fromEntries(datos)
+      if (accion === 'preferencia') campos.formato = datos.get('formato') || null
+      if (accion === 'corregir') {
+        campos.turno = Number(datos.get('turno'))
+        campos.acta = Number(datos.get('acta'))
+        campos.afirmacion = String(datos.get('afirmacion')).trim()
+      }
+      if (datos.has('correccion')) campos.correccion = Number(datos.get('correccion'))
       if (datos.get('humano_plazo')) campos.humano_plazo = Number(datos.get('humano_plazo'))
       else delete campos.humano_plazo
       if (datos.has('ejecutada')) campos.ejecutada = datos.get('ejecutada') === 'si'
@@ -465,14 +486,22 @@ export function AgentesObra({
       )
       if (peticion.signal.aborted) return
       mostrar(respuesta)
+      if (accion === 'preferencia') {
+        // La pregunta en curso sigue siendo un borrador aunque se cambie su formato.
+        notificar(respuesta.preferencia ? 'Preferencia guardada.' : 'Preferencia borrada.')
+        return
+      }
+      if (accion === 'corregir') proponer(undefined)
       editar(false)
       contar((n) => n + 1)
       notificar(
-        accion === 'acta'
-          ? 'Acta archivada. El programa sigue igual.'
-          : accion === 'chat'
-            ? 'Consulta completada.'
-            : 'Registro guardado.'
+        accion === 'corregir'
+          ? 'Corrección privada guardada.'
+          : accion === 'acta'
+            ? 'Acta archivada. El programa sigue igual.'
+            : accion === 'chat'
+              ? 'Consulta completada.'
+              : 'Registro guardado.'
       )
     } catch (e) {
       if (peticion.signal.aborted) return
@@ -553,7 +582,7 @@ export function AgentesObra({
         {v && (
           <fieldset disabled={cargando || conflicto || desactualizada}>
             <div className="ao-tabs" role="group" aria-label="Secciones del Controller">
-              {vistas.map((t) => (
+              {vistas.filter((t) => t !== 'Correcciones' || !lector).map((t) => (
                 <button
                   key={t}
                   aria-pressed={panel === t}
@@ -562,6 +591,9 @@ export function AgentesObra({
                   }}
                 >
                   {t}
+                  {t === 'Correcciones' && v.correcciones.length > 0 && (
+                    <span className="ao-cuenta" aria-hidden="true">{v.correcciones.length}</span>
+                  )}
                 </button>
               ))}
             </div>
@@ -642,6 +674,7 @@ export function AgentesObra({
                 ) : (
                   <p className="ao-nota">Sin alertas para {codigo} en esta revisión.</p>
                 )}
+                {!lector && <FormatoRespuesta v={v} enviar={enviar} />}
               </>
             )}
             {panel === 'Gemelos' &&
@@ -719,7 +752,22 @@ export function AgentesObra({
               </form>
             )}
             {panel === 'Consultar' ? (
-              <Dialogo v={v} />
+              <Dialogo
+                v={v}
+                corregir={lector ? undefined : (id) => navegar('Correcciones', codigo, false, id)}
+              />
+            ) : panel === 'Correcciones' ? (
+              !lector && (
+                <CorreccionesObra
+                  v={v}
+                  unidad={partida.unidad}
+                  turno={turno}
+                  enviar={enviar}
+                  editar={() => editar(true)}
+                  volver={() => navegar('Consultar')}
+                  actas={() => navegar('Actas')}
+                />
+              )
             ) : (
               panel !== 'Gemelos' && <Historial v={v} panel={panel} />
             )}

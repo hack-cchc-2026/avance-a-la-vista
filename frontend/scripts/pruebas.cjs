@@ -85,7 +85,9 @@ async function probar(nombre) {
         }
       })
     })
-    prueba = spawn(process.execPath, ['pruebas/' + nombre + '.cjs'], {
+    const argumentos = ['pruebas/' + nombre + '.cjs']
+    if (nombre === 'agentes18') argumentos.push(carpeta)
+    prueba = spawn(process.execPath, argumentos, {
       cwd: frontend,
       env,
       stdio: 'inherit',
