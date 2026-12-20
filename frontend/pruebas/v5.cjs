@@ -255,6 +255,36 @@ async function probar() {
     await explorador.locator('.gr-hallazgos').waitFor()
     if (process.env.GRAIL !== 'SI') await explorador.getByText(/Verificación pendiente/).waitFor()
     await captura('05-GRAIL')
+    // Conservar partida y versión al avanzar o volver por páginas de distinto tamaño.
+    const posiciones = []
+    const rutaGrail = '**/api/archivo/grail?*'
+    await p.route(rutaGrail, (r) => {
+      const q = new URL(r.request().url()).searchParams
+      assert.equal(q.get('entidad'), 'P040')
+      const desde = Number(q.get('desde'))
+      posiciones.push(desde)
+      const resultado = desde === 0
+        ? { estado: 'verificada', parcial: true, truncamiento: 'filas', siguiente: 5,
+            evidencias: Array.from({ length: 5 }, (_, i) => ({ tipo: 'acta', version: 2, fuente: 'acta-' + i })) }
+        : { estado: 'parcial', truncamiento: 'caracteres', siguiente: 6, pendientes: 1,
+            vigencia: 'historica', version_consultada: 3, ultima_version_verificada: 2,
+            evidencias: [{ tipo: 'acta', version: 2, fuente: 'acta-5' }] }
+      return r.fulfill({ json: { version: Number(q.get('version')), ensayo: Number(q.get('ensayo')), resultado } })
+    })
+    await explorador.getByRole('button', { name: 'Consultar evidencias' }).click()
+    const pagina = explorador.locator('.gr-hallazgos')
+    await pagina.getByText('5 resultados').waitFor()
+    await pagina.getByText(/Límite de filas/).waitFor()
+    assert.doesNotMatch(await pagina.innerText(), /pendiente|sincronización/i)
+    await explorador.getByRole('button', { name: 'Siguiente' }).click()
+    await pagina.getByText(/Límite de caracteres/).waitFor()
+    await pagina.getByText(/Versión consultada v3 · Última versión verificada v2/).waitFor()
+    await pagina.getByText('1 evento pendiente').waitFor()
+    await captura('05-GRAIL-paginacion', [390, 1280])
+    await explorador.getByRole('button', { name: 'Anterior' }).click()
+    await pagina.getByText('5 resultados').waitFor()
+    assert.deepEqual(posiciones, [0, 5, 0])
+    await p.unroute(rutaGrail)
     for (let i = 1; i <= 2; i++) {
       await clic('Adjuntar en el chat')
       await query('#archivo-chat').setInputFiles('../mvp/demo-documental/acta-' + i + '.txt')

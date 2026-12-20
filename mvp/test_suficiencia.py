@@ -111,7 +111,8 @@ class Suficiencia(unittest.TestCase):
         for datos, clave in [
             (memoria(self.ocho, dict(self.ocho, personas=12)), "contradiccion"),
             (memoria(dict(self.ocho, vigencia="historica")), "historica"),
-            (memoria(self.ocho, estado="parcial"), "sincronizacion"),
+            (dict(memoria(self.ocho, estado="parcial"), pendientes=1), "sincronizacion"),
+            (memoria(self.ocho, estado="parcial"), "no_disponible"),
             (memoria(estado="pendiente"), "sincronizacion"),
         ]:
             with self.subTest(clave=clave):

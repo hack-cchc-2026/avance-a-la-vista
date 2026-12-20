@@ -4,6 +4,7 @@ import json
 from datetime import date, datetime
 
 import evidencia_obra
+import paginacion_grail as paginas
 from obras import cadena, exigir, numero
 
 
@@ -96,11 +97,13 @@ def reconstruir(registros, *, fecha_hecho=None, conocido_hasta=None, hasta_event
     }
 
 
-def consultar_grail(sid, obra, revision, partida, registros, **filtros):
+def consultar_grail(sid, obra, revision, partida, registros, *, limite=8, desde=0, **filtros):
     """Reabrir las fuentes seleccionadas por el servidor en la proyección verificada."""
     import consulta_grail
 
     exigir(any(v is not None for v in filtros.values()), "Indica un corte, una emisión o un instante.")
+    numero(limite, 1, 8)
+    paginas.validar(desde)
     vista = reconstruir(registros, **filtros)
     por_fuente = {a["fuente"]: a for a in vista.pop("actas")}
     if not por_fuente:
@@ -110,6 +113,8 @@ def consultar_grail(sid, obra, revision, partida, registros, **filtros):
         obra=obra,
         revision=revision,
         entidad=partida,
+        desde=desde,
+        limite=limite,
         actas_historicas={a["evento"] for a in por_fuente.values()},
     )
     # Los valores se incluyen únicamente si GRAIL ha verificado la coincidencia
@@ -128,19 +133,17 @@ def consultar_grail(sid, obra, revision, partida, registros, **filtros):
         )
         presupuesto -= len(json.dumps(item, ensure_ascii=False))
         if presupuesto < 0:
+            lectura.update(parcial=True, truncamiento="caracteres")
             break
         evidencias.append(item)
     claves = {a["evento"] for a in evidencias}
     conflictos = [c for c in vista["contradicciones"] if set(c["fuentes"]) <= claves]
-    if lectura["estado"] == "verificada" and (
-        lectura.get("parcial") or len(evidencias) < len(por_fuente) or len(conflictos) > 12
-    ):
-        lectura.update(estado="parcial", parcial=True)
+    if len(conflictos) > 12:
+        lectura.update(parcial=True, contradicciones_truncadas=True)
     return dict(
-        lectura,
+        paginas.ajustar(lectura, evidencias, desde),
         partida=partida,
         vigencia="historica",
-        evidencias=evidencias,
         fecha_hecho=vista["fecha_hecho"],
         al_emitir=vista["al_emitir"],
         hasta_evento=vista["hasta_evento"],

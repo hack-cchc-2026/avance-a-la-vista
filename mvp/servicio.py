@@ -324,15 +324,19 @@ def responder(method,target,body=b'', *, usuario=None, autorizar=lambda: None):
         if path=='/api/archivo/grail':
             import fuentes_demo
             parametros = parse_qs(url.query, keep_blank_values=True)
-            requiere(set(parametros) <= {"version","ensayo","entidad"} and
+            requiere(set(parametros) <= {"version","ensayo","entidad","desde","limite"} and
                      all(len(valores)==1 for valores in parametros.values()), "Filtro inválido.")
+            desde, limite = parametros.get("desde",["0"])[0], parametros.get("limite",["8"])[0]
+            requiere(desde.isascii() and desde.isdigit() and len(desde) <= 9 and limite in tuple("12345678"),
+                     "Página de GRAIL inválida.")
             with closing(sqlite3.connect(DB)) as con:
                 v,s = ultimo(con)
             requiere(parametros.get("version")==[str(v)] and parametros.get("ensayo")==[str(s["ronda"])],
                      "El cierre cambió. Actualiza el archivo.",409)
             entidad = parametros.get("entidad",[None])[0]
             requiere(entidad is None or entidad in m.base, "Partida inválida.")
-            resultado = fuentes_demo.consultar(DB, ensayo=s["ronda"], version=v, entidad=entidad, limite=8, explorar=True)
+            resultado = fuentes_demo.consultar(DB, ensayo=s["ronda"], version=v, entidad=entidad,
+                                                limite=int(limite), desde=int(desde), explorar=True)
             with closing(sqlite3.connect(DB)) as con:
                 requiere(ultimo(con)[0]==v, "El cierre cambió. Actualiza el archivo.",409)
             return jsonresp(dict(version=v, ensayo=s["ronda"], resultado=resultado))

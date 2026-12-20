@@ -9,6 +9,7 @@ import sqlite3
 import actas_grail
 import indice_grail
 import fragmentos_grail
+import paginacion_grail as paginas
 
 
 def _resultado(estado, evidencias=None, **datos):
@@ -193,7 +194,7 @@ def _recuperar(ruta, filas, etiqueta, entidad, categoria, limite, obra, consulta
     evidencias = []
     documentos_indice = []
     ids_visibles = {f["evento"] for f in filas}
-    presupuesto = 22000
+    sin_hechos = False
     for f in filas:
         cat, oid, evento = f["categoria"], f["observacion"], f["evento"]
         if not consulta and categoria and cat != categoria:
@@ -245,6 +246,9 @@ def _recuperar(ruta, filas, etiqueta, entidad, categoria, limite, obra, consulta
             # valor) o una colección de hechos. La fecha por sí sola no acredita nada.
             medicion = resumen.get("indicador") and resumen.get("valor") not in (None, "")
             if not resumen.get("hechos") and not medicion and not extractos:
+                if (not categoria or cat == categoria) and (
+                        not entidad or any(entidad in u["entity_ids"] for u in vinculadas[oid])):
+                    sin_hechos = True
                 continue
             if extractos:
                 resumen["_extractos"] = extractos
@@ -281,29 +285,43 @@ def _recuperar(ruta, filas, etiqueta, entidad, categoria, limite, obra, consulta
             evidencia["_elegible"] = elegible
             documentos_indice.append((evidencia, resumen, entidades, evento))
             continue
-        presupuesto -= len(json.dumps(evidencia, ensure_ascii=False))
-        if len(evidencias) == limite or presupuesto < 0:
-            return _resultado("verificada", evidencias, parcial=True)
         evidencias.append(evidencia)
+        if len(evidencias) >= limite:
+            break
     if consulta:
-        return indice_grail.recuperar(str(ruta), documentos_indice, consulta, modo, limite)
-    return _resultado("verificada" if evidencias else "sin_resultados", evidencias)
+        datos = indice_grail.recuperar(str(ruta), documentos_indice, consulta, modo, limite, preseleccion=True)
+    else:
+        datos = _resultado("verificada" if evidencias else "sin_resultados", evidencias)
+    if sin_hechos and (not consulta or not documentos_indice):
+        datos["sin_hechos"] = True
+    return datos
 
 
-def buscar(db, *, ensayo, version, entidad=None, categoria=None, limite=8, observacion=None, consulta=None, modo="cascade"):
-    """DEMO-01. El servidor proporciona la ruta, el ensayo y la versión del turno."""
+def candidatos_demo(db, *, ensayo, version, entidad=None, categoria=None, limite=8, observacion=None,
+                    consulta=None, modo="cascade", desde=0):
+    """Solo uso interno. La demo puede intercalar originales antes de recortar la página."""
     _validar(ensayo, version, entidad, categoria, limite)
+    paginas.validar(desde)
     return _consultar(db, lambda con: _demo(con, ensayo, version), f"ensayo-{ensayo}",
-                      entidad.strip().upper() if entidad else None, categoria, limite, observacion=observacion, consulta=consulta, modo=modo, version_consultada=version)
+                      entidad.strip().upper() if entidad else None, categoria, desde + limite + 1,
+                      observacion=observacion, consulta=consulta, modo=modo, version_consultada=version)
 
 
-def buscar_obra(*, sid, obra, revision, cortes=None, vigilancia=None, actas_historicas=None, texto_partida=None, entidad=None, categoria=None, limite=8, observacion=None, consulta=None, modo="cascade"):
+def buscar(db, *, limite=8, desde=0, **filtros):
+    """DEMO-01. El servidor proporciona la ruta, el ensayo y la versión del turno."""
+    datos = candidatos_demo(db, limite=limite, desde=desde, **filtros)
+    return paginas.pagina(datos, limite, desde)
+
+
+def buscar_obra(*, sid, obra, revision, cortes=None, vigilancia=None, actas_historicas=None, texto_partida=None, entidad=None, categoria=None, limite=8, observacion=None, consulta=None, modo="cascade", desde=0):
     """La sesión es interna. Acepta el código de partida o el nombre de entidad completo."""
     import gestion
     _validar(obra, revision, entidad, categoria, limite)
+    paginas.validar(desde)
     if entidad:
         entidad = entidad.strip().upper()
         if not entidad.startswith(("OBRA_", "EVENTO_")):
             entidad = f"OBRA_{obra}_{entidad}"
-    return _consultar(gestion.ruta_gestion(), lambda con: _cartera(con, sid, obra, revision, cortes, vigilancia, actas_historicas, texto_partida),
-                      f"obra-{obra}", entidad, categoria, limite, obra, observacion, consulta, modo, version_consultada=revision)
+    datos = _consultar(gestion.ruta_gestion(), lambda con: _cartera(con, sid, obra, revision, cortes, vigilancia, actas_historicas, texto_partida),
+                       f"obra-{obra}", entidad, categoria, desde + limite + 1, obra, observacion, consulta, modo, version_consultada=revision)
+    return paginas.pagina(datos, limite, desde)

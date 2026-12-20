@@ -10,6 +10,9 @@ from afirmaciones import normalizar
 ESPERA = 0.1  # Una sola espera corta por turno. No bloquear esperando al proyector.
 CAUSAS = {
     "sin_resultados": "Los filtros no devolvieron coincidencias.",
+    "sin_hechos": "El acta carece de hechos verificables. Busca otra fuente autorizada o pide la medición.",
+    "filtrado": "La lectura está limitada por permisos o privacidad. Respeta el alcance autorizado.",
+    "truncamiento": "Una evidencia supera el límite de caracteres. Acota la búsqueda.",
     "sincronizacion": "La memoria aún no confirma la revisión solicitada.",
     "sin_cotizacion": "Falta cotización de refuerzo para esta dotación.",
     "sin_conciliar": "Falta conciliar los materiales de la simulación.",
@@ -27,6 +30,8 @@ CAUSAS = {
 # Una fuente alternativa solo es pertinente si figura en la misma meta auditada.
 ACCIONES = {
     "sin_resultados": "reformular",
+    "sin_hechos": "reformular",
+    "truncamiento": "reformular",
     "filtros_invalidos": "corregir_filtros",
     "plan_invalido": "aclarar",
     "herramienta_rechazada": "corregir_filtros",
@@ -48,17 +53,29 @@ def proveedor(exc):
     return "limite_proveedor" if isinstance(exc, gateway.LimiteProveedor) else "proveedor"
 
 
+def sincronizando(datos):
+    return datos.get("estado") == "pendiente" or bool(datos.get("pendientes") or datos.get("escribiendo"))
+
+
 def clasificar(nombre, datos):
     """Clasificar el sobre de la herramienta, sin interpretar consultas ni documentos."""
     estado = normalizar(datos.get("estado", ""))
+    if datos.get("filtrado") and nombre in ("buscar_grail", "reconstruir_actas"):
+        return "filtrado"
     if estado in {"no_disponible", "inconsistente", "desactualizada", "sin memoria verificada disponible"}:
         return "no_disponible"
     if nombre in ("buscar_grail", "reconstruir_actas", "conciliar_estado_pago"):
         if datos.get("filtrado"):
             return "no_disponible"
-        if estado in {"pendiente", "parcial"} or datos.get("pendientes"):
+        if sincronizando(datos):
             return "sincronizacion"
+        if estado == "parcial" and not datos.get("truncamiento"):
+            return "no_disponible"
         if estado == "sin_resultados" or datos.get("evidencias") == []:
+            if datos.get("truncamiento"):
+                return "truncamiento"
+            if datos.get("sin_hechos"):
+                return "sin_hechos"
             return "sin_resultados"
     if nombre == "simular_dotacion":
         if datos.get("alza_aplicada") is False:

@@ -16,6 +16,9 @@ ESTADOS = {
     "sin_cotizacion": "Falta cotización del refuerzo",
     "sin_consulta": "Sin consulta pertinente",
     "sin_resultados": "Sin coincidencias en las fuentes consultadas",
+    "otra_pagina": "Quedan resultados por consultar",
+    "sin_hechos": "Acta sin hechos verificables",
+    "truncamiento": "La evidencia supera el límite de caracteres",
     "sincronizacion": "Sincronización pendiente",
     "historica": "Solo evidencia histórica",
     "contradiccion": "Fuentes en contradicción",
@@ -32,9 +35,11 @@ ESTADOS = {
 def firma(nombre, argumentos):
     """Detecta duplicados sin enviar una segunda consulta a la fuente."""
     filtros = dict(argumentos)
+    if nombre in ("buscar_grail", "reconstruir_actas"):
+        filtros.setdefault("desde", 0)
+        filtros.setdefault("limite", 8)
     if nombre == "buscar_grail":
         filtros.setdefault("modo", "cascade")
-        filtros.setdefault("limite", 8)
         if "consulta" in filtros:
             filtros["consulta"] = " ".join(filtros["consulta"].casefold().split())
         if "entidad" in filtros:
@@ -121,6 +126,8 @@ def misma_hoja(h, prefijo, citado):
 def revisar(meta, pasos, citas, vinculados):
     estados = defaultdict(list)
     valores = defaultdict(lambda: defaultdict(set))
+    consultadas = {firma(s["herramienta"], s.get("argumentos", {})) for s in (p["solicitud"] for p in pasos)
+                   if s["herramienta"] in ("buscar_grail", "reconstruir_actas")}
     for paso in pasos:
         sol = paso["solicitud"]
         nombre, ref = sol["herramienta"], sol["referencia"]
@@ -149,6 +156,10 @@ def revisar(meta, pasos, citas, vinculados):
                       "contradiccion": "contradiccion", "conciliado": "sin_resultados"}
             estados[motivo.get(estado, "no_disponible")].append(ref)
             continue
+        if grail and datos.get("filtrado"):
+            estados["no_disponible"].append(ref)
+            estados["filtrado"].append(ref)
+            continue
         if estado in (
             "no_disponible",
             "inconsistente",
@@ -157,12 +168,21 @@ def revisar(meta, pasos, citas, vinculados):
         ):
             estados["no_disponible"].append(ref)
             continue
-        if grail and datos.get("filtrado"):
-            estados["no_disponible"].append(ref)
-            continue
-        if grail and (estado in ("pendiente", "parcial") or datos.get("pendientes")):
+        if grail and bloqueos.sincronizando(datos):
             estados["sincronizacion"].append(ref)
             continue
+        if grail:
+            if estado == "parcial" and not datos.get("truncamiento"):
+                estados["no_disponible"].append(ref)
+                continue
+            if "siguiente" in datos:
+                otra = dict(sol.get("argumentos", {}), desde=datos["siguiente"])
+                if firma(nombre, otra) not in consultadas:
+                    estados["otra_pagina"].append(ref)
+            elif datos.get("truncamiento"):
+                estados["truncamiento"].append(ref)
+            if datos.get("sin_hechos") and not datos.get("evidencias"):
+                estados["sin_hechos"].append(ref)
         if alcance_obra.subcontrato(meta) and estado != "verificada":
             estados["sin_hecho"].append(ref)
             continue
@@ -254,8 +274,11 @@ def revisar(meta, pasos, citas, vinculados):
         "sin_conciliar",
         "sin_cotizacion",
         "sin_cita",
-        "sin_hecho",
         "sincronizacion",
+        "otra_pagina",
+        "truncamiento",
+        "sin_hecho",
+        "sin_hechos",
         "historica",
         "no_disponible",
         "sin_resultados",
@@ -265,7 +288,8 @@ def revisar(meta, pasos, citas, vinculados):
         "id": meta["id"],
         "objetivo": meta["objetivo"],
         "estado": clave,
-        "detalle": ESTADOS[clave],
+        "detalle": ("Lectura limitada por permisos o privacidad"
+                    if clave == "no_disponible" and estados["filtrado"] else ESTADOS[clave]),
         "referencias": list(dict.fromkeys(estados[clave])),
     }
 
@@ -355,6 +379,9 @@ def orientar(balance, disponibles):
     estados = {m["estado"] for m in balance}
     indicaciones = {
         "sin_resultados": "Reformula la búsqueda o cambia los filtros.",
+        "otra_pagina": "Continúa la consulta con los mismos filtros y desde igual a siguiente.",
+        "truncamiento": "Acota los filtros para recuperar un resultado más breve.",
+        "sin_hechos": "Consulta otra fuente autorizada o solicita la medición que falta.",
         "sincronizacion": "Usa otra fuente autorizada o deja pendiente la sincronización.",
         "no_disponible": "Busca otra fuente autorizada para esa meta o explicita la indisponibilidad.",
         "sin_cotizacion": "Mantén los plazos comprobados. Para los importes pendientes hace falta cotización.",

@@ -5,6 +5,7 @@
 .gr-cifras b { display: block; color: var(--ink); font-size: 1.32rem }
 .gr-explorar p { margin-block: 12px }
 .gr-explorar form { margin-bottom: 18px; align-items: end }
+.gr-paginas { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-block: 12px }
 .gr-explorar label { display: grid; gap: 4px; min-width: 0 }
 .gr-explorar select { background: var(--surface); color: var(--ink); border: 1px solid var(--edge); border-radius: 8px; min-height: 44px; padding-inline: 12px; font: inherit }
 .gr-fuente { justify-content: space-between; padding-block: 10px; border-top: 1px solid var(--edge) }
