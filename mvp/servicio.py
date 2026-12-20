@@ -86,7 +86,7 @@ def recibo(con,b):
         return json.loads(fila[1])["decision"]
 
 
-def modificar(s,b):
+def modificar(s,b, *, usuario=None):
     accion=b.get('accion')
     if accion=='reiniciar':
         requiere(b.get('confirmar')=='NUEVO_ENSAYO','Confirma el nuevo ensayo.')
@@ -120,6 +120,8 @@ def modificar(s,b):
         else:
             s["checks"].pop(clave,None)
         reporte=dict(rol=codigo,clave=clave,respuesta=respuesta,partida="P165",version=b["version"]+1)
+        if codigo=="terreno":
+            reporte["declaracion"]=investigacion.declaracion_terreno(referencia,usuario)
         s.setdefault("reportes",{})[codigo]=reporte
         return nombre+" · "+gemelos.ESTADOS[respuesta],s,dict(gemelo=reporte,referencia=referencia)
     if accion=='validar':
@@ -281,7 +283,7 @@ def guardar(url,b, *, usuario=None):
         elif url=='/api/accion' and b.get('accion') in ('prometer','verificar_promesa'):
             promesas.guardar(con,s,b,anotar)
         elif url=='/api/accion':
-            nombre,s,det=modificar(s,b)
+            nombre,s,det=modificar(s,b,usuario=usuario)
             nueva = anotar(con,nombre,s,det)
             if identificada:
                 con.execute("INSERT INTO recibos_decision VALUES(?,?,?)",

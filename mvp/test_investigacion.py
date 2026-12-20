@@ -43,6 +43,26 @@ class Investigacion(unittest.TestCase):
         self.assertEqual(panel["investigacion"]["comparacion"]["base"], "A0")
         self.assertEqual(panel["investigacion"]["fase"], "Recopilar evidencia")
 
+    def test_actualizar_personal_conserva_autoria_y_cierre(self):
+        self.app.accion("dotacion", personas=6)
+        inicial = self.responder(referencia="Test")["historial"][0]
+        for respuesta, referencia, tipo in (
+            ("no", "Sin cuadrilla", "Declarada sin documento"),
+            ("si", "Acta 18", "Acta o folio declarado"),
+            ("si", "dotacion.pdf", "Archivo declarado"),
+        ):
+            panel = self.app.accion("responder_gemelo", gemelo="terreno", clave="personal",
+                                    partida="P165", respuesta=respuesta, referencia=referencia,
+                                    usuario=99)
+            actual = panel["estado"]["reportes"]["terreno"]["declaracion"]
+            self.assertEqual(actual["autor"], 1)
+            self.assertTrue(actual["hora"].endswith("+00:00"))
+            self.assertEqual(actual["tipo"], tipo)
+            self.assertEqual(panel["historial"][0]["detalle"]["gemelo"]["declaracion"], actual)
+            self.assertIn(inicial, panel["historial"])
+            self.assertEqual(panel["investigacion"]["comparacion"]["base"], "A0")
+            self.assertIsNone(panel["estado"]["decision"])
+
     def test_ciclo(self):
         self.assertIn("$800.000", self.caso()["recomendacion"])
         self.assertIn("4 personas adicionales", self.caso()["tareas"][0]["pregunta"])
