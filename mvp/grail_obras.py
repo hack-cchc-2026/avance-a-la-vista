@@ -7,6 +7,7 @@ from pathlib import Path
 import sqlite3
 import uuid
 
+import actas_grail
 import gestion
 from verificacion_grail import registrar
 
@@ -45,10 +46,14 @@ def observacion(r):
         entidades.append(dict(name=destino,type="EVENTO",description="Antecedente"))
         enlaces.append(dict(source=nombre,target=destino,relationship_type=(
             "VERIFICA" if r["tipo"] in ("resultado","costo_final","productividad") else relaciones[previo]),description="Misma partida"))
+    contenido = nombre+" · "+r["resumen"]
+    if r["tipo"] == "acta":
+        # Vincular la observación al original sin copiar el documento al grafo.
+        contenido += actas_grail.sello(json.loads(r["contenido"]).get("huella"))
     return dict(title=f"{obra} · v{r['revision']} · {r['tipo']}",slug=f"obra-{oid}-evento-{evento}",
                 category=f"obra-{oid}/evento-{evento}",source=f"memoria_obra:{evento}",
                 observed_at=r["fecha"].replace(" ","T")+"Z",tags=[f"obra-{oid}",r["tipo"]],
-                entities=entidades,relationships=enlaces,content=nombre+" · "+r["resumen"])
+                entities=entidades,relationships=enlaces,content=contenido)
 
 
 async def proyectar(con,raiz,oid):

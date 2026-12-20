@@ -6,6 +6,7 @@ from pathlib import Path
 import re
 import sqlite3
 
+import actas_grail
 import indice_grail
 import fragmentos_grail
 
@@ -32,22 +33,34 @@ def _demo(con, ensayo, version):
                        (ensayo,)).fetchall()
 
 
-def _cartera(con, sid, obra, revision, cortes=None, vigilancia=None, actas_historicas=None):
+def _cartera(con, sid, obra, revision, cortes=None, vigilancia=None, actas_historicas=None, texto_partida=None):
     import gestion
     if vigilancia is None:
         usuario = gestion.actual(con, sid)
         gestion.permitir(usuario, "Inicia sesión.", 401)
         gestion.permitir(gestion.acceso(usuario, obra))
+        if texto_partida is not None:
+            gestion.permitir(usuario["rol"] in ("administrador", "editor"))
     else:
+        gestion.permitir(texto_partida is None)
         import seguimiento
         cuenta, permiso = vigilancia
         gestion.permitir(permiso and permiso.startswith("grail:") and seguimiento.permiso(con, obra, cuenta) == permiso)
-    actual = con.execute("SELECT revision FROM proyectos WHERE id=? AND archivada=0", (obra,)).fetchone()
+    actual = con.execute("SELECT revision,contenido FROM proyectos WHERE id=? AND archivada=0", (obra,)).fetchone()
     if not actual or actual[0] != revision:
         return None
     filas = con.execute("""SELECT id AS evento,revision AS version,proyecto,
-        'obra-'||obra||'/evento-'||id AS categoria,observacion,tipo,resumen,fecha,partida
-        FROM memoria_obra WHERE obra=? ORDER BY id DESC""", (obra,)).fetchall()
+        'obra-'||obra||'/evento-'||id AS categoria,observacion,tipo,resumen,fecha,partida,
+        CASE WHEN tipo='acta' THEN json_extract(contenido, '$.huella') END AS huella,
+        CASE WHEN tipo='acta' AND partida=? THEN contenido END AS acta
+        FROM memoria_obra WHERE obra=? AND revision<=? ORDER BY id DESC""", (texto_partida,obra,revision)).fetchall()
+    if texto_partida is not None:
+        por_codigo = {p["codigo"]:p for p in json.loads(actual["contenido"])["partidas"]}
+        gestion.permitir(texto_partida in por_codigo)
+        p = por_codigo[texto_partida]
+        otros = por_codigo.keys() - {texto_partida}
+        medida = dict(unidad=p["unidad"], cantidad=p["cantidad"])
+        filas = [dict(f, otros=otros, medida=medida) for f in filas]
     if cortes is not None:
         filas = [f for f in filas if f["version"] in cortes]
     if actas_historicas is not None:
@@ -90,9 +103,9 @@ def _consultar(db, registros, etiqueta, entidad, categoria, limite, obra=None, o
             if observacion is not None:
                 if not isinstance(observacion, str) or not observacion or len(observacion) > 120:
                     raise ValueError("Identificador de GRAIL inválido.")
-                solicitud = re.fullmatch(r"([^#]+)#b(\d{1,8})", observacion)
+                solicitud = re.fullmatch(r"([^#]+)#(b\d{1,8}|F[1-9]\d{0,2})", observacion)
                 if solicitud:
-                    observacion, bloque = solicitud[1], int(solicitud[2])
+                    observacion, bloque = solicitud[1], solicitud[2]
                     if consulta:
                         raise ValueError("Para abrir un bloque indica solo su referencia y el alcance.")
                 coincide = next((f for f in confirmadas if f["observacion"] == observacion), None)
@@ -181,9 +194,11 @@ def _recuperar(ruta, filas, etiqueta, entidad, categoria, limite, obra, consulta
         else:
             fuente = f"memoria_obra:{evento}"
             esperado = f"EVENTO_{obra}_{evento} · {f['resumen']}"
-        if d["source"] != fuente or d["raw_content"].rstrip("\n") != esperado:
+        # Las proyecciones anteriores conservan el resumen exacto y la huella local.
+        sello = actas_grail.sello(f["huella"]) if obra is not None else ""
+        if d["source"] != fuente or d["raw_content"].rstrip("\n") not in (esperado, esperado + sello):
             return _resultado("inconsistente")
-        texto = d["raw_content"].rstrip("\n")
+        texto = esperado
         resumen = json.loads(f["resumen"])
         if obra is not None and f["tipo"] == "acta" and resumen.get("diferencias"):
             # Una diferencia histórica puede citar un valor retirado de otra acta.
@@ -191,25 +206,42 @@ def _recuperar(ruta, filas, etiqueta, entidad, categoria, limite, obra, consulta
             if len(activas) != len(resumen["diferencias"]):
                 resumen["diferencias"] = activas
                 texto = f"EVENTO_{obra}_{evento} · " + json.dumps(resumen)
+        extractos = []
+        if obra is not None and f["tipo"] == "acta":
+            if f["acta"]:
+                extractos = actas_grail.fragmentos(json.loads(f["acta"]), f["partida"], f["otros"], resumen["corte"])
+                if f["version"] == version:
+                    for x in extractos:
+                        x.update(f["medida"])
+            # El registro puede ser una medición tipada individual (indicador y
+            # valor) o una colección de hechos. La fecha por sí sola no acredita nada.
+            medicion = resumen.get("indicador") and resumen.get("valor") not in (None, "")
+            if not resumen.get("hechos") and not medicion and not extractos:
+                continue
+            if extractos:
+                resumen["_extractos"] = extractos
         unidad = vinculadas[oid][0]
         relaciones = [r for r in unidad["relationship_ids"] if not entidad or entidad in r.split("|")[:2]]
         evidencia = dict(id=cat, categoria=cat, observacion=oid, version=f["version"],
                          fuente=fuente, tipo=f["tipo"], contenido=texto[:2000],
                          truncado=len(texto)>2000, unidad=unidad["id"], relaciones=relaciones[:12])
         if obra is not None and f["tipo"] == "acta":
-            evidencia.update(fecha_hecho=resumen.get("corte"), conocido_en=f["fecha"].replace(" ","T")+"Z")
-        if consulta or bloque is not None:
+            evidencia.update(evento=evento, fecha_hecho=resumen.get("corte"), conocido_en=f["fecha"].replace(" ","T")+"Z")
+        if consulta or bloque is not None or extractos:
             evidencia.update(obra=obra if obra is not None else "DEMO-01",
                              partida=f["partida"] or None, fecha_registro=f["fecha"],
                              vigencia="historica" if pendientes or f["version"] != version else "revision_actual")
-        if bloque is not None:
+        if bloque is not None or (extractos and not consulta and not resumen.get("hechos")):
             # La referencia es un localizador. El acceso se comprueba al
             # seleccionar los registros y de nuevo al terminar la lectura.
             evidencia["contenido"] = texto
             unidades = list(fragmentos_grail.dividir(evidencia, resumen))
-            if bloque >= len(unidades):
+            if bloque is not None:
+                for i, unidad in enumerate(unidades):
+                    if fragmentos_grail.localizador(unidad, i) == bloque:
+                        return _resultado("verificada", [fragmentos_grail.presentar(evidencia, unidades, i, ampliar=True)])
                 return _resultado("sin_resultados")
-            return _resultado("verificada", [fragmentos_grail.presentar(evidencia, unidades, bloque, ampliar=True)])
+            evidencia = fragmentos_grail.presentar(evidencia, unidades, 0)
         if consulta:
             entidades = {ent for u in vinculadas[oid] for ent in u["entity_ids"]
                          if not ent.startswith("EVENTO_") and ent != f"OBRA_{obra}"}
@@ -237,7 +269,7 @@ def buscar(db, *, ensayo, version, entidad=None, categoria=None, limite=8, obser
                       entidad.strip().upper() if entidad else None, categoria, limite, observacion=observacion, consulta=consulta, modo=modo, version_consultada=version)
 
 
-def buscar_obra(*, sid, obra, revision, cortes=None, vigilancia=None, actas_historicas=None, entidad=None, categoria=None, limite=8, observacion=None, consulta=None, modo="cascade"):
+def buscar_obra(*, sid, obra, revision, cortes=None, vigilancia=None, actas_historicas=None, texto_partida=None, entidad=None, categoria=None, limite=8, observacion=None, consulta=None, modo="cascade"):
     """La sesión es interna. Acepta el código de partida o el nombre de entidad completo."""
     import gestion
     _validar(obra, revision, entidad, categoria, limite)
@@ -245,5 +277,5 @@ def buscar_obra(*, sid, obra, revision, cortes=None, vigilancia=None, actas_hist
         entidad = entidad.strip().upper()
         if not entidad.startswith(("OBRA_", "EVENTO_")):
             entidad = f"OBRA_{obra}_{entidad}"
-    return _consultar(gestion.ruta_gestion(), lambda con: _cartera(con, sid, obra, revision, cortes, vigilancia, actas_historicas),
+    return _consultar(gestion.ruta_gestion(), lambda con: _cartera(con, sid, obra, revision, cortes, vigilancia, actas_historicas, texto_partida),
                       f"obra-{obra}", entidad, categoria, limite, obra, observacion, consulta, modo, version_consultada=revision)

@@ -1,4 +1,4 @@
-"""Unidades de evidencia derivadas únicamente de resúmenes verificados de GRAIL."""
+"""Unidades de evidencia de GRAIL y extractos de actas autorizados para este turno."""
 import json
 import re
 
@@ -43,12 +43,29 @@ def dividir(e, datos):
     # Nunca se abre la tabla de adjuntos ni se incorpora el historial del chat.
     texto = e["contenido"]
     if datos and "{" in texto:
-        for ruta, contexto, fila in _unidades(datos):
-            bloque = json.dumps(fila, ensure_ascii=False)
-            yield ruta, contexto, bloque, None
+        resumen = dict(datos)
+        extractos = resumen.pop("_extractos", [])
+        if not extractos or resumen.get("hechos"):
+            for ruta, contexto, fila in _unidades(resumen):
+                bloque = json.dumps(fila, ensure_ascii=False)
+                yield ruta, contexto, bloque, None
+        for f in extractos:
+            contexto = dict(ref=f["ref"], origen=f["origen"], corte=resumen["corte"])
+            if "unidad" in f:
+                contexto.update(unidad=f["unidad"], cantidad=f["cantidad"])
+            if f["folio"]:
+                contexto.update(folio=f["folio"], asunto=f["asunto"])
+            yield "/fragmentos/"+f["ref"], contexto, f["texto"], None
     else:
         for inicio, frag in _texto(texto):
             yield f"texto/{inicio}", {}, frag, inicio
+
+
+def localizador(unidad, i):
+    # La posición de un hecho puede cambiar al retirar una discrepancia. Para
+    # el original, conservar el identificador estable de documentos.extraer.
+    ruta, contexto, _, _ = unidad
+    return contexto["ref"] if ruta.startswith("/fragmentos/") else f"b{i}"
 
 
 def presentar(e, unidades, i, ampliar=False):
@@ -57,7 +74,11 @@ def presentar(e, unidades, i, ampliar=False):
     if inicio is not None:
         posicion["inicio"] = inicio
     item = dict(e, contenido=frag[:1800], truncado=len(frag)>1800 or len(unidades)>1,
-                ubicacion=posicion, recuperar_con=f"{e['observacion']}#b{i}")
+                ubicacion=posicion, recuperar_con=f"{e['observacion']}#{localizador(unidades[i], i)}")
+    if ruta.startswith("/fragmentos/"):
+        estado = "historica" if e.get("vigencia") == "historica" else "vigente"
+        item.update(folio=contexto.get("folio"), estado=estado, fragmento=contexto["ref"],
+                    truncado=len(frag)>1800, total_unidades=len(unidades))
     if contexto.get("partida"):
         item["partida"] = contexto["partida"]
     if inicio is not None:
@@ -68,7 +89,7 @@ def presentar(e, unidades, i, ampliar=False):
         vecinos = []
         for j in range(max(0,i-2), min(len(unidades),i+3)):
             ubicacion, metadatos, valor, _ = unidades[j]
-            if j != i:
+            if j != i and ubicacion.startswith("/fragmentos/") == ruta.startswith("/fragmentos/"):
                 vecinos.append(dict(ruta=ubicacion, contexto=metadatos, contenido=valor[:1000],
                                      truncado=len(valor)>1000))
         item.update(contenido=frag[:6000], truncado=len(frag)>6000, vecinos=vecinos,

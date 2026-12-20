@@ -50,7 +50,15 @@ function Documento({ acta }: { acta: Acta }) {
           Consulta el estado en Actas.
         </small>
       )}
-      {!hechos.length && <p>Sin datos explícitos comparables para esta partida.</p>}
+      {!hechos.length && <p>Sin hechos comparables para esta partida.</p>}
+      {acta.consultables ? (
+        <small>
+          {acta.consultables === 1 ? '1 fragmento apto' : acta.consultables + ' fragmentos aptos'} para
+          buscar con tu permiso{acta.verificada ? '.' : ' cuando GRAIL verifique el registro.'}
+        </small>
+      ) : (
+        <small>Sin fragmentos aptos para compartir en una consulta.</small>
+      )}
       <details>
         <summary>
           Ver citas originales
@@ -222,6 +230,19 @@ function Dialogo({ v, corregir }: { v: Vista; corregir?: (turno: number) => void
               </p>
             ))}
           </details>
+          {t.citas_actas?.map((c) => {
+            const acta = v.registros.find((r): r is Acta => r.tipo === 'acta' && r.id === c.acta)
+            if (!acta) return null
+            return (
+              <details key={c.cita + '-' + c.acta + '-' + c.ref}>
+                <summary>
+                  [{c.cita}] Ver {c.folio || 'acta #' + c.acta} · {c.ref} · {fecha(acta.datos.corte, true)}
+                </summary>
+                {v.reemplazos[c.acta] && <small>Acta fuera de vigencia.</small>}
+                <Cita acta={acta} referencia={c.ref} />
+              </details>
+            )
+          })}
           {corregir && t.nativo && t.revision === v.revision && (
             <button className="linkbtn ao-corregir" onClick={() => corregir(t.id)}>
               <I name="PencilLine" size={16} /> Corregir respuesta
@@ -261,6 +282,14 @@ function Pregunta({ v, enviando }: { v: Vista; enviando: boolean }) {
           value={texto} onChange={e => cambiar(e.target.value)}
         />
       </label>
+      {v.proveedores.length > 0 && v.registros.some(
+        r => r.tipo === 'acta' && r.consultables > 0 && !v.reemplazos[r.id]
+      ) && (
+        <label className="ao-texto">
+          <input type="checkbox" name="compartir_texto" />
+          <span>Compartir fragmentos de las actas de {v.partida} con el modelo solo en esta consulta.</span>
+        </label>
+      )}
       <div className="ao-linea">
         <button className="vbtn primary" disabled={texto.trim().length < 2 || !v.proveedores.length || enviando}>
           Consultar {v.partida}
@@ -417,6 +446,8 @@ export function AgentesObra({
     if (!v || lector || cargando || conflicto || desactualizada || enviando.current) return
     const boton = (e.nativeEvent as SubmitEvent).submitter
     const datos = new FormData(e.currentTarget, boton)
+    const permiso = e.currentTarget.elements.namedItem('compartir_texto')
+    if (permiso instanceof HTMLInputElement) permiso.checked = false
     const accion =
       boton?.dataset.accion ||
       e.currentTarget.dataset.accion ||
@@ -459,7 +490,7 @@ export function AgentesObra({
       }
       const cuerpo =
         accion === 'chat'
-          ? { pregunta: datos.get('pregunta'), proveedor, consentimiento: true }
+          ? { pregunta: datos.get('pregunta'), proveedor, consentimiento: true, compartir_texto: datos.has('compartir_texto') }
           : accion === 'acta'
             ? {
                 sustituye: Number(datos.get('sustituye')) || undefined,
@@ -492,13 +523,16 @@ export function AgentesObra({
         return
       }
       if (accion === 'corregir') proponer(undefined)
+      const acta = accion === 'acta' ? respuesta.registros.find((r): r is Acta => r.tipo === 'acta') : undefined
       editar(false)
       contar((n) => n + 1)
       notificar(
         accion === 'corregir'
           ? 'Corrección privada guardada.'
-          : accion === 'acta'
-            ? 'Acta archivada. El programa sigue igual.'
+          : acta
+            ? 'Acta archivada. El programa sigue igual.' +
+              (acta.datos.hechos.length ? '' : ' Sin hechos comparables.') +
+              (acta.consultables ? '' : ' Sin fragmentos aptos para compartir.')
             : accion === 'chat'
               ? 'Consulta completada.'
               : 'Registro guardado.'

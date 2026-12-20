@@ -45,6 +45,14 @@ def contiene(codigo, contenido):
 def coincide(meta, fila, solicitud):
     # Nunca tomar el identificador del texto de la consulta ni de un vecino del grafo.
     contenido = json.dumps(fila.get("contenido", fila), ensure_ascii=False)
+    if fila.get("tipo") == "acta" and fila.get("fragmento"):
+        # El encabezado verificado puede identificar un contrato o folio sin
+        # repetirlo en cada línea. No admitir el filtro de la solicitud.
+        ubicacion = fila.get("ubicacion")
+        if (not isinstance(ubicacion, dict) or ubicacion.get("ref") != fila["fragmento"]
+                or not isinstance(fila.get("contenido"), str) or not fila["contenido"].strip()):
+            return False
+        contenido += " " + (fila.get("folio") or "") + " " + (ubicacion.get("asunto") or "")
     partida = meta.get("partida")
     directa = fila.get("partida") or solicitud["argumentos"].get("partida")
     if partida and directa and partida.upper() != str(directa).upper():

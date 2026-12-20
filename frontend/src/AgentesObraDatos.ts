@@ -23,6 +23,7 @@ export type Correccion = FuenteCorreccion & {
 }
 export type Acta = Base & {
   tipo: 'acta'
+  consultables: number
   nombre: string
   fragmentos: Record<string, { origen: string; texto: string }>
   datos: {
@@ -129,6 +130,7 @@ export type Vista = {
     conclusion: string
     siguiente?: string
     pasos: { rol: string; dato: string; referencia?: string }[]
+    citas_actas?: { acta: number; ref: string; folio: string | null; cita: string }[]
     llamadas: { modelo: string; tokens: number }[]
   }[]
 }
