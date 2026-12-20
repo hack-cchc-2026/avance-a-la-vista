@@ -28,6 +28,8 @@ INDICADORES = {
 
 def origenes(datos, campo):
     roles = INDICADORES.get(campo)
+    if campo == "control_baja":
+        roles = ("criterio",)
     if campo == "saldo_inicial" and "inicio" not in datos["fuentes"]:
         roles = ("recepcion",)
     return [f for rol, f in datos["fuentes"].items() if not roles or rol.split("_")[0] in roles]
@@ -82,7 +84,9 @@ def _hechos(f, p):
     contexto = t
     if "recuento" in asunto:
         contexto = re.sub(r"\bno se (?:encontro|hallo) (?:otro|ningun) vale firmado\b", "", t)
-    if (not f["folio"] or f["restringida"] or lectura_acta.situacion(asunto, contexto)["estado"] != "constatado"
+    if (not f["folio"] or f["restringida"] or f.get("truncado")
+            or f.get("vigencia") in ("historica", "sustituida", "anulada")
+            or lectura_acta.situacion(asunto, contexto)["estado"] != "constatado"
             or set(re.findall(r"\b\d{4}-\d\d-\d\d\b", t)) - {f["corte"]}):
         return
     emisor = re.split(r"\s*[·:]\s*", asunto, maxsplit=1)[0].strip()
@@ -126,7 +130,11 @@ def _hechos(f, p):
     elif emisor == "administracion":
         if any(re.fullmatch(r"solo se concilian (?:los )?movimientos con guia recibida(?: o medicion firmada)?", s)
                for s in frases):
-            yield "criterio", True
+            # Una regla para conciliar guías no basta para afirmar que existe
+            # un procedimiento de baja. Conservar el alcance del mismo párrafo.
+            yield "criterio", next((s for s in frases if re.fullmatch(
+                r"no registrar perdidas antes de revisar (?:los )?movimientos externos y (?:la )?segregacion", s
+            )), None)
     elif emisor in ("correo", "logistica"):
         for s in frases:
             if m := re.fullmatch(rf"se (?:pidio|solicito) (?:un camion para )?(?:transferir|trasladar) "
@@ -154,6 +162,8 @@ def conciliar(partida, grail):
                      estado=grail["estado"])
     if grail["estado"] not in ("verificada", "sin_resultados"):
         return resultado
+    if grail.get("filtrado") or grail.get("parcial"):
+        return dict(resultado, estado="incompleto")
     filas = defaultdict(list)
     for f in grail["evidencias"]:
         for rol, valor in _hechos(f, partida):
@@ -224,6 +234,8 @@ def conciliar(partida, grail):
         resultado["reserva"] = datos["reserva"]
         if not guias:
             alertas.append("La reserva de transporte es un máximo solicitado. No acredita una salida.")
+    if datos["criterio"]:
+        resultado["control_baja"] = datos["criterio"]
     if pendiente < 0:
         alertas.append("Los destinos documentados exceden la salida del patio. Revisar el balance y sus cortes.")
     elif pendiente:

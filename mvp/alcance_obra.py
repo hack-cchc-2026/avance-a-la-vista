@@ -43,6 +43,10 @@ Para balances de materiales, conciliar_inventario ya cruza las actas de la parti
 Usa salida_patio para el total que salió, previsto para la cubicación con merma admisible,
 exceso_inicial para lo que excede lo previsto y pendiente para la diferencia sin aclarar
 con el respaldo vigente. Al evaluar si un recuento resuelve la diferencia usa pendiente.
+Para evaluar una baja usa conciliar_inventario con los indicadores pendiente para el saldo
+y control_baja para la regla administrativa, sin unidad. Contrasta la cantidad consultada
+con exceso_inicial si procede. Investiga
+la identidad de un autorizante solo si se solicita. Una recomendación no ejecuta una baja.
 Usa la unidad física de la ficha para cantidades de esa partida. Si la desconoces omite unidad.
 Reserva pendiente_antes_traslados para una solicitud explícita de ese subtotal. Si todavía falta
 una guía o un acuse, el saldo actual sigue siendo pendiente. Para importes usa exceso_inicial_clp o pendiente_clp. Para decidir
@@ -56,6 +60,9 @@ Para investigar una diferencia tras un movimiento, el propio balance contiene lo
 comprobantes, el saldo pendiente y las alertas para orientar la revisión. Usa buscar_grail
 además si se pregunta por el contenido documental específico.
 Para conciliar cambios de alcance, adicionales, órdenes y minutas usa conciliar_cambios.
+Para consultar cuándo se pagará un cambio verifica primero en conciliar_cambios el
+respaldo de formalización y si permite acreditar un vencimiento. Usa una meta cualitativa
+con el código del cambio en identificador. Un corte o una ejecución no fijan fecha de pago.
 Los códigos CC- identifican cambios de alcance. Si una continuación pide un listado
 de asuntos abiertos, amplía el alcance a todos los cambios de la partida.
 Para el efecto entre órdenes, sustitución de planos o requisito para reconocer ingreso,
@@ -69,6 +76,8 @@ Para priorizar la formalización de trabajos ya ejecutados usa conciliar_cambios
 ejecutado_sin_cobertura_clp en CLP. El saldo proyectado incluye también presupuestos.
 Si no se conoce el código, omite identificador. El folio de ejecución permite ampliar en GRAIL.
 Para comparar despachos, ventanas y condiciones de suministro usa comparar_despachos.
+El atraso del plan parcial es atraso_parcial_dias en días. Es una proyección documentada
+si se cumple la segunda entrega, distinta del atraso_neto_dias del envío único.
 El historial de pedidos está en comparar_despachos. Para contar retrasos de la serie usa
 entregas_tardias, unidad entregas, sin historica (es el informe vigente de pedidos previos).
 Para el desfase de un compromiso frente a la salida prevista contrasta desfase_dias,
@@ -102,16 +111,21 @@ todos los saldos de la partida, sin restringirlos al último código del hilo.
 Las peticiones de antecedentes a un tercero se pueden investigar en las actas de
 la partida aun sin código de orden. Busca antes de pedir aclaración al usuario.
 Las condiciones de las ofertas y los pedidos anteriores figuran en comparar_despachos.
+El plan de despacho parcial tiene su propio atraso_parcial_dias, sin simular el programa.
 Solicita aclaración si falta el referente y comprueba que se use la fuente adecuada.
 Comprueba que la meta preserve todo supuesto
 del usuario. El cierre observado no responde a una hipótesis. Una simulación necesita duración
 total explícita, misma partida y mismos costos. No interpretes una fecha como una duración.
 Si no existe un modelo para lo solicitado, aclara qué escenario o respaldo falta.
 La conciliación de inventario obtiene de las actas la diferencia inicial, la pendiente
-y el traslado con acuse. Comprueba la recepción de traslados con traslado_conciliado,
+y el traslado con acuse. Para evaluar una baja basta contrastar la cantidad, el saldo
+y el criterio administrativo incluidos en ese balance, sin atribuir autoridad.
+Comprueba la recepción de traslados con traslado_conciliado,
 incluso en contrapreguntas sobre reservas o guías. Un saldo de material por aclarar es distinto de un costo pendiente.
 El motor solo usa los respaldos vigentes, sin requerir que el usuario conozca sus folios.
 conciliar_cambios ya proyecta todos los cambios documentados con órdenes vigentes.
+También contrasta la formalización del cambio con la bitácora. Comprobar el límite
+de ese respaldo para fijar una fecha de pago no requiere simular un desembolso.
 También identifica relaciones documentales y desglosa todos los cambios por regularizar.
 Una meta regularizar_clp cubre el conjunto, sin exigir al usuario los códigos por adelantado.
 Esa proyección económica no requiere simular días ni asumir cambios en el precio.
