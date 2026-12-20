@@ -445,7 +445,7 @@ def consultar(b,v,revisar,sid):
         filas_citadas = {int(m[1]) for h in paso.get("hechos", [])
                          if (m := re.match(r"^/evidencias/(\d+)/", h["ruta"]))}
         evidencias = paso["datos"].get("GRAIL", {}).get("evidencias", [])
-        calculo = paso["datos"].get("EP") or paso["datos"].get("INV", {})
+        calculo = next((paso["datos"][k] for k in ("EP", "CC", "INV") if k in paso["datos"]), {})
         if s["referencia"] in resultado["referencias"] and calculo.get("partida") == v["partida"]:
             for f in calculo.get("fuentes", {}).values():
                 cita = dict(acta=f["evento"], ref=f["ref"], folio=f["folio"], cita=s["referencia"])

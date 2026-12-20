@@ -14,6 +14,7 @@ import avance_obra
 import respaldo_contrato
 import respaldo_bodega
 import estado_pago
+import cambios_contrato
 import respaldo_pago
 import inventario
 import respaldo_inventario
@@ -136,6 +137,12 @@ def extraer(dato, ruta="", partida="", corte="", u="", historico=False, campo=""
             yield from extraer(fila, f"{ruta}/{i}", partida, corte, u, historico, campo, situacion)
         return
     if isinstance(dato, dict):
+        if dato.get("tipo") == "cambios_contrato":
+            if dato.get("estado") == "conciliado":
+                for indicador in cambios_contrato.INDICADORES:
+                    yield Hecho(f"{ruta}/{indicador}", dato["partida"], indicador, str(dato[indicador]),
+                                "clp", dato["corte"], "conciliado", False)
+            return
         if dato.get("tipo") == "conciliacion_inventario":
             if dato.get("estado") == "conciliado":
                 for indicador in inventario.INDICADORES:
@@ -412,6 +419,13 @@ def asociar(texto, evidencias, cifras):
             if registro not in fila:
                 fila.append(registro)
 
+        if any(evidencias[k].get("codigo") == "CC" for k in refs):
+            if len(refs) != 1:
+                raise ValueError("Cita la conciliación contractual por separado.")
+            campo = cambios_contrato.indicador_citado(normalizar(bloque), evidencias[refs[0]]["datos"], NUMERO)
+            if campo:
+                vincular([(k, h) for k, h in disponibles if h.indicador == campo], campo)
+            continue
         if (pagos | inventarios).intersection(refs):
             if len(refs) != 1:
                 raise ValueError("Cita la conciliación por separado.")

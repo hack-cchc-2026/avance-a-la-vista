@@ -33,6 +33,9 @@ exceso_inicial para lo que excede lo previsto y pendiente para la diferencia sin
 con el respaldo vigente. Para importes usa exceso_inicial_clp o pendiente_clp. Para decidir
 si descontar un traslado comprueba traslado_conciliado. Una salida se mide con despachado.
 El motor obtiene las guías, el acuse y el recuento. Omite los filtros que no se hayan dado.
+Para conciliar cambios de alcance, adicionales, órdenes y minutas usa conciliar_cambios.
+Su escenario incluye ejecutar todos los cambios previstos hoy, sin condicion ni programa.
+Usa descubierto_clp para costos sin cobertura y utilidad_proyectada_clp para el cierre.
 En estados de pago usa conciliar_estado_pago con la partida. El motor ya consulta las actas,
 el protocolo, el mandato y los pagos. El monto nuevo respaldado o a elevar a jefatura es
 respaldado_clp. El adelanto frente al cobro completo es expuesto_clp, incluso al actualizar
@@ -55,6 +58,8 @@ Si no existe un modelo para lo solicitado, aclara qué escenario o respaldo falt
 La conciliación de inventario obtiene de las actas la diferencia inicial, la pendiente
 y el traslado con acuse. Un saldo de material por aclarar es distinto de un costo pendiente.
 El motor solo usa los respaldos vigentes, sin requerir que el usuario conozca sus folios.
+conciliar_cambios ya proyecta todos los cambios documentados con órdenes vigentes.
+Esa proyección económica no requiere simular días ni asumir cambios en el precio.
 La conciliación del estado de pago incluye los documentos de GRAIL, sus operaciones y
 la autoridad de decisión. Resuelve el monto respaldado, el adelanto si se paga todo,
 los protocolos y los abonos vigentes con la partida. El adelanto económico expuesto_clp
@@ -105,6 +110,8 @@ def hipotesis(meta):
     if meta.get("programa") or meta.get("condicion"):
         return True
     objetivo = normalizar(meta["objetivo"])
+    if meta.get("herramientas") == ["conciliar_cambios"]:
+        return bool(CAMBIO_PAGO.search(objetivo))
     if meta.get("herramientas") == ["conciliar_estado_pago"]:
         # El cobro íntegro ya tiene exposición calculada. «Si» también introduce
         # preguntas indirectas por hechos y decisiones, sin alterar la operación.
