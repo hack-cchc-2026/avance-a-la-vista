@@ -3,8 +3,10 @@
 import json
 
 import correcciones
+import dialogo_obra
 import evidencia_obra
 import memoria_temporal
+import resguardo
 from obras import exigir, numero
 
 FILTROS = {"fecha_hecho", "hasta_evento", "conocido_hasta", "al_emitir"}
@@ -25,26 +27,18 @@ def preparar(con):
     """)
 
 
-def trabajo(con, cuenta, obra, partida, revision, cursor):
+def trabajo(con, cuenta, obra, partida, revision, cursor, hilo=None):
     """El archivo del usuario puede conservar otros turnos. Solo estos siguen en contexto."""
-    filas = con.execute(
-        """SELECT id,turno FROM dialogos WHERE obra=? AND cuenta=? AND partida=?
-           ORDER BY id DESC LIMIT 4""",
-        (obra, cuenta, partida),
-    )
     objetados = correcciones.objetados(con, cuenta, obra, partida)
     turnos = []
-    for evento, texto in filas:
-        t = json.loads(texto)
+    for t in dialogo_obra.leer(con, cuenta, obra, partida, hilo, 4):
+        evento = t["id"]
         if (
             evento not in objetados
-            and t.get("nativo")
-            and not t.get("compartir_texto")
+            and dialogo_obra.apto(t)
+            and resguardo.reutilizable(t)
             and t["revision"] == revision
             and t["cursor"] == cursor
-            and not t.get("parcial")
-            and not t.get("aclaracion")
-            and all(m.get("estado") == "confirmada" for m in t.get("suficiencia", []))
         ):
             turnos.append(
                 {
@@ -55,7 +49,7 @@ def trabajo(con, cuenta, obra, partida, revision, cursor):
                     "respuesta": t["conclusion"],
                 }
             )
-    return list(reversed(turnos))
+    return turnos
 
 
 def preferencia(con, cuenta, obra, partida):
@@ -121,7 +115,9 @@ def operar(con, b, sid):
     cursor = agentes_obra.entrada(registros)
     base = {"clase": clase, "obra": obra, "partida": partida, "revision": revision}
     campos = {"id", "partida", "revision", "clase", "accion"}
-    if clase == "hechos":
+    if clase == "trabajo":
+        campos.add("hilo")
+    elif clase == "hechos":
         campos.update(FILTROS)
     elif clase == "preferencias" and accion == "guardar":
         campos.add("formato")
@@ -129,13 +125,16 @@ def operar(con, b, sid):
         campos.add("fuente" if accion == "validar" else "procedimiento")
     exigir(b.keys() <= campos, "La operación incluye campos ajenos a su memoria.")
     if clase == "trabajo":
+        hilo = dialogo_obra.hilo(b)
         if accion == "borrar":
             con.execute("PRAGMA secure_delete=ON")
-            con.execute("DELETE FROM correcciones WHERE cuenta=? AND obra=? AND partida=?", ambito)
-            con.execute("DELETE FROM dialogos WHERE cuenta=? AND obra=? AND partida=?", ambito)
+            alcance = "cuenta=? AND obra=? AND partida=? AND json_extract(turno,'$.hilo') IS ?"
+            con.execute(f"DELETE FROM correcciones WHERE turno IN (SELECT id FROM dialogos WHERE {alcance})",
+                        (*ambito, hilo))
+            con.execute(f"DELETE FROM dialogos WHERE {alcance}", (*ambito, hilo))
         else:
             exigir(accion == "leer", "Solo se admite consulta o borrado del diálogo propio.")
-        return dict(base, turnos=trabajo(con, *ambito, revision, cursor))
+        return dict(base, turnos=trabajo(con, *ambito, revision, cursor, hilo))
     if clase == "preferencias":
         if accion in ("guardar", "borrar"):
             exigir(accion == "borrar" or b.get("formato") is not None, "Elige un formato de respuesta.")

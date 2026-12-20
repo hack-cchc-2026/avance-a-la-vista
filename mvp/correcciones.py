@@ -4,6 +4,7 @@ import json
 
 import archivo
 import avance_obra
+import dialogo_obra
 import evidencia_obra
 import resguardo
 from obras import exigir, numero
@@ -116,9 +117,11 @@ def vista(con, b, u, registros):
     hechos, disputas = fuentes(registros)
     salida = []
     for c in con.execute(
-        """SELECT * FROM correcciones WHERE obra=? AND partida=?
-            AND (cuenta=? OR (? AND estado IN ('en_revision','validada'))) ORDER BY id DESC""",
-        (b["id"], b["partida"], u["id"], admin),
+        """SELECT c.* FROM correcciones c JOIN dialogos d ON d.id=c.turno
+            WHERE c.obra=? AND c.partida=?
+            AND ((c.cuenta=? AND json_extract(d.turno,'$.hilo') IS ?)
+              OR (c.cuenta<>? AND ? AND c.estado IN ('en_revision','validada'))) ORDER BY c.id DESC""",
+        (b["id"], b["partida"], u["id"], dialogo_obra.hilo(b), u["id"], admin),
     ):
         propia = c["cuenta"] == u["id"]
         fila = dict(
@@ -150,7 +153,7 @@ def proponer(con, b, uid, hechos):
     ).fetchone()
     t = json.loads(r[0]) if r else {}
     exigir(
-        t.get("nativo") and t["revision"] == b["revision"],
+        t.get("nativo") and t["revision"] == b["revision"] and t.get("hilo") == dialogo_obra.hilo(b),
         "Selecciona un turno propio de esta revisión.",
     )
     a = b["afirmacion"]
@@ -193,6 +196,8 @@ def operar(con, b, u, registros):
 
     accion, uid = b["accion"], u["id"]
     base = {"id", "revision", "partida", "cursor", "accion"}
+    if "hilo" in b:
+        base.add("hilo")
     campos = (
         {"turno", "afirmacion", "acta", "ref", "campo", "motivo"}
         if accion == "corregir"
@@ -206,8 +211,10 @@ def operar(con, b, u, registros):
     gestion.permitir(propia or gestion.admin(u))
     cid = numero(b["correccion"], 1)
     c = con.execute(
-        """SELECT * FROM correcciones WHERE id=? AND obra=? AND partida=?""",
-        (cid, b["id"], b["partida"]),
+        """SELECT c.* FROM correcciones c JOIN dialogos d ON d.id=c.turno
+           WHERE c.id=? AND c.obra=? AND c.partida=?
+             AND (c.cuenta<>? OR json_extract(d.turno,'$.hilo') IS ?)""",
+        (cid, b["id"], b["partida"], uid, dialogo_obra.hilo(b)),
     ).fetchone()
     exigir(
         c

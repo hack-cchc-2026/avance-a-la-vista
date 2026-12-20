@@ -4,6 +4,7 @@ import re
 
 import alcance_obra
 import contrato_escenario
+import dialogo_obra
 import resguardo
 
 
@@ -45,6 +46,8 @@ def guia(catalogo):
         personas += "\n" + contrato_escenario.GUIA
     if "simular_programa" in catalogo:
         personas += "\n" + alcance_obra.GUIA
+    if "memoria_partida" in catalogo:
+        personas += "\n" + dialogo_obra.GUIA
     return ALCANCE + fuentes + "\n" + personas
 
 
@@ -58,6 +61,8 @@ def esquema(catalogo):
     if "simular_programa" in catalogo:
         meta["properties"].update({k: dict(type="string", maxLength=v) for k,v in alcance_obra.CAMPOS.items()})
         meta["properties"]["programa"] = alcance_obra.PROGRAMA
+    if "memoria_partida" in catalogo:
+        meta["properties"]["referente"] = dict(type="string", maxLength=64)
     parametros = dict(type="object", additionalProperties=False, required=["personas", "metas"],
                       properties=dict(personas=dict(type="array", maxItems=12,
                                                     items=dict(type="integer", minimum=0, maximum=100000)),
@@ -106,6 +111,9 @@ def interpretar(respuesta, catalogo):
     if "simular_programa" in catalogo:
         limites.update(alcance_obra.CAMPOS)
         campos_meta.update({"programa", *alcance_obra.CAMPOS})
+    if "memoria_partida" in catalogo:
+        limites["referente"] = 64
+        campos_meta.add("referente")
     for n, m in enumerate(propuestas, 1):
         if (not isinstance(m, dict) or not {"objetivo", "herramientas"} <= m.keys()
                 <= campos_meta or not publico(m["objetivo"], 180)):
