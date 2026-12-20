@@ -5,6 +5,7 @@ import json
 import sqlite3
 
 import gemelos
+import costos_partida
 from agente_obra_nativo import indice
 import herramienta_grail
 import controller
@@ -26,7 +27,7 @@ DESCRIPCIONES = {
            "cantidad, unidad y corte. Compara el disponible con lo requerido, sin sumar cuarentena. "
            "Solo si está conciliado, faltante cero acredita suficiencia. Separa materiales con sus citas. "
            "Indicadores: disponible, requerido, cuarentena, faltante.",
-    "T06": "Administración, decisión, respaldos y seguimiento de H05",
+    "T06": "Administración, decisión, respaldos y seguimiento de H05." + costos_partida.DESCRIPCION,
 }
 
 
@@ -59,11 +60,15 @@ def ficha_gemelo(codigo, panel, memoria, partida):
     for i, (nombre, valor) in enumerate(ficha["datos"]):
         if codigo == "B03" and nombre not in ("Pedido al emitir la promesa", "Respuesta registrada"):
             continue
+        if codigo == "T06" and nombre in ("Costo incurrido", "Costo pendiente", "Costo final de la partida"):
+            continue
         if nombre not in ("OC", "Cuadrilla"):
             datos[f"d{i}"] = f"{nombre} · {valor}"
     if codigo == "P02":
         datos.update(criticas=", ".join(c["criticas"]), fin=fila["proyectado"], holgura=fila["holgura"])
     if codigo == "T06":
+        datos.update(costos_partida.campos(fila["pres"], fila["ac"], fila["etc"]))
+        datos.update(partida=partida, moneda="CLP", corte=c["corte"])
         datos.update(fase=caso["fase"], pendientes=", ".join(t["rol"] for t in caso["tareas"]) or "Ninguno")
     return datos
 

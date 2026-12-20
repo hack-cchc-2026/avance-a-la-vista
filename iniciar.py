@@ -175,8 +175,8 @@ def main():
     if not args.habilitar_proveedor:
         gateway.HABILITADO = False
     gestion.COOKIE = f"odinia_p165_{args.puerto}"
-    from supervisor_grail import Supervisor
-    supervisor = Supervisor(args.grail)
+    from supervisor_grail import configurar
+    supervisor = configurar(args.grail)
 
     def estado_servicios():
         # Un proceso activo no garantiza que las fuentes de un corte se hayan verificado.

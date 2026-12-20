@@ -7,6 +7,7 @@ from collections import defaultdict
 import alcance_obra
 import avance_obra
 import cambios_contrato
+import costos_partida
 import estado_pago
 import inventario
 import respaldo_contrato
@@ -22,6 +23,7 @@ ESTADOS = {
     "otra_pagina": "Quedan resultados por consultar",
     "sin_hechos": "Acta sin hechos verificables",
     "truncamiento": "La evidencia supera el límite de caracteres",
+    "memoria_desactivada": "Memoria documental desactivada",
     "sincronizacion": "Sincronización pendiente",
     "historica": "Solo evidencia histórica",
     "contradiccion": "Fuentes en contradicción",
@@ -101,6 +103,10 @@ def indicador(meta, campo):
 
 def pertinente(meta, h, nombre):
     """Contrastar los calificadores sobre un solo hecho, sin combinar filas de la cita."""
+    if nombre == "consultar_administracion":
+        solicitado = normalizar(meta.get("indicador", "")).replace(" ", "_")
+        if solicitado in costos_partida.ALIAS:
+            meta = dict(meta, indicador=costos_partida.ALIAS[solicitado])
     if not indicador(meta, h.indicador) or (h.historico and not meta.get("historica")):
         return False
     if h.ruta.startswith("/original/"):
@@ -161,6 +167,9 @@ def revisar(meta, pasos, citas, vinculados):
                 or nombre not in ("simular_programa", "simular_dotacion") and alcance_obra.hipotesis(meta)
                 or alcance_obra.subcontrato(meta) and nombre != "buscar_grail"):
             estados["sin_hecho"].append(ref)
+            continue
+        if datos.get("memoria_desactivada") is True:
+            estados["memoria_desactivada"].append(ref)
             continue
         if (nombre == "cierre" and meta.get("partida") and meta.get("indicador", "").endswith("_clp")
                 and isinstance(datos.get("fuente"), dict) and "obra" in datos["fuente"]):
@@ -316,6 +325,7 @@ def revisar(meta, pasos, citas, vinculados):
         "sin_conciliar",
         "sin_cotizacion",
         "sin_cita",
+        "memoria_desactivada",
         "sincronizacion",
         "otra_pagina",
         "truncamiento",
@@ -424,6 +434,7 @@ def orientar(balance, disponibles):
         "otra_pagina": "Continúa la consulta con los mismos filtros y desde igual a siguiente.",
         "truncamiento": "Acota los filtros para recuperar un resultado más breve.",
         "sin_hechos": "Consulta otra fuente autorizada o solicita la medición que falta.",
+        "memoria_desactivada": "Busca otra fuente autorizada. No pidas esperar ni reintentar.",
         "sincronizacion": "Usa otra fuente autorizada o deja pendiente la sincronización.",
         "no_disponible": "Busca otra fuente autorizada para esa meta o explicita la indisponibilidad.",
         "sin_cotizacion": "Mantén los plazos comprobados. Para los importes pendientes hace falta cotización.",
@@ -468,6 +479,9 @@ def informe(balance, hechos, texto="", *, revalidados=False, incluir_estados=Tru
             lineas.append(" ".join(seguras))
     if incluir_estados and not lineas:
         lineas.append("Investigación parcial. Revisa los resultados por objetivo.")
+    # El panel oculta las líneas técnicas O1, O2… en la vista breve.
+    if any(item["estado"] == "memoria_desactivada" for item in balance):
+        lineas.append("Memoria documental desactivada. No se pudo verificar la documentación pendiente.")
     for item in balance:
         refs = item["referencias"]
         if item["estado"] == "confirmada" and publicadas.intersection(refs):
