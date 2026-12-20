@@ -309,6 +309,14 @@ def revisar(meta, pasos, citas, vinculados):
                 for citado in vinculados.get(ref[1:], []) for h in hechos
             ):
                 estados["sin_hecho"].append(ref)
+            elif grail and not requiere_hecho and any(
+                h.get("historico") for h in vinculados.get(ref[1:], [])
+            ) and not any(
+                h.get("ruta", "").startswith(prefijo) for h in vinculados.get(ref[1:], [])
+            ):
+                # Una cita puede incluir varios cierres. Una fila vigente sin
+                # vínculo no acredita el hecho de otra fila de la misma cita.
+                estados["sin_hecho"].append(ref)
             elif bodega and meta.get("identificador") and not any(
                 h["ruta"].startswith(prefijo) for h in vinculados.get(ref[1:], [])
             ):
@@ -490,13 +498,61 @@ def _medida(h):
     campo = h["indicador"].replace("_", " ")
     valor = h.get("valor")
     unidad = h.get("unidad", "")
+    historico = h.get("historico")
     if campo == "atraso":
-        return f"Atraso de {valor} días"
-    if campo == "entrega":
-        return f"Entrega proyectada para {valor}"
-    return " · ".join(str(v) for v in (h.get("partida"), h.get("orden"), h.get("corte"),
-                                         campo, valor, unidad if unidad != campo else "")
-                       if v is not None and v != "")
+        frase = f"El atraso era de {valor} días" if historico else f"Atraso de {valor} días"
+    elif campo == "entrega":
+        frase = f"La entrega se proyectaba para {valor}" if historico else f"Entrega proyectada para {valor}"
+    elif campo == "personas":
+        frase = f"Se consideraban {valor} personas" if historico else f"La dotación es de {valor} personas"
+    else:
+        medida = str(valor)
+        if unidad == "clp" and re.fullmatch(r"-?\d+", medida):
+            medida = f"${int(medida):,}".replace(",", ".")
+        elif unidad and unidad != campo:
+            medida += " " + unidad
+        frase = f"{campo.capitalize()} de {medida}"
+    for k in ("partida", "orden"):
+        if h.get(k):
+            frase += f" en {h[k]}"
+    if h.get("corte"):
+        frase += f" al {h['corte']}"
+    if historico:
+        frase = "En un cierre anterior, " + frase[0].lower() + frase[1:]
+    return frase
+
+
+def promesa_vigente(pasos):
+    """La evaluación autorizada ya contiene el dictamen y sus restricciones."""
+    for paso in pasos:
+        sol = paso["solicitud"]
+        datos = paso["datos"].get("C01", {})
+        if sol["herramienta"] != "evaluar_promesa" or datos.get("obra") != "DEMO-01":
+            continue
+        ref = sol["referencia"]
+        lineas = [
+            f"La promesa está {datos['promesa'].lower()}. El cierre vigente con {datos['personas']} personas "
+            f"proyecta la entrega para {datos['entrega']}, con {datos['atraso']} días de atraso [{ref}].",
+            f"Partidas sin holgura en la ruta crítica: {', '.join(datos['criticas'])} [{ref}].",
+        ]
+        if datos["reforzar_P165_no_cambia_entrega"]:
+            lineas.append(f"Reforzar P165 no cambia la entrega [{ref}].")
+        if datos["responsables_pendientes"]:
+            pendientes = ", ".join(f"{tema} ({quien})" for tema, quien in datos["responsables_pendientes"].items())
+            lineas.append(f"Falta confirmar {pendientes} [{ref}].")
+        return ref, "\n".join(lineas)
+
+
+def validar_vigencia(texto, hechos):
+    """Una fecha coincidente no convierte un antecedente en el cierre vigente."""
+    segmentos = {h.get("segmento") for filas in hechos.values() for h in filas if h.get("historico")}
+    inicio = 0
+    for i, cita in enumerate(CITAS.finditer(texto), 1):
+        frase = normalizar(texto[inicio:cita.start()])
+        inicio = cita.end()
+        if i in segmentos and not re.search(
+                r"\b(anterior(?:es)?|historic[ao]s?|original(?:es)?|linea base|previos?|previas?)\b", frase):
+            raise ValueError("Indica en la misma frase que el dato corresponde a un cierre anterior.")
 
 
 def informe(balance, hechos, texto="", *, revalidados=False, incluir_estados=True, metas=(), pasos=()):
@@ -514,7 +570,9 @@ def informe(balance, hechos, texto="", *, revalidados=False, incluir_estados=Tru
     for linea in texto.splitlines():
         for parte in re.split(r"(?<=\]\.)\s+|(?<=\.\])\s+", linea):
             citas = set(re.findall(r"\[(E[0-9]+)\]", parte))
-            if citas and citas <= exclusivas:
+            if citas and citas <= exclusivas and not any(
+                h.get("historico") for r in citas for h in hechos.get(r[1:], [])
+            ):
                 lineas.append(parte)
                 cubiertos.update(m["id"] for r in citas for m in por_ref[r] if m["estado"] == "confirmada")
     if any(item["estado"] == "memoria_desactivada" for item in balance):
@@ -541,6 +599,8 @@ def informe(balance, hechos, texto="", *, revalidados=False, incluir_estados=Tru
                     lineas.append(linea)
                 cubiertos.add(item["id"])
             for h in hechos.get(ref[1:], []):
+                if h.get("historico") and not (meta and meta.get("historica")):
+                    continue
                 if meta and meta.get("indicador"):
                     if not indicador(meta, h["indicador"]) or revisar(
                         meta, pasos, [ref[1:]], {ref[1:]: [h]}
