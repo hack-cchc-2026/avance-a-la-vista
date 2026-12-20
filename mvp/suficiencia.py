@@ -91,6 +91,8 @@ def indicador(meta, campo):
     if alcance_obra.subcontrato(meta):
         return campo == "subcontrato_clp"
     solicitado = normalizar(meta.get("indicador", "")).replace(" ", "_")
+    if solicitado == "regularizar_clp":
+        return campo == "descubierto_clp"
     if not solicitado:
         return True
     grupo = {"dotacion", "personas", "personal", "trabajadores"}
@@ -105,7 +107,10 @@ def pertinente(meta, h, nombre):
         return False
     if meta.get("partida") and h.partida and meta["partida"].upper() != h.partida.upper():
         return False
-    if nombre == "conciliar_cambios" and h.indicador in ("descubierto_clp", cambios_contrato.EJECUTADO):
+    if nombre == "conciliar_cambios" and meta.get("indicador") == "regularizar_clp":
+        if not h.ruta.startswith("/regularizar_clp/") or meta.get("identificador"):
+            return False
+    elif nombre == "conciliar_cambios" and h.indicador in ("descubierto_clp", cambios_contrato.EJECUTADO):
         pedidos = set(cambios_contrato.CAMBIO.findall(normalizar(meta["objetivo"])))
         if meta.get("identificador"):
             pedidos.add(normalizar(meta["identificador"]))
@@ -282,6 +287,13 @@ def revisar(meta, pasos, citas, vinculados):
                 estados["recuperada"].append(ref)
             elif ref[1:] not in citas:
                 estados["sin_cita"].append(ref)
+            elif nombre == "conciliar_cambios" and meta.get("indicador") == "regularizar_clp" and (
+                len(hechos) != len(datos["regularizar_clp"]) or not all(
+                    any(misma_hoja(h, prefijo, citado) for citado in vinculados.get(ref[1:], []))
+                    for h in hechos
+                )
+            ):
+                estados["sin_desglose"].append(ref)
             elif requiere_hecho and not any(
                 misma_hoja(h, prefijo, citado)
                 for citado in vinculados.get(ref[1:], []) for h in hechos
@@ -300,6 +312,7 @@ def revisar(meta, pasos, citas, vinculados):
         "contradiccion",
         "confirmada",
         "recuperada",
+        "sin_desglose",
         "sin_conciliar",
         "sin_cotizacion",
         "sin_cita",
