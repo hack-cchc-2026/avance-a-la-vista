@@ -3,6 +3,7 @@
 import json
 
 import archivo
+import avance_obra
 import evidencia_obra
 import resguardo
 from obras import exigir, numero
@@ -12,7 +13,7 @@ ESTADOS = {
     "placa": ("sin confirmar", "confirmada"),
     "suministro": ("pendiente", "confirmado"),
 }
-CAMPOS = set(archivo.CAMPOS) | set(ESTADOS)
+CAMPOS = set(archivo.CAMPOS) | set(ESTADOS) | set(avance_obra.INDICADORES)
 ACCIONES = {
     "corregir",
     "enviar_correccion",

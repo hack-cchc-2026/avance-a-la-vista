@@ -3,6 +3,7 @@ from contextlib import closing
 import json
 
 import agentes_obra
+import avance_obra
 import herramienta_grail
 import gestion
 from harness import Herramienta, investigar
@@ -49,6 +50,7 @@ def capacidades(sid, oid, revision):
         uid, cursor, contenido = leer(con)
         obra = validar(json.loads(contenido))
         sintetico = muestras_obra.sintetico(con, oid)
+        corte = muestras_obra.fecha_corte(con, oid, revision)
     fuente = dict(obra=oid, revision=revision, evento=cursor, sintetico=sintetico)
 
     def vigente():
@@ -66,7 +68,11 @@ def capacidades(sid, oid, revision):
     def gemelo(rol, partida):
         o, p, registros = contexto(partida)
         fichas, alertas = agentes_obra.investigar(o, p, registros)
-        return dict(fuente=fuente, partida=p["codigo"], unidad=p["unidad"], moneda="CLP",
+        medidas = {}
+        if rol == "terreno":
+            otras = {q["codigo"] for q in o["partidas"] if q["codigo"] != partida}
+            medidas = avance_obra.proyectar(p, registros, revision, corte, otras)
+        return dict(fuente=fuente, partida=p["codigo"], unidad=p["unidad"], moneda="CLP", **medidas,
                     rol=rol, datos=fichas[rol], alertas=[a["detalle"] for a in alertas if a["rol"] == rol][:8])
 
     @observabilidad.consulta
@@ -109,7 +115,16 @@ def capacidades(sid, oid, revision):
     if obra["partidas"]:
         codigo = dict(partida=dict(type="string", maxLength=20))
         for rol, clave in ROLES.items():
-            catalogo["consultar_"+rol] = Herramienta(agentes_obra.ROLES[rol]+" de una partida del cierre.",
+            descripcion = agentes_obra.ROLES[rol]+" de una partida del cierre."
+            if rol == "terreno":
+                descripcion += (
+                    " Consulta mediciones por concepto, partida, corte, unidad y fuente. Indicadores: "
+                    + ", ".join(avance_obra.INDICADORES) + ". "
+                    "El programa solo valida avance. No deduzcas instalación, aceptación ni pago. "
+                    "Usa el indicador exacto para cada meta y cita por separado cada cantidad con su "
+                    "concepto, unidad y, si existe, folio. Si falta, consulta GRAIL o explica qué falta."
+                )
+            catalogo["consultar_"+rol] = Herramienta(descripcion,
                 codigo, ("partida",), lambda partida, r=rol: gemelo(r, partida), clave)
         catalogo["simular_programa"] = Herramienta("Recalcula la red cambiando duración total y costo pendiente opcional. "
             "Indicadores: duracion_dias, pendiente_clp, variacion_utilidad_clp, entrega, atraso_dias, utilidad_clp, costo_clp.",

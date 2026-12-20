@@ -18,6 +18,7 @@ import indice_obra
 import indice_costo
 import productividad
 import abastecimiento
+import avance_obra
 import muestras_obra
 import memoria_temporal
 import memoria_cartera
@@ -108,20 +109,24 @@ def contexto(con,b,sid):
 
 def hechos(fragmentos,p,corte):
     resultado = []
-    for ref,f in fragmentos.items():
-        t = archivo.normalizar(f["texto"]).strip().rstrip(".")
+    lineas, _, _, _ = avance_obra.alcance(fragmentos, p["codigo"], corte)
+    for ref,t in lineas.items():
+        t = t.rstrip(".")
         if t.startswith(corte):
             t = t[len(corte):].strip()
         prefijo = re.match(re.escape(p["codigo"].lower())+r"(?:[.:·|,]\s*|\s+)",t)
         if not prefijo:
             continue
         frase = t[prefijo.end():].strip()
+        if frase.startswith("avance "):
+            dato = avance_obra.explicito(frase, p, ref)
+            if dato:
+                resultado.append(dato)
+            continue
         patrones = dict(archivo.PATRONES,suministro=r"(?:suministro|despacho) (confirmado|pendiente)")
         for campo,patron in patrones.items():
             m = re.fullmatch(patron,frase)
             if not m:
-                continue
-            if campo=="avance" and archivo.normalizar(p["unidad"])!=m[2]:
                 continue
             if campo=="placa":
                 valor = "confirmada" if m[1]=="confirmada" else "sin confirmar"
@@ -298,7 +303,7 @@ def investigar(o,p,registros):
         campo = x["campo"]
         rol = {"placa":"bodega","suministro":"bodega","ac_clp":"administracion",
                "etc_clp":"administracion","dias_restantes":"direccion"}.get(campo,"terreno")
-        nombre = archivo.CAMPOS.get(campo,"Suministro")
+        nombre = avance_obra.ETIQUETAS.get(campo, archivo.CAMPOS.get(campo,"Suministro"))
         alertas.append((rol,f"{nombre} · {caso['corte']} · #{x['anterior']} {x['ref_anterior']} "
                         f"indica {x['antes']} y #{caso['actual']} {x['ref']} indica {x['valor']}."))
     memoria = []
@@ -327,7 +332,7 @@ def investigar(o,p,registros):
         memoria.append(f"#{r['id']} v{r['revision']} {r['tipo']} · {detalle}")
     fichas = {
         "direccion":f"Fin de partida {p['fin']} · Holgura {p['holgura']} días · Entrega de obra {o['entrega']} · Atraso {o['atraso']} días.",
-        "terreno":f"Avance {p['avance']} de {p['cantidad']} {p['unidad']} · Saldo {saldo} {p['unidad']} · Predecesoras {', '.join(p['pre']) or 'ninguna'}."+personal,
+        "terreno":f"Avance validado del programa {p['avance']} de {p['cantidad']} {p['unidad']} · Saldo por validar {saldo} {p['unidad']} · Predecesoras {', '.join(p['pre']) or 'ninguna'}."+personal,
         "administracion":f"Presupuesto de partida {pesos(presupuesto)} · Real {pesos(p['real'])} · Pendiente {pesos(p['pendiente'])} · Proyectado {pesos(costo)} · Utilidad de obra {pesos(o['utilidad'])}.",
         "bodega":(f"Última declaración de suministro · {ultimo[3]} · {ultimo[0]} · #{ultimo[1]} {ultimo[2]}."
                   if ultimo else "Sin respaldo documental de suministro para esta partida."),

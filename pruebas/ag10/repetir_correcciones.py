@@ -13,6 +13,12 @@ import generar
 CIFRAS = {
     "personal": ("dotación", 14, "personas"),
     "avance": ("avance", 32, "m²"),
+    "declarado": ("declarado", 57, "m²"),
+    "instalado": ("instalado", 44, "m²"),
+    "validado": ("validado", 40, "m²"),
+    "aceptado": ("aceptado", 35, "m²"),
+    "facturado": ("facturado", 29, "m²"),
+    "pagado": ("pagado", 20, "m²"),
     "dias_restantes": ("días restantes", 12, "días"),
     "ac_clp": ("costo real", 184000, "CLP"),
     "etc_clp": ("costo pendiente", 93000, "CLP"),

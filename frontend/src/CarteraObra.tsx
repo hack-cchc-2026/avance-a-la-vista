@@ -264,7 +264,7 @@ function Partida({
         </label>
         <Entero nombre="cantidad" titulo="Cantidad" min={1} valor={original?.cantidad ?? 1} />
         <Entero nombre="precio" titulo="Precio unitario · CLP" valor={original?.precio} />
-        <Entero nombre="avance" titulo="Avance en unidades" valor={original?.avance} />
+        <Entero nombre="avance" titulo="Avance validado en unidades" valor={original?.avance} />
         <Entero
           nombre="dias"
           titulo="Duración en días"

@@ -22,7 +22,7 @@ class Repeticion(unittest.TestCase):
         self.docs, self.casos = repetir.preparar(self.patrones)
 
     def test_confundir_fuente_estado_o_cifra_falla(self):
-        self.assertEqual(len(self.patrones), 18)
+        self.assertEqual(len(self.patrones), 30)
         self.assertEqual(len(self.casos), len(self.patrones))
         for c in self.casos:
             (h,) = c["hechos"]
