@@ -507,10 +507,10 @@ def _medida(h):
         frase = f"Se consideraban {valor} personas" if historico else f"La dotación es de {valor} personas"
     else:
         medida = str(valor)
-        if unidad == "clp" and re.fullmatch(r"-?\d+", medida):
-            medida = f"${int(medida):,}".replace(",", ".")
-        elif unidad and unidad != campo:
-            medida += " " + unidad
+        if unidad and unidad != campo:
+            medida += " " + ("CLP" if unidad == "clp" else unidad)
+        if campo.endswith(" clp"):
+            campo = campo[:-4]
         frase = f"{campo.capitalize()} de {medida}"
     for k in ("partida", "orden"):
         if h.get(k):
