@@ -154,7 +154,7 @@ function informeCausa(r){
  ${r.plan.map(k=>`<p><b>${esc(r.roles[k])}</b> · ${esc(p.fichas[k])}</p>`).join('')}
  ${p.citas.map(c=>`<small>${esc(c.tipo)} #${c.evento} ${esc(c.referencias.join(' '))} · ${c.grail?'GRAIL '+esc(c.grail):'Local'}</small>`).join('')}</div>`).join('')}</div>
  <div class="line">${boton('causa:local','Contrastar con GRAIL','small')}</div>
- ${datos.yo.rol==='lector'?'':!datos.flash?'<small>Servicio externo no disponible · Revisión local disponible</small>':`<div class="between"><label><input type="checkbox"> Autorizar el envío externo por esta investigación · alerta, fechas e indicadores de los gemelos en hasta cinco llamadas</label>
+ ${datos.yo.rol==='lector'?'':!datos.flash?'<small>Servicio externo no disponible · Revisión local disponible</small>':`<div class="between"><label><input type="checkbox"> Autorizar el envío externo por esta investigación · alerta, fechas, indicadores de los gemelos y antecedentes de GRAIL de los cortes en hasta cinco llamadas</label>
  ${boton('causa:flash','Investigar con asistencia externa','small primary')}</div>`}
  </section>`;
 }

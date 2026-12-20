@@ -1,3 +1,4 @@
+import { Hallazgos } from './Grail'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { ConMontos } from './Cifras'
 import { textoLocal } from './formato'
@@ -35,7 +36,7 @@ type Informe = {
   aviso: string
   memoria: 'Verificada' | 'Pendiente' | 'Inconsistente'
   conclusion: string
-  analisis?: { evidencias?: Record<string, { clave: string; simulacion: string }> }
+  analisis?: { evidencias?: Record<string, { clave: string; simulacion?: string; grail?: Record<string, unknown> }> }
   prueba: keyof typeof pruebas
   simulacion: string
   consultas: Fuente[]
@@ -119,7 +120,7 @@ function Resultado({ r }: { r: Informe }) {
           <ConMontos texto={textoLocal(r.conclusion)} />
         </p>
         {Object.entries(r.analisis?.evidencias ?? {}).map(([ref, fuente]) => (
-          <details key={ref}><summary>[{ref}] {fuente.clave}</summary>{fuente.simulacion}</details>
+          <details key={ref}><summary>[{ref}] {fuente.clave}</summary>{fuente.grail ? <Hallazgos datos={fuente.grail} /> : fuente.simulacion}</details>
         ))}
         <div className="ic-prueba">
           <strong>
@@ -183,7 +184,7 @@ const estadoFlash = {
     'Consulta asistida sin configurar. Cada ciclo puede generar hasta cinco llamadas externas de pago.',
   error: 'No se pudo comprobar la disponibilidad del servicio externo.',
   disponible:
-    'El servicio externo puede recibir alertas, indicadores y estados de los cuatro gemelos. Hasta cinco llamadas externas con costo por ciclo.',
+    'El servicio externo puede recibir alertas, indicadores, estados de los cuatro gemelos y antecedentes de GRAIL. Hasta cinco llamadas externas con costo por ciclo.',
 }
 
 function Ciclo({

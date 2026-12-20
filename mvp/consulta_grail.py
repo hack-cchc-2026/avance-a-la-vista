@@ -31,17 +31,23 @@ def _demo(con, ensayo, version):
                        (ensayo,)).fetchall()
 
 
-def _cartera(con, sid, obra, revision):
+def _cartera(con, sid, obra, revision, cortes=None, vigilancia=None):
     import gestion
-    usuario = gestion.actual(con, sid)
-    gestion.permitir(usuario, "Inicia sesión.", 401)
-    gestion.permitir(gestion.acceso(usuario, obra))
-    actual = con.execute("SELECT revision FROM proyectos WHERE id=?", (obra,)).fetchone()
+    if vigilancia is None:
+        usuario = gestion.actual(con, sid)
+        gestion.permitir(usuario, "Inicia sesión.", 401)
+        gestion.permitir(gestion.acceso(usuario, obra))
+    else:
+        import seguimiento
+        cuenta, permiso = vigilancia
+        gestion.permitir(permiso and permiso.startswith("grail:") and seguimiento.permiso(con, obra, cuenta) == permiso)
+    actual = con.execute("SELECT revision FROM proyectos WHERE id=? AND archivada=0", (obra,)).fetchone()
     if not actual or actual[0] != revision:
         return None
-    return con.execute("""SELECT id AS evento,revision AS version,proyecto,
-        'obra-'||obra||'/evento-'||id AS categoria,observacion,tipo,resumen
+    filas = con.execute("""SELECT id AS evento,revision AS version,proyecto,
+        'obra-'||obra||'/evento-'||id AS categoria,observacion,tipo,resumen,fecha,partida
         FROM memoria_obra WHERE obra=? ORDER BY id DESC""", (obra,)).fetchall()
+    return filas if cortes is None else [f for f in filas if f["version"] in cortes]
 
 
 def _consultar(db, registros, etiqueta, entidad, categoria, limite, obra=None, observacion=None, consulta=None, modo="cascade", *, version_consultada):
@@ -106,9 +112,12 @@ def _recuperar(ruta, filas, etiqueta, entidad, categoria, limite, obra, consulta
     proyecto = MemoryProject(ruta, embeddings=None, registry_home=ruta.parent)
     # En 0.1.7 category también filtra comunidades de entidades. Combinar los
     # filtros mediante la pertenencia real de cada unidad al documento.
+    # Un informe histórico filtra revisiones antes de construir evidencias.
+    # El SDK aplica el límite al proyecto completo, incluidas revisiones posteriores.
+    docs = ParquetFile(ruta/"output/final_docs.parquet")
     respuesta = asyncio.run(proyecto.recall(tag=etiqueta, entity=entidad,
                                              category=None if entidad or consulta else categoria,
-                                             limit=len(filas)+1))
+                                             limit=docs.metadata.num_rows+1))
     if not respuesta.ok:
         return _resultado("no_disponible")
     observaciones = respuesta.data["observations"]
@@ -126,7 +135,7 @@ def _recuperar(ruta, filas, etiqueta, entidad, categoria, limite, obra, consulta
     for u in unidades:
         if consulta or not entidad or entidad in u["entity_ids"]:
             vinculadas.setdefault(u["document_id"], []).append(u)
-    documentos = ParquetFile(ruta/"output/final_docs.parquet").read(
+    documentos = docs.read(
         columns=["id","category","source","raw_content"]).to_pylist()
     por_id = {d["id"]:d for d in documentos}
     if len(por_id) != len(documentos):
@@ -185,7 +194,7 @@ def buscar(db, *, ensayo, version, entidad=None, categoria=None, limite=8, obser
                       entidad.strip().upper() if entidad else None, categoria, limite, observacion=observacion, consulta=consulta, modo=modo, version_consultada=version)
 
 
-def buscar_obra(*, sid, obra, revision, entidad=None, categoria=None, limite=8, observacion=None, consulta=None, modo="cascade"):
+def buscar_obra(*, sid, obra, revision, cortes=None, vigilancia=None, entidad=None, categoria=None, limite=8, observacion=None, consulta=None, modo="cascade"):
     """La sesión es interna. Acepta el código de partida o el nombre de entidad completo."""
     import gestion
     _validar(obra, revision, entidad, categoria, limite)
@@ -193,5 +202,5 @@ def buscar_obra(*, sid, obra, revision, entidad=None, categoria=None, limite=8, 
         entidad = entidad.strip().upper()
         if not entidad.startswith(("OBRA_", "EVENTO_")):
             entidad = f"OBRA_{obra}_{entidad}"
-    return _consultar(gestion.ruta_gestion(), lambda con: _cartera(con, sid, obra, revision),
+    return _consultar(gestion.ruta_gestion(), lambda con: _cartera(con, sid, obra, revision, cortes, vigilancia),
                       f"obra-{obra}", entidad, categoria, limite, obra, observacion, consulta, modo, version_consultada=revision)

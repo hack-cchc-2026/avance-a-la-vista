@@ -3,6 +3,7 @@ from contextlib import closing
 from datetime import date
 import json
 import informe_agente
+import herramienta_grail
 
 import agentes_obra
 import decisiones
@@ -131,7 +132,8 @@ def operar(b,sid):
             fuentes[clave] = dict(atraso_dias=o["atraso"],desvio_clp=o["desvio"],entrega=o["entrega"],
                 utilidad_clp=o["utilidad"],alertas=o["alertas"],motivo=a.get("motivo"),exceso_clp=a.get("exceso"))
         analisis = informe_agente.analizar("Compara los indicadores del foco "+FOCOS[foco]+". "+pregunta,
-                                           fuentes,revisar_cartera)
+                                           fuentes,revisar_cartera,
+                                           grail=herramienta_grail.cartera(sid, opciones, revisar_cartera))
         seleccion = opciones[analisis["orden"][0]]["id"]
         for evidencia in analisis["evidencias"].values():
             evidencia["obra"] = opciones[evidencia["clave"]]["id"]

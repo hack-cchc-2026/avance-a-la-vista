@@ -8,6 +8,7 @@ from pathlib import Path
 import agentes_obra
 import gateway
 import informe_agente
+import herramienta_grail
 from obras import exigir, numero
 
 PLAN = {"margen":["administracion","terreno"], "ruta":["direccion","terreno","bodega"],
@@ -167,7 +168,7 @@ def indicios(informe):
     return opciones
 
 
-def resolver(informe,flash,revisar):
+def resolver(informe,flash,revisar,grail=None):
     tipo = informe["tipo"]
     plan = PLAN[tipo]
     motivos = indicios(informe)
@@ -181,7 +182,7 @@ def resolver(informe,flash,revisar):
         fuentes = {k:dict(indicio=motivo,cortes=[dict(fecha=p["fecha"],datos=p["fichas"][k])
                                                  for p in informe["pasos"]]) for k,motivo in motivos.items()}
         respuesta = informe_agente.analizar("Contrasta ambos cortes y sugiere qué verificar. "+informe["titulo"],
-                                            fuentes,revisar)
+                                            fuentes,revisar,grail=grail)
         informe["evidencias"] = respuesta["evidencias"]
         propuesta = respuesta["orden"]
         prioridad = propuesta[0]
@@ -247,7 +248,9 @@ def operar(b,sid):
             return dict(json.loads(fila[0]),actualizado=fila[1])
         informe,filas = cargar(con,oid,aid,tipo)
     contrastar(informe,filas)
-    resolver(informe,flash,revisar)
+    cortes = tuple(p["revision"] for p in informe["pasos"])
+    grail = herramienta_grail.obra(sid, oid, rev, revisar, cortes=cortes) if flash else None
+    resolver(informe,flash,revisar,grail)
     with closing(gestion.conectar()) as con,con:
         con.execute("BEGIN IMMEDIATE")
         validar(con)

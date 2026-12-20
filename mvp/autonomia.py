@@ -1,5 +1,6 @@
 """Investigación de lectura. El agente elige simulaciones sin escribir el cierre."""
 import informe_agente
+import herramienta_grail
 import gemelos
 import motor
 
@@ -73,7 +74,7 @@ def simular(panel, prueba):
             f"Extensión estimada de {gemelos.clp(c['extension'])}.")
 
 
-def investigar(panel, recuerdos, proveedor, vigente):
+def investigar(panel, recuerdos, proveedor, vigente, *, db=None):
     caso = panel["investigacion"]
     partida = caso["partida"]
     if not partida:
@@ -105,7 +106,8 @@ def investigar(panel, recuerdos, proveedor, vigente):
         analisis = informe_agente.analizar(
             "Investiga el riesgo del frente. Elige la simulación más pertinente entre las disponibles. "
             "Contrasta los cuatro gemelos, explica los bloqueos y qué debe verificar jefatura.",
-            escenarios,vigente,proveedor=proveedor)
+            escenarios,vigente,proveedor=proveedor,
+            grail=herramienta_grail.demo(db, panel, vigente) if db else None)
         prueba = analisis["orden"][0]
     fuentes = []
     for rol, f in fichas.items():

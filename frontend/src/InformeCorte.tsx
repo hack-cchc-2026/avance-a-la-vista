@@ -1,3 +1,4 @@
+import { Hallazgos } from './Grail'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { type Cuenta, type Obra, ErrorGestion } from './carteraDatos'
 import { ConMontos } from './Cifras'
@@ -43,7 +44,7 @@ type Informe = {
   plan: string[]
   prioridad: string
   propuesta: string[]
-  evidencias?: Record<string, { clave: string }>
+  evidencias?: Record<string, { clave: string; grail?: Record<string, unknown> }>
   indicio: string
   hipotesis: string
   incertidumbres: string[]
@@ -172,7 +173,9 @@ function Fuentes({ informe }: { informe: Informe }) {
           </p>
         )}
         {Object.entries(informe.evidencias ?? {}).map(([ref, fuente]) => (
-          <p key={ref}>[{ref}] {informe.roles[fuente.clave] ?? fuente.clave}</p>
+          fuente.grail ? <details key={ref}><summary>[{ref}] GRAIL</summary>
+            <Hallazgos datos={fuente.grail} /></details> :
+            <p key={ref}>[{ref}] {informe.roles[fuente.clave] ?? fuente.clave}</p>
         ))}
         {informe.propuesta.length > 0 && (
           <p>
@@ -414,7 +417,7 @@ function Consulta({ obra, cuenta, analisis, tipo, onCerrar, onConflicto }: Props
                     <span>
                       Autorizar al servicio externo solo para esta investigación
                       <small>
-                        Se enviarán la alerta, indicios, fechas y fichas de los gemelos al servicio externo.
+                        Se enviarán la alerta, indicios, fechas, fichas de los gemelos y antecedentes de GRAIL de ambos cortes al servicio externo.
                         Hasta cinco llamadas con costo. Se registrará la consulta y se actualizará el
                         informe compartido.
                       </small>
