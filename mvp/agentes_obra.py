@@ -476,10 +476,13 @@ def consultar(b,v,revisar,sid):
         filas_citadas = {int(m[1]) for h in paso.get("hechos", [])
                          if (m := re.match(r"^/evidencias/(\d+)/", h["ruta"]))}
         evidencias = paso["datos"].get("GRAIL", {}).get("evidencias", [])
-        conciliacion = next((paso["datos"][k] for k in ("EP", "CC", "INV", "DS", "RT", "AC") if k in paso["datos"]), {})
+        conciliacion = next((paso["datos"][k] for k in ("EP", "CC", "INV", "DS", "RT", "AC", "PP") if k in paso["datos"]), {})
         if s["referencia"] in resultado["referencias"] and conciliacion.get("partida") == v["partida"]:
             fuentes = (cambios_contrato.fuentes_citadas(conciliacion, paso.get("hechos"))
                        if "CC" in paso["datos"] else conciliacion.get("fuentes", {}).values())
+            if "RT" in paso["datos"] and not any(
+                    h["indicador"] == "correccion_declarada" for h in paso.get("hechos", [])):
+                fuentes = [f for k, f in conciliacion.get("fuentes", {}).items() if k != "declaracion"]
             for f in fuentes:
                 cita = dict(acta=f["evento"], ref=f["ref"], folio=f["folio"], cita=s["referencia"])
                 if cita not in citas:
