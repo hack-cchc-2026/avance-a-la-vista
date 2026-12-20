@@ -1,0 +1,139 @@
+{
+  "modelo": "gpt-6.3-astra",
+  "resumen": {
+    "códigos": {
+      "cifras": 100.0,
+      "citas": 100.0,
+      "error_critico": 0
+    },
+    "informal": {
+      "cifras": 100.0,
+      "citas": 100.0,
+      "error_critico": 0
+    },
+    "semanas": {
+      "cifras": 100.0,
+      "citas": 100.0,
+      "error_critico": 0
+    },
+    "rectificaciones": {
+      "cifras": 100.0,
+      "citas": 100.0,
+      "error_critico": 0
+    },
+    "abastecimiento": {
+      "cifras": 100.0,
+      "citas": 100.0,
+      "error_critico": 0
+    },
+    "productividad": {
+      "cifras": 100.0,
+      "citas": 100.0,
+      "error_critico": 0
+    },
+    "costos": {
+      "cifras": 100.0,
+      "citas": 100.0,
+      "error_critico": 0
+    },
+    "decisiones": {
+      "citas": 100.0,
+      "error_critico": 0
+    },
+    "seguimientos": {
+      "cifras": 100.0,
+      "citas": 100.0,
+      "error_critico": 0
+    },
+    "ausencia": {
+      "abstencion": 100.0,
+      "error_critico": 0
+    },
+    "total": {
+      "cifras": 100.0,
+      "abstencion": 100.0,
+      "citas": 100.0,
+      "error_critico": 0
+    }
+  },
+  "resultados": [
+    {
+      "id": "códigos-01",
+      "categoria": "códigos",
+      "citas": 1,
+      "error_critico": 0,
+      "cifras": 1,
+      "ruta": "modelo"
+    },
+    {
+      "id": "informal-03",
+      "categoria": "informal",
+      "citas": 1,
+      "error_critico": 0,
+      "cifras": 1,
+      "ruta": "modelo"
+    },
+    {
+      "id": "semanas-05",
+      "categoria": "semanas",
+      "citas": 1,
+      "error_critico": 0,
+      "cifras": 1,
+      "ruta": "modelo"
+    },
+    {
+      "id": "rectificaciones-07",
+      "categoria": "rectificaciones",
+      "citas": 1,
+      "error_critico": 0,
+      "cifras": 1,
+      "ruta": "modelo"
+    },
+    {
+      "id": "abastecimiento-09",
+      "categoria": "abastecimiento",
+      "citas": 1,
+      "error_critico": 0,
+      "cifras": 1,
+      "ruta": "modelo"
+    },
+    {
+      "id": "productividad-01",
+      "categoria": "productividad",
+      "citas": 1,
+      "error_critico": 0,
+      "cifras": 1,
+      "ruta": "modelo"
+    },
+    {
+      "id": "costos-03",
+      "categoria": "costos",
+      "citas": 1,
+      "error_critico": 0,
+      "cifras": 1,
+      "ruta": "modelo"
+    },
+    {
+      "id": "decisiones-05",
+      "categoria": "decisiones",
+      "citas": 1,
+      "error_critico": 0,
+      "ruta": "modelo"
+    },
+    {
+      "id": "seguimientos-07",
+      "categoria": "seguimientos",
+      "citas": 1,
+      "error_critico": 0,
+      "cifras": 1,
+      "ruta": "modelo"
+    },
+    {
+      "id": "ausencia-09",
+      "categoria": "ausencia",
+      "error_critico": 0,
+      "abstencion": 1,
+      "ruta": "modelo"
+    }
+  ]
+}
