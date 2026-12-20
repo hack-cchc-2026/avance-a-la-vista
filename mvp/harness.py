@@ -409,6 +409,7 @@ def _investigar(pregunta, historial, catalogo, vigente, *, proveedor="deepseek",
                          parcial="plan_invalido", texto=exc.pregunta, pasos=[], llamadas=registro,
                          fuentes=[], referencias=[], aclaracion=True)
             return
+        control()
         if pregunta_aclaratoria:
             yield evento("resultado", nativo=True, cobertura=[], metas=[], texto=pregunta_aclaratoria,
                          pasos=[], llamadas=registro, fuentes=[], referencias=[], aclaracion=True)
@@ -663,6 +664,7 @@ def _investigar(pregunta, historial, catalogo, vigente, *, proveedor="deepseek",
             if nombre == "simular_dotacion" and contrato_escenario.habilitado(catalogo):
                 condiciones = contratos.get(args["personas"], contratos.get(None))
                 if condiciones is None:
+                    acciones += 1
                     aviso = recuperacion.registrar("sin_supuesto", nombre, metas, catalogo)
                     yield evento("bloqueo", datos=aviso)
                     mensajes.append(dict(role="tool", tool_call_id=llamada["id"],
