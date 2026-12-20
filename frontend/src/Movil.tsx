@@ -1,4 +1,4 @@
-import { Nombre } from './Nombres'
+import { Nombre, Frente } from './Nombres'
 import React, { useLayoutEffect, useRef, useState } from 'react'
 import type { Panel } from './motor'
 import { I, Modal } from './ui'
@@ -72,7 +72,7 @@ export function ContextoMovil({
             <div>
               <dt>Dotación</dt>
               <dd>
-                {p.activo.personas} personas en <Nombre>P165</Nombre>
+                {p.activo.personas} personas en <Frente />
               </dd>
             </div>
             <div>

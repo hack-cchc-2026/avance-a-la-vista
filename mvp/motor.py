@@ -1,6 +1,7 @@
 """DEMO-01 | Cierre, proyección y programación de las 200 partidas.
 El corte es una foto rectificable. La red siempre se reconstruye desde los CSV.
 """
+import frente_demo
 from base import Datos, fecha, DIA, D
 from graphlib import TopologicalSorter
 from math import ceil
@@ -12,7 +13,7 @@ OBRA = db.obra['obra_id']
 META = db.meta
 # Los nombres visibles son datos de la obra. La interfaz no los redefine.
 NOMBRES = {r['codigo']:dict(tipo=r['tipo'],nombre=r['nombre'],en_frase=r['en_frase']) for r in db.leer('soporte/nombres')}
-BASE_COST = db.costos('P165')[0]
+BASE_COST = db.costos(frente_demo.PARTIDA)[0]
 VENTA = sum(int(v['total_contrato_neto_clp']) for v in db.partidas.values())
 PRES = int(db.obra['costo_con_gg_clp'])
 DIA_COST = sum(int(r['costo_incremental_dia_clp']) for r in db.leer('soporte/tarifas_extension'))
@@ -45,16 +46,16 @@ TERMINADAS = {p:min(fecha(r['fin']), min(fecha(f) for (part,f),a in db.av.items(
               if part==p and f<=str(CUT) and int(a['cantidad_validada_acumulada'])==r['total']))
               for p,r in base.items() if r['total']==r['avance']}
 HH = sum(float(r['horas_total']) for r in db.leer('horas_partida')
-         if r['estado']=='aprobada' and r['partida_id']=='P165' and r['fecha']<=str(CUT))
-APU = float(db.jornadas('P165')) * db.dotacion('P165')[2]
-PLACA = next(r for r in db.leer('inventario') if r['recurso_id']=='R165-02')
-PLACA_CONS = next(r for r in db.leer('conciliaciones') if r['recurso_id']=='R165-02')
-PLACA_APU = next(r for r in db.leer('apu_detalle') if r['recurso_id']=='R165-02')
+         if r['estado']=='aprobada' and r['partida_id']==frente_demo.PARTIDA and r['fecha']<=str(CUT))
+APU = float(db.jornadas(frente_demo.PARTIDA)) * db.dotacion(frente_demo.PARTIDA)[2]
+PLACA = next(r for r in db.leer('inventario') if r['recurso_id']==frente_demo.MATERIAL)
+PLACA_CONS = next(r for r in db.leer('conciliaciones') if r['recurso_id']==frente_demo.MATERIAL)
+PLACA_APU = next(r for r in db.leer('apu_detalle') if r['recurso_id']==frente_demo.MATERIAL)
 # Balance propio del corte de bodega. Corregir avance obliga a conciliar el material.
 FALTA = round(float(PLACA_APU['cantidad_teorica'])-float(PLACA_CONS['consumo_confirmado'])-float(PLACA_CONS['saldo_terreno'])-float(PLACA['disponible']),3)
 
 def inicial():
-    return dict(cambios={},personas=8,horas=APU,checks={},decision=None,reloj='inicio',ronda=1)
+    return dict(cambios={},personas=frente_demo.INICIAL,horas=APU,checks={},decision=None,reloj='inicio',ronda=1)
 
 def red(filas,n,hh):
     """CPM con comienzo mínimo, calendario corrido y vínculos fin-inicio.
@@ -76,7 +77,7 @@ def red(filas,n,hh):
                 minimo=max(CUT+DIA,inicio)
                 if f['dias'] is not None:
                     d=f['dias']
-                elif p=='P165':
+                elif p==frente_demo.PARTIDA:
                     d=ceil(saldo*hh/(n*8))
                 elif p=='P160':
                     d=ceil(saldo*float(db.jornadas(p))/db.dotacion(p)[1])
@@ -102,13 +103,13 @@ def escenario(opt,filas,hh,eac):
     n=int(opt['personas_base'])+2*pares
     i,f,h,d,path=red(filas,n,hh)
     plazo=f['RECEP']; atraso=max(0,(plazo-META).days)
-    dur=d['P165'] if filas['P165']['avance']<filas['P165']['total'] else 0
+    dur=d[frente_demo.PARTIDA] if filas[frente_demo.PARTIDA]['avance']<filas[frente_demo.PARTIDA]['total'] else 0
     refuerzo=(int(opt['movilizacion_clp'])+pares*int(opt['prima_par_dia_clp'])*dur) if dur else 0
     extra=refuerzo+DIA_COST*atraso
     costo=eac+extra
-    meta=min(filas['P165']['total'],filas['P165']['avance']+3*n)
-    previsto=min(filas['P165']['total'],round(filas['P165']['avance']+3*n*8/hh,2))
-    a=dict(id=opt['accion_id'],personas=n,dias=dur,fin=str(f['P165']),entrega=str(plazo),
+    meta=min(filas[frente_demo.PARTIDA]['total'],filas[frente_demo.PARTIDA]['avance']+3*n)
+    previsto=min(filas[frente_demo.PARTIDA]['total'],round(filas[frente_demo.PARTIDA]['avance']+3*n*8/hh,2))
+    a=dict(id=opt['accion_id'],personas=n,dias=dur,fin=str(f[frente_demo.PARTIDA]),entrega=str(plazo),
         atraso=atraso,refuerzo=refuerzo,extension=DIA_COST*atraso,extra=extra,costo=costo,
         utilidad=VENTA-costo,margen=round(100*(VENTA-costo)/VENTA,4),
         conservada=round(100*(VENTA-costo)/(VENTA-PRES),3),meta=meta,previsto=previsto,
@@ -139,14 +140,14 @@ def calcular(state):
         r['desvio']=r['eac']-r['pres']
     curva=[{**r} for r in BASE_COST['curva_s']]
     next(r for r in curva if r['fecha']==str(CUT)).update(ev_clp=ev,ac_clp=ac)
-    med=filas['P165']['avance']
+    med=filas[frente_demo.PARTIDA]['avance']
     obs=round(HH/med,5) if med else None
-    revision=min(filas['P165']['total'],round(med+24*state['personas']/obs,2)) if obs else None
+    revision=min(filas[frente_demo.PARTIDA]['total'],round(med+24*state['personas']/obs,2)) if obs else None
     promesa='Contradicha' if selected['atraso'] else ('Respaldada' if len(state['checks'])==4 and state['reloj']!='vencida' else 'Condicionada')
     return dict(**selected,pv=pv,ev=ev,ac=ac,etc=etc,gg=GG,cv=ev-ac,sv=ev-pv,
         spi=round(ev/pv,4) if pv else None,cpi=round(ev/ac,4) if ac else None,
         venta=VENTA,presupuesto=PRES,base=eac,utilidad_inicial=VENTA-PRES,
-        nombres=NOMBRES,obra=OBRA,corte=str(CUT),objetivo=str(META),partidas=list(filas.values()),escenarios=escenarios,
+        nombres=NOMBRES,frente=frente_demo.PARTIDA,dotaciones=list(frente_demo.DOTACIONES),control=str(frente_demo.CONTROL),obra=OBRA,corte=str(CUT),objetivo=str(META),partidas=list(filas.values()),escenarios=escenarios,
         curva=curva,criticas=[p for p,r in filas.items() if r['critica']],optima=best['id'],
         hh=HH,obs=obs,revision=revision,placa=FALTA,promesa=promesa)
 

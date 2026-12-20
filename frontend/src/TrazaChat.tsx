@@ -100,9 +100,11 @@ function TablaDotaciones({ base, filas, alza }: {
 
 type Simulacion = FilaDotacion & {
   base_personas: number
-  alcance: 'obra' | 'P165'
+  alcance: string
   alza_materiales_pct: number
 }
+
+const simulacionParcial = /^Simulación parcial de [\w-]+/
 
 function esSimulacion(s: Datos | undefined): s is Datos & Simulacion {
   if (!s) return false
@@ -112,7 +114,7 @@ function esSimulacion(s: Datos | undefined): s is Datos & Simulacion {
   return (cotizada || sinOferta) && [s.personas, s.base_personas, s.atraso].every(Number.isSafeInteger) &&
     typeof s.entrega === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(s.entrega) &&
     s.moneda === 'CLP' &&
-    (s.alcance === 'obra' || s.alcance === 'P165') && Number.isFinite(s.alza_materiales_pct) &&
+    typeof s.alcance === 'string' && !!s.alcance && (!s.partida || s.alcance === 'obra' || s.alcance === s.partida) && Number.isFinite(s.alza_materiales_pct) &&
     s.alza_aplicada !== false
 }
 
@@ -134,7 +136,7 @@ function escenariosCitados(r: ResultadoChat) {
   if (r.parcial || new Set(filas.map(f => f.personas)).size !== filas.length ||
       filas.some(f => f.base_personas !== base || f.alcance !== alcance))
     return null
-  const alza = tasa ? 'Materiales ' + (alcance === 'obra' ? 'de la obra' : 'de P165') + ' +' + String(tasa).replace('.', ',') + ' %' : ''
+  const alza = tasa ? 'Materiales ' + (alcance === 'obra' ? 'de la obra' : 'de ' + alcance) + ' +' + String(tasa).replace('.', ',') + ' %' : ''
   return { tabla: { base, filas, alza } }
 }
 
@@ -240,7 +242,7 @@ function textoConMontos(r: ResultadoChat, texto: string) {
 // El servidor identifica los cálculos que sobrevivieron al rechazo de la redacción.
 // Con alzas, ofertas incompletas o supuestos distintos se conserva la explicación íntegra.
 function comparacionRecuperada(turno: ResultadoChat, nombres: ReturnType<typeof useNombres>) {
-  if (!turno.parcial || !turno.texto.startsWith('Simulación parcial de P165') ||
+  if (!turno.parcial || !simulacionParcial.test(turno.texto) ||
       turno.fuentes.includes('DOC')) return null
   // El balance puede incluir herramientas descartadas. Solo cuentan las citas de la respuesta.
   const refs = Array.from(turno.texto.matchAll(/\[(E\d+)\]/g), m => m[1])
@@ -248,16 +250,16 @@ function comparacionRecuperada(turno: ResultadoChat, nombres: ReturnType<typeof 
   const filas = refs.map(ref => turno.pasos.find(p => p.solicitud.referencia === ref &&
     p.solicitud.herramienta === 'simular_dotacion')?.datos.S05)
   if (!filas.every(esSimulacion)) return null
-  const { base_personas, costo_dia_atraso_clp } = filas[0]
+  const { partida, base_personas, costo_dia_atraso_clp } = filas[0]
   if (new Set(filas.map(f => f.personas)).size !== filas.length ||
       !Number.isSafeInteger(costo_dia_atraso_clp) || filas.some(f =>
-        f.partida !== 'P165' || f.base_personas !== base_personas || f.costo_dia_atraso_clp !== costo_dia_atraso_clp ||
+        typeof partida !== 'string' || f.partida !== partida || f.base_personas !== base_personas || f.costo_dia_atraso_clp !== costo_dia_atraso_clp ||
         f.alza_materiales_pct !== 0 || (f.tiene_cotizacion ?? f.cotizacion_disponible) !== true ||
         (f.fuente as Datos | undefined)?.version !== turno.version ||
         ![f.utilidad, f.extension, f.refuerzo].every(Number.isSafeInteger))) return null
   return (
-    <section className="ch-simulaciones" aria-label={nombres('Simulación parcial de P165')}>
-      <strong>Simulación parcial de <Nombre>P165</Nombre></strong>
+    <section className="ch-simulaciones" aria-label={nombres('Simulación parcial de ' + partida)}>
+      <strong>Simulación parcial de <Nombre>{String(partida)}</Nombre></strong>
       <p>Cada día de atraso cuesta {pesos(Number(costo_dia_atraso_clp))}, sin multas.</p>
       <p>La simulación no confirma disponibilidad de la cuadrilla.</p>
       {turno.texto.includes('Faltan alternativas') && <p>Faltan alternativas por verificar.</p>}
@@ -553,7 +555,7 @@ export function Intercambio({
     o = r?.operacion,
     imp = t.impacto
   const sim = r?.pasos.map((p) => p.datos.S05).find((d) => d && d.personas !== d.equipo_base)
-  const advertencia = r?.parcial && r.texto.startsWith('Simulación parcial de P165') && avisoVerificacion(r)
+  const advertencia = r?.parcial && simulacionParcial.test(r.texto) && avisoVerificacion(r)
   return (
     <article className="ch-turno">
       <div className="ch-yo">

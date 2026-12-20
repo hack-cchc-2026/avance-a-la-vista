@@ -1,4 +1,4 @@
-import { Nombre } from './Nombres'
+import { Nombre, Frente } from './Nombres'
 import React, { useState, useEffect, useLayoutEffect, useRef } from 'react'
 import { campos, type Panel } from './motor'
 import type { Partida } from './tipos'
@@ -202,7 +202,7 @@ function Carga({ p, archivos, ocupado, subir, revisar, descargar, seleccion }: A
                 ['etc_clp', 'Costo pendiente en pesos'],
                 [
                   'dias_restantes',
-                  'De 1 a 730 días. Usa 0 para el cálculo automático. En P165 deja la celda vacía.',
+                  'De 1 a 730 días. Usa 0 para el cálculo automático. En ' + p.calculo.frente + ' deja la celda vacía.',
                 ],
                 ['respaldo', 'Referencia opcional de hasta 160 caracteres'],
               ].map(([k, s]) => (
@@ -248,7 +248,7 @@ function Carga({ p, archivos, ocupado, subir, revisar, descargar, seleccion }: A
           <section className="sheet cierre-carga">
             <h2>Cierre del {fecha(p.calculo.corte, true)}</h2>
             <dl>
-              <dt>Dotación de <Nombre>P165</Nombre></dt>
+              <dt>Dotación de <Frente /></dt>
               <dd>{nombreDotacion(p, p.activo.id)}</dd>
               <dt>Utilidad prevista</dt>
               <dd className="importe-carga">{pesos(p.activo.utilidad)}</dd>

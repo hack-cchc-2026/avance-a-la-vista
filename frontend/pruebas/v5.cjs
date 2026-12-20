@@ -334,7 +334,7 @@ async function probar() {
     )
     await peticion('ficha', 'Guardar ficha')
     await p.reload()
-    await texto('Simulación de Centro de servicios · Norte')
+    await p.locator('.espacio51').getByText('Centro de servicios · Norte', { exact: true }).first().waitFor()
     await captura(
       '04-Hoy',
       [

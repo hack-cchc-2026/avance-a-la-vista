@@ -1052,7 +1052,7 @@ async function ensayo() {
     assert.deepEqual(await detalle.locator('dt:visible').allTextContents(), [
       'Aislación térmica del Bloque D',
       'Barandas y pasamanos del Bloque C',
-      'Moldajes del Bloque D',
+      'Moldaje de sobrecimientos del Bloque D',
     ])
     assert.deepEqual(await detalle.locator('dd:visible').allTextContents(),
       partidas.map(f => '$' + f.desvio_clp.toLocaleString('es-CL')))

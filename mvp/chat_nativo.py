@@ -1,4 +1,5 @@
 """Adaptador del chat asistido de la demo al ciclo común de OdinIA."""
+import frente_demo
 from contextlib import closing
 from decimal import Decimal, ROUND_HALF_UP
 import json
@@ -24,7 +25,7 @@ import motor
 
 ROLES = {"R04":"terreno", "P02":"direccion", "B03":"bodega", "T06":"administracion"}
 DESCRIPCIONES = {
-    "R04": "Terreno, avance, saldo y productividad. Para disponibilidad de cuadrilla y frentes consulta P165. Solo la confirmación respaldada de Terreno acredita disponibilidad",
+    "R04": f"Terreno, avance, saldo y productividad. Para disponibilidad de cuadrilla y frentes consulta {frente_demo.PARTIDA}. Solo la confirmación respaldada de Terreno acredita disponibilidad",
     "P02": "Dirección, ruta crítica y fecha de la partida. Indicadores: fin, holgura.",
     "B03": "Bodega por recurso y partida al corte original. Para cada material cita su nombre, "
            "cantidad, unidad y corte. Compara el disponible con lo requerido, sin sumar cuarentena. "
@@ -69,7 +70,7 @@ def ficha_gemelo(codigo, panel, memoria, partida):
             continue  # El estado validado se entrega por separado.
         if nombre not in ("OC", "Cuadrilla"):
             datos[f"d{i}"] = f"{nombre} · {valor}"
-    if codigo == "R04" and partida == "P165":
+    if codigo == "R04" and partida == frente_demo.PARTIDA:
         reporte = panel["estado"].get("reportes", {}).get("terreno", {})
         declaracion = reporte.get("declaracion", {})
         respaldada = (declaracion.get("tipo") in ("Acta o folio declarado", "Archivo declarado")
@@ -106,7 +107,7 @@ def plazo_sin_oferta(panel, n):
     filas = motor.items(estado)
     _, fin, _, duracion, _ = motor.red(filas, n, estado["horas"])
     atraso = max(0, (fin["RECEP"] - motor.META).days)
-    dias = duracion["P165"] if filas["P165"]["avance"] < filas["P165"]["total"] else 0
+    dias = duracion[frente_demo.PARTIDA] if filas[frente_demo.PARTIDA]["avance"] < filas[frente_demo.PARTIDA]["total"] else 0
     return dict(personas=n, dias=dias, entrega=str(fin["RECEP"]), atraso=atraso,
                 extension=atraso * motor.DIA_COST, cotizacion=None)
 
@@ -122,7 +123,7 @@ def escenario(panel, personas, alza_materiales=0, alcance="obra"):
         datos = plazo_sin_oferta(panel, personas)
         datos.update(neto=None, utilidad=None, falta="Cotización de movilización y prima del refuerzo")
     datos.update(**tarifa(), personas=personas, base_personas=c["personas"], objetivo=c["objetivo"],
-                 ahorro_extension=c["extension"]-datos["extension"], partida="P165",
+                 ahorro_extension=c["extension"]-datos["extension"], partida=frente_demo.PARTIDA,
                  alza_materiales_pct=alza_materiales, alcance=alcance, moneda="CLP",
                  vigencia=panel["estado"]["reloj"], supuestos="Sin variación de suministro ni productividad")
     _, _, holguras, _, ruta = motor.red(motor.items(panel["estado"]), personas, panel["estado"]["horas"])
@@ -134,7 +135,7 @@ def escenario(panel, personas, alza_materiales=0, alcance="obra"):
     if c["personas"]:
         datos["variacion_dotacion_pct"] = round(100 * (personas - c["personas"]) / c["personas"], 2)
     if alza_materiales:
-        ids = ["P165"] if alcance == "P165" else list(motor.costos)
+        ids = [frente_demo.PARTIDA] if alcance == frente_demo.PARTIDA else list(motor.costos)
         if any(panel["estado"]["cambios"].get(k, {}).keys() & {"etc","avance"} for k in ids):
             datos.update(alza_aplicada=False, motivo="Materiales por conciliar tras rectificación")
         else:
@@ -158,7 +159,7 @@ def contexto_simulacion(supuestos):
             if datos.get("contrato") != "AG20":
                 return dict(ambiguo=True)
             tasa, alcance = datos.get("alza_materiales", 0), datos.get("alcance", "obra")
-            if type(tasa) in (float, int) and 0 <= tasa <= 1000 and alcance in ("obra", "P165"):
+            if type(tasa) in (float, int) and 0 <= tasa <= 1000 and alcance in ("obra", frente_demo.PARTIDA):
                 tasas.add((tasa, alcance))
     if len(tasas) == 1:
         tasa, alcance = tasas.pop()
@@ -198,7 +199,7 @@ def capacidades(db, panel, recuerdos, anterior, vigente=lambda: None, *, pregunt
         return dict(datos, responsables_pendientes=pendientes, confirmados=len(estado["checks"]),
                     total_respaldos=len(panel["condiciones"]), vigencia_oferta=estado["reloj"],
                     decision_reservada_a="Jefatura",
-                    reforzar_P165_no_cambia_entrega=len(fechas) == 1)
+                    reforzar_no_cambia_entrega=len(fechas) == 1)
 
     def pronostico(partida):
         p = next((x for x in panel["promesas"] if x["partida"] == partida and not x["resultado"]), {})
@@ -225,14 +226,14 @@ def capacidades(db, panel, recuerdos, anterior, vigente=lambda: None, *, pregunt
                               "Indicadores: corte, objetivo, entrega, atraso, costo, utilidad, extension, personas, margen, " + TARIFA + ".",
                              {}, (), cierre, "C01"),
         "buscar_grail": herramienta_grail.demo(db, panel, vigente),
-        "simular_dotacion": Herramienta("Simula una cuadrilla en P165, la partida con ofertas en esta demo. "
+        "simular_dotacion": Herramienta(f"Simula una cuadrilla en {frente_demo.PARTIDA}, la partida con ofertas en esta demo. "
             "Al comparar dotaciones, si se pide el costo de cada opción sin especificar concepto, "
             "desglosa refuerzo y extensión sin pedir aclaración. Planifica una sola meta por indicador "
             "común a todas las dotaciones, incluidos refuerzo y extension. Cita los importes por "
             "alternativa, incluso si valen cero. "
             "Respeta un concepto explícito. El costo total de la obra corresponde a costo. "
             "Repite para cada alternativa. El alza porcentual se aplica a materiales pendientes de la obra "
-            "salvo que se especifique P165. Una simulación no confirma disponibilidad ni suministro. "
+            f"salvo que se especifique {frente_demo.PARTIDA}. Una simulación no confirma disponibilidad ni suministro. "
             "El plan define el alza y el alcance. Para retirar el alza, declara cero en el plan. "
             "Indicadores: personas, entrega, atraso, "
             "extension, " + TARIFA + ", ahorro_extension, refuerzo (costo total del refuerzo para cada opción), "
@@ -241,7 +242,7 @@ def capacidades(db, panel, recuerdos, anterior, vigente=lambda: None, *, pregunt
             "Solo para diferencias explícitas usa refuerzo_adicional y nombra base_personas en la misma frase. Contexto anterior " + json.dumps(anterior),
             dict(personas=dict(type="integer", minimum=6, maximum=12, enum=[6,8,10,12]),
                  alza_materiales=dict(type="number",minimum=0,maximum=1000),
-                 alcance=dict(type="string",enum=["obra","P165"])),
+                 alcance=dict(type="string",enum=["obra",frente_demo.PARTIDA])),
             ("personas",), simular, "S05")
     }
     def promesas(partida):

@@ -1,4 +1,4 @@
-import { Nombre, useNombres } from './Nombres'
+import { Nombre, useNombres, Frente, useFrente } from './Nombres'
 import { cierreVigente } from './motor'
 import React, { useEffect, useRef, useState } from 'react'
 import {
@@ -88,6 +88,7 @@ function señalDeFase(fase: string, diferencia: number | null): Señal {
 }
 
 function Informe({ p, diferencia }: { p: Panel; diferencia: number | null }) {
+  const frente = useFrente()
   const caso = p.investigacion
   const nombres = useNombres()
   const { fase, partida } = caso
@@ -112,8 +113,8 @@ function Informe({ p, diferencia }: { p: Panel; diferencia: number | null }) {
           <I name={señal.icono} size={18} /> {señal.texto}
         </span>
         <span className="microtitle">
-          <Nombre>{partida && partida !== 'P165' ? 'Ruta crítica en ' + partida : 'P165'}</Nombre>
-          {!alternativa && (!partida || partida === 'P165') && ' con ' + p.activo.personas + ' personas'}
+          <Nombre>{partida && partida !== frente ? 'Ruta crítica en ' + partida : frente}</Nombre>
+          {!alternativa && (!partida || partida === frente) && ' con ' + p.activo.personas + ' personas'}
         </span>
       </div>
       <h2 aria-live="polite" aria-atomic="true">
@@ -141,7 +142,7 @@ function Informe({ p, diferencia }: { p: Panel; diferencia: number | null }) {
         </>
       ) : (
         <>
-          <p>{nombres(textoLocal(caso.recomendacion), [partida ?? 'P165'])}</p>
+          <p>{nombres(textoLocal(caso.recomendacion), [partida ?? frente])}</p>
           <dl>
             <div>
               <dt>Utilidad proyectada</dt>
@@ -328,6 +329,7 @@ function Cierre({
 }: Pick<Props, 'p' | 'accion' | 'ocupado' | 'gemelo' | 'verPartida' | 'bitacora'> & {
   diferencia: number | null
 }) {
+  const frente = useFrente()
   const { fase, partida, propuesta } = p.investigacion
   const { control, decision } = p.estado
   if (fase === 'Para jefatura') {
@@ -335,7 +337,7 @@ function Cierre({
       <ul className="inv-respaldos">
         {requisitos.map(({ clave, origen }) => (
           <li key={clave}>
-            <button onClick={() => gemelo('P165', rolPorClave[clave])}>
+            <button onClick={() => gemelo(frente, rolPorClave[clave])}>
               <I name="CircleCheck" size={19} />
               <span>
                 <strong>{origen}</strong>
@@ -525,7 +527,7 @@ function Antecedentes({ p, conAlertas }: { p: Panel; conAlertas: boolean }) {
       {conAlertas && <Alertas alertas={alertas} />}
       {revision && (
         <section className="inv-indice">
-          <h2>Índice de plazo simulado para <Nombre>P165</Nombre></h2>
+          <h2>Índice de plazo simulado para <Frente /></h2>
           <dl className="inv-cifras">
             <div>
               <dt>Al emitir la promesa (cierre {revision.emision})</dt>

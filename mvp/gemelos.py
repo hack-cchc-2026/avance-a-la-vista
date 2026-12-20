@@ -1,4 +1,5 @@
 """Gemelos operativos de DEMO-01. Proyecciones por rol sobre un solo cierre."""
+import frente_demo
 from decimal import Decimal as D, InvalidOperation
 
 import motor
@@ -74,10 +75,10 @@ def diagnostico(rol, panel, f, recursos=None):
                  ("Sin holgura", ", ".join(c["criticas"]) or "Sin partidas abiertas"),
                  ("Holgura de " + k, f"{f['holgura']} días")]
         tarea = "Revisa la ruta crítica antes de intervenir."
-        if k == "P165":
+        if k == frente_demo.PARTIDA:
             datos.append(("Menor costo disponible", c["optima"]))
             if len({a["entrega"] for a in c["escenarios"]}) == 1:
-                tarea = "Reforzar P165 no adelanta H05. Revisa " + (", ".join(c["criticas"]) or "la recepción") + "."
+                tarea = f"Reforzar {frente_demo.PARTIDA} no adelanta H05. Revisa " + (", ".join(c["criticas"]) or "la recepción") + "."
             elif c["id"] != c["optima"]:
                 tarea = f"Compara la selección con {c['optima']} antes de decidir."
             else:
@@ -90,14 +91,14 @@ def diagnostico(rol, panel, f, recursos=None):
         datos = [("Costo incurrido", clp(f["ac"])), ("Costo pendiente", clp(f["etc"])),
                  ("Costo final de la partida", clp(f["eac"])), ("OC", ", ".join(ordenes) or "Sin registro")]
         tarea = "Concilia los costos pendientes con las órdenes y respaldos."
-        if k == "P165":
+        if k == frente_demo.PARTIDA:
             oferta = next(a for a in motor.db.ofertas if a["accion_id"] == c["id"])
             datos.extend([("Costo del refuerzo", clp(c["refuerzo"])),
                           ("Vencimiento local", oferta["vigencia_hasta_local"].replace("T", " "))])
             tarea = "Verifica vigencia y precio. La reposición ya se incluyó en el costo pendiente inicial."
             if s["decision"] and s["decision"]["resultado"] == "aprobar":
                 tarea = ("Falta el acta. " if s["reloj"] == "sin_acta" else "") + (
-                    f"ADM-01 debe verificar {s['decision']['meta']} m² el 18 de abril.")
+                    f"ADM-01 debe verificar {s['decision']['meta']} m² el {frente_demo.DIA_CONTROL}.")
             if s.get("control"):
                 tarea = f"Acta registrada por {s['control']['avance']} m². Concilia el costo final."
         return datos, tarea, "Cierre de costos, OC y ofertas"
@@ -106,7 +107,7 @@ def diagnostico(rol, panel, f, recursos=None):
                  ("Saldo", f"{saldo} {f['unidad']}"), ("Fin previsto", f["proyectado"]),
                  ("Cuadrilla", f["equipo"])]
         tarea = "Confirma capacidad y restricciones del frente."
-        if k == "P165":
+        if k == frente_demo.PARTIDA:
             datos.extend([("Dotación simulada", str(s["personas"])), ("Meta en tres turnos", f"{c['meta']} m²"),
                           ("Al ritmo observado", f"{c['revision']} m²" if c["revision"] is not None else "Sin medición")])
             if c["revision"] is not None and c["revision"] < c["meta"]:
@@ -121,7 +122,7 @@ def diagnostico(rol, panel, f, recursos=None):
     return datos, tarea, "APU, inventario y conciliaciones del corte original"
 
 
-def proyectar(panel, memoria, partida="P165", rol=None):
+def proyectar(panel, memoria, partida=frente_demo.PARTIDA, rol=None):
     if rol is not None and rol not in ROLES:
         raise ValueError("Gemelo desconocido.")
     f = next((r for r in panel["calculo"]["partidas"] if r["id"] == partida), None)
@@ -155,7 +156,7 @@ def proyectar(panel, memoria, partida="P165", rol=None):
                                            observacion=evento["observacion"]))
                     if len(historial)==3:
                         break
-        if partida == "P165":
+        if partida == frente_demo.PARTIDA:
             reporte = s.get("reportes", {}).get(codigo)
             estado = ESTADOS[reporte["respuesta"]] if reporte else (
                 "Confirmado" if clave in s["checks"] else "Pendiente")
@@ -166,7 +167,7 @@ def proyectar(panel, memoria, partida="P165", rol=None):
             elif s["reloj"] != "inicio":
                 estado, tarea = "Oferta vencida", "Solicita una oferta vigente antes de volver a validar."
             elif panel["calculo"]["dias"] <= 0:
-                estado, tarea = "Terminada", "P165 ya no necesita refuerzo."
+                estado, tarea = "Terminada", f"{frente_demo.PARTIDA} ya no necesita refuerzo."
             else:
                 control = dict(pregunta=pregunta, clave=clave)
             if reporte:

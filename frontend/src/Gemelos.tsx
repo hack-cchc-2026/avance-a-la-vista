@@ -1,4 +1,4 @@
-import { Nombre, SelectorPartida } from './Nombres'
+import { Nombre, SelectorPartida, Frente, useFrente } from './Nombres'
 import { useRef, useEffect, useState, type CSSProperties, type FormEvent, type KeyboardEvent } from 'react'
 import { solicitarApi, type Accion, type Panel, type Respaldo, type Rol } from './motor'
 import { nombreDotacion, sinRefuerzo } from './propuesta'
@@ -205,6 +205,7 @@ function Responder({
   otros: string[]
   editar: (borrador: Borrador) => void
 }) {
+  const frente = useFrente()
   const completa = Array.from(referencia.trim()).length >= 2
   const falta = !respuesta
     ? completa
@@ -219,7 +220,7 @@ function Responder({
     void accion({
       accion: 'responder_gemelo',
       gemelo: ficha.rol,
-      partida: 'P165',
+      partida: frente,
       clave: control.clave,
       respuesta,
       referencia: referencia.trim(),
@@ -361,6 +362,7 @@ function Fichas({
   rol: Rol
   cambiar: (r: Rol) => void
 }) {
+  const frente = useFrente()
   const [vista, mostrar] = useState<Consulta>()
   const [error, fallo] = useState('')
   const [intento, actualizar] = useState(0)
@@ -394,7 +396,7 @@ function Fichas({
   }, [partida, version, ronda, intento])
 
   const ficha = vista?.fichas.find((f) => f.rol === rol)
-  const control = partida === 'P165' && ficha?.control
+  const control = partida === frente && ficha?.control
   const capacidad = p.investigacion.tareas.find((t) => t.clave === 'capacidad')
   const consultar = !!control && (sinRefuerzo(p) || !!capacidad)
   const ruta = p.investigacion.partida
@@ -454,7 +456,7 @@ function Fichas({
                 panel={p}
                 verSolicitud={solicitud ? () => controller(rol) : undefined}
                 ficha={
-                  sinRefuerzo(p) && partida === 'P165'
+                  sinRefuerzo(p) && partida === frente
                     ? { ...ficha, tarea: p.investigacion.recomendacion }
                     : ficha
                 }
@@ -515,6 +517,7 @@ export function Gemelos({
   recargar,
   lector,
 }: Props) {
+  const frente = useFrente()
   const confirmados = Object.keys(p.estado.checks).length
   const titulo = useRef<HTMLHeadingElement>(null)
   const version = useRef(p.version)
@@ -538,18 +541,18 @@ export function Gemelos({
           Partida
           <SelectorPartida ids={p.partidas.map(r => r.id)} valor={partida} elegir={seleccionar} bloqueado={ocupado} />
         </label>
-        {partida === 'P165' && sinRefuerzo(p) ? (
+        {partida === frente && sinRefuerzo(p) ? (
           <p>
             <I name="GitFork" size={17} /> {p.investigacion.fase} (solo consulta)
           </p>
-        ) : partida === 'P165' ? (
+        ) : partida === frente ? (
           <p className="gm-conteo" role="status">
             <I name={confirmados === 4 ? 'CircleCheck' : 'ClipboardCheck'} size={18} />
             <b>{confirmados} de 4</b> respaldos confirmados
           </p>
         ) : (
-          <button className="linkbtn" disabled={ocupado} onClick={() => seleccionar('P165')}>
-            Ver respaldos de <Nombre>P165</Nombre> <I name="ArrowRight" size={16} />
+          <button className="linkbtn" disabled={ocupado} onClick={() => seleccionar(frente)}>
+            Ver respaldos de <Frente /> <I name="ArrowRight" size={16} />
           </button>
         )}
       </div>

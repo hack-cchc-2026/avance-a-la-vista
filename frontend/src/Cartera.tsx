@@ -290,7 +290,7 @@ function Demo({
   return (
     <section className="ct-demo">
       <div>
-        <h2>{nombre || 'Centro de servicios'}</h2>
+        <h2>{nombre || 'Obra de ejemplo'}</h2>
         <p>200 partidas con datos simulados</p>
       </div>
       <button className="vbtn" disabled={ocupado} onClick={abrir}>

@@ -1,5 +1,6 @@
 """Auditoría de fuentes por objetivo. El modelo decide cómo buscar y redacta la respuesta."""
 
+import frente_demo
 import json
 import re
 from collections import defaultdict
@@ -542,8 +543,8 @@ def promesa_vigente(pasos):
             f"proyecta la entrega para {datos['entrega']}, con {datos['atraso']} días de atraso [{ref}].",
             f"Partidas sin holgura en la ruta crítica: {', '.join(datos['criticas'])} [{ref}].",
         ]
-        if datos["reforzar_P165_no_cambia_entrega"]:
-            lineas.append(f"Reforzar P165 no cambia la entrega [{ref}].")
+        if datos["reforzar_no_cambia_entrega"]:
+            lineas.append(f"Reforzar {frente_demo.PARTIDA} no cambia la entrega [{ref}].")
         if datos["responsables_pendientes"]:
             pendientes = ", ".join(f"{tema} ({quien})" for tema, quien in datos["responsables_pendientes"].items())
             lineas.append(f"Falta confirmar {pendientes} [{ref}].")

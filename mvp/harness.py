@@ -1,4 +1,5 @@
 """Ciclo de investigación de solo lectura. El dominio inyecta capacidades y permisos."""
+import frente_demo
 from dataclasses import dataclass
 from decimal import Decimal
 import json
@@ -304,7 +305,7 @@ def _investigar(pregunta, historial, catalogo, vigente, *, proveedor="deepseek",
             " Al evaluar la credibilidad de una promesa usa evaluar_promesa una sola vez. El cierre basta "
             "para evaluar el plazo. Contesta con su estado y distingue la proyección de la confirmación. "
             "Cita en líneas separadas Objetivo AAAA-MM-DD [E1], Entrega AAAA-MM-DD [E1] y Atraso N días [E1], "
-            "con la referencia real. Indica las partidas sin holgura. Si reforzar P165 no cambia la entrega, "
+            f"con la referencia real. Indica las partidas sin holgura. Si reforzar {frente_demo.PARTIDA} no cambia la entrega, "
             "dilo expresamente. Nombra cada condición pendiente y quién debe confirmarla según el cierre. "
             "No confundas dotación del cálculo con disponibilidad confirmada. No autorices la decisión. "
             "No necesitas buscar actas para explicar los requisitos de aprobación. En esa evaluación usa hasta "
@@ -573,7 +574,7 @@ def _investigar(pregunta, historial, catalogo, vigente, *, proveedor="deepseek",
                 # El borrador rechazado no es una fuente. No marcar como
                 # confirmadas metas cuyo respaldo todavía está incompleto.
                 refs = list(dict.fromkeys([*refs, *(r for r, _ in filas)]))
-                informe = "Simulación parcial de P165 en pesos chilenos.\n" + "\n".join(t for _, t in filas)
+                informe = f"Simulación parcial de {frente_demo.PARTIDA} en pesos chilenos.\n" + "\n".join(t for _, t in filas)
                 if len(filas) < len(objetivos):
                     informe += "\nFaltan alternativas por verificar."
                 informe += "\nLa simulación no confirma disponibilidad de la cuadrilla."

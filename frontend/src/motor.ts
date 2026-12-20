@@ -20,7 +20,8 @@ type Tarea = { gemelo: Rol; partida: string; referencia: string } & (
   | { accion: 'investigar'; clave: 'capacidad' | 'ruta'; respuesta: RespuestaRol }
   | { accion: 'responder_gemelo'; clave: Respaldo; respuesta: RespuestaRol }
 )
-export type Dotacion = 6 | 8 | 12
+// Las dotaciones admitidas son las que tienen oferta en los datos de la obra.
+export type Dotacion = number
 export type Respaldo = 'personal' | 'material' | 'fabrica' | 'facultad'
 export type Accion =
   | { accion: 'dotacion'; personas: Dotacion }
@@ -74,6 +75,9 @@ type Frente = {
 }
 type Calculo = Escenario & {
   nombres: NombresObra
+  frente: string
+  dotaciones: Dotacion[]
+  control: string
   escenarios: Escenario[]
   venta: number
   presupuesto: number
@@ -321,7 +325,8 @@ function adaptar(r: Respuesta): Panel {
     !Number.isSafeInteger(r.version) ||
     c?.obra !== 'DEMO-01' ||
     c?.partidas?.length !== 200 ||
-    !c.partidas.some((x) => x.id === 'P165') ||
+    !c.partidas.some((x) => x.id === c.frente) ||
+    !c.dotaciones?.length ||
     !c.nombres?.H05 ||
     !Array.isArray(c.curva) ||
     !c.curva.some((x) => x.fecha === c.corte) ||
@@ -333,7 +338,7 @@ function adaptar(r: Respuesta): Panel {
     r.investigacion.ensayo !== s.ronda ||
     !Array.isArray(r.investigacion.tareas) ||
     !Array.isArray(r.investigacion.alertas) ||
-    ![6, 8, 12].every((n) =>
+    !c.dotaciones.every((n) =>
       c.escenarios?.some(
         (e) => e.personas === n && Number.isSafeInteger(e.utilidad) && !!e.entrega,
       ),

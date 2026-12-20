@@ -1,4 +1,4 @@
-import { Nombre, useNombres } from './Nombres'
+import { Nombre, useNombres, Frente, useFrente } from './Nombres'
 import { cierreVigente } from './motor'
 import React, { useState } from 'react'
 import { type Panel, type Accion, type Dotacion, type Respaldo, costos } from './motor'
@@ -126,10 +126,12 @@ function Controller({
         : 'Jefatura')
   const alternativa = p.escenarios.find((e) => e.personas === caso.propuesta)
   const previa = alternativa?.impacto
+  const menor = Math.min(...p.calculo.dotaciones)
+  const mayor = Math.max(...p.calculo.dotaciones)
   const refuerzo =
-    caso.fase === 'Cambio de ruta' && p.activo.personas === 8
+    caso.fase === 'Cambio de ruta' && p.activo.personas > menor && p.activo.personas < mayor
       ? p.escenarios.find(
-          (e) => e.personas === 12 && e.impacto?.dias === 0 && e.impacto.utilidad < 0
+          (e) => e.personas === mayor && e.impacto?.dias === 0 && e.impacto.utilidad < 0
         )
       : undefined
   const mostrar = refuerzo ?? (alternativa?.id !== p.activo.id ? alternativa : undefined)
@@ -195,7 +197,7 @@ function Controller({
           </b>
         )}
         {refuerzo?.impacto && (
-          <b>Con 12 personas, la utilidad bajaría {pesos(Math.abs(refuerzo.impacto.utilidad))}. </b>
+          <b>Con {mayor} personas, la utilidad bajaría {pesos(Math.abs(refuerzo.impacto.utilidad))}. </b>
         )}
         {!capacidad && <ConMontos texto={nombres(texto.detalle, texto.titulo.includes(partida) ? [partida] : [])} />}
       </p>
@@ -332,10 +334,11 @@ export function Resumen({
   comparar,
   lector,
 }: Props) {
+  const frente = useFrente()
   const [fuentes, verFuentes] = useState(false)
   const a = p.activo
   const nombres = useNombres()
-  const m = p.partidas.find((t) => t.id === 'P165')!
+  const m = p.partidas.find((t) => t.id === frente)!
   const plan = p.calculo.partidas.find((t) => t.id === m.id)?.plan
   const r = revision(p)
   return (
@@ -361,7 +364,7 @@ export function Resumen({
           </summary>
           <div className="config51">
             <div className="avance51">
-              <small>{nombres('P165')}</small>
+              <small>{nombres(frente)}</small>
               <button className="linkbtn" onClick={ficha}>
                 Ver partida <I name="ArrowUpRight" size={15} />
               </button>
@@ -370,7 +373,7 @@ export function Resumen({
               </b>
               {m.total > 0 && (
                 <div className="avance-escala">
-                  <progress aria-label={nombres('Avance P165')} value={m.avance} max={m.total} />
+                  <progress aria-label={nombres('Avance ' + frente)} value={m.avance} max={m.total} />
                   {plan != null && plan >= 0 && plan <= m.total && (
                     <i aria-hidden="true" style={{ left: (100 * plan) / m.total + '%' }} />
                   )}
@@ -392,11 +395,11 @@ export function Resumen({
                 <div className="juntos equipo">
                   <span>Dotación</span>
                   <Selector
-                    aria={nombres('Dotación de P165')}
+                    aria={nombres('Dotación de ' + frente)}
                     dotacion
                     descripcion="consecuencia-dotacion"
-                    values={[6, 8, 12]}
-                    labels={['6', '8', '12']}
+                    values={p.calculo.dotaciones}
+                    labels={p.calculo.dotaciones.map(String)}
                     current={a.personas}
                     select={(n) =>
                       n !== a.personas &&
@@ -408,7 +411,7 @@ export function Resumen({
                 </div>
                 <p className="advertencia" id="consecuencia-dotacion">
                   <I name={r.motivoBloqueo ? 'LockKeyhole' : 'Info'} size={15} />
-                  {nombres(r.motivoBloqueo, ['P165']) || 'Cambiar la dotación reinicia los respaldos.'}
+                  {nombres(r.motivoBloqueo, [frente]) || 'Cambiar la dotación reinicia los respaldos.'}
                 </p>
               </div>
             )}
@@ -417,7 +420,7 @@ export function Resumen({
         </details>
         <div className="origen53">
           <span>
-            Presupuesto con gastos generales <b>{pesos(p.calculo.presupuesto)}</b>
+            Presupuesto con gastos generales <b>{pesos(p.calculo.presupuesto)}</b> · Datos simulados
           </span>
           <button className="linkbtn" onClick={() => verFuentes(true)}>
             <I name="FileStack" size={16} /> Origen de las cifras
@@ -432,7 +435,7 @@ export function Resumen({
           kind="fuentes53"
         >
           <p>
-            {p.calculo.obra} con {a.personas} personas en <Nombre>P165</Nombre>. Montos en CLP sin IVA.
+            {p.calculo.obra} con {a.personas} personas en <Frente />. Montos en CLP sin IVA.
           </p>
           <dl>
             <div>
@@ -473,7 +476,7 @@ export function Resumen({
               <b>Meta y entrega.</b> obras.example.csv, dependencias_cpm.csv y supuestos_ruta.csv.
             </p>
             <p>
-              <b>Dotación de <Nombre>P165</Nombre>.</b> ofertas_refuerzo.csv y supuestos_ruta.csv, reglas RC-04 y RC-05.
+              <b>Dotación de <Frente />.</b> ofertas_refuerzo.csv y supuestos_ruta.csv, reglas RC-04 y RC-05.
             </p>
             <p>
               <b>Costos.</b> cierres_directos.example.csv, costos_por_terminar.csv, gastos

@@ -115,7 +115,7 @@ class Promesa(unittest.TestCase):
         d = self.datos()
         self.assertEqual((d["entrega"], d["objetivo"], d["atraso"]), ("2026-09-16", "2026-08-31", 16))
         self.assertEqual(d["criticas"], ["P040"])
-        self.assertTrue(d["reforzar_P165_no_cambia_entrega"])
+        self.assertTrue(d["reforzar_no_cambia_entrega"])
         with self.assertRaises(ValueError):
             harness.verificar("Entrega proyectada para 2026-08-31 [E1].", {"1": dict(codigo="C01", datos=d)})
 

@@ -52,14 +52,25 @@ function crearNombres(partidas: readonly Ficha[], datos?: NombresObra) {
   }
 }
 
+// Partida con ofertas de refuerzo, informada por el motor.
+const ContextoFrente = createContext('')
+export const useFrente = () => useContext(ContextoFrente)
+export function Frente() {
+  return <>{useNombres()(useFrente())}</>
+}
+
 const Contexto = createContext<ReturnType<typeof crearNombres>>(texto => texto)
 export const useNombres = () => useContext(Contexto)
 
-export function Nombres({ partidas, datos, children }: {
-  partidas: readonly Ficha[]; datos?: NombresObra; children: ReactNode
+export function Nombres({ partidas, datos, frente = '', children }: {
+  partidas: readonly Ficha[]; datos?: NombresObra; frente?: string; children: ReactNode
 }) {
   const formato = useMemo(() => crearNombres(partidas, datos), [partidas, datos])
-  return <Contexto.Provider value={formato}>{children}</Contexto.Provider>
+  return (
+    <Contexto.Provider value={formato}>
+      <ContextoFrente.Provider value={frente}>{children}</ContextoFrente.Provider>
+    </Contexto.Provider>
+  )
 }
 
 export function Nombre({ children }: { children: string }) {

@@ -148,8 +148,8 @@ function opciones(panel: Panel) {
   return lista
 }
 function sugeridas(lista: Opcion[], panel: Panel) {
-  // El frente que investiga el Controller tiene prioridad sobre el refuerzo de P165.
-  const frentes = new Set([panel.investigacion.partida, 'P165', ...panel.criticas])
+  // El frente que investiga el Controller tiene prioridad sobre el frente con ofertas.
+  const frentes = new Set([panel.investigacion.partida, panel.calculo.frente, ...panel.criticas])
   const prioridades: (Opcion | undefined)[] = []
   for (const id of frentes) {
     const opcion = lista.find((o) => o.destino.tipo === 'partida' && o.destino.id === id)

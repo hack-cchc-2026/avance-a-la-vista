@@ -1,4 +1,4 @@
-import { Nombre, SelectorPartida } from './Nombres'
+import { Nombre, SelectorPartida, useFrente } from './Nombres'
 import React, { useState } from 'react'
 import { fecha, numero, pesos } from './formato'
 import { I } from './ui'
@@ -80,10 +80,11 @@ function Registro({
   partida: Partida
   accion: Props['accion']
 }) {
+  const frente = useFrente()
   const [version, revisar] = useState(p.version)
   const [inicio, elegirInicio] = useState('')
   const [meta, elegirMeta] = useState('')
-  const [plan, fijarPlan] = useState(partida.id === 'P165' ? String(p.activo.personas) : '')
+  const [plan, fijarPlan] = useState(partida.id === frente ? String(p.activo.personas) : '')
   const idTope = React.useId()
   const [importe, mostrarImporte] = useState<string>()
   const valorTope = importe ?? String(partida.etc || '')
@@ -404,10 +405,11 @@ function Ficha({ promesa: t, accion, ocupado }: Omit<Props, 'p'> & { promesa: Pr
 }
 
 export function Promesas({ p, accion, ocupado }: Props) {
+  const frente = useFrente()
   const abiertas = p.promesas.filter((t) => !t.resultado)
   const pendientes = new Set(abiertas.map((t) => t.partida))
   const opciones = p.partidas.filter((r) => r.avance < r.total && !pendientes.has(r.id))
-  const [codigo, elegir] = useState('P165')
+  const [codigo, elegir] = useState(frente)
   const partida = opciones.find((r) => r.id === codigo)
   const exportable = p.promesas.some((t) => t.resultado && t.unidad === 'm2')
   return (

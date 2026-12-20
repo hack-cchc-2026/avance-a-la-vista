@@ -1,4 +1,4 @@
-import { Nombre, useNombres, nombrePartida } from './Nombres'
+import { Nombre, useNombres, nombrePartida, useFrente } from './Nombres'
 import React, { useState, useEffect } from 'react'
 import type { Partida } from './tipos'
 import { I, Modal } from './ui'
@@ -43,6 +43,7 @@ type Edita = {
   ocupado: boolean
 }
 function Editor({ p, cerrar, enviar, ocupado, desactualizada }: Edita) {
+  const frente = useFrente()
   const nombres = useNombres()
   const id = React.useId()
   const actual = edicionInicial(p)
@@ -79,8 +80,8 @@ function Editor({ p, cerrar, enviar, ocupado, desactualizada }: Edita) {
         ) : (
           <p>
             Los campos vacíos conservan su valor.{' '}
-            {p.id === 'P165'
-              ? nombres('La duración de P165 depende de la dotación.')
+            {p.id === frente
+              ? nombres('La duración de ' + frente + ' depende de la dotación.')
               : 'Usa 0 para calcular la duración automáticamente.'}
           </p>
         )}
@@ -97,8 +98,8 @@ function Editor({ p, cerrar, enviar, ocupado, desactualizada }: Edita) {
                 inputMode="numeric"
                 pattern={patronEntero}
                 title="Ingresa hasta 12 dígitos sin puntos ni comas"
-                disabled={k === 'dias_restantes' && p.id === 'P165'}
-                placeholder={actual[k]?.toString() ?? (p.id === 'P165' ? 'Por dotación' : 'Automático')}
+                disabled={k === 'dias_restantes' && p.id === frente}
+                placeholder={actual[k]?.toString() ?? (p.id === frente ? 'Por dotación' : 'Automático')}
                 value={datos[k] ?? ''}
                 onChange={(e) => cambiar({ ...datos, [k]: e.target.value })}
               />
