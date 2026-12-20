@@ -32,22 +32,22 @@ export function ConciliacionPago({ dato, referencia }: { dato: string; referenci
   const f = p.fuentes
   return (
     <details open className="ao-pago">
-      <summary>[{referencia}] {p.solicitud} · {p.subcontrato} · {fecha(p.corte, true)}</summary>
+      <summary>[{referencia}] {p.solicitud}, {p.subcontrato} al {fecha(p.corte, true)}</summary>
       <dl>
         <div>
-          <dt>Precio por {p.unidad} · {f.contrato.folio}</dt>
+          <dt>Precio por {p.unidad} ({f.contrato.folio})</dt>
           <dd>{pesos(p.contrato_clp)} ÷ {numero(p.cantidad_contratada)} = {pesos(p.precio_unitario_clp)}</dd>
         </div>
         <div>
-          <dt>Aceptación ITO · {f.aceptacion_ito_firmada.folio}</dt>
+          <dt>Aceptación ITO ({f.aceptacion_ito_firmada.folio})</dt>
           <dd>{numero(p.cantidad_aceptada)} × {pesos(p.precio_unitario_clp)} = {pesos(p.aceptado_clp)}</dd>
         </div>
         <div>
-          <dt>Saldo tras abonos · {f.abono.folio} · {f.criterio.folio}</dt>
+          <dt>Saldo tras abonos ({f.abono.folio}, {f.criterio.folio})</dt>
           <dd>{pesos(p.aceptado_clp)} − {pesos(p.pagado_clp)} = {pesos(p.saldo_clp)}</dd>
         </div>
         <div>
-          <dt>Cobro con respaldo · {f.solicitud.folio}</dt>
+          <dt>Cobro con respaldo ({f.solicitud.folio})</dt>
           <dd><b>{pesos(p.respaldado_clp)}</b> de {pesos(p.cobro_clp)}</dd>
         </div>
         <div>
@@ -56,7 +56,7 @@ export function ConciliacionPago({ dato, referencia }: { dato: string; referenci
         </div>
       </dl>
       <small>Montos en CLP. El respaldo se limita al saldo positivo y al cobro solicitado.
-        {f.jefatura_financiera ? ' Decide ' + p.decision + ' · ' + f.jefatura_financiera.folio + '.' :
+        {f.jefatura_financiera ? ' Decide ' + p.decision + ' (' + f.jefatura_financiera.folio + ').' :
           ' El desembolso requiere autorización humana.'}</small>
     </details>
   )

@@ -55,21 +55,21 @@ function Lectura({ acta }: { acta: Acta }) {
   return (
     <details>
       <summary>
-        Lectura documental · {acta.lectura.length}
+        Lectura documental ({acta.lectura.length})
         <I name="ChevronDown" size={16} />
       </summary>
       {acta.lectura.map((r, i) => (
         <div key={i}>
-          <small>{[r.folio, r.ref, r.partida, r.sector].filter(Boolean).join(' · ')}</small>
+          <small>{[r.folio, r.ref, r.partida, r.sector].filter(Boolean).join(', ')}</small>
           {r.valor !== undefined && (
-            <b>{r.concepto} · {r.unidad === 'fecha' ? fecha(String(r.valor), true)
-              : r.valor.toLocaleString('es-CL') + ' ' + r.unidad}</b>
+            <b>{r.concepto} ({r.unidad === 'fecha' ? fecha(String(r.valor), true)
+              : r.valor.toLocaleString('es-CL') + ' ' + r.unidad})</b>
           )}
           <small>
-            {estadosLectura[r.estado]} · {firmas[r.firma]}
-            {r.sector && ' · Solo este sector'}
-            {r.vigencia === 'sustituida' && ' · Versión sustituida'}
-            {r.vigencia === 'anulada' && ' · Acta anulada'}
+            {estadosLectura[r.estado]}. {firmas[r.firma]}
+            {r.sector && '. Solo este sector'}
+            {r.vigencia === 'sustituida' && '. Versión sustituida'}
+            {r.vigencia === 'anulada' && '. Acta anulada'}
           </small>
         </div>
       ))}
@@ -252,7 +252,7 @@ function Dialogo({ v, corregir }: { v: Vista; corregir?: (turno: number) => void
             Memoria #{t.cursor}
             {(v.cursor !== t.cursor || v.revision !== t.revision) && '. Antecedentes anteriores'}
           </small>
-          {t.parcial && <b>Investigación parcial · {motivosParciales[t.parcial]}</b>}
+          {t.parcial && <b>Investigación parcial, {motivosParciales[t.parcial]}</b>}
           <h3>{t.pregunta}</h3>
           <p style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{textoLocal(t.conclusion)}</p>
           {t.pasos.map((x, j) => x.rol === 'conciliar_estado_pago' && x.referencia &&
@@ -286,7 +286,7 @@ function Dialogo({ v, corregir }: { v: Vista; corregir?: (turno: number) => void
             return (
               <details key={c.cita + '-' + c.acta + '-' + c.ref}>
                 <summary>
-                  [{c.cita}] Ver {c.folio || 'acta #' + c.acta} · {c.ref} · {fecha(acta.datos.corte, true)}
+                  [{c.cita}] Ver {c.folio || 'acta #' + c.acta}, {c.ref} del {fecha(acta.datos.corte, true)}
                 </summary>
                 {v.reemplazos[c.acta] && <small>Acta fuera de vigencia.</small>}
                 <Cita acta={acta} referencia={c.ref} />

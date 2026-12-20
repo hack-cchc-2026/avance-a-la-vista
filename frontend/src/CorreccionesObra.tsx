@@ -27,7 +27,7 @@ export function FormatoRespuesta({ v, enviar }: Acciones) {
   return (
     <details className="ao-formato">
       <summary>
-        <I name="Settings2" size={16} /> Formato de respuesta · {formato || 'predeterminado'}
+        <I name="Settings2" size={16} /> Formato de respuesta ({formato || 'predeterminado'})
       </summary>
       <small>
         Solo se aplica a tus consultas de {v.partida} en esta obra.
@@ -87,7 +87,7 @@ function Respaldo({ v, fuente, unidad }: { v: Vista; fuente: FuenteCorreccion; u
   const fragmento = acta?.fragmentos[fuente.ref]
   return (
     <blockquote>
-      <small>Acta #{fuente.acta} · {fuente.ref} · {fecha(fuente.corte, true)}</small>
+      <small>Acta #{fuente.acta}, {fuente.ref} del {fecha(fuente.corte, true)}</small>
       <p><b>{dato(fuente, unidad)}</b></p>
       {fragmento && <p>{fragmento.texto}</p>}
     </blockquote>
@@ -166,9 +166,9 @@ function Propuesta({ v, turno, unidad, editar, enviar, volver, actas }: Props) {
               <option value="" disabled>Elige un hecho de acta</option>
               {v.fuentesCorreccion.map((f, i) => (
                 <option key={i} value={i}>
-                  #{f.acta} · {f.ref} · {elegida === String(i)
+                  Acta #{f.acta}, {f.ref}, {elegida === String(i)
                     ? campos[f.campo] || f.campo
-                    : dato(f, unidad) + ' · ' + fecha(f.corte, true)}
+                    : dato(f, unidad) + ' al ' + fecha(f.corte, true)}
                 </option>
               ))}
             </select>
@@ -251,7 +251,7 @@ export function CorreccionesObra(props: Props) {
       {v.correcciones.map((c) => (
         <article className="ao-revision" key={c.id}>
           <div className="ao-linea">
-            <small>#{c.id} · Revisión {c.revision} · {fechaRegistro(c.fecha)}{c.propia && ' · Tu propuesta'}</small>
+            <small>{c.propia ? 'Tu propuesta' : 'Propuesta'} #{c.id} del {fechaRegistro(c.fecha)} para la revisión {c.revision}</small>
             <strong role="status">{estados[c.estado]}</strong>
           </div>
           <h3>{motivos[c.motivo]}</h3>
