@@ -3,6 +3,7 @@ import { Hallazgos } from './Grail'
 import { I } from './ui'
 import {
   avisoChat,
+  motivosParciales,
   sinDiagnostico,
   type ResultadoChat,
   type Comparativa,
@@ -196,8 +197,7 @@ function Sintesis({ r, eventos }: { r: ResultadoChat; eventos: Evento[] }) {
   const [activa, elegir] = React.useState<string>()
   const paso = r.pasos.find(p => p.solicitud.referencia === activa)
   const sinContraste = r.suficiencia?.some(m => m.estado === 'solo_cita')
-  const limite = r.parcial === 'proveedor' ? 'servicio interrumpido'
-    : r.parcial === 'fuentes' ? 'falta información de la obra' : 'límite de ' + r.parcial
+  const limite = r.parcial && motivosParciales[r.parcial]
   const correcciones = eventos.filter(e => e.tipo === 'correccion').length
   const panel = React.useId()
   const detalle = React.useRef<HTMLElement>(null)

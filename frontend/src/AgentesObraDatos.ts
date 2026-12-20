@@ -1,4 +1,5 @@
 import type { Obra } from './carteraDatos'
+import type { ResultadoChat } from './chat'
 import { ErrorGestion } from './carteraDatos'
 import { fetchPanel } from './sesion'
 
@@ -123,6 +124,7 @@ export type Vista = {
   chat: {
     id: number
     nativo?: boolean
+    parcial?: ResultadoChat['parcial'] | null
     pregunta: string
     proveedor: string
     revision: number

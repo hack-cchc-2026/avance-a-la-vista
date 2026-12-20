@@ -3,6 +3,7 @@ import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { ErrorGestion, type Obra } from './carteraDatos'
 import { archivo, consultar, type Acta, type Vista } from './AgentesObraDatos'
 import { fecha, pesos, textoLocal } from './formato'
+import { motivosParciales } from './chat'
 import { I } from './ui'
 import './AgentesObra.css'
 import { Diferencias, ControlTareas, ValidacionPlazo } from './Seguimiento54'
@@ -207,6 +208,7 @@ function Dialogo({ v, corregir }: { v: Vista; corregir?: (turno: number) => void
             Memoria #{t.cursor}
             {(v.cursor !== t.cursor || v.revision !== t.revision) && ' · Antecedentes anteriores'}
           </small>
+          {t.parcial && <b>Investigación parcial · {motivosParciales[t.parcial]}</b>}
           <h3>{t.pregunta}</h3>
           <p style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{textoLocal(t.conclusion)}</p>
           {v.correcciones.some((c) => c.propia && c.turno === t.id &&

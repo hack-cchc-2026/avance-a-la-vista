@@ -82,6 +82,7 @@ class _Turno:
         self.consulta_ms = 0
         self.verificaciones = 0
         self.fase = "planificacion"
+        self.incidencias = {}
 
     def etiqueta(self, tipo, valor):
         # El mapa se destruye al finalizar. No permite correlacionar usuarios o turnos.
@@ -102,6 +103,10 @@ class _Turno:
 
     def evento(self, evento):
         tipo = evento["tipo"]
+        if tipo == "bloqueo":
+            codigo = evento["datos"]["codigo"]
+            if codigo in {"plan_invalido", "herramienta_rechazada", "cita_invalida", "filtros_invalidos"}:
+                self.incidencias[codigo] = self.incidencias.get(codigo, 0) + 1
         if tipo == "herramienta" and evento.get("codigo") == "GRAIL" and self.consultas:
             self.consultas[-1]["referencia"] = evento["referencia"]
         if tipo == "relectura":
@@ -150,6 +155,7 @@ class _Turno:
         recuperacion = (resultado or {}).get("recuperacion", {})
         return {
             "presupuestos": self.presupuestos,
+            "incidencias": self.incidencias,
             "relecturas": self.relecturas,
             "recuperacion": {
                 k: recuperacion[k]

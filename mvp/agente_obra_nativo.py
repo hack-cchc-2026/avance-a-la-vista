@@ -6,6 +6,7 @@ import agentes_obra
 import avance_obra
 import herramienta_grail
 import gestion
+import corte_economico
 from harness import Herramienta, investigar
 import muestras_obra
 import memoria_temporal
@@ -104,11 +105,23 @@ def capacidades(sid, oid, revision, *, texto_partida=None):
                     supuesto="Costos pendientes sin cambios" if pendiente_clp is None else "Costo hipotético sin validar",
                     variacion_utilidad_clp=proyectada["utilidad"]-obra["utilidad"])
 
+    def economia(fecha=None, numero=None):
+        with closing(gestion.conectar()) as con:
+            con.execute("BEGIN")
+            gestion.permitir(leer(con)[:2] == (uid, cursor), "Cambió la memoria de obra.", 409)
+            datos = corte_economico.calcular(con, fuente, fecha=fecha, numero_corte=numero)
+        vigente()
+        return datos
+
     def cierre(desde=0):
         return dict(resumen(obra), fuente=fuente, termino=obra["termino"], partidas=len(obra["partidas"]),
                     codigos=[p["codigo"] for p in obra["partidas"][desde:desde+50]])
 
     catalogo = {
+        "consultar_corte_economico": Herramienta(
+            corte_economico.DESCRIPCION,
+            dict(fecha=dict(type="string", maxLength=10), numero=dict(type="integer", minimum=1, maximum=100000)),
+            (), economia, "C02"),
         "cierre": Herramienta("Entrega, costos y códigos de partidas de la obra. Páginas de 50 desde cero. "
                               "Indicadores: entrega, atraso_dias, utilidad_clp, costo_clp, termino.",
                               dict(desde=dict(type="integer", minimum=0, maximum=999)), (), cierre, "C01"),
@@ -135,7 +148,9 @@ def capacidades(sid, oid, revision, *, texto_partida=None):
             ("partida","dias"), simular, "S05")
         catalogo["reconstruir_actas"] = Herramienta(
             "Reconstruye actas históricas de una partida en GRAIL. Usa una meta historica=true. "
+            "Requiere partida y al menos un filtro temporal. Sin filtro usa buscar_grail o pide el corte. "
             "al_emitir es el número de promesa y recupera solo lo conocido en ese momento. "
+            "No combines al_emitir con otros filtros. "
             "Para la visión corregida usa fecha_hecho (hasta AAAA-MM-DD). Puedes limitar además "
             "el conocimiento por hasta_evento o conocido_hasta (UTC AAAA-MM-DDTHH:MM:SSZ). "
             "Separa contradicciones, no decidas entre versiones enfrentadas.",
@@ -165,6 +180,8 @@ def transmitir(b, sid):
             return
         except gestion.Acceso as exc:
             codigo = exc.codigo
+        except PermissionError:
+            codigo = 403
         except ValueError:
             codigo = 422
         except Exception:

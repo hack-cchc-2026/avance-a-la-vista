@@ -86,6 +86,12 @@ def revisar(meta, pasos, citas, vinculados):
         if nombre not in meta["herramientas"]:
             continue
         datos = next(iter(paso["datos"].values()))
+        if nombre == "consultar_corte_economico":
+            # Ni una partida ni un corte distinto quedan respaldados por el total de la ficha.
+            clave = meta.get("identificador")
+            if meta.get("partida") or (clave and clave not in (datos.get("corte"), str(datos.get("numero_corte")))):
+                estados["sin_resultados"].append(ref)
+                continue
         estado = normalizar(datos.get("estado", ""))
         grail = nombre in ("buscar_grail","reconstruir_actas")
         if estado in (
@@ -295,7 +301,7 @@ def orientar(balance, disponibles):
     )
 
 
-def informe(balance, hechos, texto=""):
+def informe(balance, hechos, texto="", *, revalidados=False, incluir_estados=True):
     """Registro de comprobaciones para el caso en que no se puede publicar una conclusión."""
     # Preservar las frases del agente con fuentes respaldadas aunque
     # comparta una línea con otra comparación. No cortar a mitad de frase.
@@ -315,16 +321,19 @@ def informe(balance, hechos, texto=""):
                 publicadas.update(citas)
         if seguras:
             lineas.append(" ".join(seguras))
-    if not lineas:
+    if incluir_estados and not lineas:
         lineas.append("Investigación parcial. Revisa los resultados por objetivo.")
     for item in balance:
         refs = item["referencias"]
         if item["estado"] == "confirmada" and publicadas.intersection(refs):
             continue
-        lineas.append(item["id"] + " · " + item["detalle"] + " " + " ".join("[" + r + "]" for r in refs))
+        if incluir_estados:
+            lineas.append(item["id"] + " · " + item["detalle"] + " " + " ".join("[" + r + "]" for r in refs))
         if item["estado"] == "confirmada":
             for ref in refs:
-                if ref not in validas or ref in publicadas:
+                # Una referencia puede sostener un indicador y carecer de otro.
+                # Sin prosa solo llegan hechos revalidados de metas confirmadas.
+                if (not revalidados and ref not in validas) or ref in publicadas:
                     continue
                 publicadas.add(ref)
                 for h in hechos.get(ref[1:], [])[:8]:
