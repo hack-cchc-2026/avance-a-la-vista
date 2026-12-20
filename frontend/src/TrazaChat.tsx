@@ -1,7 +1,7 @@
 import { textoDeObra, TextoRespuesta } from './TextoRespuesta'
 import { Evidencia } from './Evidencia'
 import React from 'react'
-import { DetalleTurno, lectura, ObjetivosTurno, paraLectura } from './DetalleTurno'
+import { avisoVerificacion, DetalleTurno, lectura, ObjetivosTurno, paraLectura } from './DetalleTurno'
 import { Hallazgos } from './Grail'
 import { I } from './ui'
 import { ConMontos } from './Cifras'
@@ -26,6 +26,7 @@ const herramientas: Record<string, string> = {
   B03: 'Bodega',
   T06: 'Administración',
   S05: 'Simulador',
+  RANK: 'Partidas ordenadas',
   GRAIL: 'Memoria',
   I07: 'Confiabilidad',
   ACTAS: 'Contradicciones documentales',
@@ -83,6 +84,8 @@ function TablaDotaciones({ base, filas, alza }: {
         </tbody>
       </table>
       <div className="referencia55">Neto frente a {base} personas en CLP sin IVA{alza !== null && <>. {alza || 'Sin alza de materiales'}</>}</div>
+      {filas.some(f => f.disponible === undefined && f.utilidad !== null) &&
+        <div className="referencia55">La cotización no confirma disponibilidad de la cuadrilla.</div>}
     </div>
   )
 }
@@ -93,11 +96,11 @@ type Simulacion = FilaDotacion & {
   alza_materiales_pct: number
 }
 
-function esSimulacion(s: Datos): s is Datos & Simulacion {
+function esSimulacion(s: Datos | undefined): s is Datos & Simulacion {
   if (!s) return false
   const cotizada = Number.isSafeInteger(s.utilidad) && Number.isSafeInteger(s.neto) &&
-    typeof s.disponible === 'boolean'
-  const sinOferta = s.cotizacion_disponible === false && s.utilidad === null && s.neto === null
+    (s.tiene_cotizacion === true || (s.tiene_cotizacion == null && typeof s.disponible === 'boolean'))
+  const sinOferta = (s.tiene_cotizacion ?? s.cotizacion_disponible) === false && s.utilidad === null && s.neto === null
   return (cotizada || sinOferta) && [s.personas, s.base_personas, s.atraso].every(Number.isSafeInteger) &&
     typeof s.entrega === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(s.entrega) &&
     s.moneda === 'CLP' &&
@@ -226,13 +229,90 @@ function textoConMontos(r: ResultadoChat, texto: string) {
   return r.fuentes.includes('DOC') ? texto : <ConMontos texto={textoDeObra(texto)} />
 }
 
+// El servidor identifica los cálculos que sobrevivieron al rechazo de la redacción.
+// Con alzas, ofertas incompletas o supuestos distintos se conserva la explicación íntegra.
+function comparacionRecuperada(turno: ResultadoChat) {
+  if (!turno.parcial || !turno.texto.startsWith('Simulación parcial de P165') ||
+      turno.fuentes.includes('DOC')) return null
+  // El balance puede incluir herramientas descartadas. Solo cuentan las citas de la respuesta.
+  const refs = Array.from(turno.texto.matchAll(/\[(E\d+)\]/g), m => m[1])
+  if (!refs.length) return null
+  const filas = refs.map(ref => turno.pasos.find(p => p.solicitud.referencia === ref &&
+    p.solicitud.herramienta === 'simular_dotacion')?.datos.S05)
+  if (!filas.every(esSimulacion)) return null
+  const { base_personas, costo_dia_atraso_clp } = filas[0]
+  if (new Set(filas.map(f => f.personas)).size !== filas.length ||
+      !Number.isSafeInteger(costo_dia_atraso_clp) || filas.some(f =>
+        f.partida !== 'P165' || f.base_personas !== base_personas || f.costo_dia_atraso_clp !== costo_dia_atraso_clp ||
+        f.alza_materiales_pct !== 0 || (f.tiene_cotizacion ?? f.cotizacion_disponible) !== true ||
+        (f.fuente as Datos | undefined)?.version !== turno.version ||
+        ![f.utilidad, f.extension, f.refuerzo].every(Number.isSafeInteger))) return null
+  return (
+    <section className="ch-simulaciones" aria-label="Simulación parcial de P165">
+      <strong>Simulación parcial de P165</strong>
+      <p>Cada día de atraso cuesta {pesos(Number(costo_dia_atraso_clp))}, sin multas.</p>
+      <p>La simulación no confirma disponibilidad de la cuadrilla.</p>
+      {turno.texto.includes('Faltan alternativas') && <p>Faltan alternativas por verificar.</p>}
+      <ul>
+        {filas.map(f => (
+          <li key={f.personas}>
+            <b>{f.personas} personas</b>
+            {f.personas === base_personas && <span>Referencia de la comparación</span>}
+            <dl>
+              <div><dt>Entrega</dt><dd>{fecha(f.entrega, true)}</dd></div>
+              <div><dt>Utilidad</dt><dd>{pesos(Number(f.utilidad))}</dd></div>
+              <div><dt>Refuerzo</dt><dd>{pesos(Number(f.refuerzo))}</dd></div>
+              <div><dt>Extensión</dt><dd>{pesos(Number(f.extension))}</dd></div>
+            </dl>
+          </li>
+        ))}
+      </ul>
+    </section>
+  )
+}
+
+// El historial antiguo podía etiquetar filas sin comprobar la vigencia de las frases.
+function mezclaSinIdentificar(r: ResultadoChat) {
+  if (!r.fuentes.includes('GRAIL')) return false
+  // Una referencia que solo aparece en el estado de un objetivo no respalda la respuesta.
+  const visible = paraLectura(r.texto, r).texto
+  return r.pasos.some(({ solicitud, datos, hechos }) => {
+    const ref = solicitud.referencia
+    const filas = datos.GRAIL?.evidencias
+    if (!ref || !Array.isArray(filas) || !visible.includes('[' + ref + ']')) return false
+    const anteriores = filas.some(e => typeof e?.fuente === 'string' && e.fuente.startsWith('eventos:') &&
+      Number.isSafeInteger(e.version) && e.version !== r.version)
+    if (!anteriores) return false
+    // El motor numera los grupos de citas desde 1. Una misma referencia
+    // puede justificar una frase histórica y otra del cierre consultado.
+    let inicio = 0
+    let segmento = 0
+    for (const cita of r.texto.matchAll(/\[E\d+\](?:[ \t,]*\[E\d+\])*/g)) {
+      segmento++
+      const frase = r.texto.slice(inicio, cita.index)
+      inicio = cita.index + cita[0].length
+      if (!cita[0].includes('[' + ref + ']')) continue
+      const vinculados = hechos?.filter(h => h.segmento === segmento)
+      const actuales = vinculados?.length && vinculados.every(h => {
+        const i = typeof h.ruta === 'string' && /^\/evidencias\/(\d+)\//.exec(h.ruta)
+        return i && !h.historico && filas[Number(i[1])]?.version === r.version
+      })
+      const contexto = frase.normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+      if (!actuales && !/\b(?:(?:cierre|revision|version) (?:anterior|previo|previa|original|inicial|historico|historica)|anteriormente|antecedente historico)\b/i.test(contexto))
+        return true
+    }
+    return false
+  })
+}
+
 function Respuesta({ r: turno }: { r: ResultadoChat }) {
   const aviso = escenariosCitados(turno)?.aviso
   const r = { ...turno, ...paraLectura(turno.texto, turno) }
   return (
     <>
       {aviso && <p className="ch-error" role="alert">{aviso}</p>}
-      <TextoRespuesta texto={lectura(r.texto, !!r.parcial, r.suficiencia?.some(m => m.estado === 'confirmada'))} contenido={parte => textoConMontos(r, parte)} />
+      {comparacionRecuperada(turno) ??
+        <TextoRespuesta texto={lectura(r.texto, !!r.parcial, r.suficiencia?.some(m => m.estado === 'confirmada'))} contenido={parte => textoConMontos(r, parte)} />}
       {!!r.discrepancias?.length && <p>Hay diferencias entre el documento y la obra. Revisa los detalles antes de decidir.</p>}
     </>
   )
@@ -244,7 +324,8 @@ function Sintesis({ r, eventos }: { r: ResultadoChat; eventos: Evento[] }) {
   const paso = activa && (citada(activa) || r.suficiencia?.some(m => m.referencias.includes(activa))) &&
     r.pasos.find(p => p.solicitud.referencia === activa)
   const sinContraste = r.suficiencia?.some(m => m.estado === 'solo_cita')
-  const confirmadas = r.suficiencia?.every(m => m.estado === 'confirmada') ?? true
+  const historica = mezclaSinIdentificar(r)
+  const confirmadas = !historica && (r.suficiencia?.every(m => m.estado === 'confirmada') ?? true)
   const limite = r.parcial && motivosParciales[r.parcial]
   const comparacion = escenariosCitados(r)
   const correcciones = eventos.filter(e => e.tipo === 'correccion').length
@@ -274,7 +355,7 @@ function Sintesis({ r, eventos }: { r: ResultadoChat; eventos: Evento[] }) {
   return (
     <>
       {/\[E\d+\]/.test(r.texto) ? <>
-        <strong>Respuesta con referencias</strong>
+        <strong>{historica ? 'Respuesta guardada sin verificación de vigencia' : 'Respuesta con referencias'}</strong>
         <TextoRespuesta texto={r.texto} contenido={contenido} />
       </> : null}
       {paso && activa && (
@@ -288,6 +369,7 @@ function Sintesis({ r, eventos }: { r: ResultadoChat; eventos: Evento[] }) {
             {paso.hechos.map((hecho, i) => (
               <details key={i}>
                 <summary>
+                  {(hecho.historico === true || hecho.vigencia === 'historica') && 'Antecedente histórico. '}
                   {[hecho.partida, hecho.material,
                     typeof hecho.indicador === 'string' ? hecho.indicador.replaceAll('_', ' ') : hecho.origen,
                     hecho.valor, hecho.unidad]
@@ -314,7 +396,7 @@ function Sintesis({ r, eventos }: { r: ResultadoChat; eventos: Evento[] }) {
         </section>
       )}
       {!sinContraste && comparacion?.tabla && <TablaDotaciones {...comparacion.tabla} />}
-      <ObjetivosTurno turno={r} referencia={ref => citada(ref) ? '[' + ref + ']' : contenido('[' + ref + ']')} />
+      {!historica && <ObjetivosTurno turno={r} referencia={ref => citada(ref) ? '[' + ref + ']' : contenido('[' + ref + ']')} />}
       <div className="ch-balance">
         {limite && r.parcial !== 'cita_invalida' ? (
           <span>Investigación parcial{limite.startsWith('límite') ? ' por ' : ', '}{limite}</span>
@@ -430,6 +512,7 @@ export function Intercambio({
   repetir?: (s: string) => void
   abrirArchivo?: () => void
 }) {
+  const avisoId = React.useId()
   if (t.local)
     return (
       <article className="ch-turno">
@@ -461,6 +544,7 @@ export function Intercambio({
     o = r?.operacion,
     imp = t.impacto
   const sim = r?.pasos.map((p) => p.datos.S05).find((d) => d && d.personas !== d.equipo_base)
+  const advertencia = r?.parcial && r.texto.startsWith('Simulación parcial de P165') && avisoVerificacion(r)
   return (
     <article className="ch-turno">
       <div className="ch-yo">
@@ -500,8 +584,11 @@ export function Intercambio({
       )}
       {!r && t.eventos.length > 0 && <Cronologia viva={vivo} eventos={t.eventos} />}
       {r && <>
-        {r.nativo ? <Respuesta r={r} /> : <Comparar tabla={r.comparativa} texto={r.texto} />}
-        <DetalleTurno turno={r}>
+        {advertencia && <small className="ch-aviso-citas" id={avisoId}>{advertencia}</small>}
+        {r.nativo && mezclaSinIdentificar(r)
+          ? <p className="ch-error" role="note">Esta respuesta incluye cierres anteriores sin identificar. Vuelve a consultar para obtener los datos vigentes.</p>
+          : r.nativo ? <Respuesta r={r} /> : <Comparar tabla={r.comparativa} texto={r.texto} />}
+        <DetalleTurno turno={r} avisoExterno={advertencia ? avisoId : undefined}>
           {imp && (
             <div className="ch-neto" data-negativo={imp.utilidad < 0}>
               <div>

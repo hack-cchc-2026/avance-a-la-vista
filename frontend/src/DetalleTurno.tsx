@@ -16,7 +16,8 @@ export function avisoVerificacion(turno?: Verificacion) {
 
 // Un código como O1 también puede ser una partida. Solo retirar el estado exacto del plan.
 export function paraLectura(texto: string, turno: Verificacion) {
-  const estados = new Set(turno.suficiencia?.map(m => m.id + ' · ' + m.detalle))
+  const estados = new Set(turno.suficiencia?.flatMap(m =>
+    [m.id + ' · ' + m.detalle, m.detalle + ' para ' + m.id + '.']))
   return {
     texto: texto.split(/\r?\n/).filter(linea =>
       !estados.has(linea.replace(/[ \t]*\[E\d+\]/g, '').trim())).join('\n'),
@@ -67,10 +68,12 @@ export function ObjetivosTurno({ turno, referencia }: {
   )
 }
 
-export function DetalleTurno({ turno, children }: { turno: Verificacion; children: ReactNode }) {
+export function DetalleTurno({ turno, children, avisoExterno }: {
+  turno: Verificacion; children: ReactNode; avisoExterno?: string
+}) {
   const [abierto, mostrar] = useState(false)
   const id = useId()
-  const aviso = avisoVerificacion(turno)
+  const aviso = !avisoExterno && avisoVerificacion(turno)
   const boton = useRef<HTMLButtonElement>(null)
   const etiqueta = abierto ? 'Ocultar detalles' : 'Ver detalles'
   return (
@@ -82,7 +85,7 @@ export function DetalleTurno({ turno, children }: { turno: Verificacion; childre
       }
     }}>
       <button type="button" ref={boton} aria-controls={id} aria-expanded={abierto}
-        aria-describedby={aviso ? id + '-aviso' : undefined}
+        aria-describedby={avisoExterno ?? (aviso ? id + '-aviso' : undefined)}
         aria-label={etiqueta} title={etiqueta} onClick={() => mostrar(!abierto)}>
         <I name="Info" size={16} />
       </button>

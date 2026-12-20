@@ -784,7 +784,7 @@ async function ensayo() {
     await click('Nueva conversación')
     const parcial = structuredClone(flujo)
     Object.assign(parcial.at(-1), {
-      texto: 'Índice verificado [E1]. Falta revisar la orden [E3] [E4].\nO2 · Sincronización pendiente [E3]',
+      texto: 'Índice verificado [E1]. Falta revisar la orden [E3] [E4].\nSincronización pendiente para O2 [E3].',
       parcial: 'rondas', cobertura: [], referencias: ['E1', 'E3', 'E4'],
       suficiencia: [
         ...flujo.at(-1).suficiencia,
@@ -849,6 +849,150 @@ async function ensayo() {
       assert.equal(await turno.getByText('Cifras y referencias comprobadas').count(), 0)
       assert.equal(await turno.getByRole('table', { name: 'Proyección por dotación' }).count(), 0)
     }
+    await click('Nueva conversación')
+    const recuperadas = [6, 8, 12].map((personas, i) => {
+      const paso = simular('E' + (i + 2), personas)
+      delete paso.datos.S05.disponible
+      paso.datos.S05.extension = nuevo.calculo.escenarios.find(e => e.personas === personas).extension
+      Object.assign(paso.datos.S05, {
+        partida: 'P165', costo_dia_atraso_clp: 450000, tiene_cotizacion: true,
+        fuente: { version: nuevo.version, corte: nuevo.calculo.corte },
+      })
+      return paso
+    })
+    const refs = recuperadas.map(paso => paso.solicitud.referencia)
+    const rescate = {
+      ...flujo.at(-1), parcial: 'cita_invalida', fuentes: ['S05'], cobertura: [],
+      referencias: refs, guardado: false,
+      texto: 'Simulación parcial de P165 en pesos chilenos.\n' +
+        recuperadas.map(paso => '- ' + paso.datos.S05.personas + ' personas, por día de atraso $450.000 [' +
+          paso.solicitud.referencia + '].').join('\n') + '\nLa simulación no confirma disponibilidad de la cuadrilla.',
+      pasos: [simular('E1', 8, 15), ...recuperadas],
+      suficiencia: [{ id: 'O1', objetivo: 'Comparar dotaciones', estado: 'recuperada',
+        detalle: 'Cálculos disponibles', referencias: refs }],
+    }
+    await campo.fill('Compara 6, 8 y 12 personas en P165')
+    siguiente = { caso: 'nativo', flujo: [flujo[0], rescate] }
+    await click('Enviar')
+    const proyecciones = ultimo.getByRole('region', { name: 'Simulación parcial de P165' })
+    for (const width of [1366, 768, 320]) {
+      await p.setViewportSize({ width, height: 800 })
+      if (width === 320) await p.reload()
+      await proyecciones.waitFor()
+      await ultimo.getByText('No se pudieron verificar todas las citas').waitFor()
+      assert.equal(await proyecciones.getByRole('listitem').count(), 3)
+      assert.match(await proyecciones.innerText(), /\$450\.000/)
+      assert.match(await proyecciones.innerText(), /no confirma disponibilidad/)
+      for (const [i, paso] of recuperadas.entries()) {
+        const fila = proyecciones.getByRole('listitem').nth(i)
+        const { utilidad, refuerzo, extension, personas } = paso.datos.S05
+        assert.match(await fila.innerText(), new RegExp(personas + ' personas'))
+        for (const valor of [utilidad, refuerzo, extension]) {
+          assert((await fila.innerText()).includes('$' + valor.toLocaleString('es-CL')))
+        }
+        assert(await fila.evaluate(el => el.scrollWidth <= el.clientWidth))
+      }
+      await p.locator('.ch-dialogo').screenshot({ path: process.env.GUIA + '/216-' + width + '.png' })
+    }
+    await abrirDetalles()
+    await ultimo.getByRole('button', { name: 'Consultar evidencia E4' }).click()
+    await ultimo.getByRole('region', { name: 'Evidencia E4' })
+      .getByText('Costo por día de atraso', { exact: true }).waitFor()
+    assert.doesNotMatch(await ultimo.innerText(), /Cifras y referencias comprobadas/)
+    await click('Volver a la respuesta')
+    console.log('✓ Los escenarios recuperados muestran solo los cálculos citados y conservan la advertencia')
+    await click('Nueva conversación')
+    const memoria = {
+      estado: 'verificada', version_consultada: nuevo.version, evidencias: [
+        { tipo: 'Dotación', version: inicio.version, vigencia: 'historica', fuente: 'eventos:1' },
+        { tipo: 'Dotación', version: nuevo.version, vigencia: 'revision_actual', fuente: 'Terreno' },
+        { tipo: 'Acta', version: inicio.version, vigencia: 'historica', folio: 'D04', fragmento: 'F4' },
+        { tipo: 'Acta', version: nuevo.version, vigencia: 'revision_actual', folio: 'D05', fragmento: 'F4' },
+      ],
+    }
+    await campo.fill('¿Cuál era la dotación anterior?')
+    siguiente = { caso: 'nativo', flujo: [flujo[0], {
+      ...flujo.at(-1), fuentes: ['GRAIL'], referencias: ['E1'], cobertura: [], suficiencia: [],
+      texto: 'En un cierre anterior había 8 personas [E1]. En el actual hay 12 personas [E1].',
+      pasos: [{ ronda: 1, solicitud: { partida: 'P165', herramienta: 'buscar_grail', referencia: 'E1' },
+        datos: { GRAIL: memoria }, hechos: [
+          { indicador: 'personas', valor: '8', historico: true, segmento: 1, ruta: '/evidencias/0/personas' },
+          { indicador: 'personas', valor: '12', segmento: 2, ruta: '/evidencias/1/personas' },
+        ] }],
+    }] }
+    await click('Enviar')
+    await ultimo.getByText('En un cierre anterior había 8 personas. En el actual hay 12 personas.').waitFor()
+    await p.reload()
+    await ultimo.getByText('En un cierre anterior había 8 personas. En el actual hay 12 personas.').waitFor()
+    await abrirDetalles()
+    await ultimo.getByRole('button', { name: 'Consultar evidencia E1' }).first().click()
+    const detalle = ultimo.getByRole('region', { name: 'Evidencia E1' })
+    await detalle.getByText(/Antecedente histórico.*personas 8/).waitFor()
+    await detalle.getByText('Dotación (cierre anterior ' + inicio.version + ')').waitFor()
+    await detalle.getByText('Dotación (cierre consultado ' + nuevo.version + ')').waitFor()
+    await detalle.getByText(/Acta D04, fragmento F4 \(cierre anterior/).waitFor()
+    await detalle.getByText(/Acta D05, fragmento F4 \(cierre consultado/).waitFor()
+    await cerrarAvisoHistorial()
+    await p.locator('.ch-dialogo').screenshot({ path: process.env.GUIA + '/217-320.png' })
+    await click('Volver a la respuesta')
+    await p.setViewportSize({ width: 1366, height: 768 })
+    console.log('✓ Las evidencias del mismo corte distinguen el cierre anterior del consultado')
+    for (const vigencia of [undefined, 'historica']) {
+      await click('Nueva conversación')
+      await campo.fill('¿Qué fecha de entrega tenemos?')
+      const evidencias = [{ fuente: 'eventos:1', version: inicio.version, vigencia }]
+      siguiente = { caso: 'nativo', flujo: [flujo[0], {
+        ...flujo.at(-1), fuentes: ['GRAIL'], referencias: ['E1'], cobertura: [], suficiencia: [],
+        texto: 'Entrega proyectada 2030-09-04 previa autorización de jefatura [E1].',
+        pasos: [{ ronda: 1, solicitud: { partida: 'P165', herramienta: 'buscar_grail', referencia: 'E1' },
+          datos: { GRAIL: { estado: 'verificada', evidencias } } }],
+      }] }
+      await click('Enviar')
+      await ultimo.getByText(/cierres anteriores sin identificar/).waitFor()
+      await p.reload()
+      await ultimo.getByText(/cierres anteriores sin identificar/).waitFor()
+      assert.doesNotMatch(await ultimo.innerText(), /Entrega proyectada|2030-09-04|4 sep 2030/)
+      await abrirDetalles()
+      await ultimo.getByText(/Entrega proyectada 4 sep 2030/).waitFor()
+      assert.doesNotMatch(await ultimo.innerText(), /Cifras y referencias comprobadas/)
+    }
+    console.log('✓ Un turno antiguo sin vigencia conserva el original solo en los detalles')
+    await click('Nueva conversación')
+    await campo.fill('¿Es creíble la promesa de entrega?')
+    siguiente = { caso: 'nativo', flujo: [flujo[0], {
+      ...flujo.at(-1), fuentes: ['C01', 'GRAIL'], referencias: ['E1', 'E2'], cobertura: [],
+      parcial: 'cita_invalida', texto: 'La promesa está condicionada [E1].\nO2 · Fuente localizada [E2]',
+      suficiencia: [{ id: 'O2', objetivo: 'Antecedentes', estado: 'recuperada',
+        detalle: 'Fuente localizada', referencias: ['E2'] }],
+      pasos: [
+        { ronda: 1, solicitud: { partida: 'P165', herramienta: 'evaluar_promesa', referencia: 'E1' },
+          datos: { C01: { promesa: 'Condicionada' } } },
+        { ronda: 1, solicitud: { partida: 'P165', herramienta: 'buscar_grail', referencia: 'E2' },
+          datos: { GRAIL: memoria } },
+      ],
+    }] }
+    await click('Enviar')
+    await ultimo.getByText('La promesa está condicionada.', { exact: true }).waitFor()
+    assert.doesNotMatch(await ultimo.innerText(), /cierres anteriores sin identificar|Fuente localizada/)
+    console.log('✓ Un antecedente solo en el balance no oculta la evaluación vigente')
+    await click('Nueva conversación')
+    await campo.fill('¿Qué tres partidas tienen mayor sobrecosto?')
+    const partidas = [{ partida: 'P063', desvio_clp: 2454748 }, { partida: 'P008', desvio_clp: 2082630 },
+      { partida: 'P033', desvio_clp: 1541829 }]
+    siguiente = { caso: 'nativo', flujo: [flujo[0], {
+      ...flujo.at(-1), fuentes: ['RANK'], referencias: ['E1'], cobertura: [], suficiencia: [],
+      texto: 'Sobrecostos de P063, P008 y P033 [E1].',
+      pasos: [{ ronda: 1, solicitud: { partida: 'ranking_partidas', herramienta: 'ranking_partidas', referencia: 'E1' },
+        datos: { RANK: { unidad: 'CLP', fuente: { version: nuevo.version }, partidas } } }],
+    }] }
+    await click('Enviar')
+    await abrirDetalles()
+    await ultimo.getByRole('button', { name: 'Consultar evidencia E1' }).click()
+    await detalle.getByText('Sobrecosto proyectado', { exact: true }).waitFor()
+    assert.deepEqual(await detalle.locator('dt:visible').allTextContents(), partidas.map(f => f.partida))
+    assert.deepEqual(await detalle.locator('dd:visible').allTextContents(),
+      partidas.map(f => '$' + f.desvio_clp.toLocaleString('es-CL')))
+    console.log('✓ Las partidas conservan el orden del motor y los montos en pesos')
     await click('Nueva conversación')
     const incompleto = structuredClone(flujo)
     Object.assign(incompleto.at(-1), {

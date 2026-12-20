@@ -29,6 +29,14 @@ const estados: Record<string, string> = {
   verificada: 'Evidencia verificada',
 }
 
+function cierre(fila: Datos, consultado: unknown) {
+  if (fila.vigencia === 'historica' && Number.isSafeInteger(consultado) && fila.version === consultado)
+    return 'antecedente del cierre ' + consultado
+  const nombre = fila.vigencia === 'historica' ? 'cierre anterior'
+    : fila.vigencia === 'revision_actual' ? 'cierre consultado' : 'cierre'
+  return Number.isSafeInteger(fila.version) ? nombre + ' ' + fila.version : 'sin número de cierre'
+}
+
 export function Hallazgos({ datos, desactivada = false }: { datos: Datos; desactivada?: boolean }) {
   const filas = Array.isArray(datos.evidencias) ? datos.evidencias.filter(e => e && typeof e === 'object') : []
   const titulo = datos.filtrado ? 'Lectura limitada por permisos o privacidad'
@@ -59,7 +67,12 @@ export function Hallazgos({ datos, desactivada = false }: { datos: Datos; desact
       {datos.contradicciones_truncadas === true && <p>Se muestran las primeras 12 contradicciones.</p>}
       {filas.map((e, i) => (
         <details key={i}>
-          <summary>{String(e.tipo === 'Línea base' ? e.categoria : e.tipo || 'Evidencia')} (cierre {String(e.version)})</summary>
+          <summary>
+            {String(e.tipo === 'Línea base' ? e.categoria : e.tipo || 'Evidencia')}
+            {typeof e.folio === 'string' && e.folio && ' ' + e.folio}
+            {typeof e.fragmento === 'string' && ', fragmento ' + e.fragmento}
+            {' (' + cierre(e, datos.version_consultada) + ')'}
+          </summary>
           <small>{String(e.fuente)}{Array.isArray(e.filas) && (e.filas.length === 1 ? ', fila ' : ', filas ') + e.filas.join(', ')}</small>
           {Array.isArray(e.relaciones) && e.relaciones.length > 0 &&
             <ul>{e.relaciones.map((rel: string, j: number) => {

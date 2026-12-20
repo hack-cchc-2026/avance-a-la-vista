@@ -32,6 +32,7 @@ type Props = {
 }
 
 const nombresFuente: Record<string, string> = {
+  ranking_partidas: 'Partidas ordenadas',
   consultar_parte_personal: 'Parte semanal de personal',
   consultar_avance_corte: 'Avance al corte',
   comparar_despachos: 'Despachos',
@@ -42,6 +43,14 @@ const nombresFuente: Record<string, string> = {
 }
 
 function Fuente({ rol, dato }: { rol: string; dato: string }) {
+  if (rol === 'ranking_partidas') {
+    try {
+      const datos = JSON.parse(dato)?.RANK
+      if (Array.isArray(datos?.partidas)) return <Evidencia datos={datos} />
+    } catch {
+      // Las consultas guardadas pueden contener únicamente el texto de la fuente.
+    }
+  }
   if (rol === 'consultar_terreno') return <FuenteTerreno dato={dato} />
   if (rol === 'consultar_parte_personal') return <ParteSemanal dato={dato} />
   if (rol === 'consultar_administracion') {

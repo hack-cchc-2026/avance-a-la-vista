@@ -308,8 +308,9 @@ async function probar() {
               unidad: 'm²', contrato_clp: 400000, cantidad_contratada: 100, precio_unitario_clp: 4000,
               cantidad_aceptada: 40, aceptado_clp: 160000, pagado_clp: 100000, saldo_clp: 60000,
               cobro_clp: 90000, respaldado_clp: 60000, expuesto_clp: 30000,
+              sin_transferencia: true,
               fuentes: { contrato: {folio:'C1'}, aceptacion_ito_firmada: {folio:'M2'}, abono: {folio:'T1'},
-                criterio: {folio:'C2'}, solicitud: {folio:'S1'} },
+                criterio: {folio:'C2'}, solicitud: {folio:'S1'}, sin_transferencia: {folio:'T1'} },
             }}),
           }, {
             rol: 'conciliar_inventario', referencia: 'E2',
@@ -429,6 +430,7 @@ async function probar() {
     assert.equal(await citas.count(), 0)
     const pago = p.locator('.ao-pago')
     await pago.getByText('Aceptación ITO (M2)').waitFor()
+    await pago.getByText(/Tesorería confirma.*no se ha transferido \(T1\)/).waitFor()
     assert.match(await pago.innerText(), /\$90\.000 − \$60\.000 = \$30\.000/)
     assert.match(await pago.innerText(), /requiere autorización humana/)
     const inventario = p.locator('.ao-inventario')

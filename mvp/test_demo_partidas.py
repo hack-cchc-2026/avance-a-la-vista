@@ -10,6 +10,7 @@ import gateway
 import gestion
 import harness
 import motor
+import suficiencia
 import test_chat
 import test_gestion
 import test_mvp
@@ -42,6 +43,18 @@ class Demo(unittest.TestCase):
         self.assertIn("por respaldar", cierre["estado_dotacion"])
         self.assertEqual(cierre["utilidad_base_clp"], 43046426)
         self.assertEqual(cierre["personas_base"], 6)
+
+    def test_informe_parcial_con_y_sin_cotizacion(self):
+        simular = self.catalogo()["simular_dotacion"]
+        for n in (6, 8, 10, 12):
+            with self.subTest(personas=n):
+                datos = simular.ejecutar(personas=n)
+                solicitud = dict(herramienta="simular_dotacion", argumentos={"personas": n}, referencia="E1")
+                paso = dict(solicitud=solicitud, datos={"S05": datos})
+                [(ref, texto)] = suficiencia.simulaciones([paso], [n])
+                self.assertEqual(ref, "E1")
+                self.assertEqual("sin cotización" in texto, n == 10)
+                self.assertEqual("utilidad $" in texto, n != 10)
 
     def test_cotizacion_no_prueba_disponibilidad(self):
         datos = self.catalogo()["simular_dotacion"].ejecutar(personas=12)

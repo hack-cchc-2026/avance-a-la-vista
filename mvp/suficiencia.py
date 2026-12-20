@@ -492,7 +492,7 @@ def simulaciones(pasos, personas):
             if type(datos.get(clave)) is int:
                 monto = f"${datos[clave]:,}".replace(",", ".")
                 medidas.append(f"{nombre} {monto}")
-        if not datos.get("cotizacion_disponible"):
+        if not datos.get("tiene_cotizacion", datos.get("cotizacion_disponible")):
             medidas.append("sin cotización para calcular la utilidad")
         if datos.get("alza_materiales_pct"):
             medidas.append(f"alza de materiales del {datos['alza_materiales_pct']} % en {datos['alcance']}")
