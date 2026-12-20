@@ -30,6 +30,8 @@ _SIN_GIRO = re.compile(
     r"|sin (?:nueva )?transferencia)\b")
 _SALDO = re.compile(
     r"\bsaldo (?:aceptado )?pendiente(?: de pago)?(?: de lo aceptado| del (?:monto|importe) aceptado)?\b")
+_PRECIO_CONTRATO = re.compile(r"\b(precio|valor) unitario (?:contratado|del contrato)\b")
+_SEGUN_CONTRATO = re.compile(r"\b(?:segun (?:el )?contrato|contrato(?= +folio\b))\b")
 _PAGO_PARCIAL = re.compile(
     r"\b(?:no se (?:ha pagado|pago) (?:todo|integramente) lo aceptado"
     r"|lo aceptado (?:se ha pagado|esta pagado|esta cubierto) (?:solo )?parcialmente)\b")
@@ -103,6 +105,12 @@ def indicadores(texto, datos, patron_numero, patron_fecha):
         valor = int(n.replace(".", "").replace("$", "").replace("−", "-"))
         frase = _SALDO.sub("saldo", frase)
         frase = _DESCUENTO.sub("", _PAGO_COMPLETO.sub("", frase.replace("sin respaldo", "expuesto")))
+        # «Según contrato» identifica el origen del unitario. Un total explícito
+        # sigue siendo una segunda magnitud y debe citarse por separado.
+        if re.search(r"\b(?:precio|valor) unitario\b", frase):
+            if re.search(r"\b(?:total|global)\b", frase):
+                raise ValueError("Separa el precio unitario del total contratado.")
+            frase = _SEGUN_CONTRATO.sub("", _PRECIO_CONTRATO.sub(r"\1 unitario", frase))
         campos = {k for k, patron in _CONCEPTOS.items() if re.search(rf"\b(?:{patron})\b", frase)}
         if not ("$" in n or re.search(r"\bclp\b", frase)):
             if not re.search(rf"\b{re.escape(datos['unidad'].lower())}s?\b", frase):

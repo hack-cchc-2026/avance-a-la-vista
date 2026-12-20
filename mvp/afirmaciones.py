@@ -101,7 +101,10 @@ def estado(palabra):
 
 
 def unidad(u):
-    u = normalizar(u)
+    u = normalizar(u).strip()
+    # El plan admite lenguaje natural. Comparar la moneda y su denominador.
+    if tarifa := re.fullmatch(r"clp(?:\s*/\s*| por (?:cada )?)([a-z]+[23]?)", u):
+        return "clp/" + tarifa[1]
     if u.startswith(("persona", "trabajador", "operario")):
         return "personas"
     return {"dia": "dias", "hora": "horas", "perno": "pernos", "puntos": "punto"}.get(u, u)
