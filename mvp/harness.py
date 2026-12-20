@@ -280,6 +280,16 @@ def _investigar(pregunta, historial, catalogo, vigente, *, proveedor="deepseek",
         return evento("bloqueo", datos=aviso)
 
     mensajes = [dict(role="system", content=GUIA)]
+    if "evaluar_promesa" in catalogo:
+        mensajes[0]["content"] += (
+            " Al evaluar la credibilidad de una promesa usa evaluar_promesa una sola vez. El cierre basta "
+            "para evaluar el plazo. Contesta con su estado y distingue la proyección de la confirmación. "
+            "Cita en líneas separadas Objetivo AAAA-MM-DD [E1], Entrega AAAA-MM-DD [E1] y Atraso N días [E1], "
+            "con la referencia real. Indica las partidas sin holgura. Si reforzar P165 no cambia la entrega, "
+            "dilo expresamente. Nombra cada condición pendiente y quién debe confirmarla según el cierre. "
+            "No confundas dotación del cálculo con disponibilidad confirmada. No autorices la decisión. "
+            "No necesitas buscar actas para explicar los requisitos de aprobación. En esa evaluación usa hasta "
+            "130 palabras, sin títulos ni costos accesorios. Incluye el recuento de respaldos confirmados y el estado de la promesa.")
     if "simular_programa" in catalogo:
         mensajes[0]["content"] += (
             " Para un subcontrato consulta el contrato vía buscar_grail en modo document. "

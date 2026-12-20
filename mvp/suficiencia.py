@@ -495,7 +495,7 @@ def informe(balance, hechos, texto="", *, revalidados=False, incluir_estados=Tru
         lineas.append("Memoria documental desactivada. No se pudo verificar la documentación pendiente.")
     planes = {m["id"]: m for m in metas}
     cierres = {p["solicitud"]["referencia"]: p["datos"]["C01"] for p in pasos
-               if p["solicitud"]["herramienta"] == "cierre" and "C01" in p["datos"]}
+               if p["solicitud"]["herramienta"] in ("cierre", "evaluar_promesa") and "C01" in p["datos"]}
     for item in balance:
         refs = item["referencias"]
         if item["estado"] != "confirmada":
@@ -508,7 +508,9 @@ def informe(balance, hechos, texto="", *, revalidados=False, incluir_estados=Tru
                 continue
             pendientes = cierres.get(ref, {}).get("condiciones_pendientes", [])
             if pendientes and re.search(r"restriccion|condicion|respaldo", normalizar(item.get("objetivo", ""))):
-                linea = "Falta confirmar " + ", ".join(pendientes) + f" [{ref}]."
+                responsables = cierres[ref].get("responsables_pendientes", {})
+                temas = [f"{tema} ({responsables[tema]})" if tema in responsables else tema for tema in pendientes]
+                linea = "Falta confirmar " + ", ".join(temas) + f" [{ref}]."
                 if linea not in lineas:
                     lineas.append(linea)
                 cubiertos.add(item["id"])
