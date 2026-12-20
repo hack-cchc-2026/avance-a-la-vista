@@ -8,6 +8,7 @@ import harness
 import suficiencia
 import test_cambios_contrato as cc
 import test_despachos as ds
+from test_respaldo_obra import acta
 
 
 def verificar(codigo, datos, texto):
@@ -93,6 +94,41 @@ class Cambios(unittest.TestCase):
                          {"D03", "D08", "E02", "E03"})
         self.filas[-1]["texto"] = self.filas[-1]["texto"].replace("62.000.000", "63.000.000")
         self.assertEqual(cc.calcular(self.filas)["estado"], "contradiccion")
+
+
+class Laboratorio(unittest.TestCase):
+    def setUp(self):
+        self.fila = acta("E02", version=4, partida="REV", contenido=(
+            "Las tres muestras L7 cumplen los parámetros ensayados. El ensayo no evalúa la superficie."))
+        self.fila["ubicacion"]["asunto"] = "Laboratorio · informe"
+        self.d = dict(estado="verificada", evidencias=[self.fila])
+        self.texto = "Las 3 muestras del lote L7 cumplen los parámetros ensayados, folio E02 [E1]."
+
+    def test_palabras_y_digitos_en_el_mismo_informe(self):
+        for n in ("3", "tres"):
+            texto = "Revisión 4 de la obra. " + self.texto.replace("3 muestras", n + " muestras")
+            h, = verificar("GRAIL", self.d, texto)
+            self.assertEqual((h["indicador"], h["valor"], h["orden"], h["folio"]),
+                             ("muestras_ensayadas", "3", "L7", "E02"))
+        self.fila["contenido"] = self.fila["contenido"].replace("tres", "cinco").replace("L7", "L12")
+        h, = verificar("GRAIL", self.d, self.texto.replace("3 muestras", "5 muestras").replace("L7", "L12"))
+        self.assertEqual((h["valor"], h["orden"]), ("5", "L12"))
+
+    def test_no_extrapolar_el_ensayo_ni_tomar_cantidades_de_otra_fila(self):
+        otro = dict(self.fila, folio="E01", ubicacion=dict(self.fila["ubicacion"], folio="E01"),
+                    contenido="Se recibieron 3 muestras de L7. El resultado está pendiente.")
+        self.d["evidencias"].append(otro)
+        for a, b in (("3 muestras", "4 muestras"), ("3 muestras", "dos muestras"),
+                     ("L7", "L8"), ("E02", "E01"), ("cumplen", "no cumplen"),
+                     ("ensayados", "ensayados y se aprueba el lote")):
+            with self.subTest(b=b), self.assertRaises(ValueError):
+                verificar("GRAIL", self.d, self.texto.replace(a, b))
+        for cambios in (dict(truncado=True), dict(estado="sustituida"), dict(vigencia="historica"),
+                        dict(ubicacion=dict(self.fila["ubicacion"], restringida=True))):
+            with self.subTest(cambios=list(cambios)), self.assertRaises(ValueError):
+                verificar("GRAIL", dict(self.d, evidencias=[dict(self.fila, **cambios)]), self.texto)
+        with self.assertRaises(ValueError):
+            verificar("GRAIL", dict(self.d, filtrado=True), self.texto)
 
 
 class Despachos(unittest.TestCase):

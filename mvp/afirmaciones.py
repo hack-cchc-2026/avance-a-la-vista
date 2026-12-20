@@ -13,6 +13,7 @@ import alcance_obra
 import avance_obra
 import avance_corte
 import respaldo_contrato
+import respaldo_laboratorio
 import respaldo_bodega
 import estado_pago
 import cambios_contrato
@@ -252,6 +253,10 @@ def extraer(dato, ruta="", partida="", corte="", u="", historico=False, campo=""
             situacion = dato["estado"]
         acta = dato.get("tipo") == "acta" and str(fuente).startswith("memoria_obra:")
         if acta:
+            if muestras := respaldo_laboratorio.extraer(dato):
+                cantidad, lote = muestras
+                yield Hecho(ruta + "/contenido", partida, "muestras_ensayadas", cantidad, "muestras",
+                            dato["fecha_hecho"], "vigente", False, orden=lote, folio=dato["folio"])
             if (dato.get("estado") == "vigente" and not dato.get("truncado") and dato.get("fragmento")
                     and isinstance(ubicacion, dict) and ubicacion.get("ref") == dato["fragmento"]
                     and dato.get("folio") and ubicacion.get("folio") == dato["folio"]):
@@ -448,7 +453,8 @@ def _texto_con_revision(texto, revision):
     def comprobar(m):
         if type(revision) is not int or m[1] != str(revision):
             raise ValueError("La revisión debe coincidir con la de la fuente citada.")
-        if not re.match(r"[ \t]*(?:$|\n|[.:;,](?!\d)|[)·])", texto[m.end():]):
+        if not re.match(r"[ \t]*(?:$|\n|[.:;,](?!\d)|[)·]|(?:de la (?:obra|partida)|del (?:acta|corte))\b)",
+                        texto[m.end():], re.I):
             raise ValueError("Separa la revisión de la cifra y de su unidad.")
         return "revision"
 
@@ -667,6 +673,11 @@ def asociar(texto, evidencias, cifras):
                 raise ValueError("Separa las cifras por fecha de corte.")
             if cortes:
                 contexto = [(k, h) for k, h in contexto if h.corte in cortes]
+            if obra_propia and any(evidencias[k].get("codigo") == "GRAIL" for k in refs):
+                autorizadas = [(k, h) for k, h in contexto if evidencias[k].get("codigo") == "GRAIL"
+                               and not evidencias[k]["datos"].get("filtrado")
+                               and evidencias[k]["datos"].get("estado") == "verificada"]
+                normal = respaldo_laboratorio.comprobar(normal, autorizadas, vincular)
             if ordenes and len(ordenes_acta) == 1 and not NUMERO.search(normal):
                 k, h = ordenes_acta[0]
                 vincular([(k, replace(h, indicador="localizador_acta", valor=h.orden, unidad=""))],
@@ -756,7 +767,7 @@ def asociar(texto, evidencias, cifras):
                         or (concepto == "validado" and h.corte in cortes
                             and avance_corte.unidad_citada(normal[m.end():], h.unidad)))
                     and not FECHA.fullmatch(h.valor)
-                    and h.indicador != "registro_documental"
+                    and h.indicador not in ("registro_documental", "muestras_ensayadas")
                     and (h.indicador != "subcontrato_clp" or campo == h.indicador)
                     and (
                         respaldo_bodega.cantidad_exacta(m[0], h.valor)

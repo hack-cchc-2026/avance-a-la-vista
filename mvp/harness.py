@@ -19,6 +19,7 @@ import afirmaciones
 import suficiencia
 import observabilidad
 import progreso
+import respaldo_laboratorio
 
 
 @dataclass(frozen=True)
@@ -123,6 +124,13 @@ def verificar(texto, evidencias, vinculados=None):
     if set(FECHA.findall(texto)) - set(FECHA.findall(origen)):
         raise ValueError("Usa solo fechas ISO presentes en las fuentes citadas.")
     valores = set(cifras(origen))
+    hechos = None
+    if re.search(r"\b\d+ muestras?\b", texto, re.I):
+        # Una cantidad en palabras solo sirve tras el cotejo del párrafo,
+        # folio y lote. No convertir en números todos los textos del índice.
+        hechos = afirmaciones.asociar(texto, evidencias, cifras)
+        valores.update(Decimal(h["valor"]) for fila in hechos.values() for h in fila
+                       if h["indicador"] == "muestras_ensayadas")
     for token in CIFRA.findall(CITA.sub("", texto)):
         if not valores.intersection(cifras(token)):
             posibles = ["[E"+k+"]" for k, v in evidencias.items()
@@ -130,7 +138,8 @@ def verificar(texto, evidencias, vinculados=None):
             pista = ("Revisa el significado y cita la fuente pertinente entre " + " ".join(posibles)
                      if posibles else "Consulta la herramienta correspondiente u omite la cifra.")
             raise ValueError(f"La cifra {token[:48]} no aparece en las fuentes citadas. {pista}")
-    hechos = afirmaciones.asociar(texto, evidencias, cifras)
+    if hechos is None:
+        hechos = afirmaciones.asociar(texto, evidencias, cifras)
     if vinculados is not None:
         vinculados.update(hechos)
     return refs
@@ -709,6 +718,13 @@ def _investigar(pregunta, historial, catalogo, vigente, *, proveedor="deepseek",
             ref = str(len(pasos) + 1)
             evidencias[ref] = dict(codigo=h.codigo, datos=datos, partida=args.get("partida",""))
             resultado = dict(referencia="E"+ref, datos=datos)
+            if (nombre == "buscar_grail" and not datos.get("filtrado")
+                    and any(respaldo_laboratorio.extraer(f) for f in datos.get("evidencias", []))):
+                resultado["alcance_muestras"] = (
+                    "El informe acredita solo las muestras del lote indicado. Si las cuantificas, "
+                    "cita el lote en la misma frase. Para hipótesis de calidad contrasta la versión "
+                    "del procedimiento y los registros de supervisión. Distingue lo que conviene "
+                    "revisar de lo que se hizo y evita atribuir causas sin evidencia.")
             if aviso:
                 resultado["bloqueo"] = aviso
             mensajes.append(dict(role="tool", tool_call_id=llamada["id"], content=serializar(resultado)))
