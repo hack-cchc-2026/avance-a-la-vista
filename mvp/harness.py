@@ -274,6 +274,11 @@ def _investigar(pregunta, historial, catalogo, vigente, *, proveedor="deepseek",
         mensajes[0]["content"] += (
             " Para un subcontrato consulta el contrato vía buscar_grail en modo document. "
             "Cita juntos el código del subcontrato, su importe CLP y el folio del contrato. "
+            "Para consultas documentales usa buscar_grail en modo document, con términos breves por "
+            "concepto y un límite pequeño. Lee el contenido antes de concluir. Si solo recibes un título "
+            "busca por folio o usa recuperar_con. Si se abrevió la evidencia, usa releer_evidencia. "
+            "Cita el folio literal junto a la referencia para abrir el párrafo. Separa documentos. "
+            "Distingue lo que dice el registro, lo que falta y las hipótesis que propones revisar. "
             "No equipares el presupuesto al valor contratado. Usa solo los parámetros del programa "
             "del plan auditado. Si una hipótesis no está modelada pide los supuestos que faltan.")
     if "conciliar_inventario" in catalogo:
@@ -283,7 +288,9 @@ def _investigar(pregunta, historial, catalogo, vigente, *, proveedor="deepseek",
             "Distingue salida del patio, exceso inicial y saldo pendiente. Para decidir sobre traslados "
             "usa «Traslado conciliado» con su cantidad y unidad. En otras frases separa «Despacho» "
             "y el estado del acuse de destino. Evita confundirlo con los ingresos del origen. "
-            "La reserva no acredita traslado. "
+            "La reserva no acredita traslado. Para documentación de transporte consulta las actas "
+            "de logística y control. Para devoluciones busca también por custodia y segregación. "
+            "Distingue la fecha del registro de un compromiso de devolución. "
             "Para resolver una diferencia usa el pendiente neto. Si informas el subtotal previo a traslados "
             "y hay traslados conciliados, cita también el saldo pendiente actual en otra frase. "
             "La merma admisible no es una medición real. Una diferencia no prueba sustracción ni autoriza bajas.")
@@ -295,6 +302,11 @@ def _investigar(pregunta, historial, catalogo, vigente, *, proveedor="deepseek",
             "costo total, utilidad proyectada. Las órdenes no acreditan cobros. Los operandos y folios "
             "se muestran aparte. Para el saldo de un cambio cita su código y su importe sin cobertura "
             "de regularizar_clp. La utilidad inicial es de la obra y usa el corte de fuentes.base. "
+            "Al listar pendientes cita cada clave de regularizar_clp en una línea con el código "
+            "y el saldo sin cobertura en CLP, sin mezclar totales ni calificar ejecución. "
+            "Para relaciones documentales cita solo la relación, sin importes. En adicional_a, "
+            "la orden de la izquierda se suma a la de la derecha. En sustituye, la primera "
+            "revisión sustituye a la segunda. Distingue requisito_ingreso de una aprobación. "
             "Para formalizar obra ejecutada utiliza únicamente ejecutado_sin_cobertura_clp. "
             "Identifica el trabajo en GRAIL por su folio de ejecución. Cita el código del cambio y "
             "su saldo ejecutado sin cobertura en CLP con la referencia de la conciliación. "
@@ -306,12 +318,20 @@ def _investigar(pregunta, historial, catalogo, vigente, *, proveedor="deepseek",
             "y el costo previsto en CLP según lo solicitado. El presupuesto no acredita gasto incurrido.")
     if any(t in catalogo for t in ("conciliar_retrabajo", "conciliar_cambios", "comparar_despachos", "conciliar_estado_pago")):
         mensajes[0]["content"] += (
-            " En cada conclusión de conciliación incluye la partida, el corte ISO y una cifra con unidad y cita.")
+            " Identifica la partida y el corte ISO de la conciliación. Incluye una cifra con su unidad "
+            "solo para resultados cuantitativos. Para condiciones y relaciones evita cifras accesorias.")
     if "comparar_despachos" in catalogo:
         mensajes[0]["content"] += (
             " Para comparar despachos, cita cada alternativa con una sola cifra en CLP por frase [E1]. "
             "Expresa ahorro_parcial_clp como ahorro del parcial frente a la sustitución si se cumple "
             "la segunda entrega. No lo confundas con recargos. "
+            "Al preguntar por condiciones de varios viajes basta con el requisito documentado en pendiente. "
+            "Usa su referencia de comparar_despachos, sin detallar lotes, costos ni estados de otras actas. "
+            "Para reemplazo cita en la primera línea todo el conjunto de requisitos_sustitucion "
+            "a verificar antes de emitir otra orden, con una referencia para ese conjunto. "
+            "Cita solo el recuento de entregas tardías para frecuencia observada, en dígitos. "
+            "Separa desfase proyectado, holgura de suministro y atraso neto proyectado en días, "
+            "cada uno con su propia referencia. "
             "Explicita la condición de segunda entrega para el parcial y homologación para sustituir. "
             "El historial no acredita una probabilidad exacta. Aclara si la holgura es de suministro o programa.")
     if "conciliar_estado_pago" in catalogo:
@@ -432,7 +452,6 @@ def _investigar(pregunta, historial, catalogo, vigente, *, proveedor="deepseek",
         # Un error de redacción no implica que falte un acta. Mantener el
         # resultado parcial y publicar únicamente los hechos revalidados.
         cita_pendiente = (motivo == "cita_invalida" and obra_propia and pasos
-                          and all(m.get("indicador") for m in metas)
                           and all(m["estado"] == "recuperada" for m in suficiencia.evaluar(metas, pasos)))
         if pedir and not cita_pendiente:
             pregunta_pendiente = _pedir_respaldo(pregunta_pendiente or texto, balance, pregunta)
@@ -557,6 +576,11 @@ def _investigar(pregunta, historial, catalogo, vigente, *, proveedor="deepseek",
                 yield evento("correccion")
                 indicacion = str(e)
                 if comprobando_citas and obra_propia and pasos:
+                    if all(m["estado"] == "recuperada" for m in balance):
+                        indicacion += (
+                            " Las fuentes del plan están localizadas. Revisa el respaldo, sin pedir otra vez "
+                            "el folio al usuario. Una afirmación por línea, seguida de una sola referencia. "
+                            "Evita encabezados, notas o preguntas después de la última cita.")
                     referencias = _referencias_conciliadas(metas, balance, evidencias)
                     if referencias:
                         indicacion += (

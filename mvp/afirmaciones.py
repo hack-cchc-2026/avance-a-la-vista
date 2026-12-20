@@ -170,6 +170,22 @@ def extraer(dato, ruta="", partida="", corte="", u="", historico=False, campo=""
                     yield Hecho(f"{ruta}/{cambios_contrato.EJECUTADO}/{cambio}", dato["partida"],
                                 cambios_contrato.EJECUTADO, str(importe), "clp", dato["corte"],
                                 "ejecutada", False, orden=cambio.upper(), folio=origen["folio"])
+                for codigo, orden in dato.get("ordenes", {}).items():
+                    origen = dato["fuentes"]["orden:" + codigo]
+                    yield Hecho(f"{ruta}/ordenes/{codigo}/ingreso_clp", dato["partida"], "ingreso_orden_clp",
+                                str(orden["ingreso_clp"]), "clp", dato["corte"], "conciliado", False,
+                                orden=codigo.upper(), folio=origen["folio"])
+                for campo in ("adicional_a", "sustituye"):
+                    for codigo, valor in dato.get(campo, {}).items():
+                        origen = dato["fuentes"][campo + ":" + codigo]
+                        vinculo = valor if isinstance(valor, str) else " ".join(valor)
+                        yield Hecho(f"{ruta}/{campo}/{codigo}", dato["partida"], campo, vinculo, "",
+                                    dato["corte"], "vigente", False, orden=codigo.upper(),
+                                    relacion=campo, folio=origen["folio"])
+                if dato.get("requisito_ingreso"):
+                    yield Hecho(ruta + "/requisito_ingreso", dato["partida"], "requisito_ingreso",
+                                dato["requisito_ingreso"], "", dato["corte"], "vigente", False,
+                                relacion="requisito_ingreso", folio=dato["fuentes"]["requisito_ingreso"]["folio"])
             return
         if dato.get("tipo") == "conciliacion_inventario":
             if dato.get("estado") == "conciliado":
@@ -187,9 +203,15 @@ def extraer(dato, ruta="", partida="", corte="", u="", historico=False, campo=""
                 for indicador, rol in despachos.INDICADORES.items():
                     if indicador in dato:
                         fuente = dato["fuentes"].get(rol, {})
+                        u = "entregas" if indicador.startswith("entregas_") else medida(indicador, "")
                         yield Hecho(f"{ruta}/{indicador}", dato["partida"], indicador, str(dato[indicador]),
-                                    medida(indicador, ""), dato["corte"], "conciliado", False,
+                                    u, dato["corte"], "conciliado", False,
                                     orden=dato["orden"], folio=fuente.get("folio", ""))
+                for indicador, origenes in despachos.CONDICIONES.items():
+                    if indicador in dato:
+                        yield Hecho(f"{ruta}/{indicador}", dato["partida"], indicador, str(dato[indicador]),
+                                    "", dato["corte"], "condicional", False, relacion=indicador,
+                                    orden=dato["orden"], folio=dato["fuentes"][origenes[0]]["folio"])
             return
         if dato.get("tipo") == "retrabajo":
             for indicador, rol in retrabajo.INDICADORES.items():
@@ -539,15 +561,28 @@ def asociar(texto, evidencias, cifras):
         if any(evidencias[k].get("codigo") == "CC" for k in refs):
             if len(refs) != 1:
                 raise ValueError("Cita la conciliación contractual por separado.")
-            ruta = cambios_contrato.ruta_citada(normalizar(bloque), evidencias[refs[0]]["datos"], NUMERO, FECHA)
+            datos = evidencias[refs[0]]["datos"]
+            ruta = cambios_contrato.ruta_citada(normalizar(bloque), datos, NUMERO, FECHA)
             if ruta:
-                vincular([(k, h) for k, h in disponibles if h.ruta == ruta], ruta)
+                opciones = [(k, h) for k, h in disponibles if h.ruta == ruta]
+                folios = {s.upper() for s in _FOLIO_ACTA.findall(bloque)}
+                if folios:
+                    origenes = cambios_contrato.fuentes_citadas(datos, [asdict(h) for _, h in opciones])
+                    if folios - {f["folio"].upper() for f in origenes}:
+                        raise ValueError("El folio no respalda ese concepto del cambio.")
+                vincular(opciones, ruta)
             continue
         if any(evidencias[k].get("codigo") == "DS" for k in refs):
             if len(refs) != 1:
                 raise ValueError("Cita cada comparación de despachos por separado.")
             datos = evidencias[refs[0]]["datos"]
-            for campo in despachos.validar(bloque, datos):
+            campos = list(despachos.validar(bloque, datos))
+            folios = {s.upper() for s in _FOLIO_ACTA.findall(bloque)}
+            if folios:
+                origenes = despachos.fuentes_citadas(datos, [{"indicador": c} for c in campos])
+                if folios - {f["folio"].upper() for f in origenes}:
+                    raise ValueError("El folio citado no corresponde a la condición o alternativa de despacho.")
+            for campo in campos:
                 vincular([(k, h) for k, h in disponibles if h.indicador == campo], campo)
             continue
         if (pagos | inventarios).intersection(refs):

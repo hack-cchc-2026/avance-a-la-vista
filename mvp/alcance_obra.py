@@ -46,12 +46,30 @@ o guía de despacho), usa conciliar_inventario y traslado_conciliado. El indicad
 es el ingreso acumulado en origen. GD- es identificador de guía, distinto del folio del acta.
 El motor obtiene las guías, el acuse y el recuento. Omite los filtros que no se hayan dado.
 Para conciliar cambios de alcance, adicionales, órdenes y minutas usa conciliar_cambios.
+Los códigos CC- identifican cambios de alcance. Si una continuación pide un listado
+de asuntos abiertos, amplía el alcance a todos los cambios de la partida.
+Para el efecto entre órdenes, sustitución de planos o requisito para reconocer ingreso,
+consulta las relaciones documentales de conciliar_cambios con una meta cualitativa,
+sin indicador. Mantén los códigos comparados en el objetivo, sin combinarlos en un filtro.
+Para un listado de pendientes contractuales
+usa regularizar_clp en CLP sin identificador. Es un desglose de todos los saldos abiertos.
 Su escenario incluye ejecutar todos los cambios previstos hoy, sin condicion ni programa.
 Usa descubierto_clp para costos sin cobertura y utilidad_proyectada_clp para el cierre.
 Para priorizar la formalización de trabajos ya ejecutados usa conciliar_cambios con
 ejecutado_sin_cobertura_clp en CLP. El saldo proyectado incluye también presupuestos.
 Si no se conoce el código, omite identificador. El folio de ejecución permite ampliar en GRAIL.
 Para comparar despachos, ventanas y condiciones de suministro usa comparar_despachos.
+El historial de pedidos está en comparar_despachos. Para contar retrasos de la serie usa
+entregas_tardias, unidad entregas, sin historica (es el informe vigente de pedidos previos).
+Para el desfase de un compromiso frente a la salida prevista contrasta desfase_dias,
+holgura_suministro_dias y atraso_neto_dias como metas distintas. Usa el contexto
+de la conversación para distinguir una entrega del proveedor de la holgura del programa.
+Las condiciones para emitir una orden de reemplazo y para optar por varios viajes
+son metas cualitativas de comparar_despachos. La herramienta ya contrasta sus actas.
+Si se pide qué documentación exigir a un interlocutor, identifica en buscar_grail
+sus gestiones, los controles y los comprobantes que faltan en la partida seleccionada.
+En logística consulta también reservas, traslados y controles administrativos.
+Puedes investigar antes de pedir precisiones. Distingue pedir un respaldo de ejecutar una acción.
 Los costos de esperar, expreso, sustitución y parcial son escenarios documentados, no
 requieren condicion ni programa. Para preguntas por confirmación de entrega omite indicador.
 En estados de pago usa conciliar_estado_pago con la partida. El motor ya consulta las actas,
@@ -68,6 +86,12 @@ ese indicador representa el valor del subcontrato en CLP. El código y el folio 
 procedencia que se buscan al ejecutar, no filtros que el usuario deba conocer de antemano.
 La moneda del indicador es la unidad del registro. No implica asumir un importe.
 Las fechas de suministro y la red de actividades definen holguras diferentes.
+Un seguimiento sobre fechas de proveedor e inspección se refiere al suministro.
+Si el historial trata saldos contractuales o un cambio CC- y se pide un resumen, incluye
+todos los saldos de la partida, sin restringirlos al último código del hilo.
+Las peticiones de antecedentes a un tercero se pueden investigar en las actas de
+la partida aun sin código de orden. Busca antes de pedir aclaración al usuario.
+Las condiciones de las ofertas y los pedidos anteriores figuran en comparar_despachos.
 Solicita aclaración si falta el referente y comprueba que se use la fuente adecuada.
 Comprueba que la meta preserve todo supuesto
 del usuario. El cierre observado no responde a una hipótesis. Una simulación necesita duración
@@ -78,6 +102,8 @@ y el traslado con acuse. Comprueba la recepción de traslados con traslado_conci
 incluso en contrapreguntas sobre reservas o guías. Un saldo de material por aclarar es distinto de un costo pendiente.
 El motor solo usa los respaldos vigentes, sin requerir que el usuario conozca sus folios.
 conciliar_cambios ya proyecta todos los cambios documentados con órdenes vigentes.
+También identifica relaciones documentales y desglosa todos los cambios por regularizar.
+Una meta regularizar_clp cubre el conjunto, sin exigir al usuario los códigos por adelantado.
 Esa proyección económica no requiere simular días ni asumir cambios en el precio.
 La conciliación del estado de pago incluye los documentos de GRAIL, sus operaciones y
 la autoridad de decisión. Resuelve el monto respaldado, el adelanto si se paga todo,
