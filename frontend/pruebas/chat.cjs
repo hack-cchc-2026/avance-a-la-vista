@@ -249,15 +249,15 @@ async function ensayo() {
       await bandeja.waitFor()
       return doc
     }
-    async function enviar(caso, pregunta, adjunto) {
+    async function enviar(caso, pregunta, adjunto, cierre = inicio) {
       await campo.fill(pregunta)
-      siguiente = { caso, flujo: eventos(inicio, caso, adjunto) }
+      siguiente = { caso, flujo: eventos(cierre, caso, adjunto) }
       const cantidad = consultas.length
       await Promise.all([p.waitForResponse(origen + '/api/chat/eventos'), click('Enviar')])
       assert.equal(consultas.length, cantidad + 1)
       const body = consultas.at(-1)
       assert.equal(body.modo, 'chat')
-      assert.equal(body.version, inicio.version)
+      assert.equal(body.version, cierre.version)
       assert.equal(body.pregunta, pregunta)
       assert.equal(body.consentimiento, true)
       assert(!Object.hasOwn(body, "previas"))
@@ -1101,7 +1101,7 @@ async function ensayo() {
     await abrirDetalles()
     await ultimo.getByText('Objetivos con respaldo (1 de 2)').waitFor()
     assert.deepEqual(errores, [])
-    await enviar('corte', 'Corte desde el panel lateral')
+    await enviar('corte', 'Corte desde el panel lateral', undefined, nuevo)
     await ver('La conexión terminó sin una respuesta verificada.')
     await editarFallida('Corte desde el panel lateral')
     console.log('✓ El panel lateral conserva la salvedad y cierra solo el detalle con Escape')
