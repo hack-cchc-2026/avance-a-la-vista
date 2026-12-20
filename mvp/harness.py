@@ -16,6 +16,7 @@ import cobertura
 import contrato_escenario
 import contexto_agente
 import fidelidad
+import promesa_partida
 import resguardo
 import afirmaciones
 import suficiencia
@@ -296,9 +297,10 @@ def _investigar(pregunta, historial, catalogo, vigente, *, proveedor="deepseek",
         return evento("bloqueo", datos=aviso)
 
     mensajes = [dict(role="system", content=GUIA)]
+    guias = {}
     if "evaluar_promesa" in catalogo:
-        mensajes[0]["content"] += (
-            " Marca cada dato histórico en su frase con «En un cierre anterior» o «Línea base». "
+        mensajes[0]["content"] += " Marca cada dato histórico en su frase con «En un cierre anterior» o «Línea base». "
+        guias["evaluar_promesa"] = (
             " Al evaluar la credibilidad de una promesa usa evaluar_promesa una sola vez. El cierre basta "
             "para evaluar el plazo. Contesta con su estado y distingue la proyección de la confirmación. "
             "Cita en líneas separadas Objetivo AAAA-MM-DD [E1], Entrega AAAA-MM-DD [E1] y Atraso N días [E1], "
@@ -307,9 +309,10 @@ def _investigar(pregunta, historial, catalogo, vigente, *, proveedor="deepseek",
             "No confundas dotación del cálculo con disponibilidad confirmada. No autorices la decisión. "
             "No necesitas buscar actas para explicar los requisitos de aprobación. En esa evaluación usa hasta "
             "130 palabras, sin títulos ni costos accesorios. Incluye el recuento de respaldos confirmados y el estado de la promesa.")
+        if "partida" in catalogo["evaluar_promesa"].parametros:
+            guias["evaluar_promesa"] = promesa_partida.GUIA
     # El planificador ve el catálogo completo. Durante la ejecución conservar
     # las instrucciones de cita del plan y de cada herramienta adicional usada.
-    guias = {}
     if "simular_programa" in catalogo:
         mensajes[0]["content"] += (
             " Para un subcontrato consulta el contrato vía buscar_grail en modo document. "
@@ -651,6 +654,8 @@ def _investigar(pregunta, historial, catalogo, vigente, *, proveedor="deepseek",
                 refs = verificar(texto, evidencias, vinculados)
                 if "evaluar_promesa" in catalogo:
                     suficiencia.validar_vigencia(texto, vinculados)
+                    if refs:
+                        promesa_partida.revisar(texto, evidencias, vinculados, metas)
                 if not refs and (recuperacion.rechazada or borrador or (obra_propia and pasos)):
                     yield parcial("fuentes", pregunta_pendiente=texto)
                     return

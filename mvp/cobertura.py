@@ -49,6 +49,11 @@ def guia(catalogo):
     if "memoria_partida" in catalogo:
         personas += "\n" + dialogo_obra.GUIA
     if "evaluar_promesa" in catalogo:
+        if "partida" in catalogo["evaluar_promesa"].parametros:
+            personas += (
+                "\nPara contrastar una promesa de término de partida usa evaluar_promesa con indicador "
+                "fin y la partida. La fecha indicada es una hipótesis del usuario. Si además se pregunta "
+                "por la entrega de la obra, usa otra meta con indicador entrega.")
         personas += (
             "\nPara evaluar la credibilidad de una promesa de entrega, riesgos y requisitos para aprobar, "
             "usa evaluar_promesa para todas esas metas. Es la fuente del estado vigente, incluidas las "

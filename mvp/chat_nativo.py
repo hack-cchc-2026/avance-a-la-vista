@@ -16,6 +16,7 @@ import verificador
 from harness import Herramienta, investigar
 import memoria
 import memoria_chat
+import promesa_partida
 import resguardo
 import motor
 
@@ -164,7 +165,7 @@ def contexto_simulacion(supuestos):
     return dict(ambiguo=True) if tasas else {}
 
 
-def capacidades(db, panel, recuerdos, anterior, vigente=lambda: None):
+def capacidades(db, panel, recuerdos, anterior, vigente=lambda: None, *, pregunta=""):
     def simular(**args):
         if anterior.get("ambiguo") and not {"alza_materiales", "alcance"} <= args.keys():
             return dict(sintetico=True, falta="Hay varios escenarios anteriores. Aclara porcentaje y alcance con el usuario.")
@@ -182,8 +183,14 @@ def capacidades(db, panel, recuerdos, anterior, vigente=lambda: None):
                                   "extension","personas","promesa","margen")} | {
             **condicion, **tarifa(), "sintetico":True, "moneda":"CLP", "version":panel["version"],
             "condiciones_pendientes":[v for k,v in panel["condiciones"].items() if k not in estado["checks"]]}
-    def evaluar_promesa():
+    contraste = promesa_partida.candidato(pregunta, c)
+
+    def evaluar_promesa(partida=None):
         datos = cierre()
+        if partida is not None:
+            if not contraste or partida != contraste["partida"]:
+                raise ValueError("Falta una partida y una fecha inequívoca en la consulta.")
+            datos["contraste_partida"] = contraste
         pendientes = {panel["condiciones"][clave]: nombre
                       for nombre, clave, _ in gemelos.ROLES.values() if clave not in estado["checks"]}
         fechas = {opcion["entrega"] for opcion in c["escenarios"]}
@@ -205,8 +212,11 @@ def capacidades(db, panel, recuerdos, anterior, vigente=lambda: None):
         "evaluar_promesa": Herramienta(
             "Fuente integral del cierre para credibilidad de la fecha prometida, riesgos, ruta crítica, "
             "confirmaciones por responsable y condiciones para aprobar. No requiere actas. "
-            "Indicadores: entrega (proyección), objetivo (compromiso), atraso, personas.",
-            {}, (), evaluar_promesa, "C01"),
+            "Indicadores: entrega (obra), objetivo (compromiso de obra), atraso, personas."
+            + (" Para la fecha de término indicada por el usuario, pasa partida. "
+               "Indicadores de la comparación: fin, diferencia_dias." if contraste else ""),
+            {"partida": dict(type="string", enum=[contraste["partida"]])} if contraste else {},
+            (), evaluar_promesa, "C01"),
         "consultar_indice": Herramienta("Índice experimental de plazo de la promesa abierta en la demo. Indicador: indice.",
             dict(partida=dict(type="string",maxLength=32)), ("partida",), pronostico, "I07"),
         "cierre": Herramienta("Cierre vigente de obra, contrato, costos, plazo y restricciones pendientes. "
@@ -287,7 +297,7 @@ def ejecutar(db, panel_fn, b, usuario, autorizar):
     historial = memoria_chat.leer(db, **ambito, ultimos_supuestos=ultimos)
     anterior = contexto_simulacion(ultimos)
     yield dict(tipo="cierre", ms=0, version=version, ensayo=ensayo)
-    catalogo = capacidades(db,panel,recuerdos,anterior,vigente)
+    catalogo = capacidades(db,panel,recuerdos,anterior,vigente,pregunta=pregunta)
     if doc:
         visibles = resguardo.fragmentos(doc)
         if not visibles:

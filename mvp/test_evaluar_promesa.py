@@ -25,6 +25,56 @@ class Promesa(unittest.TestCase):
         self.assertFalse(herramienta.validar({"personas": 12}))
         return herramienta.ejecutar()
 
+    def test_promesa_de_partida_separa_fechas_y_reservas_de_la_obra(self):
+        pregunta = "El administrador promete terminar P165 el 18 de abril. Es creible esa promesa?"
+        meta = dict(objetivo="Contrastar la promesa", partida="P165", herramientas=["evaluar_promesa"], indicador="fin")
+        for n, termino, dias, entrega, atraso in (
+                (8, "2030-04-27", 9, "2030-09-04", 4), (12, "2030-04-23", 5, "2030-08-31", 0)):
+            if n == 12:
+                self.app.accion("dotacion", personas=n)
+            antes = self.app.req("estado")
+            resumen = (
+                f"No es creíble. El administrador promete terminar P165 el 2030-04-18, pero con {n} personas "
+                f"el término se proyecta para el {termino}, {dias} días después [E1].\n\n"
+                f"Para la obra, entrega proyectada para {entrega}, con {atraso} días de atraso. "
+                "Hay 0 de 4 respaldos confirmados [E1].\n\n"
+                "Antes de decidir, confirmar dotación y frentes con Jefatura de terreno, reposición de placa "
+                "con Bodega, fabricación y oferta con Administración y presupuesto con Dirección de obra [E1]."
+            )
+            turnos = [plan(meta), conforme(), llamadas(peticion("p", "evaluar_promesa", partida="P165")),
+                      fin(resumen.replace(termino, "2030-04-19")),
+                      fin(resumen.replace("No es creíble.", "La promesa está confirmada.")),
+                      fin(resumen + "\nRuta crítica [E1]."), fin(resumen)]
+            if n == 12:  # El objetivo coincide con la entrega, pero no la acredita.
+                turnos.insert(-1, fin(resumen.replace("entrega proyectada para", "objetivo")))
+            with self.subTest(n=n), patch("gateway.turno", side_effect=turnos) as modelo:
+                r = enviar(self.app, pregunta)
+                self.assertEqual(modelo.call_count, len(turnos))
+                self.assertFalse(r.get("parcial"))
+                self.assertEqual(r["texto"], resumen)
+                self.assertEqual(r["referencias"], ["E1"])
+                self.assertEqual(r["suficiencia"][0]["estado"], "confirmada")
+                rutas = {h["ruta"] for h in r["pasos"][0]["hechos"]}
+                self.assertTrue({"/contraste_partida/fin", "/contraste_partida/fecha_indicada",
+                                 "/contraste_partida/diferencia_dias", "/entrega", "/atraso"} <= rutas, rutas)
+                self.assertEqual(antes, self.app.req("estado"))
+
+    def test_comparacion_solo_con_fecha_y_partida_explicitas(self):
+        panel = self.app.req("estado")
+
+        def herramienta(pregunta):
+            return chat_nativo.capacidades(servicio.DB, panel, {}, {}, pregunta=pregunta)["evaluar_promesa"]
+
+        for texto in ("P165", "18 de abril", "P165 el 31 de abril", "P165 o P123 el 18 de abril",
+                      "P165 el 18 de abril o el 19 de abril"):
+            self.assertFalse(herramienta(texto).validar({"partida": "P165"}))
+        h = herramienta("P165 el 2030-04-29")
+        self.assertFalse(h.validar({"partida": "P123"}))
+        self.assertFalse(h.validar({"partida": "P165", "fecha_indicada": "2030-04-18"}))
+        self.assertNotIn("contraste_partida", h.ejecutar())
+        c = h.ejecutar(partida="P165")["contraste_partida"]
+        self.assertEqual((c["fecha_indicada"], c["diferencia_dias"], c["relacion"]), ("2030-04-29", 2, "antes"))
+
     def test_dotacion_no_confirma_respaldos(self):
         inicial = self.datos()
         self.assertEqual((inicial["promesa"], inicial["entrega"], inicial["atraso"]),
