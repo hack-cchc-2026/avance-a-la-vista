@@ -719,7 +719,7 @@ async function ensayo() {
     for (const [codigo, causa] of [
       ['plan_invalido', 'falta precisar la consulta'],
       ['herramienta_rechazada', 'falta corregir los datos de la consulta'],
-      ['cita_invalida', 'quedan datos sin respaldo en las fuentes'],
+      ['cita_invalida', 'no se pudieron verificar todas las citas'],
     ]) {
       const resultado = {
         ...flujo.at(-1), parcial: codigo, cobertura: [],
@@ -739,7 +739,7 @@ async function ensayo() {
     await abrirDetalles(p.locator('.ch-turno').nth(-3))
     await abrirDetalles()
     await ver('Investigación parcial, falta precisar la consulta')
-    await ver('Investigación parcial, quedan datos sin respaldo en las fuentes')
+    await ver('Investigación parcial, no se pudieron verificar todas las citas')
     assert.deepEqual(errores, [])
     console.log('✓ El chat conserva aclaraciones y parciales diferenciados al recargar')
 

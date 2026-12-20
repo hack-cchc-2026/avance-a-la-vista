@@ -185,6 +185,29 @@ def _firmes(metas, balance, pasos, hechos):
     return firmes
 
 
+def _referencias_conciliadas(metas, balance, evidencias):
+    """Orientar una corrección solo con campos localizados por el plan en el turno actual."""
+    referencias = []
+    herramientas = {"EP": "conciliar_estado_pago", "INV": "conciliar_inventario",
+                    "CC": "conciliar_cambios", "DS": "comparar_despachos", "RT": "conciliar_retrabajo"}
+    for meta, item in zip(metas, balance):
+        if item["estado"] != "recuperada" or not meta.get("indicador"):
+            continue
+        for ref in item["referencias"]:
+            e = evidencias[ref[1:]]
+            nombre = herramientas.get(e["codigo"])
+            if not nombre:
+                continue
+            for h in afirmaciones.extraer(e["datos"]):
+                if suficiencia.pertinente(meta, h, nombre):
+                    campo = dict(objetivo=item["id"], referencia=ref, indicador=h.indicador)
+                    if re.fullmatch(r"[a-z]{1,16}[23]?(?:/[a-z]{1,8}[23]?)?", h.unidad):
+                        campo["unidad"] = h.unidad
+                    if campo not in referencias:
+                        referencias.append(campo)
+    return referencias
+
+
 def _pedir_respaldo(texto, balance, pregunta):
     """Preferir la pregunta pública del agente sin copiar el resto del borrador."""
     def admisible(s):
@@ -272,6 +295,10 @@ def _investigar(pregunta, historial, catalogo, vigente, *, proveedor="deepseek",
             "costo total, utilidad proyectada. Las órdenes no acreditan cobros. Los operandos y folios "
             "se muestran aparte. Para el saldo de un cambio cita su código y su importe sin cobertura "
             "de regularizar_clp. La utilidad inicial es de la obra y usa el corte de fuentes.base. "
+            "Para formalizar obra ejecutada utiliza únicamente ejecutado_sin_cobertura_clp. "
+            "Identifica el trabajo en GRAIL por su folio de ejecución. Cita el código del cambio y "
+            "su saldo ejecutado sin cobertura en CLP con la referencia de la conciliación. "
+            "Una cotización o una proyección no prueban ejecución. "
             "Si falta información, pídela sin estimar importes.")
     if "conciliar_retrabajo" in catalogo:
         mensajes[0]["content"] += (
@@ -291,7 +318,8 @@ def _investigar(pregunta, historial, catalogo, vigente, *, proveedor="deepseek",
         mensajes[0]["content"] += (
             " Para estados de pago ejecuta conciliar_estado_pago. La conciliación ya muestra operaciones "
             "y folios en pantalla. Prioriza el dato pedido, sin repetir todo el cuadro. Explica qué se "
-            "descuenta y cita cada resultado con su referencia [E1] "
+            "descuenta. Atribuye las cantidades aceptadas al acta ITO firmada y cita el protocolo "
+            "en una frase aparte. Cita cada resultado con su referencia [E1] "
             "según corresponda. Separa cada importe en su propia frase con un único concepto explícito "
             "(respaldado, expuesto, cobro, aceptado o pagado) e importe en CLP. Sin cálculos adicionales. "
             "Para el precio unitario usa CLP por unidad física de la partida. "
@@ -401,7 +429,12 @@ def _investigar(pregunta, historial, catalogo, vigente, *, proveedor="deepseek",
         if (motivo == "herramienta_rechazada" and not pregunta_pendiente and not texto
                 and recuperacion.rechazada == "reconstruir_actas" and not FECHA.search(pregunta)):
             pregunta_pendiente = "¿Qué fecha de corte o número de promesa debo usar para consultar las actas?"
-        if pedir:
+        # Un error de redacción no implica que falte un acta. Mantener el
+        # resultado parcial y publicar únicamente los hechos revalidados.
+        cita_pendiente = (motivo == "cita_invalida" and obra_propia and pasos
+                          and all(m.get("indicador") for m in metas)
+                          and all(m["estado"] == "recuperada" for m in suficiencia.evaluar(metas, pasos)))
+        if pedir and not cita_pendiente:
             pregunta_pendiente = _pedir_respaldo(pregunta_pendiente or texto, balance, pregunta)
         elif motivo == "herramienta_rechazada" and not pregunta_pendiente:
             pregunta_pendiente = "¿Puedes precisar la partida y el corte para comprobar el dato pendiente?"
@@ -411,6 +444,8 @@ def _investigar(pregunta, historial, catalogo, vigente, *, proveedor="deepseek",
                 pasos[int(ref)-1]["hechos"] = filas
         informe = suficiencia.informe(balance, hechos, texto, revalidados=bool(revalidar and hechos),
                                       incluir_estados=not pedir)
+        if cita_pendiente and not informe:
+            informe = "Se encontraron fuentes, pero no se pudo verificar la cita de la respuesta."
         if pregunta_pendiente:
             informe = informe + "\n" + pregunta_pendiente if pasos and informe else pregunta_pendiente
         return evento("resultado", nativo=True, metas=metas, cobertura=[], suficiencia=balance,
@@ -521,6 +556,14 @@ def _investigar(pregunta, historial, catalogo, vigente, *, proveedor="deepseek",
                     raise
                 yield evento("correccion")
                 indicacion = str(e)
+                if comprobando_citas and obra_propia and pasos:
+                    referencias = _referencias_conciliadas(metas, balance, evidencias)
+                    if referencias:
+                        indicacion += (
+                            " Corrige la redacción con los resultados del turno. Cita una medida por frase "
+                            "con su unidad y la referencia inmediata. Omite metadatos y cálculos accesorios. "
+                            "Estos campos localizados identifican dónde comprobar cada medida: "
+                            + serializar(referencias))
                 if ronda == rondas+1:
                     indicacion += (
                         " Último intento. Reduce la respuesta a los resultados esenciales con respaldo "

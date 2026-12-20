@@ -81,6 +81,37 @@ class Avance(unittest.TestCase):
                     self.assertEqual((f["fuente"]["folio"], f["fuente"]["ref"]), (folio, "F3"))
                 self.assertEqual(medidas["validado"]["fuente"]["tipo"], "programa")
                 self.assertEqual(medidas["aceptado"]["valor"], validado)
+                self.assertEqual([(c["folio"], c["ref"], c["cita"]) for c in turno["citas_actas"]],
+                                 [(instalacion[0], "F3", "E1"), (aceptacion[0], "F3", "E1")])
+
+    @patch("gateway.opciones", return_value=[dict(id="deepseek")])
+    def test_chat_abre_solo_el_parrafo_de_la_medicion_confirmada(self, _):
+        self.obra("INST")
+        instalados = "Se contabilizan 85 puntos instalados."
+        aceptados = "Medición acumulada firmada. Se reciben conformes los puntos 1 al 75."
+        self.acta(instalados, "D04")
+        self.acta(aceptados, "D05")
+        for campo, texto, folio, parrafo in (
+            ("instalado", "85 puntos instalados en D04", "D04", instalados),
+            ("aceptado", "75 puntos aceptados en D05", "D05", aceptados),
+            ("validado", "75 puntos validados en el programa", None, None),
+        ):
+            meta = dict(objetivo=campo, herramientas=["consultar_terreno"], indicador=campo, partida="INST")
+            respuestas = [plan(meta), conforme(), llamadas(peticion("t", "consultar_terreno", partida="INST")),
+                          fin(texto + ", corte " + CORTE + ", revisión 1 [E1].")]
+            with self.subTest(campo=campo), patch("gateway.turno", side_effect=respuestas):
+                vista = self.escribir("chat", pregunta="¿Cuánto se ha " + campo + "?",
+                                      consentimiento=True, proveedor="deepseek")
+                turno = vista["chat"][-1]
+                self.assertFalse(turno["parcial"])
+                if not folio:
+                    self.assertFalse(turno["citas_actas"])
+                    continue
+                cita, = turno["citas_actas"]
+                self.assertEqual((cita["cita"], cita["folio"]), ("E1", folio))
+                acta = next(r for r in vista["registros"] if r["id"] == cita["acta"])
+                self.assertEqual(acta["fragmentos"][cita["ref"]]["texto"], parrafo)
+                self.assertNotIn(parrafo, str(turno))
 
     def test_inst_por_concepto_tres_turnos(self):
         self.caso(

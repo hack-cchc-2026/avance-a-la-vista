@@ -52,7 +52,7 @@ export const motivosParciales = {
   proveedor: 'servicio interrumpido',
   plan_invalido: 'falta precisar la consulta',
   herramienta_rechazada: 'falta corregir los datos de la consulta',
-  cita_invalida: 'quedan datos sin respaldo en las fuentes',
+  cita_invalida: 'no se pudieron verificar todas las citas',
 } as const
 export type ResultadoChat = {
   suficiencia?: Objetivo[]

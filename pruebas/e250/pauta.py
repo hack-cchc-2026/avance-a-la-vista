@@ -149,8 +149,8 @@ def revisar_chat(resultado, localizadores, marcas):
                 continue
             recuperados.add(folio)
             citables.add((ref, evento, fragmento, folio))
-            if ref in marcas and "R04" in datos:
-                citados.add(folio)
+            # Terreno recupera todas las mediciones de la partida. Solo el
+            # vínculo publicado en citas_actas identifica el párrafo citado.
         if ref in marcas and "C02" in datos and datos["C02"].get("numero_corte"):
             citados.add(f"corte-{datos['C02']['numero_corte']}.json")
     # En una parcial, el balance puede enumerar fuentes que el texto publicado no cita.

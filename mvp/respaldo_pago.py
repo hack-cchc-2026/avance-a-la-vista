@@ -68,7 +68,7 @@ def indicadores(texto, datos, patron_numero, patron_fecha):
     for frase in re.split(r"[;\n]|(?<=\.)\s+", texto):
         mencionados = set(_FOLIO.findall(frase)) & folios
         fechas = {f["corte"] for f in datos["fuentes"].values() if f["folio"].lower() in mencionados}
-        if set(patron_fecha.findall(frase)) - fechas - {datos["corte"]}:
+        if set(patron_fecha.findall(frase)) - (fechas or {datos["corte"]}):
             raise ValueError("Usa el corte de la conciliación o la fecha del folio citado.")
         frase = patron_fecha.sub("", frase)
         numeros = patron_numero.findall(frase)

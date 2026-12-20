@@ -311,6 +311,17 @@ class Regresion(unittest.TestCase):
         self.assertFalse(evaluar(conclusion="85 puntos aceptados [E1].")["cualitativo"])
         self.assertFalse(evaluar(conclusion="85 puntos instalados [E2].")["cita_valida"])
         self.assertFalse(evaluar(conclusion="85 puntos instalados según E02 [E1].")["cita_valida"])
+        terreno = {"R04": {"mediciones": [
+            {"fuente": dict(evento=8, ref="F4", folio="D04")},
+            {"fuente": dict(evento=9, ref="F4", folio="D05")},
+        ]}}
+        pasos = [dict(referencia="E1", dato=json.dumps(terreno))]
+        vinculada = evaluar(pasos=pasos, conclusion="85 puntos instalados según D04 [E1].")
+        self.assertEqual(vinculada["folios_recuperados"], ["D04", "D05"])
+        self.assertEqual(vinculada["fuentes_citadas"], ["D04"])
+        self.assertTrue(vinculada["acierto"])
+        sin_enlace = evaluar(pasos=pasos, conclusion="85 puntos instalados según D04 [E1].", citas_actas=[])
+        self.assertFalse(sin_enlace["cita_valida"] or sin_enlace["evidencia"] or sin_enlace["acierto"])
         for texto in ("85 puntos instalados [D04] [E01].", "85 puntos instalados [E1]."):
             directa = pauta.evaluar(r, paquete, "expediente", dict(conclusion=texto), {}, "final")
             self.assertFalse(directa["cita_valida"] or directa["acierto"])

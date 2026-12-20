@@ -20,6 +20,7 @@ import indice_costo
 import productividad
 import abastecimiento
 import avance_obra
+import cambios_contrato
 import lectura_acta
 import muestras_obra
 import memoria_temporal
@@ -401,6 +402,33 @@ def vista(con,b,u,o,p,registros):
                 **correcciones.vista(con,dict(b,partida=p["codigo"]),u,registros))
 
 
+def _citas_terreno(paso, vista):
+    """Abrir solo la medición vinculada por el verificador, en la vista autorizada."""
+    datos = paso["datos"]["R04"]
+    origen = datos["fuente"]
+    if (origen["obra"] != vista["id"] or origen["revision"] != vista["revision"]
+            or datos["partida"] != vista["partida"]):
+        return
+    actas = {r["id"]: r for r in vista["registros"] if r["tipo"] == "acta"
+             and r["revision"] == vista["revision"] and r["consultables"]}
+    for h in paso.get("hechos", []):
+        m = re.fullmatch(r"/mediciones/(\d+)/valor", h["ruta"])
+        if not m or int(m[1]) >= len(datos["mediciones"]):
+            continue
+        medida = datos["mediciones"][int(m[1])]
+        fuente = medida["fuente"]
+        acta = actas.get(fuente["evento"])
+        if (fuente["tipo"] != "acta" or not acta or fuente["revision"] != vista["revision"]
+                or medida["partida"] != vista["partida"]):
+            continue
+        if any(f.get("campo") == medida["indicador"] and f["ref"] == fuente["ref"]
+               and f["folio"] == fuente.get("folio") and f["vigencia"] == "vigente"
+               and f["valor"] == medida["valor"] and f["unidad"] == medida["unidad"]
+               and f["corte"] == medida["corte"] and not f.get("sector") for f in acta["lectura"]):
+            yield dict(acta=acta["id"], ref=fuente["ref"], folio=fuente.get("folio"),
+                       cita=paso["solicitud"]["referencia"])
+
+
 def consultar(b,v,revisar,sid):
     import agente_obra_nativo
     import harness
@@ -439,6 +467,10 @@ def consultar(b,v,revisar,sid):
     pasos, citas = [], []
     for paso in resultado["pasos"]:
         s = paso["solicitud"]
+        if s["referencia"] in resultado["referencias"] and "mediciones" in paso["datos"].get("R04", {}):
+            for cita in _citas_terreno(paso, v):
+                if cita not in citas:
+                    citas.append(cita)
         # Una búsqueda puede traer varios folios. Una cifra respaldada abre
         # exclusivamente las filas asociadas por el verificador en ese paso.
         filas_citadas = {int(m[1]) for h in paso.get("hechos", [])
@@ -446,7 +478,9 @@ def consultar(b,v,revisar,sid):
         evidencias = paso["datos"].get("GRAIL", {}).get("evidencias", [])
         conciliacion = next((paso["datos"][k] for k in ("EP", "CC", "INV", "DS", "RT", "AC") if k in paso["datos"]), {})
         if s["referencia"] in resultado["referencias"] and conciliacion.get("partida") == v["partida"]:
-            for f in conciliacion.get("fuentes", {}).values():
+            fuentes = (cambios_contrato.fuentes_citadas(conciliacion, paso.get("hechos"))
+                       if "CC" in paso["datos"] else conciliacion.get("fuentes", {}).values())
+            for f in fuentes:
                 cita = dict(acta=f["evento"], ref=f["ref"], folio=f["folio"], cita=s["referencia"])
                 if cita not in citas:
                     citas.append(cita)

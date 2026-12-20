@@ -22,6 +22,7 @@ from test_suficiencia import plan
 OBJETIVOS = {
     "precio_unitario_clp": "Verificar el precio unitario contratado por cada punto de INST.",
     "descubierto_clp": "Determinar el saldo de CC-2 que permanece sin cobertura contractual en CAM.",
+    "ejecutado_sin_cobertura_clp": "Priorizar la formalización de los trabajos ya ejecutados en CAM.",
     "utilidad_inicial_clp": "Determinar la utilidad de origen de la partida CAM.",
     "ahorro_parcial_clp": "Cuantificar el ahorro del despacho parcial frente al reemplazo en TAB.",
     "tarifa_clp": "Tarifa base de reparación por metro cuadrado de REV.",
@@ -52,7 +53,7 @@ class Entrega(unittest.TestCase):
         caso.proyectar()
         metas, lineas = [], []
         for ruta, medida, frase in resultados:
-            indicador = "descubierto_clp" if ruta.startswith("regularizar_clp/") else ruta
+            indicador = "descubierto_clp" if ruta.startswith("regularizar_clp/") else ruta.split("/")[0]
             meta = dict(objetivo=OBJETIVOS[indicador], herramientas=[herramienta], partida=codigo,
                         indicador=indicador, unidad=medida)
             if indicador == "descubierto_clp":
@@ -70,6 +71,8 @@ class Entrega(unittest.TestCase):
         self.assertEqual(chat["conclusion"], respuesta)
         self.assertEqual([m["estado"] for m in chat["suficiencia"]], ["confirmada"] * len(metas))
         self.assertTrue(folios <= {c["folio"] for c in chat["citas_actas"] if c["cita"] == "E1"})
+        if herramienta == "conciliar_cambios" and indicador == "ejecutado_sin_cobertura_clp":
+            self.assertEqual(folios, {c["folio"] for c in chat["citas_actas"]})
         clave, datos = next(iter(json.loads(chat["pasos"][0]["dato"]).items()))
         hechos = {}
         harness.verificar(chat["conclusion"], {"1": dict(codigo=clave, datos=datos)}, hechos)
@@ -88,6 +91,11 @@ class Entrega(unittest.TestCase):
     def test_04_p14(self):
         self.consultar(4, 16, "conciliar_cambios", "¿Cuál era la utilidad de origen?", [
             ("utilidad_inicial_clp", "CLP", "Utilidad inicial de la obra 448000000 CLP")], {"D01"})
+
+    def test_04_p29(self):
+        self.consultar(4, 16, "conciliar_cambios", "¿Qué formalizo primero entre los trabajos ejecutados?", [
+            ("ejecutado_sin_cobertura_clp/cc-3", "CLP",
+             "Priorizar CC-3, saldo ejecutado sin cobertura de 47000000 CLP según D04")], {"D04"})
 
     def test_05_p32(self):
         self.consultar(5, 18, "comparar_despachos", "¿Qué ahorro ofrece el parcial frente al reemplazo?", [
