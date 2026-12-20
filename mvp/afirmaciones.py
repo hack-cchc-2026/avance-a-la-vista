@@ -396,6 +396,7 @@ def asociar(texto, evidencias, cifras):
                     if evidencias[k].get("codigo") != "S05"
                     or evidencias[k]["datos"].get("personas") == int(equipos[0])
                 ]
+            sin_cantidad = avance_obra.afirmadas(normal) if obra_propia else set()
             ultimo = 0
             for m in NUMERO.finditer(normal):
                 prefijo = normal[ultimo : m.start()]
@@ -458,6 +459,9 @@ def asociar(texto, evidencias, cifras):
                 if u == "personas" and "base" not in prefijo:
                     opciones = [(k, h) for k, h in opciones if h.indicador != "base_personas"]
                 vincular(opciones, m[0] + " " + u)
+                sin_cantidad.discard(concepto)
+            if sin_cantidad:
+                raise ValueError("Para afirmar instalación o pago, cita la cantidad y su concepto en la misma frase.")
             for m in ESTADO.finditer(normal):
                 negativa = negado(normal[: m.start()])
                 objetivo = estado(m[0])
@@ -502,6 +506,7 @@ def asociar(texto, evidencias, cifras):
     if (
         NUMERO.search(resto)
         or ESTADO.search(final)
+        or (obra_propia and avance_obra.afirmadas(final))
         or (any(respaldo_bodega.mencion(final, n) for n in recursos) and respaldo_bodega.conclusion(final))
     ):
         raise ValueError("Coloca la referencia después de cada afirmación crítica.")

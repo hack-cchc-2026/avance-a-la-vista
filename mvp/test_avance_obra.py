@@ -109,7 +109,11 @@ class Avance(unittest.TestCase):
         self.assertEqual(f["sin_respaldo"], [k for k in avance_obra.INDICADORES if k != "validado"])
         evidencias = {"1": dict(datos=f)}
         harness.verificar("Avance validado de 75 puntos [E1]", evidencias)
+        harness.verificar("Avance validado de 75 puntos [E1]. No hay puntos instalados confirmados.", evidencias)
+        with self.assertRaises(ValueError):
+            harness.verificar("Avance validado de 75 puntos [E1]. Están instalados y pagados.", evidencias)
         for frase in ("75 puntos", "75 puntos validados y pagados", "75 puntos instalados",
+                      "Los puntos se pagaron", "Ya fueron instalados", "75 puntos validados y están instalados",
                       "Se aceptaron 75 puntos", "75 pagados", "Pago de 75 puntos",
                       "Se facturaron 75 puntos", "Declarado 75 puntos", "75 de 100 puntos instalados"):
             with self.subTest(frase=frase), self.assertRaises(ValueError):

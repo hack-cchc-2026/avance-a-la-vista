@@ -208,6 +208,19 @@ _RAZON = re.compile(rf"\s+(?:de|sobre)\s+{_ENTERO}\b")
 _DOBLE = re.compile(rf"\b(?:{_ADJETIVO}) (?:y|e|o) (?:{_ADJETIVO})\b")
 
 
+def afirmadas(frase):
+    """Detecta una instalación o pago afirmados incluso si se omite la cantidad."""
+    resultado = set()
+    for tramo in re.split(r"[.;\n]|,\s+|\b(?:pero|aunque)\b", frase):
+        if re.search(r"\b(?:no|sin|falta\w*|desconoc\w*|pendiente\w*|verificar|confirmar)\b|[?¿]", tramo):
+            continue
+        for m in re.finditer(r"\b(?:instal|pag)(?:ad[ao]s?|aron|o)\b", tramo):
+            # «El pago» o «estado de pago» puede ser solo un sustantivo.
+            if m[0] != "pago" or re.search(r"\b(?:se|ya)\s+$", tramo[:m.start()]):
+                resultado.add(concepto(m[0]))
+    return resultado
+
+
 def magnitud(frase, inicio, fin):
     """Asocia verbos y adjetivos a la cantidad, no al total de «x de y unidades»."""
     antes, despues = frase[:inicio], frase[fin:]
