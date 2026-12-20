@@ -25,6 +25,9 @@ con dias y texto_dias, cita literal de la duración total en días. Si cambia el
 incluye pendiente_clp y texto_pendiente con el importe literal. Nunca deduzcas una duración
 de una fecha, una urgencia o el momento de ejecución. Si el supuesto no se puede representar
 con las fuentes disponibles pide aclaración. No sustituyas un escenario económico por uno de plazo.
+Para conciliar calidad en m² usa conciliar_retrabajo si está disponible. El saldo de
+observaciones abiertas es retrabajo_pendiente y la previsión de reparación es costo_retrabajo_clp.
+Distingue corrección declarada y recepción de inspección. No atribuyas causa a lotes o procedimientos.
 La holgura del programa y el margen entre dos fechas de suministro son medidas distintas.
 Si ambas medidas son posibles, pregunta a cuál se refiere antes de medir.
 Para conciliar cambios de alcance, adicionales, órdenes y minutas usa conciliar_cambios.
