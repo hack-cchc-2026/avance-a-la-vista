@@ -6,9 +6,11 @@ from collections import defaultdict
 
 import alcance_obra
 import avance_obra
+import cambios_contrato
 import estado_pago
 import inventario
 import respaldo_contrato
+import retrabajo
 import bloqueos
 from afirmaciones import CITAS, extraer, normalizar, unidad
 
@@ -100,12 +102,21 @@ def pertinente(meta, h, nombre):
         return False
     if meta.get("partida") and h.partida and meta["partida"].upper() != h.partida.upper():
         return False
+    if nombre == "conciliar_cambios" and h.indicador == "descubierto_clp":
+        pedidos = set(cambios_contrato.CAMBIO.findall(normalizar(meta["objetivo"])))
+        if meta.get("identificador"):
+            pedidos.add(normalizar(meta["identificador"]))
+        if pedidos != ({h.orden.lower()} if h.orden else set()):
+            return False
+    unidades = {h.unidad}
+    if h.unidad.startswith("clp/"):
+        unidades.add("clp")
     estados = {normalizar(h.estado)}
     # «Aceptado» describe la medición en sí. «Vigente» califica el documento.
     if h.indicador in avance_obra.INDICADORES:
         estados.add(h.indicador)
     if ((meta.get("fecha") and meta["fecha"] != h.corte)
-            or (meta.get("unidad") and unidad(meta["unidad"]) != h.unidad)
+            or (meta.get("unidad") and unidad(meta["unidad"]) not in unidades)
             or (meta.get("estado") and normalizar(meta["estado"]) not in estados)
             or (nombre not in ("conciliar_estado_pago", "conciliar_inventario") and meta.get("folio")
                 and meta["folio"].upper() != h.folio.upper())):
@@ -162,7 +173,11 @@ def revisar(meta, pasos, citas, vinculados):
                 continue
         estado = normalizar(datos.get("estado", ""))
         grail = nombre in ("buscar_grail","reconstruir_actas")
-        if nombre in ("conciliar_cambios", "conciliar_retrabajo", "comparar_despachos", "conciliar_estado_pago", "conciliar_inventario") and (estado != "conciliado" or meta.get("historica")):
+        inicial = nombre == "conciliar_cambios" and meta.get("indicador") == "utilidad_inicial_clp"
+        independiente = nombre == "conciliar_retrabajo" and retrabajo.acreditado(datos, meta.get("indicador"))
+        if (nombre in ("conciliar_cambios", "conciliar_retrabajo", "comparar_despachos",
+                       "conciliar_estado_pago", "conciliar_inventario")
+                and ((estado != "conciliado" and not independiente) or (meta.get("historica") and not inicial))):
             motivo = {"pendiente": "sincronizacion", "incompleto": "sin_hecho",
                       "contradiccion": "contradiccion", "conciliado": "sin_resultados"}
             estados[motivo.get(estado, "no_disponible")].append(ref)
@@ -454,7 +469,7 @@ def informe(balance, hechos, texto="", *, revalidados=False, incluir_estados=Tru
                     lineas.append(
                         " · ".join(
                             str(h[k])
-                            for k in ("partida", "indicador", "valor", "unidad")
+                            for k in ("partida", "orden", "corte", "indicador", "valor", "unidad")
                             if h.get(k) and not (k == "unidad" and h[k] == h["indicador"])
                         )
                         + " ["

@@ -240,7 +240,10 @@ def validar(texto, datos):
         raise ValueError("Falta validar el despacho parcial.")
     if "segunda entrega" in texto and "escrita" in texto and "pendiente" not in datos:
         raise ValueError("No se ha documentado el estado de confirmación escrita.")
-    texto = ORDEN.sub("suministro", texto)
+    fecha = re.compile(r"\b\d{4}-\d{2}-\d{2}\b")
+    if set(fecha.findall(texto)) - {datos.get("corte")}:
+        raise ValueError("Indica la fecha de corte del despacho.")
+    texto = ORDEN.sub("suministro", fecha.sub("", texto))
     patron = r"(?<![\w-])(-?\d+(?:\.\d{3})*)\s*(clp|dias?)\b"
     if re.search(r"(?<!\w)\d", re.sub(patron, "", texto)):
         raise ValueError(
@@ -274,6 +277,12 @@ def validar(texto, datos):
                     if "parcial_clp" in campos
                     else {"sustitucion_clp", "espera_clp"}
                 )
+                if "parcial_clp" in campos:
+                    condicion = re.search(
+                        r"\b(?:si se cumple|si se concreta|si llega|sujet[oa]|condicionad[oa]|depende de)\b", texto)
+                    alternativas = re.findall(r"\b(?:parcial|sustitu\w*|reemplazo)\b", texto)
+                    if campos != comparacion or not condicion or not alternativas or alternativas[0] != "parcial":
+                        raise ValueError("Compara parcial con sustitución si se cumple la segunda entrega.")
                 if not campos <= comparacion or campos == {"espera_clp"}:
                     raise ValueError(
                         "Revisa las alternativas comparadas para el ahorro."

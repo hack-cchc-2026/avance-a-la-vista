@@ -166,17 +166,23 @@ def _hallazgos(textos, evidencias, metas, pasos, control):
     except ValueError:
         return None, {}
     balance = suficiencia.evaluar(metas, pasos, refs, hechos, validas)
+    return balance, _firmes(metas, balance, pasos, hechos)
+
+
+def _firmes(metas, balance, pasos, hechos):
+    """Una referencia puede mezclar fechas, cambios o conclusiones con y sin respaldo."""
     firmes = {}
     for meta, item in zip(metas, balance):
         if item["estado"] != "confirmada" or not meta.get("indicador"):
             continue
         for ref in item["referencias"]:
             for h in hechos.get(ref[1:], []):
-                if (suficiencia.indicador(meta, h["indicador"])
-                        and (not meta.get("partida") or meta["partida"] == h.get("partida"))
-                        and h not in firmes.setdefault(ref[1:], [])):
-                    firmes[ref[1:]].append(h)
-    return balance, firmes
+                clave = ref[1:]
+                if (h not in firmes.get(clave, [])
+                        and suficiencia.indicador(meta, h["indicador"])
+                        and suficiencia.revisar(meta, pasos, [clave], {clave: [h]})["estado"] == "confirmada"):
+                    firmes.setdefault(clave, []).append(h)
+    return firmes
 
 
 def _pedir_respaldo(texto, balance, pregunta):
@@ -262,10 +268,21 @@ def _investigar(pregunta, historial, catalogo, vigente, *, proveedor="deepseek",
             "con uno de estos conceptos exactos: contrato original, costo inicial, utilidad inicial, "
             "costo de los cambios, ingreso adicional reconocido, sin cobertura, ingreso total, "
             "costo total, utilidad proyectada. Las órdenes no acreditan cobros. Los operandos y folios "
-            "se muestran aparte. Si falta información, pídela sin estimar importes.")
+            "se muestran aparte. Para el saldo de un cambio cita su código y su importe sin cobertura "
+            "de regularizar_clp. La utilidad inicial es de la obra y usa el corte de fuentes.base. "
+            "Si falta información, pídela sin estimar importes.")
+    if "conciliar_retrabajo" in catalogo:
+        mensajes[0]["content"] += (
+            " Cita por separado la superficie pendiente en m², la tarifa de reparación en CLP/m² "
+            "y el costo previsto en CLP según lo solicitado. El presupuesto no acredita gasto incurrido.")
+    if any(t in catalogo for t in ("conciliar_retrabajo", "conciliar_cambios", "comparar_despachos", "conciliar_estado_pago")):
+        mensajes[0]["content"] += (
+            " En cada conclusión de conciliación incluye la partida, el corte ISO y una cifra con unidad y cita.")
     if "comparar_despachos" in catalogo:
         mensajes[0]["content"] += (
             " Para comparar despachos, cita cada alternativa con una sola cifra en CLP por frase [E1]. "
+            "Expresa ahorro_parcial_clp como ahorro del parcial frente a la sustitución si se cumple "
+            "la segunda entrega. No lo confundas con recargos. "
             "Explicita la condición de segunda entrega para el parcial y homologación para sustituir. "
             "El historial no acredita una probabilidad exacta. Aclara si la holgura es de suministro o programa.")
     if "conciliar_estado_pago" in catalogo:
@@ -275,6 +292,7 @@ def _investigar(pregunta, historial, catalogo, vigente, *, proveedor="deepseek",
             "descuenta y cita cada resultado con su referencia [E1] "
             "según corresponda. Separa cada importe en su propia frase con un único concepto explícito "
             "(respaldado, expuesto, cobro, aceptado o pagado) e importe en CLP. Sin cálculos adicionales. "
+            "Para el precio unitario usa CLP por unidad física de la partida. "
             "Distingue protocolo de acta ITO firmada y respaldo de pago efectivo. Si falta un insumo, "
             "indica cuál, sin estimar. Recomienda qué elevar a revisión. Nunca apruebes ni ordenes un pago.")
     if "leer_adjunto" in catalogo:
@@ -372,6 +390,9 @@ def _investigar(pregunta, historial, catalogo, vigente, *, proveedor="deepseek",
         if revalidar and pasos and not objetivos and "leer_adjunto" not in catalogo:
             balance, hechos = _hallazgos((descartado, borrador), evidencias, metas, pasos, control)
             control()
+        elif obra_propia and balance and hechos:
+            hechos = _firmes(metas, balance, pasos, hechos)
+            revalidar = True
         balance = balance or suficiencia.evaluar(metas, pasos, personas=objetivos)
         hechos = hechos or {}
         pedir = obra_propia and motivo in ("rondas", "acciones", "fuentes", "herramienta_rechazada", "cita_invalida")
