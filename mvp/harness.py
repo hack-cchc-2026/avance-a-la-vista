@@ -356,8 +356,8 @@ def _investigar(pregunta, historial, catalogo, vigente, *, proveedor="deepseek",
     if "comparar_despachos" in catalogo:
         guias["comparar_despachos"] = (
             " Para comparar despachos, cita cada alternativa con una sola cifra en CLP por frase [E1]. "
-            "Al priorizar por costo cita primero la alternativa menor_costo con sus condiciones y "
-            "después los costos incrementales totales de las opciones en líneas separadas. "
+            "Al priorizar por costo indica primero la alternativa de menor costo con sus condiciones. "
+            "Después cita los costos totales de las opciones cotizadas al corte en líneas separadas. "
             "El atraso_expreso_dias es una proyección del expreso sujeta a disponibilidad de fábrica. "
             "Cítala aparte del costo total expreso_clp, que incluye la extensión. "
             "Expresa ahorro_parcial_clp como ahorro del parcial frente a la sustitución si se cumple "
@@ -381,7 +381,8 @@ def _investigar(pregunta, historial, catalogo, vigente, *, proveedor="deepseek",
             "según corresponda. Separa cada importe en su propia frase con un único concepto explícito "
             "(respaldado, expuesto, cobro, aceptado o pagado) e importe en CLP. Sin cálculos adicionales. "
             "Para el precio unitario usa CLP por unidad física de la partida. "
-            "Al contrastar aceptación y pago, compara en CLP el aceptado, el pagado y el saldo. "
+            "Al contrastar aceptación y pago, responde si se cubrió el total y compara en CLP el aceptado, "
+            "el pagado y el saldo sin recomendar un desembolso. "
             "Para indicar que no se ha transferido el nuevo monto, cita en una frase propia a Tesorería "
             "solo si sin_transferencia es verdadero. Un saldo por sí solo no prueba un giro. "
             "Distingue protocolo de acta ITO firmada y respaldo de pago efectivo. Si falta un insumo, "

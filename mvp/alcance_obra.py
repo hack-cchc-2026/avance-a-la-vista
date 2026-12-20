@@ -82,9 +82,11 @@ Para priorizar la formalización de trabajos ya ejecutados usa conciliar_cambios
 ejecutado_sin_cobertura_clp en CLP. El saldo proyectado incluye también presupuestos.
 Si no se conoce el código, omite identificador. El folio de ejecución permite ampliar en GRAIL.
 Para comparar despachos, ventanas y condiciones de suministro usa comparar_despachos.
-Para priorizar ofertas contrasta los costos incrementales totales y sus requisitos en
-esa herramienta. El atraso proyectado del expreso es atraso_expreso_dias, unidad días.
-Su costo con extensión incluida es expreso_clp. La primera opción de compra requiere revisión.
+Para priorizar ofertas por costo usa una meta de comparar_despachos con indicador
+menor_costo, sin unidad. Ya compara los costos incrementales totales y muestra los requisitos
+al corte. No presupongas qué ofertas existen. Añade una meta por alternativa solo si el
+usuario la pide expresamente. El atraso proyectado del expreso es atraso_expreso_dias,
+unidad días. Su costo con extensión incluida es expreso_clp.
 El atraso del plan parcial es atraso_parcial_dias en días. Es una proyección documentada
 si se cumple la segunda entrega, distinta del atraso_neto_dias del envío único.
 El historial de pedidos está en comparar_despachos. Para contar retrasos de la serie usa
@@ -122,6 +124,8 @@ todos los saldos de la partida, sin restringirlos al último código del hilo.
 Las peticiones de antecedentes a un tercero se pueden investigar en las actas de
 la partida aun sin código de orden. Busca antes de pedir aclaración al usuario.
 Las condiciones de las ofertas y los pedidos anteriores figuran en comparar_despachos.
+Para priorizar, menor_costo ya contrasta las alternativas documentadas. No exijas cotizar
+una modalidad que ni el usuario ni los antecedentes han identificado.
 El plan de despacho parcial tiene su propio atraso_parcial_dias, sin simular el programa.
 Solicita aclaración si falta el referente y comprueba que se use la fuente adecuada.
 Comprueba que la meta preserve todo supuesto

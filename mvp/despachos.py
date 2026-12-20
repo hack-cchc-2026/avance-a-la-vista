@@ -44,8 +44,8 @@ DESCRIPCION = (
     "Compara despachos documentados y el hito de la orden de compra con la holgura de programa. "
     "Costos incrementales totales en CLP. Ahorro de sustituir frente a esperar y del parcial frente "
     "a sustituir. Incluye requisitos de reemplazo y confirmación escrita de la segunda entrega "
-    "en dos viajes, historial y atrasos proyectados por alternativa. Identifica la alternativa de "
-    "menor costo incremental entre opciones comparables, sin autorizar la compra. Indicadores: "
+    "en dos viajes, historial y atrasos proyectados por alternativa. menor_costo compara las opciones "
+    "cotizadas al corte sin autorizar la compra. Indicadores: menor_costo, "
     + ", ".join(INDICADORES)
 )
 
@@ -105,7 +105,8 @@ def _leer(f):
         and precio
     ):
         yield "diario", precio
-    if rol == "transporte" and "recargo" in texto and precio is not None:
+    if (rol == "transporte" and "expreso" in asunto and "recargo" in texto and precio is not None
+            and re.search(r"\bsujet[oa] a disponibilidad de fabrica\b", texto)):
         for dias in medidas["atraso"]:
             yield "expreso", (precio, dias)
     if (
