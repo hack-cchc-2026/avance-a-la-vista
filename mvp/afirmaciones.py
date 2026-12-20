@@ -111,6 +111,8 @@ def unidad(u):
 
 
 def medida(campo, explicita):
+    if campo == "tarifa_diaria_clp":
+        return "clp/dia"
     if campo in ("dotacion", "personal", "personas", "base_personas", "trabajadores", "dotacion_plan"):
         return "personas"
     if campo.endswith("_clp") or campo in (
@@ -291,6 +293,10 @@ def extraer(dato, ruta="", partida="", corte="", u="", historico=False, campo=""
                 cantidad, lote = muestras
                 yield Hecho(ruta + "/contenido", partida, "muestras_ensayadas", cantidad, "muestras",
                             dato["fecha_hecho"], "vigente", False, orden=lote, folio=dato["folio"])
+            if lote := respaldo_laboratorio.sin_muestras(dato):
+                yield Hecho(ruta + "/contenido", partida, "lote_sin_muestras", lote, "",
+                            dato["fecha_hecho"], "vigente", False, orden=lote, folio=dato["folio"],
+                            relacion="lote_sin_muestras")
             if (dato.get("estado") == "vigente" and not dato.get("truncado") and dato.get("fragmento")
                     and isinstance(ubicacion, dict) and ubicacion.get("ref") == dato["fragmento"]
                     and dato.get("folio") and ubicacion.get("folio") == dato["folio"]):
@@ -832,7 +838,8 @@ def asociar(texto, evidencias, cifras):
                         or (concepto == "validado" and h.corte in cortes
                             and avance_corte.unidad_citada(normal[m.end():], h.unidad)))
                     and not FECHA.fullmatch(h.valor)
-                    and h.indicador not in ("registro_documental", "muestras_ensayadas", "sin_orden_firmada", "en_taller")
+                    and h.indicador not in ("registro_documental", "muestras_ensayadas", "lote_sin_muestras",
+                                            "sin_orden_firmada", "en_taller")
                     and (h.indicador != "subcontrato_clp" or campo == h.indicador)
                     and (
                         respaldo_bodega.cantidad_exacta(m[0], h.valor)

@@ -24,7 +24,9 @@ CONDICION_PARCIAL = re.compile(
     r"\b(?:si se cumple|si se concreta|siempre que se cumpla|(?:sujet[oa]|condicionad[oa]) "
     r"(?:a|al cumplimiento de)) la segunda entrega\b"
 )
+POR_DIA = r"clp(?:\s*/\s*| por (?:cada )?)dia\b"
 INDICADORES = {
+    "tarifa_diaria_clp": "diario",
     "entregas_tardias": "historial",
     "entregas_observadas": "historial",
     "desfase_dias": "taller",
@@ -42,7 +44,8 @@ INDICADORES = {
 }
 DESCRIPCION = (
     "Compara despachos documentados y el hito de la orden de compra con la holgura de programa. "
-    "Costos incrementales totales en CLP. Ahorro de sustituir frente a esperar y del parcial frente "
+    "Tarifa diaria de extensión por atraso final en CLP/día y costos incrementales totales en CLP. "
+    "Ahorro de sustituir frente a esperar y del parcial frente "
     "a sustituir. Incluye requisitos de reemplazo y confirmación escrita de la segunda entrega "
     "en dos viajes, historial y atrasos proyectados por alternativa. menor_costo compara las opciones "
     "cotizadas al corte sin autorizar la compra. Indicadores: menor_costo, "
@@ -98,13 +101,13 @@ def _leer(f):
         yield "ventana", (tuple(sorted(ordenes)), medidas["holgura"][0])
         for atraso in medidas["la entrega final"] + medidas["atraso"]:
             yield "espera", atraso
-    if (
-        rol == "administracion"
-        and "extension" in texto
-        and "por dia" in texto
-        and precio
-    ):
-        yield "diario", precio
+    if rol == "administracion" and precio:
+        # Vincular la tarifa y el concepto en la misma cláusula. La salvedad
+        # sobre holgura puede venir antes o después del importe.
+        for frase in re.split(r"[;\n]|(?<=\.)\s+", texto):
+            if ("extension" in frase and re.search(r"\d\s*" + POR_DIA, frase)
+                    and not re.search(r"\b(?:no|sin|descartada|anulada|multa|recargo)\b", frase)):
+                yield "diario", precio
     if (rol == "transporte" and "expreso" in asunto and "recargo" in texto and precio is not None
             and re.search(r"\bsujet[oa] a disponibilidad de fabrica\b", texto)):
         for dias in medidas["atraso"]:
@@ -224,6 +227,7 @@ def comparar(p, actas):
     if "diario" not in datos:
         return dict(r, faltantes=["diario"])
     tarifa = datos["diario"]
+    r["tarifa_diaria_clp"] = tarifa
 
     def opcion(nombre, recargo, dias, supuesto):
         r[nombre + "_clp"] = recargo + tarifa * dias
@@ -277,6 +281,7 @@ CONDICIONES = {"pendiente": ("vigencia",), "requisitos_sustitucion": ("homologac
                "menor_costo": ("ventana", "diario", "compromiso", "taller", "expreso", "sustitucion", "cancelacion")}
 ORIGENES = {
     **CONDICIONES,
+    "tarifa_diaria_clp": ("diario",),
     "entregas_tardias": ("historial",), "entregas_observadas": ("historial",),
     "desfase_dias": ("compromiso", "taller"),
     "atraso_neto_dias": ("compromiso", "ventana", "taller"),
@@ -368,6 +373,15 @@ def validar(texto, datos):
             yield campo
         return
     patron = r"(?<![\w-])(-?\d+(?:\.\d{3})*)\s*(clp|dias?)\b"
+    if re.search(POR_DIA, texto):
+        importes = re.findall(r"(?<![\w.,+-])(\d+(?:\.\d{3})*)\s*" + POR_DIA, texto)
+        if (len(importes) != 1 or len(re.findall(r"(?<!\w)\d+(?:\.\d{3})*", texto)) != 1
+                or datos.get("tarifa_diaria_clp") != int(importes[0].replace(".", ""))
+                or not re.search(r"\bextension\b", texto)
+                or re.search(r"\b(?:recargo|multa|paga\w*|incurrid\w*|holgura|no|usd|eur|total)\b", texto)):
+            raise ValueError("Cita la tarifa de extensión en CLP por día de atraso final, separada de los totales.")
+        yield "tarifa_diaria_clp"
+        return
     if re.search(r"(?<!\w)\d", re.sub(patron, "", texto)):
         raise ValueError(
             "Expresa el costo en CLP, el atraso o la holgura en días, una cifra por cita."

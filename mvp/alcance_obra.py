@@ -42,6 +42,9 @@ Para distribución por superficie usa observado_lote_pct con identificador de lo
 observado_lote del mismo lote y observado global. Pasa lote en la consulta. Para porcentaje de
 aceptación usa aceptado_pct (%) sobre instalado. Separa correccion_declarada del instalador y
 recibido_adicional de la inspección. No atribuyas causa a lotes o procedimientos.
+Para identificar un lote fuera del muestreo usa buscar_grail con indicador lote_sin_muestras,
+sin unidad. Busca registros de recepción de muestras del laboratorio. El resultado de
+un ensayo y las entradas de bodega no acreditan que otro lote quedara excluido.
 La holgura del programa y el margen entre dos fechas de suministro son medidas distintas.
 Si ambas medidas son posibles, pregunta a cuál se refiere antes de medir.
 Para balances de materiales, conciliar_inventario ya cruza las actas de la partida.
@@ -84,6 +87,8 @@ Para priorizar la formalización de trabajos ya ejecutados usa conciliar_cambios
 ejecutado_sin_cobertura_clp en CLP. El saldo proyectado incluye también presupuestos.
 Si no se conoce el código, omite identificador. El folio de ejecución permite ampliar en GRAIL.
 Para comparar despachos, ventanas y condiciones de suministro usa comparar_despachos.
+Si se pide el costo de cada día adicional, investiga tarifa_diaria_clp, unidad CLP/día,
+para la extensión por atraso final. Distingue esa tarifa del costo de una alternativa.
 Para priorizar ofertas por costo usa una meta de comparar_despachos con indicador
 menor_costo, sin unidad. Ya compara los costos incrementales totales y muestra los requisitos
 al corte. No presupongas qué ofertas existen. Añade una meta por alternativa solo si el
@@ -93,6 +98,7 @@ El atraso del plan parcial es atraso_parcial_dias en días. Es una proyección d
 si se cumple la segunda entrega, distinta del atraso_neto_dias del envío único.
 El historial de pedidos está en comparar_despachos. Para contar retrasos de la serie usa
 entregas_tardias, unidad entregas, sin historica (es el informe vigente de pedidos previos).
+Incluye el tamaño de la serie entregas_observadas en entregas como segunda meta.
 Para el desfase de un compromiso frente a la salida prevista contrasta desfase_dias,
 holgura_suministro_dias y atraso_neto_dias como metas distintas. Usa el contexto
 de la conversación para distinguir una entrega del proveedor de la holgura del programa.
@@ -128,6 +134,9 @@ todos los saldos de la partida, sin restringirlos al último código del hilo.
 Las peticiones de antecedentes a un tercero se pueden investigar en las actas de
 la partida aun sin código de orden. Busca antes de pedir aclaración al usuario.
 Las condiciones de las ofertas y los pedidos anteriores figuran en comparar_despachos.
+El costo por día adicional se puede investigar como tarifa_diaria_clp con comparar_despachos
+antes de pedir un desglose. Para un lote sin muestras busca constancia expresa en
+buscar_grail con lote_sin_muestras antes de solicitar un nuevo informe.
 Para priorizar, menor_costo ya contrasta las alternativas documentadas. No exijas cotizar
 una modalidad que ni el usuario ni los antecedentes han identificado.
 El plan de despacho parcial tiene su propio atraso_parcial_dias, sin simular el programa.

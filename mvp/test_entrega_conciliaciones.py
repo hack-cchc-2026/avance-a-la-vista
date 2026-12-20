@@ -31,6 +31,9 @@ OBJETIVOS = {
     "descubierto_clp": "Determinar el saldo de CC-2 que permanece sin cobertura contractual en CAM.",
     "ejecutado_sin_cobertura_clp": "Priorizar la formalización de los trabajos ya ejecutados en CAM.",
     "sin_orden_firmada": "Verificar si la bitácora de CC-3 acredita una fecha de pago.",
+    "tarifa_diaria_clp": "Verificar la tarifa de extensión por día de atraso final.",
+    "entregas_tardias": "Contar los pedidos tardíos del historial de entregas.",
+    "entregas_observadas": "Comprobar el total de pedidos anteriores en la serie.",
     "atraso_parcial_dias": "Atraso del plan parcial de suministro si se cumple la segunda entrega.",
     "atraso_expreso_dias": "Proyección de atraso del despacho expreso.",
     "menor_costo": "Identificar la alternativa de menor costo incremental.",
@@ -80,7 +83,8 @@ class Entrega(unittest.TestCase):
             if indicador == "utilidad_inicial_clp":
                 meta["historica"] = True
             metas.append(meta)
-            lineas.append(f"Partida {codigo} al 2030-06-{dia}. {frase} [E1].")
+            if frase:
+                lineas.append(f"Partida {codigo} al 2030-06-{dia}. {frase} [E1].")
         respuesta = "\n".join(lineas)
         turnos = [plan(*metas), conforme(len(metas)), llamadas(peticion("n", herramienta, partida=codigo)), fin(respuesta)]
         with patch("gateway.opciones", return_value=[dict(id="deepseek")]), patch("gateway.turno", side_effect=turnos):
@@ -91,7 +95,8 @@ class Entrega(unittest.TestCase):
         self.assertEqual([m["estado"] for m in chat["suficiencia"]], ["confirmada"] * len(metas))
         self.assertTrue(folios <= {c["folio"] for c in chat["citas_actas"] if c["cita"] == "E1"})
         if indicador in ("ejecutado_sin_cobertura_clp", "sin_orden_firmada", "atraso_parcial_dias",
-                         "sin_transferencia", "atraso_expreso_dias", "espera_clp"):
+                         "sin_transferencia", "atraso_expreso_dias", "espera_clp",
+                         "tarifa_diaria_clp", "entregas_observadas"):
             self.assertEqual(folios, {c["folio"] for c in chat["citas_actas"]})
         clave, datos = next(iter(json.loads(chat["pasos"][0]["dato"]).items()))
         hechos = {}
@@ -162,6 +167,16 @@ class Entrega(unittest.TestCase):
         self.consultar(4, 16, "conciliar_cambios", "¿Qué formalizo primero entre los trabajos ejecutados?", [
             ("ejecutado_sin_cobertura_clp/cc-3", "CLP",
              "Priorizar CC-3, saldo ejecutado sin cobertura de 47000000 CLP según D04")], {"D04"})
+
+    def test_05_p03(self):
+        self.consultar(5, 16, "comparar_despachos", "¿Qué cuesta cada día adicional?", [
+            ("tarifa_diaria_clp", "CLP/día", "La extensión por atraso final cuesta 2000000 CLP/día según D03")],
+            {"D03"})
+
+    def test_05_p06(self):
+        self.consultar(5, 16, "comparar_despachos", "¿Cuántas entregas fueron tardías?", [
+            ("entregas_tardias", "entregas", "Fueron tardías 4 de 5 entregas"),
+            ("entregas_observadas", "entregas", None)], {"D06"})
 
     def test_05_p12(self):
         self.consultar(5, 18, "comparar_despachos", "¿Cuál es el atraso bajo el plan parcial?", [

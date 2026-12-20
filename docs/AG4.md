@@ -32,7 +32,9 @@ El SDK se usa en modo estructural y las cuatro estrategias son de OdinIA. Con E5
 
 ## Códigos y trazabilidad de AG4
 
-El extractor `contexto-obra-es-5` reconoce los códigos de partida, material y orden junto con identificadores explícitos como `ENTREGA-12`, `CUADRILLA-12`, `ACTA-12`, `DECISIÓN-12` y `PROMESA-12`. Admite sufijo numérico unido, con guion o con guion bajo y conserva la grafía original en la cita. «Entrega 12 toneladas» sigue siendo texto libre. Los folios de dos dígitos como D04 y E02 se pueden combinar con el código de una línea. Cada párrafo hereda el folio del acta para la búsqueda. El asunto solo se agrega al primero.
+El extractor `contexto-obra-es-6` reconoce los códigos de partida, material y orden junto con identificadores explícitos como `ENTREGA-12`, `CUADRILLA-12`, `ACTA-12`, `DECISIÓN-12` y `PROMESA-12`. Admite sufijo numérico unido, con guion o con guion bajo y conserva la grafía original en la cita. «Entrega 12 toneladas» sigue siendo texto libre. Los folios de dos dígitos como D04 y E02 se pueden combinar con el código de una línea. Cada párrafo hereda el folio del acta para la búsqueda. El asunto solo se agrega al primero.
+
+La búsqueda de «muestreo» también recupera registros de «muestras». Para acreditar la exclusión de un lote, el verificador exige un párrafo vigente de laboratorio que identifique el lote y declare expresamente que no se recibieron muestras. Un listado de bodega o la falta de resultados de búsqueda son insuficientes.
 
 La traza asigna un alias por turno al localizador completo, por ejemplo `1#F4`. Así se puede comparar la posición de un candidato con la selección entregada a la herramienta aunque otra acta también tenga una línea F4. El alias no incluye el texto ni el identificador original.
 

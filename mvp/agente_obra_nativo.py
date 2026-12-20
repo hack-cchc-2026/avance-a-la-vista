@@ -242,7 +242,8 @@ def capacidades(sid, oid, revision, *, texto_partida=None):
             " En modo document hay acceso a los fragmentos autorizados de la partida elegida. "
             "Indicador: subcontrato_clp, importe contratado en CLP. El verificador lo extrae del "
             "contrato vigente si identifica el código, folio y monto en el mismo documento. "
-            "Indicador en_taller en puntos si Terreno identifica el tramo sin montaje confirmado.")
+            "Indicador en_taller en puntos si Terreno identifica el tramo sin montaje confirmado. "
+            "Indicador lote_sin_muestras si Laboratorio documenta que no recibió muestras de un lote.")
     return catalogo, vigente
 
 

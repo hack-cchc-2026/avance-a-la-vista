@@ -11,6 +11,11 @@ _RESULTADO = re.compile(
     rf"^(?:las? )?{RECUENTO.pattern} (?:del? (?:lote )?)?({LOTE.pattern}) "
     r"cumple(?:n)? (?:con )?los parametros ensayados(?:\.|$)"
 )
+_SIN_MUESTRAS = re.compile(
+    rf"(?:^|[.;] )(?:no se recibieron muestras|no se recibio muestra) del? (?:lote )?({LOTE.pattern})(?=[.;]|$)")
+_EXCLUSION = re.compile(
+    r"\b(?:fuera del muestreo|excluid[oa] del muestreo|sin muestras?|no (?:se )?recib(?:io|ieron) muestras?"
+    r"|no (?:fue|se) muestread[oa]|no se (?:incluyo|tomo en cuenta) en el muestreo)\b")
 
 
 def cantidad(s):
@@ -19,7 +24,7 @@ def cantidad(s):
     return "1" if s == "una" else str(NUMEROS.index(s))
 
 
-def extraer(fila):
+def _documento(fila):
     ubicacion = fila.get("ubicacion") or {}
     if (fila.get("tipo") != "acta" or not isinstance(ubicacion, dict)
             or not fila.get("folio") or not fila.get("fragmento")
@@ -31,17 +36,48 @@ def extraer(fila):
             or fila.get("vigencia") != "revision_actual"):
         return
     asunto = normalizar(ubicacion.get("asunto") or "")
-    if not re.fullmatch(r"laboratorio\s*[·:]\s*(?:informe|resultados?)\b.*", asunto):
-        return
     texto = normalizar(fila.get("contenido") or "")
+    if (re.search(r"\b(?:anulad[ao]|borrador|rectific\w*|sustituid[ao]|preliminar)\b", asunto+" "+texto)
+            or fila.get("contradiccion")
+            or fila.get("contradicciones") not in (None, "", [], "Sin diferencias registradas")):
+        return
+    return asunto, texto
+
+
+def extraer(fila):
+    documento = _documento(fila)
+    if not documento or not re.fullmatch(r"laboratorio\s*[·:]\s*(?:informe|resultados?)\b.*", documento[0]):
+        return
+    texto = documento[1]
     m = _RESULTADO.match(texto)
-    if (m and int(cantidad(m[1])) and len(RECUENTO.findall(texto)) == 1
-            and not re.search(r"\b(?:anulad[ao]|borrador|rectific\w*|sustituid[ao]|preliminar)\b", asunto+" "+texto)):
+    if m and int(cantidad(m[1])) and len(RECUENTO.findall(texto)) == 1:
         return cantidad(m[1]), m[2].upper()
+
+
+def sin_muestras(fila):
+    """Exigir constancia negativa explícita. No restar lotes de bodega y laboratorio."""
+    documento = _documento(fila)
+    if not documento or not re.fullmatch(r"laboratorio\s*[·:]\s*(?:muestras|muestreo|recepcion de muestras)\b.*",
+                                        documento[0]):
+        return
+    texto = documento[1]
+    lotes = _SIN_MUESTRAS.findall(texto)
+    if len(lotes) == 1 and LOTE.findall(texto).count(lotes[0]) == 1:
+        return lotes[0].upper()
 
 
 def comprobar(frase, contexto, vincular):
     """El número de probetas no se hereda de un folio, revisión o informe de otro lote."""
+    if _EXCLUSION.search(frase) and LOTE.search(frase):
+        lotes = {l.upper() for l in LOTE.findall(frase)}
+        if len(lotes) != 1 or re.search(
+                r"\b(?:no (?:quedo|esta|fue excluido)|no es cierto|fall\w*|defect\w*|causa|"
+                r"incumpl\w*|cumpl\w*|aprobad\w*|rechazad\w*)\b", frase):
+            raise ValueError("Separa el lote sin muestras de cualquier resultado o conclusión sobre su calidad.")
+        opciones = [(k, h) for k, h in contexto if h.indicador == "lote_sin_muestras" and h.orden in lotes]
+        if len(opciones) != 1:
+            raise ValueError("Cita el registro de laboratorio que identifica expresamente el lote sin muestras.")
+        vincular(opciones, "lote sin muestras")
     recuentos = list(RECUENTO.finditer(frase))
     if not recuentos or not re.search(r"\b(?:cumple\w*|ensayad\w*|conformes?)\b", frase):
         return frase

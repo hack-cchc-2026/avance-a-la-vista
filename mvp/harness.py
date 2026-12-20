@@ -301,6 +301,8 @@ def _investigar(pregunta, historial, catalogo, vigente, *, proveedor="deepseek",
             "concepto y un límite pequeño. Lee el contenido antes de concluir. Si solo recibes un título "
             "busca por folio o usa recuperar_con. Relee solo si falta un dato esencial en el resumen. "
             "Cita el folio literal junto a la referencia para abrir el párrafo. Separa documentos. "
+            "Para muestreo busca «muestras» en modo document. Cita el lote del que Laboratorio "
+            "no recibió muestras solo si consta expresamente en el folio. Separa cualquier resultado. "
             "Para contrastar declaración e instalación, cita primero al emisor que explica la diferencia. "
             "Si Terreno documenta un tramo en taller, cita juntos Terreno, puntos del tramo, taller, "
             "falta de montaje confirmado y folio. Separa lo declarado y lo instalado con su cantidad y folio, "
@@ -348,7 +350,9 @@ def _investigar(pregunta, historial, catalogo, vigente, *, proveedor="deepseek",
     if "conciliar_retrabajo" in catalogo:
         guias["conciliar_retrabajo"] = (
             " Cita por separado la superficie pendiente en m², la tarifa de reparación en CLP/m² "
-            "y el costo previsto en CLP según lo solicitado. El presupuesto no acredita gasto incurrido.")
+            "y el costo previsto en CLP según lo solicitado. Al informar el saldo tras reinspección "
+            "aclara por separado que el costo ya incurrido requiere conciliación independiente. "
+            "El presupuesto no acredita gasto incurrido.")
     if any(t in catalogo for t in ("conciliar_retrabajo", "conciliar_cambios", "comparar_despachos", "conciliar_estado_pago")):
         mensajes[0]["content"] += (
             " Identifica la partida y el corte ISO de la conciliación. Incluye una cifra con su unidad "
@@ -356,6 +360,8 @@ def _investigar(pregunta, historial, catalogo, vigente, *, proveedor="deepseek",
     if "comparar_despachos" in catalogo:
         guias["comparar_despachos"] = (
             " Para comparar despachos, cita cada alternativa con una sola cifra en CLP por frase [E1]. "
+            "Si se pide la tarifa diaria, cita tarifa_diaria_clp en CLP/día de extensión por atraso "
+            "de la entrega final con el folio diario. Separa la holgura y cualquier total. "
             "Al priorizar por costo indica primero la alternativa de menor costo con sus condiciones. "
             "Después cita los costos totales de las opciones cotizadas al corte en líneas separadas. "
             "El atraso_expreso_dias es una proyección del expreso sujeta a disponibilidad de fábrica. "
@@ -366,7 +372,8 @@ def _investigar(pregunta, historial, catalogo, vigente, *, proveedor="deepseek",
             "Usa su referencia de comparar_despachos, sin detallar lotes, costos ni estados de otras actas. "
             "Para reemplazo cita en la primera línea todo el conjunto de requisitos_sustitucion "
             "a verificar antes de emitir otra orden, con una referencia para ese conjunto. "
-            "Cita solo el recuento de entregas tardías para frecuencia observada, en dígitos. "
+            "Expresa la frecuencia observada en una frase con ambos recuentos en dígitos "
+            "como N de M entregas tardías, con la referencia del historial. "
             "Separa desfase proyectado, holgura de suministro y atraso neto proyectado en días, "
             "cada uno con su propia referencia. Para atraso_parcial_dias cita el atraso del plan parcial "
             "en días y la condición de segunda entrega juntos. No vuelvas a descontar holguras. "
