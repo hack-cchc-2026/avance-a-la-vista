@@ -15,3 +15,7 @@ Durante la parada puede haber un intervalo sin servicio. En el chat de la demo, 
 ## Prueba local
 
 Desde la raíz, ejecutar `(cd mvp && python -m unittest -v test_servidor_http)` y `(cd frontend && npm run build && npm run pruebas -- chat chat55)`. En POSIX, la prueba inicia un proceso HTTP local con una respuesta sintética en dos partes. Envía SIGTERM tras la primera, verifica que se rechazan conexiones nuevas y libera la segunda antes de reiniciar en el mismo puerto. Otro caso retiene al proveedor con un plazo reducido de 0,1 segundos. Chromium simula cortes con y sin cambio de commit.
+
+## Publicación detrás del proxy HTTPS
+
+Para conservar el SHA de GitHub, configurar `ODINIA_HOST=odinia.cl` y `ODINIA_ORIGIN=https://odinia.cl` en el servicio y conservar Host y Origin en nginx. El proceso sigue escuchando en loopback. Desplegar un árbol limpio del SHA elegido, sin parches ni commits locales, sin sobrescribir `ODINIA_COMMIT`. Comprobar que el SHA sigue siendo el de origin/main antes de parar. Usar `KillMode=mixed` y `TimeoutStopSec=180s` en systemd para que el proceso principal gestione el cierre de GRAIL después de las solicitudes. Mantener pausado el temporizador automático durante la ventana de demo.
