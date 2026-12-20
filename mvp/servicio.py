@@ -242,6 +242,8 @@ def guardar(url,b, *, usuario=None):
             requiere(s['decision'] is None,'Decisión cerrada. Inicia otro ensayo.',409)
         if url=='/api/previsualizar':
             res,candidata=g.previsualizar(s,b.get('archivos'))
+            # Las columnas de respaldo y los nombres también pasan al archivo local.
+            resguardo.exigir_publico((res["filas"], res["errores"]))
             if candidata:
                 res["token"] = reservar(v, candidata, dict(res), usuario=usuario)
             return {**res,'version':v}

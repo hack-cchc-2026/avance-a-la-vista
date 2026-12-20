@@ -70,6 +70,14 @@ class Resguardo(unittest.TestCase):
             turno.assert_not_called()
             extraer.assert_not_called()
 
+    def test_respaldo_privado_de_planilla_no_obtiene_token(self):
+        app = self.preparar(test_mvp.Pruebas)
+        datos = b"partida_id,etc_clp,respaldo\nP019,1755239,Bearer PRIVADO"
+        error = app.req("previsualizar", code=422, archivos=[test_mvp.file("reporte.csv", datos)])
+        self.assertNotIn("PRIVADO", str(error))
+        self.assertNotIn("token", error)
+        self.assertEqual(app.req("estado")["version"], 1)
+
     def test_revocacion_durante_extraccion_descarta_la_propuesta(self):
         app, token = self.sesion()
 
