@@ -100,6 +100,8 @@ export function Explorador({ inventario, version, ensayo }: {
       mostrar(r.resultado)
       navegar(ruta)
     } catch (e) {
+      mostrar(undefined)
+      navegar([0])
       avisar(e instanceof Error ? e.message : 'No se pudo consultar la memoria de obra.')
     } finally {
       esperar(false)

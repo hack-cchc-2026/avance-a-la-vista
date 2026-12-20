@@ -374,6 +374,15 @@ async function probar() {
     await explorador.getByRole('button', { name: 'Anterior' }).click()
     await pagina.getByText('5 resultados').waitFor()
     assert.deepEqual(posiciones, [0, 5, 0])
+    // Una página de otro cierre invalida también las evidencias anteriores.
+    await p.route(rutaGrail, r => {
+      const q = new URL(r.request().url()).searchParams
+      return r.fulfill({ json: { version: Number(q.get('version')) + 1, ensayo: Number(q.get('ensayo')), resultado: {} } })
+    }, { times: 1 })
+    await explorador.getByRole('button', { name: 'Siguiente' }).click()
+    await explorador.getByRole('alert').filter({ hasText: /Actualiza el archivo/ }).waitFor()
+    assert.equal(await pagina.count(), 0)
+    assert.equal(await explorador.getByRole('navigation', { name: 'Páginas de evidencias' }).count(), 0)
     await p.unroute(rutaGrail)
     for (let i = 1; i <= 2; i++) {
       await clic('Adjuntar en el chat')
