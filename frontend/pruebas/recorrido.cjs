@@ -392,7 +392,7 @@ async function ensayo() {
     await click('Decisión')
     await operar('12')
     await click('Controller')
-    await responder()
+    await responder('si', 'Acta 18')
     await click('Decisión')
     await click('8')
     await click('Cambiar y reiniciar')
@@ -502,7 +502,9 @@ async function ensayo() {
     async function verificacion() {
       await p.getByText('Verificada', { exact: true }).waitFor({ timeout: 55000 })
     }
-    await p.locator('.bitacora').getByText(/Cuenta .* UTC · Declarada sin documento/).waitFor()
+    const bitacora = p.locator('.bitacora')
+    await bitacora.getByText(/Cuenta .* UTC · Declarada sin documento, Terreno confirma cuatro personas y dos frentes/).waitFor()
+    await bitacora.getByText(/Cuenta .* UTC · Acta o folio declarado, Acta 18/).waitFor()
     await foto('23-Bitacora')
     console.log('✓ Capacidad, rol correcto, 200 partidas, pendientes, bloqueo, decisión y acta 268/270')
     await reiniciar()

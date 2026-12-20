@@ -257,7 +257,10 @@ function Responder({
             aria-describedby="gm-ayuda"
           />
         </label>
-        <p id="gm-ayuda">Usa datos simulados de 2 a 120 caracteres.</p>
+        <p id="gm-ayuda">
+          Usa datos simulados de 2 a 120 caracteres.
+          {ficha.rol === 'terreno' && ' Indica el folio, acta o archivo. Sin identificación quedará como «Declarada sin documento».'}
+        </p>
       </fieldset>
       {otros.length > 0 && (
         <p className="aviso-borrador" id="gm-borradores" role="status">

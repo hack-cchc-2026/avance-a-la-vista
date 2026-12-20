@@ -129,6 +129,17 @@ def evaluar(s, c, compromisos, version):
                     f"Verifica {c['meta']} m² el 18 de abril.")
 
 
+def declaracion_terreno(ref, usuario):
+    # Una referencia declarada no acredita por sí misma un documento.
+    tipo = "Declarada sin documento"
+    if re.search(r"\.(?:pdf|docx?|xlsx?|csv|png|jpe?g)$", ref, re.I):
+        tipo = "Archivo declarado"
+    elif re.search(r"\b(?:acta|folio)\b[ #°.:_-]*[a-z-]*\d", ref, re.I):
+        tipo = "Acta o folio declarado"
+    return dict(autor=usuario, tipo=tipo,
+        hora=datetime.now(timezone.utc).isoformat(timespec="seconds"))
+
+
 def responder(s, b, caso, *, usuario=None):
     """Solo se aceptan tareas vigentes y el rol al que fueron asignadas."""
     t = next((x for x in caso["tareas"] if x["clave"] == b.get("clave") and x["rol"] == b.get("gemelo")), None)
@@ -163,15 +174,7 @@ def responder(s, b, caso, *, usuario=None):
     reporte = dict(rol=t["rol"], clave=clave, respuesta=respuesta, partida=caso["partida"], version=b["version"]+1)
     estado = gemelos.ESTADOS[respuesta]
     if t["clave"] == "capacidad":
-        # Una referencia declarada no acredita por sí misma un documento.
-        ref = detalle["referencia"]
-        tipo = "Declarada sin documento"
-        if re.search(r"\.(?:pdf|docx?|xlsx?|csv|png|jpe?g)$", ref, re.I):
-            tipo = "Archivo declarado"
-        elif re.search(r"\b(?:acta|folio)\b[ #°.:_-]*[a-z-]*\d", ref, re.I):
-            tipo = "Acta o folio declarado"
-        reporte["declaracion"] = dict(autor=usuario, tipo=tipo,
-            hora=datetime.now(timezone.utc).isoformat(timespec="seconds"))
+        reporte["declaracion"] = declaracion_terreno(detalle["referencia"], usuario)
         if respuesta == "si":
             estado = "Escenario por respaldar"
     if clave == "personal":
