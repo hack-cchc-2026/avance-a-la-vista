@@ -165,6 +165,11 @@ def extraer(dato, ruta="", partida="", corte="", u="", historico=False, campo=""
                 for cambio, importe in dato["regularizar_clp"].items():
                     yield Hecho(f"{ruta}/regularizar_clp/{cambio}", dato["partida"], "descubierto_clp",
                                 str(importe), "clp", dato["corte"], "conciliado", False, orden=cambio.upper())
+                for cambio, importe in dato.get(cambios_contrato.EJECUTADO, {}).items():
+                    origen = dato["fuentes"]["ejecucion:" + cambio]
+                    yield Hecho(f"{ruta}/{cambios_contrato.EJECUTADO}/{cambio}", dato["partida"],
+                                cambios_contrato.EJECUTADO, str(importe), "clp", dato["corte"],
+                                "ejecutada", False, orden=cambio.upper(), folio=origen["folio"])
             return
         if dato.get("tipo") == "conciliacion_inventario":
             if dato.get("estado") == "conciliado":

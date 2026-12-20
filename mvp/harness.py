@@ -295,6 +295,10 @@ def _investigar(pregunta, historial, catalogo, vigente, *, proveedor="deepseek",
             "costo total, utilidad proyectada. Las órdenes no acreditan cobros. Los operandos y folios "
             "se muestran aparte. Para el saldo de un cambio cita su código y su importe sin cobertura "
             "de regularizar_clp. La utilidad inicial es de la obra y usa el corte de fuentes.base. "
+            "Para formalizar obra ejecutada utiliza únicamente ejecutado_sin_cobertura_clp. "
+            "Identifica el trabajo en GRAIL por su folio de ejecución. Cita el código del cambio y "
+            "su saldo ejecutado sin cobertura en CLP con la referencia de la conciliación. "
+            "Una cotización o una proyección no prueban ejecución. "
             "Si falta información, pídela sin estimar importes.")
     if "conciliar_retrabajo" in catalogo:
         mensajes[0]["content"] += (

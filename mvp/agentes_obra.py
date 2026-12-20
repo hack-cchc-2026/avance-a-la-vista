@@ -20,6 +20,7 @@ import indice_costo
 import productividad
 import abastecimiento
 import avance_obra
+import cambios_contrato
 import lectura_acta
 import muestras_obra
 import memoria_temporal
@@ -477,7 +478,9 @@ def consultar(b,v,revisar,sid):
         evidencias = paso["datos"].get("GRAIL", {}).get("evidencias", [])
         conciliacion = next((paso["datos"][k] for k in ("EP", "CC", "INV", "DS", "RT", "AC") if k in paso["datos"]), {})
         if s["referencia"] in resultado["referencias"] and conciliacion.get("partida") == v["partida"]:
-            for f in conciliacion.get("fuentes", {}).values():
+            fuentes = (cambios_contrato.fuentes_citadas(conciliacion, paso.get("hechos"))
+                       if "CC" in paso["datos"] else conciliacion.get("fuentes", {}).values())
+            for f in fuentes:
                 cita = dict(acta=f["evento"], ref=f["ref"], folio=f["folio"], cita=s["referencia"])
                 if cita not in citas:
                     citas.append(cita)

@@ -18,7 +18,8 @@ INDICADORES = {
 }
 DESCRIPCION = (
     "Concilia cambios contractuales de una partida desde actas vigentes. Incluye todas las obras "
-    "adicionales proyectadas, revisiones, minutas y órdenes reconocidas. No acredita cobros. "
+    "adicionales proyectadas, revisiones, minutas y órdenes reconocidas. Para formalizar trabajos "
+    "ya ejecutados devuelve ejecutado_sin_cobertura_clp por cambio y su fuente de Terreno. No acredita cobros. "
     "Indicadores: " + ", ".join(INDICADORES)
 )
 MONTO = re.compile(rf"(?<![\w.,−-])({ENTERO}) clp\b")
@@ -26,6 +27,20 @@ CAMBIO = re.compile(r"\bcc-[a-z0-9]+\b")
 ORDEN = re.compile(r"\boc-[a-z0-9]+\b")
 CONTEO = re.compile(r"ejecutar (?:los )?(\d+|dos|tres|cuatro|cinco|seis) cambios completos")
 NUMEROS = dict(dos=2, tres=3, cuatro=4, cinco=5, seis=6)
+EJECUTADO = "ejecutado_sin_cobertura_clp"
+
+
+def _medido(asunto, texto):
+    """Exigir constancia afirmativa de ejecución y medición en la misma bitácora."""
+    cambios = CAMBIO.findall(asunto)
+    if len(cambios) != 1 or set(CAMBIO.findall(texto)) - set(cambios):
+        return False
+    if (not re.match(r"se (?:ejecuto|ejecutaron) ", texto)
+            or re.search(r"\b(?:no se ejecuto|no se ejecutaron|si|habria|posible|supuesto|estimad[oa])\b|[?¿]", texto)):
+        return False
+    partes = re.split(r"[.;]\s+", texto)
+    return (len(partes) >= 2 and situacion(asunto, partes[0])["estado"] == "constatado"
+            and re.fullmatch(rf"costo medido de {ENTERO} clp\.?", partes[1]) is not None)
 
 
 def _datos(f):
@@ -72,6 +87,8 @@ def _datos(f):
         elif rol in ("mandante", "terreno", "ingenieria") and (cc := CAMBIO.search(asunto)):
             if re.search(r"(?:cotizacion de costo por|costo medido de|se estima en) [\d.]+ clp", t):
                 yield "costo:" + cc[0], monto
+                if rol == "terreno" and estado["estado"] != "propuesta" and _medido(asunto, t):
+                    yield "ejecucion:" + cc[0], monto
         elif rol == "planos" and (cc := CAMBIO.search(t)) and "en sustitucion de" in t:
             # La revisión valida la cotización existente. Nunca es un adicional más.
             yield "revision:" + cc[0], monto
@@ -166,6 +183,7 @@ def conciliar(partida, grail):
             k[6:]: dict(cambio=v[0], ingreso_clp=v[1]) for k, v in datos.items() if k.startswith("orden:")
         },
         regularizar_clp={k: saldos[k] for k in pendientes},
+        ejecutado_sin_cobertura_clp={k: saldos[k] for k in pendientes if "ejecucion:" + k in datos},
         recomendacion=dict(accion="Revisar cobertura por monto pendiente", cambios=pendientes),
         operaciones=[
             "descubierto_clp = suma de máximos entre cero y costo menos reconocimiento de cada cambio",
@@ -180,26 +198,57 @@ def corte(datos, campo):
     return datos["corte"]
 
 
+def fuentes_citadas(datos, hechos):
+    """Para un saldo individual enlazar la medición o el costo y las órdenes de ese cambio."""
+    fuentes = datos.get("fuentes", {})
+    if not hechos or not all(h.get("orden") and h["indicador"] in (EJECUTADO, "descubierto_clp") for h in hechos):
+        return fuentes.values()
+    claves = set()
+    for h in hechos:
+        cambio = h["orden"].lower()
+        if h["indicador"] == EJECUTADO:
+            claves.add("ejecucion:" + cambio)
+        else:
+            claves.update(("costo:" + cambio, "revision:" + cambio))
+        claves.update("orden:" + oc for oc, orden in datos["ordenes"].items() if orden["cambio"] == cambio)
+    return [f for clave, f in fuentes.items() if clave in claves]
+
+
 def ruta_citada(texto, datos, numero, fecha):
     """Solo admitir una cifra por cita, con su concepto y su moneda."""
     if datos.get("estado") != "conciliado":
         raise ValueError("Sin conciliación vigente.")
     if re.search(r"\b(cobrad[oa]s?|pagad[oa]s?|se cobro|se pago|recaudad[oa])\b", texto):
         raise ValueError("Una orden no acredita cobro efectivo.")
-    for orden in ORDEN.findall(texto):
+    ordenes = set(ORDEN.findall(texto))
+    for orden in ordenes:
         if orden not in datos["ordenes"]:
             raise ValueError("Orden ajena a la conciliación.")
     texto = ORDEN.sub("", texto)
     fechas = set(fecha.findall(texto))
     cambios = set(CAMBIO.findall(texto))
+    ejecutado = re.search(r"\b(?:ejecutad[ao]s?|se ejecuto|se ejecutaron|ejecutado_sin_cobertura_clp)\b", texto)
+    if ejecutado:
+        if (len(cambios) != 1 or ordenes
+                or re.search(r"\b(?:no (?:fue |esta |se ha )?ejecutad[ao]s?|no se ejecuto|no se ejecutaron)\b", texto)):
+            raise ValueError("Cita por separado un cambio con ejecución medida en Terreno.")
+        cambio = next(iter(cambios))
+        fuente = datos["fuentes"].get("ejecucion:" + cambio)
+        folios = {f.upper() for f in re.findall(r"\b(?:d\d+|e0\d+)\b", texto)}
+        if (not fuente or cambio not in datos.get(EJECUTADO, {}) or folios - {fuente["folio"].upper()}
+                or not re.search(r"\b(?:sin cobertura|descubiert[oa]|ejecutado_sin_cobertura_clp)\b", texto)):
+            raise ValueError("Comprueba el cambio, el folio de ejecución y el saldo sin cobertura al corte.")
     texto = CAMBIO.sub("", fecha.sub("", texto))
     cifras = numero.findall(texto)
     if not cifras:
+        if ejecutado:
+            raise ValueError("Cita el saldo ejecutado sin cobertura del cambio en CLP.")
         return None
     campos = [k for k, v in INDICADORES.items() if v in texto or k in texto]
     if "utilidad de origen" in texto:
         campos.append("utilidad_inicial_clp")
-    if not campos and ("descubierto" in texto or (cambios and re.search(r"\b(?:saldo|regularizar)\b", texto))):
+    if not campos and ("descubierto" in texto or EJECUTADO in texto
+                       or (cambios and re.search(r"\b(?:saldo|regularizar)\b", texto))):
         campos = ["descubierto_clp"]
     if len(campos) != 1 or fechas - {corte(datos, campos[0])}:
         raise ValueError("Identifica un concepto y su fecha de corte.")
@@ -208,8 +257,9 @@ def ruta_citada(texto, datos, numero, fecha):
         if len(cambios) != 1 or campos != ["descubierto_clp"]:
             raise ValueError("Separa el saldo del cambio de los totales de la obra.")
         cambio = cambios.pop()
-        ruta = "/regularizar_clp/" + cambio
-        valor = datos["regularizar_clp"].get(cambio)
+        campo = EJECUTADO if ejecutado else "regularizar_clp"
+        ruta = "/" + campo + "/" + cambio
+        valor = datos[campo].get(cambio)
     elif "utilidad_inicial_clp" in campos and re.search(r"\b(?:de la partida|de partida)\b", texto):
         raise ValueError("La utilidad inicial corresponde a la obra completa.")
     if (

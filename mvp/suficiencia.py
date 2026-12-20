@@ -102,11 +102,11 @@ def pertinente(meta, h, nombre):
         return False
     if meta.get("partida") and h.partida and meta["partida"].upper() != h.partida.upper():
         return False
-    if nombre == "conciliar_cambios" and h.indicador == "descubierto_clp":
+    if nombre == "conciliar_cambios" and h.indicador in ("descubierto_clp", cambios_contrato.EJECUTADO):
         pedidos = set(cambios_contrato.CAMBIO.findall(normalizar(meta["objetivo"])))
         if meta.get("identificador"):
             pedidos.add(normalizar(meta["identificador"]))
-        if pedidos != ({h.orden.lower()} if h.orden else set()):
+        if (pedidos or h.indicador == "descubierto_clp") and pedidos != ({h.orden.lower()} if h.orden else set()):
             return False
     unidades = {h.unidad}
     if h.unidad.startswith("clp/"):

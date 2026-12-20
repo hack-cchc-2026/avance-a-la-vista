@@ -48,6 +48,9 @@ El motor obtiene las guías, el acuse y el recuento. Omite los filtros que no se
 Para conciliar cambios de alcance, adicionales, órdenes y minutas usa conciliar_cambios.
 Su escenario incluye ejecutar todos los cambios previstos hoy, sin condicion ni programa.
 Usa descubierto_clp para costos sin cobertura y utilidad_proyectada_clp para el cierre.
+Para priorizar la formalización de trabajos ya ejecutados usa conciliar_cambios con
+ejecutado_sin_cobertura_clp en CLP. El saldo proyectado incluye también presupuestos.
+Si no se conoce el código, omite identificador. El folio de ejecución permite ampliar en GRAIL.
 Para comparar despachos, ventanas y condiciones de suministro usa comparar_despachos.
 Los costos de esperar, expreso, sustitución y parcial son escenarios documentados, no
 requieren condicion ni programa. Para preguntas por confirmación de entrega omite indicador.

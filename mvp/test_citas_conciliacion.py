@@ -3,6 +3,7 @@ import unittest
 from unittest.mock import patch
 
 import harness
+import cambios_contrato
 import test_cambios_contrato as cambios
 import test_despachos as despachos
 import test_estado_pago as pago
@@ -140,6 +141,52 @@ class Citas(unittest.TestCase):
                       texto.replace("**3**", "**11**"), texto.replace("2030-06-19", "2030-06-20")):
             with self.subTest(falsa=falsa), self.assertRaises(ValueError):
                 harness.verificar(falsa, self.fuentes)
+
+    def test_obra_ejecutada_exige_bitacora_y_saldo_del_mismo_cambio(self):
+        filas = cambios.expediente()[:10]
+        datos = cambios.calcular(filas)
+        self.assertEqual(datos["ejecutado_sin_cobertura_clp"], {"cc-3": 47_000_000})
+        fuente = {"1": dict(codigo="CC", datos=datos)}
+        texto = "CAM, 2030-06-16. CC-3 ejecutado sin cobertura por 47000000 CLP según D04 [E1]."
+        hechos = {}
+        harness.verificar(texto, fuente, hechos)
+        self.assertEqual(hechos["1"][0]["folio"], "D04")
+        for antes, despues in (
+            ("CC-3", "CC-4"), ("D04", "D05"), ("06-16", "06-17"), ("47000000", "62000000"),
+            ("ejecutado", "no ejecutado"), ("CLP", "UF"), ("CC-3", "OC-01 y CC-3"),
+            ("CC-3 ejecutado", "CC-2 ejecutado"), ("47000000 CLP", ""),
+        ):
+            with self.subTest(despues=despues), self.assertRaises(ValueError):
+                harness.verificar(texto.replace(antes, despues), fuente)
+        for anterior, reemplazo in (("CC-3", "CC-2"), ("CC-3", "CC-4")):
+            importe = datos["regularizar_clp"][reemplazo.lower()]
+            with self.assertRaises(ValueError):
+                harness.verificar(texto.replace(anterior, reemplazo).replace("47000000", str(importe))
+                                  .replace(" según D04", ""), fuente)
+
+    def test_cambiar_la_medicion_y_la_orden_ajusta_solo_el_saldo_ejecutado(self):
+        filas = cambios.expediente()[:10]
+        original = filas[3]["texto"]
+        for reemplazo in ("No se ejecutaron", "Se proyecta que se ejecutarán", "Propuesta. Se ejecutaron",
+                          "Versión histórica. Se ejecutaron", "Se ejecutaron si se aprueba"):
+            filas[3]["texto"] = original.replace("Se ejecutaron", reemplazo)
+            with self.subTest(reemplazo=reemplazo):
+                self.assertFalse(cambios.calcular(filas).get("ejecutado_sin_cobertura_clp"))
+        filas[3].update(texto=original.replace("47.000.000", "55.000.000"), asunto="Terreno · bitácora CC-17")
+        orden = cambios.expediente()[11]
+        orden["texto"] = orden["texto"].replace("áreas comunes CC-2", "instalaciones CC-17")
+        parcial = cambios.calcular(filas + [orden])
+        self.assertEqual(parcial["ejecutado_sin_cobertura_clp"], {"cc-17": 15_000_000})
+        self.assertEqual(parcial["fuentes"]["ejecucion:cc-17"]["folio"], "D04")
+        hechos = {}
+        harness.verificar("CC-17 ejecutado sin cobertura de 15000000 CLP [E1].",
+                          {"1": dict(codigo="CC", datos=parcial)}, hechos)
+        enlaces = cambios_contrato.fuentes_citadas(parcial, hechos["1"])
+        self.assertEqual({f["folio"] for f in enlaces}, {"D04", "E02"})
+        orden["texto"] = orden["texto"].replace("40.000.000", "55.000.000")
+        self.assertFalse(cambios.calcular(filas + [orden])["ejecutado_sin_cobertura_clp"])
+        filas[3].update(restringida=True)
+        self.assertNotIn("ejecutado_sin_cobertura_clp", cambios.calcular(filas))
 
     def test_traslado_con_despacho_y_acuse_exige_recepcion_real(self):
         texto = ("Traslado conciliado de 8 t con despacho firmado y acuse de recepción [E2].\n"
