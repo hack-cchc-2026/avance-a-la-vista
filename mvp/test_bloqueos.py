@@ -8,6 +8,7 @@ import bloqueos
 import gateway
 import harness
 import herramienta_grail
+import supervisor_grail
 from test_harness import conforme, fin, llamadas, peticion
 from test_suficiencia import memoria, meta, plan
 
@@ -46,6 +47,43 @@ class Recuperar(unittest.TestCase):
     def avisos(self):
         return [e["datos"] for e in self.eventos if e["tipo"] == "bloqueo"]
 
+    @patch("supervisor_grail.habilitado", None)
+    def test_memoria_desactivada_no_espera_ni_oculta_el_motivo(self):
+        supervisor_grail.configurar(False)
+        self.leer.return_value = memoria(estado="pendiente")
+        r = self.ejecutar(plan(META), conforme(), buscar("x"), fin("No hubo personal [E1]."))
+        self.espera.assert_not_called()
+        self.assertEqual(self.leer.call_count, 1)
+        self.assertEqual(self.avisos()[0]["codigo"], "memoria_desactivada")
+        self.assertEqual(r["suficiencia"][0]["estado"], "memoria_desactivada")
+        self.assertIn("Memoria documental desactivada", r["texto"])
+        self.assertNotRegex(r["texto"], "Sincronización pendiente|No hubo personal")
+        self.assertTrue(r["pasos"][0]["datos"]["GRAIL"]["memoria_desactivada"])
+
+    @patch("supervisor_grail.habilitado", False)
+    def test_desactivada_conserva_lecturas_y_distingue_escritura_real(self):
+        parcial = dict(OCHO, pendientes=1, estado="parcial")
+        for rol in ("buscar_grail", "reconstruir_actas", "conciliar_inventario", "consultar_avance_corte", "consultar_parte_personal"):
+            self.assertEqual(bloqueos.clasificar(rol, memoria(estado="pendiente")), "memoria_desactivada")
+        self.assertEqual(bloqueos.clasificar("buscar_grail", parcial), "memoria_desactivada")
+        self.assertEqual(bloqueos.clasificar("buscar_grail", dict(parcial, escribiendo=True)), "sincronizacion")
+        self.assertIsNone(bloqueos.clasificar("buscar_grail", OCHO))
+        self.assertIsNone(bloqueos.clasificar("cierre", {"pendientes": 1}))
+        self.assertEqual(bloqueos.clasificar("buscar_grail", dict(parcial, filtrado=True)), "filtrado")
+
+    @patch("supervisor_grail.habilitado", False)
+    def test_memoria_desactivada_permite_confirmar_con_el_cierre(self):
+        self.leer.return_value = memoria(estado="pendiente")
+        r = self.ejecutar(
+            plan(dict(META, herramientas=["buscar_grail", "cierre"])),
+            conforme(), buscar("x"), llamadas(peticion("c", "cierre")), fin("8 personas [E2]."),
+        )
+        self.espera.assert_not_called()
+        self.assertEqual(self.avisos()[0]["alternativas"], ["cierre"])
+        self.assertEqual(r["suficiencia"][0]["estado"], "confirmada")
+        self.assertEqual(r["referencias"], ["E2"])
+
+    @patch("supervisor_grail.habilitado", True)
     def test_sincronizacion_reintenta_una_vez_y_conserva_pares(self):
         self.leer.side_effect = [memoria(estado="pendiente"), OCHO]
         r = self.ejecutar(plan(META), conforme(), buscar("x", entidad="P165"), RESPUESTA, max_acciones=2)

@@ -330,7 +330,7 @@ async function probar() {
     await btn('Adjuntar en el chat').waitFor()
     const explorador = p.getByRole('region', { name: 'Explorar GRAIL' })
     if (process.env.GRAIL !== 'SI') {
-      const inactiva = explorador.getByText(/Sincronización inactiva/)
+      const inactiva = explorador.getByRole('status').filter({ hasText: /Memoria documental desactivada/ })
       await inactiva.waitFor()
       await p.route('**/api/version', (r) => r.fulfill({ status: 503, json: {} }), { times: 1 })
       await p.evaluate(() => window.dispatchEvent(new Event('online')))
@@ -343,7 +343,7 @@ async function probar() {
     await explorador.getByText('Programación original', { exact: true }).waitFor()
     await explorador.getByRole('button', { name: 'Consultar evidencias' }).click()
     await explorador.locator('.gr-hallazgos').waitFor()
-    if (process.env.GRAIL !== 'SI') await explorador.getByText(/Verificación pendiente/).waitFor()
+    if (process.env.GRAIL !== 'SI') await explorador.locator('.gr-hallazgos').getByText('Memoria documental desactivada').waitFor()
     await captura('05-GRAIL')
     // Conservar partida y versión al avanzar o volver por páginas de distinto tamaño.
     const consultas = []
