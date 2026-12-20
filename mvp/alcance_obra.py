@@ -43,8 +43,9 @@ Para balances de materiales, conciliar_inventario ya cruza las actas de la parti
 Usa salida_patio para el total que salió, previsto para la cubicación con merma admisible,
 exceso_inicial para lo que excede lo previsto y pendiente para la diferencia sin aclarar
 con el respaldo vigente. Al evaluar si un recuento resuelve la diferencia usa pendiente.
-Para evaluar una baja usa conciliar_inventario con el saldo pendiente y el control_baja
-del balance. Contrasta la cantidad consultada con exceso_inicial si procede. Investiga
+Para evaluar una baja usa conciliar_inventario con los indicadores pendiente para el saldo
+y control_baja para la regla administrativa, sin unidad. Contrasta la cantidad consultada
+con exceso_inicial si procede. Investiga
 la identidad de un autorizante solo si se solicita. Una recomendación no ejecuta una baja.
 Usa la unidad física de la ficha para cantidades de esa partida. Si la desconoces omite unidad.
 Reserva pendiente_antes_traslados para una solicitud explícita de ese subtotal. Si todavía falta

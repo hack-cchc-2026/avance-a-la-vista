@@ -28,6 +28,8 @@ INDICADORES = {
 
 def origenes(datos, campo):
     roles = INDICADORES.get(campo)
+    if campo == "control_baja":
+        roles = ("criterio",)
     if campo == "saldo_inicial" and "inicio" not in datos["fuentes"]:
         roles = ("recepcion",)
     return [f for rol, f in datos["fuentes"].items() if not roles or rol.split("_")[0] in roles]

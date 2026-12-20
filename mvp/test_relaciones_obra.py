@@ -40,6 +40,9 @@ class BajaInventario(unittest.TestCase):
                          ["exceso_inicial", "adicional", "segregado", "pendiente", "control_baja"])
         self.assertEqual(hechos[-1]["folio"], "D10")
         self.assertEqual(hechos[-1]["relacion"], "control_baja")
+        verificar("INV", self.d, "Saldo pendiente de 11 t [E1]. ¿Quién puede autorizar la baja?")
+        with self.assertRaises(ValueError):
+            verificar("INV", self.d, "Saldo pendiente de 11 t [E1]. Autoriza la baja.")
         nuevo = inv.calcular([*self.filas, inv.SALIDA, inv.ACUSE])
         with self.assertRaises(ValueError):
             verificar("INV", nuevo, texto)
@@ -64,7 +67,7 @@ class Cambios(unittest.TestCase):
         self.filas = cc.expediente()
         self.d = cc.calcular(self.filas)
 
-    def test_la_bitacora_no_efectua_un_pago_por_el_numero_del_cambio(self):
+    def test_el_numero_del_cambio_no_es_una_cantidad_pagada(self):
         texto = ("CC-3, folio D04. No consta una orden de cambio firmada y la bitácora "
                  "no acredita una fecha de pago [E1].")
         fila = acta("D04", partida="CAM", contenido=self.filas[3]["texto"])
@@ -75,6 +78,8 @@ class Cambios(unittest.TestCase):
             self.assertEqual((h["indicador"], h["orden"], h["folio"]), ("sin_orden_firmada", "CC-3", "D04"))
             if codigo == "CC":
                 self.assertEqual(folios(cambios_contrato, datos, [h]), {"D04"})
+            verificar(codigo, datos, "CC-3 no tiene orden firmada y la bitácora D04 "
+                      "no permite confirmar una fecha de pago [E1].")
             for a, b in (("CC-3", "CC-4"), ("D04", "D05"), ("No consta", "Consta"),
                          ("no acredita una fecha de pago", "acredita una fecha de pago"),
                          ("no acredita una fecha de pago", "se pagará el 2030-06-16"),
@@ -214,6 +219,11 @@ class Despachos(unittest.TestCase):
         self.assertEqual((hecho["indicador"], hecho["valor"], hecho["unidad"]),
                          ("atraso_parcial_dias", "2", "dias"))
         self.assertEqual(folios(despachos, datos, [hecho]), {"E02"})
+        verificar("DS", datos, texto.replace("si se cumple", "siempre que se cumpla"))
+        sin_tarifa = ds.calcular([dict(f, restringida=True) if f["folio"] == "D03" else f
+                                  for f in self.filas[:12]])
+        self.assertNotIn("parcial_clp", sin_tarifa)
+        verificar("DS", sin_tarifa, texto)
         balance = self.filas[11]
         balance["texto"] = balance["texto"].replace("dos días", "seis días")
         balance["folio"] = "E14"

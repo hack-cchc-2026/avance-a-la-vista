@@ -299,11 +299,11 @@ def fuentes_citadas(datos, hechos):
     return [f for clave, f in fuentes.items() if clave in claves]
 
 
-_PLAZO_PAGO = re.compile(r"\b(?:fecha|plazo)(?: (?:ni|o) (?:fecha|plazo))? de (?:pago|cobro)\b")
-_FALTA_FIRMA = re.compile(r"\b(?:no consta|no hay|sin|falta) (?:una |la )?orden (?:de cambio )?firmada\b")
+_PLAZO_PAGO = re.compile(r"\b(?:fecha|plazo|vencimiento)(?: (?:ni|o) (?:fecha|plazo))? de (?:pago|cobro)\b")
+_FALTA_FIRMA = re.compile(r"\b(?:no consta|no hay|no tiene|sin|falta) (?:una |la )?orden (?:de cambio )?firmada\b")
 _SIN_FECHA = re.compile(
-    r"\b(?:sin|no (?:hay|consta|fija|establece|acredita|documenta|indica|incluye|"
-    r"se puede confirmar|se puede determinar|puedo confirmar|permite confirmar)) (?:una |la )?"
+    r"\b(?:sin|no (?:hay|tiene|consta|fija|establece|acredita|documenta|indica|incluye|"
+    r"(?:se puede|puedo|permite) (?:confirmar|acreditar|determinar|fijar|establecer))) (?:una? |la |el )?"
     + _PLAZO_PAGO.pattern)
 
 
@@ -313,11 +313,12 @@ def limite_pago(texto, numero, fecha):
     if not cambios or not _PLAZO_PAGO.search(texto):
         return
     resto = _SIN_FECHA.sub(" ", _FALTA_FIRMA.sub(" ", texto))
-    # Solo se permite una fecha rotulada como corte en la misma cita.
-    resto = re.sub(r"\bcorte(?: al| del)?\s*:?\s*" + fecha.pattern, " ", resto)
+    # El encabezado puede fechar la partida o el corte, nunca el pago.
+    resto = re.sub(r"\b(?:corte(?: al| del)?|partida [\w-]+ al)\s*:?\s*" + fecha.pattern, " ", resto)
     if (len(cambios) != 1 or not _SIN_FECHA.search(texto) or not _FALTA_FIRMA.search(texto)
+            or ORDEN.search(texto) or REVISION.search(texto)
             or numero.search(CAMBIO.sub("", resto))
-            or re.search(r"\b(?:pag\w*|cobr\w*|firmad[ao]|aprobad[oa]|abono|transferencia|"
+            or re.search(r"\b(?:pag\w*|cobr\w*|firmad[ao]|aprobad[oa]|autorizad[oa]|abono|transferencia|"
                          r"vencimiento|importe|clp|no es cierto|es falso)\b", resto)):
         raise ValueError("Cita un solo cambio, la falta de orden firmada y el límite de la bitácora "
                          "para acreditar una fecha de pago. Separa el corte y los importes.")
@@ -329,8 +330,7 @@ def ruta_citada(texto, datos, numero, fecha):
     if datos.get("estado") != "conciliado":
         raise ValueError("Sin conciliación vigente.")
     if cambio := limite_pago(texto, numero, fecha):
-        if (cambio not in datos.get("sin_orden_firmada", {}) or set(fecha.findall(texto)) - {datos["corte"]}
-                or ORDEN.search(texto) or REVISION.search(texto)):
+        if cambio not in datos.get("sin_orden_firmada", {}) or set(fecha.findall(texto)) - {datos["corte"]}:
             raise ValueError("La bitácora del cambio no respalda esa conclusión al corte.")
         return "/sin_orden_firmada/" + cambio
     # La cautela sobre el alcance de una orden no niega el requisito de firma.

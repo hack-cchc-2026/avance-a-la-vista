@@ -28,8 +28,8 @@ _CONCEPTOS = {
 }
 _ATRIBUCION = re.compile(
     r"\b(?:sustraccion|hurto|robo|sustrajeron|sustrajo|hurtaron|robaron|robadas?|sustraid[ao]s?|"
-    r"perdida (?:real|confirmada|comprobada)|merma (?:real|medida|efectiva)|autoriz(?:o|a|ada|ar|amos) (?:(?:la|una) )?baja|"
-    r"(?:procede|aprueb[ao]|aprobar|aprobamos|autoriza[nr]?) (?:la |una )?baja|"
+    r"perdida (?:real|confirmada|comprobada)|merma (?:real|medida|efectiva)|"
+    r"(?:procede|aprueb[ao]|aprobar|aprobamos|autoriz(?:o|a|ada|ar|an|amos)) (?:la |una )?baja|"
     r"baja (?:esta |queda |fue )?(?:autorizada|aprobada)|(?:son|fueron) dos envios|"
     r"(?:dar|da|debe darse|doy) de baja|(?:cerrar|cierro|cierra) la auditoria)\b")
 _NEGACION = re.compile(
@@ -71,10 +71,10 @@ def _control_baja(frase, datos, mencionados):
     if not re.search(r"\bregistr(?:ar|a|en|es|amos) (?:las )?perdidas\b", frase):
         return False
     if (not datos.get("control_baja") or mencionados - {datos["fuentes"]["criterio"]["folio"].lower()}
-            or not re.search(r"\b(?:revisar|revisa|verificar|verifica) (?:los )?movimientos externos y "
+            or not re.search(r"\b(?:revisar|revisa|verificar|verifica|comprobar) (?:los )?movimientos externos y "
                              r"(?:la )?segregacion\b", frase)
             or not re.search(r"\b(?:antes de registrar (?:las )?perdidas|no registrar perdidas antes de revisar)\b", frase)
-            or re.search(r"\b(?:sin|innecesari[ao]|ya|no (?!registrar perdidas antes de))", frase)):
+            or re.search(r"\b(?:sin|innecesari[ao]|ya|no(?! registrar perdidas antes de))\b", frase)):
         raise ValueError("Verifica el control previo a registrar pérdidas y cita el acta administrativa.")
     return True
 
@@ -203,6 +203,9 @@ def indicadores(texto, datos, patron_numero, patron_fecha):
         numeros = list(patron_numero.finditer(frase))
         if not numeros:
             continue
+        if re.search(r"\bbaja\b", frase) and not re.search(r"\b(?:exceso|diferencia|saldo|pendiente)\b", frase):
+            raise ValueError("Separa la recomendación de baja de las cifras. Distingue el exceso inicial "
+                             "del saldo pendiente y cita cada medida con su unidad.")
         if re.search(r"\b(?:miles|millones?|mil|usd|eur|no quedan?|no es de|no se recibieron)\b|%", frase):
             raise ValueError("Usa cifras enteras del inventario con su unidad o CLP, sin abreviar ni negar la cifra.")
         vistos = set()
