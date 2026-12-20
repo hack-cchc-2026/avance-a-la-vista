@@ -168,9 +168,15 @@ def capacidades(db, panel, recuerdos, anterior, vigente=lambda: None):
 
     c, estado = panel["calculo"], panel["estado"]
     def cierre():
+        comparacion = panel["investigacion"].get("comparacion")
+        condicion = {}
+        if comparacion and len(estado["checks"]) < len(panel["condiciones"]):
+            base = next(x for x in c["escenarios"] if x["id"] == comparacion["base"])
+            condicion = dict(estado_dotacion="Escenario por respaldar. La utilidad es hipotética, no está aprobada.",
+                             utilidad_base_clp=base["utilidad"], personas_base=base["personas"])
         return {k:c[k] for k in ("obra","corte","objetivo","entrega","atraso","criticas","costo","utilidad",
                                   "extension","personas","promesa","margen")} | {
-            **tarifa(), "sintetico":True, "moneda":"CLP", "version":panel["version"],
+            **condicion, **tarifa(), "sintetico":True, "moneda":"CLP", "version":panel["version"],
             "condiciones_pendientes":[v for k,v in panel["condiciones"].items() if k not in estado["checks"]]}
     def evaluar_promesa():
         datos = cierre()
@@ -200,6 +206,7 @@ def capacidades(db, panel, recuerdos, anterior, vigente=lambda: None):
         "consultar_indice": Herramienta("Índice experimental de plazo de la promesa abierta en la demo. Indicador: indice.",
             dict(partida=dict(type="string",maxLength=32)), ("partida",), pronostico, "I07"),
         "cierre": Herramienta("Cierre vigente de obra, contrato, costos, plazo y restricciones pendientes. "
+                              "Si hay estado_dotacion, identifica la utilidad como escenario por respaldar y separa la base. "
                               "Indicadores: corte, objetivo, entrega, atraso, costo, utilidad, extension, personas, margen, " + TARIFA + ".",
                              {}, (), cierre, "C01"),
         "buscar_grail": herramienta_grail.demo(db, panel, vigente),
