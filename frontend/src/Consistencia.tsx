@@ -57,8 +57,10 @@ function Comparacion({ informes }: { informes: Informe[] }) {
   const [detalle, verFases] = useState(false)
   const columnas = detalle ? fases : resumen
   const grupos = ['categorias', 'tareas'] as const
-  const muestras = new Set(informes.map(i =>
-    i.tareas.map(f => f.nombre + ':' + f.intentos).sort().join('|')))
+  const muestras = new Set(informes.map(i => i.tareas
+    .filter(f => !seleccion.startsWith('tareas/') || seleccion === 'tareas/' + f.nombre)
+    .map(f => f.nombre + ':' + f.intentos).sort().join('|')))
+  const mixto = new Set(informes.map(i => i.modo)).size > 1
   const nombres = (grupo: typeof grupos[number]) =>
     [...new Set(informes.flatMap(i => i[grupo].map(f => f.nombre)))]
   function fila(i: Informe) {
@@ -90,8 +92,9 @@ function Comparacion({ informes }: { informes: Informe[] }) {
           <button type="button" aria-pressed={detalle} onClick={() => verFases(true)}>Por fase</button>
         </div>
       </div>
-      {muestras.size > 1 && <p className="ia-eval-aviso">
-        Los informes difieren en las tareas o el número de intentos. Revisa esos datos antes de comparar.
+      {(mixto || muestras.size > 1) && <p className="ia-eval-aviso">
+        {mixto && 'Solo las filas de proveedor real miden el rendimiento del modelo. Las simulaciones comprueban el flujo local. '}
+        {muestras.size > 1 && 'Los informes difieren en las tareas o el número de intentos. Revisa esos datos antes de comparar.'}
       </p>}
       <table aria-label={detalle ? 'Éxito por fase' : 'Resultados por modelo y estrategia'}>
         {seleccion !== 'total' && <caption>{seleccion.slice(seleccion.indexOf('/') + 1)}</caption>}

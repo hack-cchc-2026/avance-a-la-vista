@@ -81,6 +81,7 @@ async function probar() {
     const local = comparacion.locator('tbody tr').filter({ hasText: 'qa-local' })
     await remoto.getByText('4 de 10').waitFor()
     await comparacion.getByText(/Los informes difieren/).waitFor()
+    await comparacion.getByText(/Solo las filas de proveedor real/).waitFor()
     assert.match(await remoto.innerText(), /Proveedor real/)
     assert.match(await remoto.innerText(), /1 del proveedor/)
     assert.match(await remoto.innerText(), /0,0068/)
