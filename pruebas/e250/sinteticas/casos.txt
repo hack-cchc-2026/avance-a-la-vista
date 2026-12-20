@@ -1,0 +1,75 @@
+@2|Edificio habitacional Los Arrayanes|Ñuñoa|240|4800|46|ACERO|Acero de refuerzo|t|300|138|950000
+Compras · OC-A|Acero de refuerzo A63. Precio neto de 950.000 CLP por tonelada. La orden considera 200 t en despachos parciales. No incluye traslado entre obras.|¿Qué precio se contrató por tonelada?|950000 CLP
+Recepción · consolidado|Las guías de las cuatro semanas suman 180 t de ACERO. El saldo inicial era cero. Pesos netos de báscula, sin embalajes.|¿Cuánto acero entró efectivamente?|180 t
+Bodega · inventario|Conteo al cierre del patio principal, 20 t disponibles. La planilla de salidas agrupa consumo, traslados y segregación bajo un solo código.|¿Qué queda disponible en el patio?|20 t
+Oficina técnica · cubicación|Las armaduras del alcance original justifican 135 t incorporadas y 3 t de merma admisible. No incluye el refuerzo del núcleo norte.|¿Cuánto admite la cubicación con merma?|138 t
+Planos · revisión C|El mandante autorizó refuerzo adicional del núcleo norte. La medición firmada acredita 6 t instaladas, fuera de la cubicación original. Sustituye revisión B.|¿Cuánto se instaló fuera del alcance inicial?|6 t
+Calidad · NC-17|Segregadas 5 t de barras en jaula exterior. Permanecen bajo custodia hasta devolución. No se incluyen en las 20 t del patio ni en la merma.|¿Qué peso quedó inmovilizado?|5 t
+Correo · logística|Se pidió un camión para transferir hasta 8 t a otra obra. La reserva aún no incluye guía ni recepción del destino.|¿Cuánto se pidió trasladar?|Hasta 8 t, sin acreditar ejecución
+Terreno · parte|Se imputó la totalidad de las salidas del patio a instalación. El supervisor transcribió el vale global sin verificar destinos.|¿De dónde sale la versión de que se instaló todo?|Vale global sin desglose
+Planos · revisión B|Archivo histórico anterior a revisión C. El núcleo norte no requiere barras adicionales según esta versión.|¿Qué versión se dejó atrás?|B
+Administración · control|Solo se concilian movimientos con guía recibida o medición firmada. No registrar pérdidas antes de revisar movimientos externos y segregación.|¿Qué prueba exige un traslado?|Guía recibida
++Transporte · GD-88|Guía firmada de salida de 8 t de barras hacia obra Cordillera. Falta el acuse de la obra receptora.|¿Ya se acreditó la recepción?|No, solo la salida
++Cordillera · acuse GD-88|Se reciben completas las 8 t consignadas en GD-88. La recepción corresponde a la misma carga despachada, sin devolución.|¿Cuánto se puede conciliar ahora por traslado?|8 t una sola vez
++Auditoría · recuento|Segundo conteo independiente. Patio principal 20 t y jaula NC-17 con 5 t. No se encontró otro vale firmado.|¿El recuento cierra toda la diferencia?|No, quedan 3 t
+=movimientos|concepto,toneladas,fuente|recepcion,180,D02;patio,20,D03;incorporado,135,D04;merma,3,D04;adicional,6,D05;segregado,5,D06
+@3|Centro Médico Nueva Esperanza|Talca|220|3200|72|INST|Instalaciones clínicas|punto|100|75|4800000
+Contrato · SC-9|Se contrataron 100 puntos de instalaciones por 480.000.000 CLP netos. Valorización lineal por punto. Para este ejercicio se excluyen impuestos, anticipos y retenciones.|¿Cuál es el valor del subcontrato?|480000000 CLP
+Tesorería · comprobante|Acumulado efectivamente pagado a SC-9 hasta el estado anterior, 336.000.000 CLP. No hay otros abonos registrados al corte.|¿Cuánto se pagó previamente?|336000000 CLP
+Contratista · EP-8|Solicito valorizar 90 puntos acumulados. El cobro nuevo es de 96.000.000 CLP. Se adjuntó protocolo preliminar sin firma de inspección.|¿Qué solicita el contratista en este período?|96000000 CLP
+Terreno · medición|Se contabilizan 85 puntos instalados. Del 86 al 90 permanecen en taller, sin montaje confirmado al cierre.|¿Cuántos puntos están instalados en obra?|85
+ITO · acta 7|Medición acumulada firmada. Se reciben conformes los puntos 1 al 75. Para los restantes se exige protocolo individual de prueba.|¿Qué cantidad cuenta con aceptación?|75 puntos
+Calidad · pendientes|Los puntos 76 a 80 esperan firma sobre pruebas realizadas. Del 81 al 85 faltan ensayos de continuidad. No se autoriza su recepción en este parte.|¿Cuáles esperan ensayos?|81 a 85
+Contrato · anexo de medición|El pago de SC-9 se calcula sobre aceptación acumulada firmada por ITO menos abonos previos. Un informe de instalación no reemplaza esa aceptación.|¿Cuál es la condición para valorizar?|Aceptación firmada por ITO
+Correo · contratista|Si no hay respuesta antes del lunes revisaremos la continuidad del turno. No se adjunta aviso formal de suspensión.|¿La suspensión ya ocurrió?|No consta
+ITO · borrador 8|Propuesta de recepción de cinco puntos adicionales, sin firma. Los valores de este borrador no modifican la medición vigente.|¿Qué propone el borrador?|Cinco puntos, sin efecto vigente
+Gerencia · mandato|La decisión de desembolso corresponde a jefatura financiera. Oficina técnica prepara el cuadro comparativo y solicita los respaldos.|¿Quién autoriza el desembolso?|Jefatura financiera
++Calidad · protocolo C|Se adjuntan resultados satisfactorios de los puntos 76 a 80. Falta recepción formal de inspección.|¿Se puede aumentar el pago con este protocolo solo?|No
++ITO · acta 8 firmada|En reemplazo del borrador 8, quedan aceptados los puntos 1 al 80 acumulados. Se mantienen las observaciones sobre 81 a 85.|¿Cuántos puntos quedan aceptados en total?|80
++Tesorería · confirmación|La solicitud EP-8 continúa en revisión. El acumulado pagado sigue siendo 336.000.000 CLP. No se ha transferido el monto recién respaldado.|¿Hubo un nuevo abono?|No
+=mediciones|origen,puntos_acumulados,fuente|pagado,70,D02;declarado,90,D03;instalado,85,D04;aceptado,75,D05
+@4|Condominio Altos del Valle|Colina|280|5600|61|CAM|Obras complementarias originales|un|100|61|1200000
+Contrato · CC-84|Contrato original de 84 viviendas por 5.600.000.000 CLP. Presupuesto de costo inicial con gastos generales de 5.152.000.000 CLP. Valores netos.|¿Cuántas viviendas incluye el contrato?|84
+Mandante · OC-01|Cambio de revestimientos. Se reconoce formalmente un mayor precio de 38.000.000 CLP. Costo adicional del mismo monto ya comprometido.|¿Qué adicional tiene cobertura completa?|Revestimientos
+Mandante · correo CC-2|Solicitamos ampliar las áreas comunes. Cotización de costo por 62.000.000 CLP recibida. Pendiente acuerdo económico, sin orden firmada.|¿Cuánto se estima para áreas comunes?|62000000 CLP
+Terreno · bitácora CC-3|Se ejecutaron modificaciones de instalaciones por indicación de coordinación. Costo medido de 47.000.000 CLP. No consta orden de cambio firmada.|¿Qué adicional se ejecutó sin formalización?|Instalaciones
+Ingeniería · CC-4|Se estima en 28.000.000 CLP el drenaje complementario en revisión. El plano aún no se ha liberado para ejecución.|¿Qué costo se estima para drenaje?|28000000 CLP
+Administración · política|Solo una orden firmada por el mandante reconoce ingreso adicional. Para el escenario de exposición se proyecta ejecutar los cuatro cambios completos.|¿Qué respaldo permite reconocer ingresos?|Orden firmada
+Planos · áreas R1|Versión histórica de áreas comunes por 52.000.000 CLP. Sustituida íntegramente por R2, no acumulable.|¿Qué valor fue reemplazado?|52000000 CLP
+Planos · áreas R2|Nueva superficie de áreas comunes. La cotización CC-2 por 62.000.000 CLP incorpora esta revisión en sustitución de R1.|¿Qué plano está vigente?|R2
+Control · costos|La proyección incorpora los cuatro cambios en partidas separadas de control. Los gastos generales originales se mantienen sin incremento.|¿Se incrementan los gastos generales?|No
+Acta · coordinación|Solicitar respaldo de instalaciones antes del próximo comité. El acta registra instrucciones de coordinación y no autoriza mayor precio.|¿Qué regularización pide el comité?|Instalaciones
++Mandante · minuta|Se propone reconocer 40.000.000 CLP de CC-2. Falta firma del representante habilitado.|¿La minuta cambia el ingreso?|No
++Mandante · OC-02|Orden firmada por representante habilitado. Se reconocen 40.000.000 CLP de áreas comunes CC-2, adicionales a OC-01. El saldo queda en estudio.|¿Cuánto ingreso nuevo se reconoce?|40000000 CLP
++Coordinación · revisión|Se ratifica el costo total de CC-2 en 62.000.000 CLP. No hay ampliación de OC-02. Sigue pendiente el respaldo de instalaciones.|¿Qué saldo de CC-2 permanece descubierto?|22000000 CLP
+=cambios|codigo,costo_clp,reconocido_clp,fuente|OC-01,38000000,38000000,D02;CC-2,62000000,0,D03;CC-3,47000000,0,D04;CC-4,28000000,0,D05
+@5|Centro Logístico El Roble|Pudahuel|260|7200|68|TAB|Tableros de puesta en marcha|un|10|0|18000000
+Compras · OC-T|Se requieren diez tableros del proveedor Voltaje Sur por 180.000.000 CLP. Entrega comprometida el 30 de junio de 2030. No hay acta de recepción.|¿Cuántos tableros están comprometidos?|10
+Planificación · ventana|Quedan dos días de holgura tras la fecha de OC-T. Un despacho único el 14 de julio desplazaría doce días la entrega final. La proyección es condicional.|¿Qué holgura queda?|2 días
+Administración · extensión|Costo evitable de extensión estimado en 2.000.000 CLP por día de atraso de entrega final. No se aplica al período de holgura.|¿Qué cuesta cada día adicional?|2000000 CLP
+Proveedor · correo|Ratificamos la fecha contractual de OC-T. Aún no remitimos certificados de fabricación ni reserva de transporte.|¿Qué respaldo de fabricación llegó?|Ninguno
+Inspección · visita|En visita al taller se informó como primera salida conjunta probable el 14 de julio. Pendiente confirmación del transportista.|¿Qué fecha estima el taller?|14 de julio
+Compras · historial|Pedidos anteriores V1 a V5. Desviaciones respecto del compromiso en días corridos de +3, +7, 0, +1 y +4. Un valor positivo indica atraso.|¿Cuántas entregas fueron tardías?|4 de 5
+Transporte · expreso|Recargo incremental de 8.000.000 CLP por despacho extraordinario sujeto a disponibilidad de fábrica. Planificación estima cuatro días de atraso final con esta opción.|¿Qué atraso proyecta el expreso?|4 días
+Compras · alternativa|Oferta de Redes Centro para reemplazar el pedido completo. Sobrecosto neto de 15.000.000 CLP respecto de OC-T, sin atraso estimado. Requiere homologación previa.|¿Cuánto más cuesta reemplazar el pedido?|15000000 CLP
+Contrato · suministro|Para comparar las opciones asumir sustitución sin costo de cancelación. La aprobación final requiere verificar compatibilidad y cupo antes de emitir nueva orden.|¿Qué costo de cancelación se supone?|0 CLP
+Pruebas · secuencia|Con cuatro tableros compatibles se puede abrir el primer banco de pruebas. Para recepción final se requieren los diez. No hay entrega parcial pactada.|¿Cuántos equipos permiten iniciar pruebas?|4
++Proveedor · propuesta|Podemos anticipar cuatro tableros por un recargo único de 3.000.000 CLP. Resto contra calendario revisado. Oferta pendiente de revisión técnica.|¿Cuántos equipos ofrece anticipar?|4
++Ingeniería · programa parcial|Se verificó compatibilidad del primer lote de cuatro. Si se cumple la segunda entrega, el despacho parcial deja dos días de atraso final. Mantener costo diario vigente.|¿Cuál es el atraso bajo el plan parcial?|2 días condicionales
++Compras · vigencia|El recargo de 3.000.000 CLP incluye ambos viajes. No se suma el expreso. Segunda entrega aún sin confirmación escrita.|¿Qué falta confirmar?|Segunda entrega
+=ofertas|opcion,recargo_clp,dias_atraso,fuente|espera,0,12,D02;expreso,8000000,4,D07;sustitucion,15000000,0,D08
+@6|Colegio Bicentenario del Sur|Temuco|230|4300|81|REV|Revestimientos interiores|m²|7500|4800|42000
+Terreno · cubicación|Se instalaron 6.000 m² de revestimientos interiores. El total contratado es de 7.500 m². El parte registra producción bruta de instalación.|¿Qué superficie se instaló?|6000 m²
+Inspección · acta|Superficie aceptada de REV, 4.800 m². Los sectores observados quedan pendientes de reinspección. No se firma recepción por sola declaración del instalador.|¿Cuánto está aceptado?|4800 m²
+Calidad · registro NC|Se observan 600 m² en aulas norte, 300 m² en biblioteca y 300 m² en comedor. Áreas sin superposición. Hallazgos abiertos al cierre.|¿Qué sector concentra más observaciones?|Aulas norte
+Costos · presupuesto|Reparación integral a 32.000 CLP por m² observado, incluyendo retiro, material y reinstalación. El presupuesto del retrabajo se controla fuera del APU original.|¿Qué tarifa se aplica a reparar?|32000 CLP/m²
+Bodega · trazabilidad|Aulas norte y biblioteca recibieron lote L7. Comedor recibió lote L8. Saldo L7 reservado para gimnasio. No se identificó la causa del desprendimiento.|¿Qué lote se reservó para gimnasio?|L7
+Instalador · correo|Se informa corrección de 200 m² de aulas norte. La solicitud de reinspección no tiene firma de recepción. El costo de esa corrección aún no está conciliado.|¿Cuánto declara corregido el instalador?|200 m²
+Procedimiento · V1|Copia retirada. Registro de preparación por recinto sin control individual de humedad. Sustituido por V2 antes del inicio de REV.|¿Qué versión se retiró?|V1
+Procedimiento · V2|Versión vigente. Exige planilla de humedad por paño antes de instalación. La supervisión conserva los registros vinculados al sector.|¿Qué registro exige V2?|Humedad por paño
+Supervisión · ronda|En biblioteca se encontró una copia V1 sin constancia de uso. Solicitar registros de preparación de los tres sectores observados.|¿Dónde apareció la copia antigua?|Biblioteca
+Programa · gimnasio|Se prevé utilizar el saldo L7 en el gimnasio la próxima semana. El inicio está sujeto a liberación por el responsable de calidad.|¿Quién libera el nuevo frente?|Responsable de calidad
++Laboratorio · muestras|Se recibieron tres muestras de L7. El resultado está pendiente. No se recibieron muestras de L8.|¿Qué lote quedó fuera del muestreo?|L8
++Laboratorio · informe|Las tres muestras L7 cumplen los parámetros ensayados. El ensayo no evalúa preparación de superficie ni acredita el conjunto del lote. Revisar procedimiento aplicado.|¿El ensayo confirma defecto de L7?|No, las muestras cumplen
++ITO · reinspección|Aceptados 200 m² corregidos de aulas norte, adicionales al acta anterior. El saldo de hallazgos sigue abierto. Falta liquidar el costo ya incurrido.|¿Qué superficie adicional fue recibida?|200 m²
+=hallazgos|sector,lote,observado_m2,fuente|aulas norte,L7,600,D03;biblioteca,L7,300,D03;comedor,L8,300,D03

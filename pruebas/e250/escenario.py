@@ -1,7 +1,6 @@
 """Una obra sintética y una fase por SQLite temporal. El chat solo recibe su propia pregunta."""
 
 import asyncio
-import base64
 import csv
 import hashlib
 import json
@@ -9,6 +8,7 @@ import os
 import re
 import secrets
 import tempfile
+from collections import Counter
 from contextlib import closing, contextmanager
 from dataclasses import dataclass
 from pathlib import Path
@@ -17,6 +17,7 @@ from unittest.mock import patch
 import agentes_obra
 import gestion
 import grail_obras
+from sinteticas.expedientes import cargar_obra, comprobar_ambito, expediente, registrar, version
 
 
 @dataclass(frozen=True)
@@ -24,6 +25,7 @@ class Caso:
     id: str
     fase: int
     pregunta: str
+    partida: str | None = None
 
     @property
     def obra(self):
@@ -34,19 +36,26 @@ def leer(raiz, ids):
     if not ids or len(ids) != len(set(ids)):
         raise ValueError("Faltan casos o hay duplicados.")
     casos, datos = [], {}
+    nueva = version(raiz) == "v2"
     for codigo in ids:
-        if not re.fullmatch(r"DEMO-0[2-6]-P(0[1-9]|[1-4][0-9]|50)", codigo):
+        identificador = re.fullmatch(r"(DEMO-0[2-6])-P(?:0[1-9]|[1-4][0-9]|50)(-[A-Z]{2,10})?", codigo)
+        if not identificador or (identificador[2] and not nueva):
             raise ValueError("Identificador inválido.")
-        obra = codigo.split("-P")[0]
-        with (raiz / "evaluacion" / obra / "preguntas.csv").open(encoding="utf-8-sig") as f:
+        obra = identificador[1]
+        cuestionario = "variantes.csv" if identificador[2] else "preguntas.csv"
+        with (raiz / "evaluacion" / obra / cuestionario).open(encoding="utf-8-sig") as f:
             (fila,) = [x for x in csv.DictReader(f, delimiter=";") if x["id"] == codigo]
-        caso = Caso(codigo, int(fila["fase"]), fila["pregunta"])
+        caso = Caso(codigo, int(fila["fase"]), fila["pregunta"], fila["partida"] if nueva else None)
         if caso.fase not in range(4) or not 2 <= len(caso.pregunta.strip()) <= 500:
             raise ValueError("Fase o pregunta inválida.")
         casos.append(caso)
         clave = (obra, caso.fase)
         if clave not in datos:
             datos[clave] = expediente(raiz / "obras" / obra, caso.fase)
+        if nueva:
+            cortes, _ = datos[clave]
+            principal = cortes[-1][1]["partidas"][0]["codigo"]
+            comprobar_ambito(raiz / "obras" / obra, principal, caso.partida, caso.pregunta)
     # La misma instantánea que se usará al ejecutar. Nunca se leen las soluciones ni eventos futuros.
     huella = hashlib.sha256()
     for c in casos:
@@ -54,29 +63,6 @@ def leer(raiz, ids):
     for paquete in datos.values():
         huella.update(json.dumps(paquete, sort_keys=True).encode())
     return casos, datos, huella.hexdigest()
-
-
-def expediente(raiz, fase):
-    base = raiz / "base"
-    with (base / "avance.csv").open(encoding="utf-8-sig") as f:
-        fechas = sorted({r["fecha"] for r in csv.DictReader(f, delimiter=";")})
-    if len(fechas) != 4:
-        raise ValueError("Se requieren los cuatro cortes de la serie.")
-    cortes = [
-        (fecha, json.loads((base / f"corte-{i}.json").read_text(encoding="utf-8")))
-        for i, fecha in enumerate(fechas, 1)
-    ]
-    archivos = [base / "documentos" / f"D{i:02}.txt" for i in range(1, 27)]
-    archivos += [raiz / "eventos" / f"E{i:02}.txt" for i in range(1, fase + 1)]
-    actas = []
-    for ruta in archivos:
-        contenido = ruta.read_bytes()
-        lineas = contenido.decode("utf-8").splitlines()
-        folio, corte, _ = lineas[1].split(" | ", 2)
-        if folio != ruta.stem or raiz.name not in lineas[0] or "Registro sintético" not in lineas[-1]:
-            raise ValueError("El acta no corresponde al conjunto sintético.")
-        actas.append((corte, {"nombre": ruta.name, "base64": base64.b64encode(contenido).decode()}))
-    return cortes, actas
 
 
 @contextmanager
@@ -92,43 +78,41 @@ def preparar(paquete):
             ODINIA_RERANKER="",
         ),
     ):
-        gestion.preparar()
-        prefijo = "/api/gestion/"
-        alta = {"usuario": "ensayo", "nombre": "Prueba sintética", "clave": secrets.token_urlsafe(24)}
-        _, token = gestion.operar("POST", prefijo + "registro", json.dumps(alta), "")
-        sid = gestion.sesion(gestion.COOKIE + "=" + token)
-        ctx = {}
-        for revision, (corte, ficha) in enumerate(cortes, 1):
-            b = dict(ctx, accion="guardar", obra=ficha, corte=corte)
-            r, _ = gestion.operar("POST", prefijo + "obra", json.dumps(b), sid)
-            ctx = {"id": r["id"], "revision": revision}
-        ctx["partida"] = cortes[-1][1]["partidas"][0]["codigo"]
-        vista = agentes_obra.operar(dict(ctx, accion="ver"), sid)
-        for corte, archivo in actas:
-            b = dict(ctx, accion="acta", cursor=vista["cursor"], archivo=archivo, corte=corte)
-            vista = agentes_obra.operar(b, sid)
+        api, sid = registrar(gestion, "ensayo", secrets.token_urlsafe(24))
+        ctx = cargar_obra(api, paquete)
         destino = Path(carpeta) / ".grail" / Path(gestion.ruta_gestion()).name
         destino.mkdir(parents=True)
         with closing(gestion.conectar()) as con:
             while asyncio.run(grail_obras.proyectar(con, destino, ctx["id"])):
                 pass
-        vista = agentes_obra.operar(dict(ctx, accion="ver"), sid)
-        if vista["pendientes"] or sum(r["tipo"] == "acta" for r in vista["registros"]) != len(actas):
-            raise ValueError("Proyección de GRAIL incompleta.")
-        ctx.update(
-            accion="chat",
-            cursor=vista["cursor"],
-            consentimiento=True,
-            compartir_texto=True,
-            proveedor="deepseek",
-        )
+        principal = cortes[-1][1]["partidas"][0]["codigo"]
+        cantidades = Counter(x[0] for x in actas)
+        vistas = {}
+        for partida in sorted({principal, *cantidades}):
+            vista = api("agentes", dict(ctx, accion="ver", partida=partida))
+            total = sum(r["tipo"] == "acta" for r in vista["registros"])
+            if vista["pendientes"] or total != cantidades[partida]:
+                raise ValueError("Proyección de GRAIL incompleta.")
+            vistas[partida] = vista
 
-        def revisar():
-            with closing(gestion.conectar()) as con:
-                agentes_obra.contexto(con, ctx, sid)
+        # Cada pregunta usa el alcance que muestra la UI, sin persistir el diálogo.
+        def consultar(pregunta, *, partida=principal):
+            vista = vistas[partida]
+            b = dict(
+                ctx,
+                partida=partida,
+                accion="chat",
+                cursor=vista["cursor"],
+                consentimiento=True,
+                compartir_texto=True,
+                proveedor="deepseek",
+                pregunta=pregunta,
+            )
 
-        # Consultar no persiste el diálogo. Cada medida empieza en un hilo independiente.
-        def consultar(pregunta):
-            return agentes_obra.consultar(dict(ctx, pregunta=pregunta), vista, revisar, sid)
+            def revisar():
+                with closing(gestion.conectar()) as con:
+                    agentes_obra.contexto(con, b, sid)
+
+            return agentes_obra.consultar(b, vista, revisar, sid)
 
         yield consultar

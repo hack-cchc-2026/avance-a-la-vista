@@ -1,0 +1,17 @@
+{
+  "v1": {
+    "sha256": "5e650cf2e0d1f2c3849340dee2159854ca71a799702eec4f092d494b8c9b6807",
+    "archivos": 268,
+    "preguntas": 250
+  },
+  "v2": {
+    "sha256": "b451d61fe29aac110252c35058b90b50f480ac73764a0471fe77dfa304bcd87f",
+    "archivos": 271,
+    "preguntas": 250,
+    "variantes": ["DEMO-05-P02-CPM", "DEMO-05-P02-AMB"],
+    "enunciados_modificados": {
+      "todas_las_obras": ["P36", "P40", "P44", "P48"],
+      "DEMO-05": ["P02"]
+    }
+  }
+}

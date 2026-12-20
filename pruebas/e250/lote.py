@@ -6,6 +6,7 @@ import sqlite3
 import statistics
 import time
 from contextlib import closing, contextmanager
+from functools import partial
 from itertools import groupby
 from unittest.mock import patch
 
@@ -125,7 +126,8 @@ class Serie:
                     for caso, numero in grupo:
                         if not self.restantes:
                             raise Pausa("Presupuesto alcanzado.")
-                        self.intento(caso, numero, consultar)
+                        turno = partial(consultar, partida=caso.partida) if caso.partida else consultar
+                        self.intento(caso, numero, turno)
 
     def actualizar(self, asignacion, *valores):
         self.db.execute(
