@@ -2,7 +2,6 @@
 
 import importlib.util
 import json
-from pathlib import Path
 import unittest
 from unittest.mock import patch
 
@@ -54,8 +53,7 @@ class Entrega(unittest.TestCase):
         caso = test_actas_grail.Citas()
         caso.setUp()
         self.addCleanup(caso.doCleanups)
-        archivo = Path(__file__).parents[1] / "pruebas/e250/sinteticas/casos.txt"
-        lineas = archivo.read_text(encoding="utf8").split(f"@{demo}|")[1].splitlines()
+        lineas = test_despachos.casos_demo().split(f"@{demo}|")[1].splitlines()
         codigo, _, unidad, cantidad = lineas[0].split("|")[5:9]
         partida = dict(caso.obra["partidas"][0], codigo=codigo, unidad=unidad, cantidad=int(cantidad))
         obra = dict(caso.obra, partidas=[partida])

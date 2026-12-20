@@ -17,9 +17,16 @@ TAB = dict(codigo="TAB", holgura=104)
 ARCHIVO = Path(__file__).resolve().parents[1] / "pruebas/e250/sinteticas/casos.txt"
 
 
+def casos_demo():
+    """Alinear la fecha explícita de OC-T con los cortes del MVP sin modificar E250."""
+    return ARCHIVO.read_text(encoding="utf8").replace(
+        "30 de junio de 2030", f"30 de junio de {test_actas_grail.CORTE[:4]}"
+    )
+
+
 def fuentes():
     filas = (
-        ARCHIVO.read_text(encoding="utf8")
+        casos_demo()
         .split("@5|")[1]
         .split("@6|")[0]
         .splitlines()[1:14]
