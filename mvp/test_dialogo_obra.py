@@ -54,6 +54,40 @@ class Dialogo(unittest.TestCase):
         return self.preguntar(pregunta, [plan(meta), conforme(), llamadas(peticion("c", "cierre")),
                                          *intentos, fin(f"Entrega el 2030-01-{dia} [E1].")], **kw)
 
+    def test_aclaracion_solo_completa_la_pregunta_del_mismo_dialogo(self):
+        pregunta = "¿Ya se acreditó la recepción?"
+        duda = "¿Te refieres a la recepción en bodega o al acuse de un traslado?"
+        respuesta = "Me refiero al traslado a la obra Cordillera."
+        t, _ = self.preguntar(pregunta, [plan(aclaracion=duda)])
+        self.assertTrue(t["aclaracion"])
+        self.assertFalse(t["pasos"] or t["referencias"] or t["citas_actas"])
+        _, otro = self.preguntar(respuesta, [plan(aclaracion=duda)], hilo=str(uuid4()))
+        self.assertEqual(mensajes(otro), [])
+        _, modelo = self.preguntar(respuesta, [plan(aclaracion=duda)])
+        self.assertEqual(mensajes(modelo), [dict(role="user", content=pregunta),
+                                             dict(role="assistant", content=duda)])
+        self.assertIn(respuesta, modelo.call_args_list[0].args[1][-1]["content"])
+        editor = dict(usuario="visita", nombre="Visita", rol="editor", clave="clave de pruebas",
+                      activa=True, obras=[1])
+        self.api("usuario", editor)
+        self.api("entrar", editor)
+        _, otro = self.preguntar(respuesta, [plan(aclaracion=duda)])
+        self.assertEqual(mensajes(otro), [])
+
+    def test_aclaracion_no_reenvia_datos_ni_sobrevive_a_un_cambio(self):
+        t, _ = self.preguntar("¿Se recibió?", [plan(aclaracion="¿Cuál traslado?")])
+        vista = self.app.ver(hilo=self.hilo)
+        def historial(**cambio):
+            return dialogo_obra.historial(dict(vista, chat=[dict(t, **cambio)]), "uno", t["hilo"], True)
+        self.assertEqual(len(historial()), 2)
+        for cambio in (dict(cursor=t["cursor"]-1), dict(revision=t["revision"]-1),
+                       dict(proveedor="dos"), dict(compartir_texto=True), dict(parcial="plan_invalido"),
+                       dict(pasos=[dict(rol="cierre")]), dict(referencias=["E1"]), dict(citas_actas=[{}]),
+                       dict(suficiencia=[dict(estado="confirmada")]), dict(fuentes=["C01"]),
+                       dict(conclusion="¿Cuál traslado [E1]?"), dict(conclusion="Dato sin verificar.")):
+            with self.subTest(cambio=cambio):
+                self.assertEqual(historial(**cambio), [])
+
     def test_mismo_hilo_tras_acta_y_revision_rechaza_fecha_vencida(self):
         original, _ = self.entrega("¿Y la entrega de las 852 t de barras del patio?", "barras del patio")
         self.app.acta(9)
@@ -143,7 +177,11 @@ class Dialogo(unittest.TestCase):
                        dict(proveedor="dos"), dict(compartir_texto=False), dict(compartir_texto="true")):
             with self.subTest(cambio=cambio):
                 _, modelo = self.preguntar("¿Y ahora?", duda, **dict({"compartir_texto": True}, **cambio))
-                self.assertFalse(mensajes(modelo))
+                # La cadena "true" tampoco autoriza el texto de GD-88. Solo queda la
+                # aclaración sin datos del intento anterior con compartir_texto=False.
+                esperado = [dict(role="user", content="¿Y ahora?"),
+                            dict(role="assistant", content="¿Qué movimiento quieres revisar?")]
+                self.assertEqual(mensajes(modelo), esperado if cambio.get("compartir_texto") == "true" else [])
         self.assertFalse(self.app.ver()["chat"])
         editor = dict(usuario="visita", nombre="Visita", rol="editor", clave="clave de pruebas",
                       activa=True, obras=[1])
@@ -271,6 +309,28 @@ class Eventos(unittest.TestCase):
                 for texto in anteriores:
                     self.assertNotIn(texto, str(modelo.call_args_list))
                 anteriores.extend([cuerpo, turno["conclusion"]])
+
+    def test_precisar_traslado_consulta_la_guia_sin_heredar_evidencia(self):
+        carpeta = self.iniciar("DEMO-02")
+        self.cargar(carpeta, "D07")
+        self.cargar(carpeta, "E01")
+        pregunta = "¿Ya se acreditó la recepción?"
+        duda = "¿Te refieres a la recepción en bodega o al acuse de un traslado?"
+        with patch("gateway.turno", return_value=plan(aclaracion=duda)):
+            self.escribir("chat", pregunta=pregunta, consentimiento=True, proveedor="uno")
+        meta = dict(objetivo="Verificar la recepción del traslado", herramientas=["buscar_grail"],
+                    partida=self.ctx["partida"])
+        buscar = peticion("a", "buscar_grail", entidad=self.ctx["partida"],
+                          consulta="E01", limite=1, modo="document")
+        respuesta = "Salieron 8 t de barras hacia obra Cordillera. Falta el acuse de la obra receptora [E1]."
+        with patch("gateway.turno", side_effect=[plan(meta), conforme(), llamadas(buscar), fin(respuesta)]) as modelo:
+            chat = self.escribir("chat", pregunta="Me refiero al traslado a la obra Cordillera.",
+                                 consentimiento=True, compartir_texto=True, proveedor="uno")["chat"]
+        self.assertEqual(mensajes(modelo), [dict(role="user", content=pregunta),
+                                             dict(role="assistant", content=duda)])
+        self.assertEqual(chat[-1]["conclusion"], respuesta)
+        self.assertFalse(chat[-1]["aclaracion"])
+        self.assertEqual([c["folio"] for c in chat[-1]["citas_actas"]], ["E01"])
 
     def test_hechos_sucesivos_antes_y_despues_de_cada_evento(self):
         self.serie("DEMO-02", "D07", "traslado de barras", [

@@ -21,6 +21,8 @@ No añadas indicadores, pagos hipotéticos ni otras preguntas por iniciativa pro
 Ante una continuación, vuelve a consultar los
 respaldos vigentes y comprueba cantidades, alcance y autoridad de cada uno. Distingue
 despacho de recepción, propuesta de reconocimiento y muestra de lote completo.
+Cuando el usuario responde a una aclaración, retoma la pregunta original con
+la precisión que acaba de dar. La aclaración identifica el asunto, no acredita hechos.
 Si falta el referente o hay varias opciones plausibles pide una aclaración."""
 
 # Un código puede contener cifras. Una fecha, medida o importe no es un identificador.
@@ -91,6 +93,16 @@ def indicador_anterior(turno, catalogo):
     return campos.pop() if len(campos) == 1 else None
 
 
+def _aclaracion_limpia(turno):
+    # cobertura importa la guía de este módulo al arrancar.
+    from cobertura import aclaracion_valida
+
+    return (turno.get("aclaracion") is True
+            and not any(turno.get(k) for k in ("parcial", "compartir_texto", "pasos", "referencias",
+                                                 "citas_actas", "fuentes", "suficiencia", "cobertura", "metas"))
+            and aclaracion_valida(turno["conclusion"]))
+
+
 def historial(v, proveedor, hilo, compartir, catalogo=None):
     objetados = {c["turno"] for c in v["correcciones"]
                  if c["propia"] and c["estado"] not in ("rechazada", "revocada")}
@@ -101,7 +113,7 @@ def historial(v, proveedor, hilo, compartir, catalogo=None):
                 or (t.get("compartir_texto") and not compartir)):
             continue
         actual = t["revision"] == v["revision"] and t["cursor"] == v["cursor"]
-        if actual and resguardo.reutilizable(t):
+        if actual and (resguardo.reutilizable(t) or _aclaracion_limpia(t)):
             mensajes.extend([dict(role="user", content=t["pregunta"]),
                              dict(role="assistant", content=t["conclusion"])])
         else:
