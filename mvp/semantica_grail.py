@@ -4,11 +4,21 @@ import os
 from pathlib import Path
 
 
+def _revision(ruta):
+    """Distingue reemplazos locales sin volver a leer todos los pesos por búsqueda."""
+    archivos = []
+    for nombre in ("tokenizer.json", "model_quantized.onnx"):
+        info = (ruta / nombre).stat()
+        archivos.append((info.st_dev, info.st_ino, info.st_size, info.st_mtime_ns, info.st_ctime_ns))
+    return ruta, tuple(archivos)
+
+
 @lru_cache(maxsize=1)
-def _modelo(ruta):
+def _modelo(revision):
     import onnxruntime as ort
     from tokenizers import Tokenizer
 
+    ruta, _ = revision
     tokenizador = Tokenizer.from_file(str(ruta / "tokenizer.json"))
     tokenizador.enable_truncation(max_length=256)
     opciones = ort.SessionOptions()
@@ -20,14 +30,14 @@ def _modelo(ruta):
 
 
 @lru_cache(maxsize=2048)
-def _pasaje(proyecto, ruta, contenido):
-    return _codificar(ruta, "passage: " + contenido)
+def _pasaje(proyecto, revision, contenido):
+    return _codificar(revision, "passage: " + contenido)
 
 
-def _codificar(ruta, texto):
+def _codificar(revision, texto):
     import numpy as np
 
-    tokenizador, sesion = _modelo(ruta)
+    tokenizador, sesion = _modelo(revision)
     tokens = tokenizador.encode(texto)
     campos = {"input_ids": tokens.ids, "attention_mask": tokens.attention_mask,
               "token_type_ids": tokens.type_ids}
@@ -51,8 +61,11 @@ def similitudes(proyecto, consulta, textos):
         return [], "desactivada" if not direccion else "sin_candidatos"
     try:
         ruta = Path(direccion).resolve()
-        consulta_v = _codificar(ruta, "query: " + consulta)
-        valores = [float(consulta_v @ _pasaje(proyecto, ruta, t[:1800])) for t in textos]
+        revision = _revision(ruta)
+        consulta_v = _codificar(revision, "query: " + consulta)
+        valores = [float(consulta_v @ _pasaje(proyecto, revision, t[:1800])) for t in textos]
+        if _revision(ruta) != revision:
+            return [], "no_disponible"
         return valores, "multilingual-e5-small"
     except Exception:
         # Dependencias opcionales o pesos locales ausentes/dañados. Nunca mezclar resultados parciales.
