@@ -280,6 +280,8 @@ function titulo(e: Evento): string {
         e.fragmentos +
         ' ref.'
       )
+    case 'relectura':
+      return 'Relectura de evidencia · ' + e.referencia
     case 'cobertura':
       return 'Dotaciones solicitadas · ' + e.escenarios?.join(', ') + ' personas'
     case 'contraste':

@@ -3,6 +3,8 @@ import http.client
 import json
 import math
 import sqlite3
+import contexto_agente
+import observabilidad
 import perfil_ia
 from pathlib import Path
 import re
@@ -255,6 +257,9 @@ def _historial(mensajes):
     pendientes, usados, historial = set(), set(), []
     for m in mensajes:
         rol = m["role"]
+        # Un mensaje que excede el techo del transporte nunca es elegible para compactación.
+        if isinstance(m.get("content"), str) and len(m["content"].encode()) > 524288:
+            raise ValueError
         if rol == "tool":
             identidad = m["tool_call_id"]
             if identidad not in pendientes or not isinstance(m["content"], str):
@@ -277,7 +282,7 @@ def _historial(mensajes):
     return historial, usados
 
 
-def turno(nombre, mensajes, herramientas, *, registro=None, timeout=25):
+def turno(nombre, mensajes, herramientas, *, registro=None, timeout=25, archivo=None):
     """Realiza un turno nativo de Chat Completions. El harness decide y ejecuta las herramientas."""
     p, fase = {}, "configuracion"
     inicial = len(registro) if registro is not None else 0
@@ -301,22 +306,24 @@ def turno(nombre, mensajes, herramientas, *, registro=None, timeout=25):
             cuerpo.update(tools=herramientas, tool_choice="auto")
         if p.get("thinking") == "disabled":
             cuerpo["thinking"] = {"type": "disabled"}
-        if p.get("limitar_tokens", True):
-            cuerpo["max_tokens"] = 4096
-        raw = json.dumps(cuerpo, allow_nan=False, ensure_ascii=False).encode()
+        medidas = contexto_agente.preparar(p, cuerpo, archivo)
+        if medidas["abreviadas"]:
+            disponibles = _catalogo(cuerpo.get("tools", []))
+        raw = contexto_agente.serializar(cuerpo).encode()
         if len(raw) > 524288:
             raise ValueError
         fase = "transporte"
         respuesta = _enviar(urlsplit(p["base"]), cabeceras(clave), raw,
                              min(timeout, int(p.get("timeout", 25))))
         fase = "respuesta"
+        observabilidad.presupuesto(medidas, respuesta.get("usage"))
         if registro is not None:
             _registrar(registro, respuesta, p, clave)
         opcion = respuesta["choices"][0]
         if opcion.get("finish_reason") not in (None, "stop", "tool_calls"):
             raise ValueError
         return _asistente(opcion["message"], usados, disponibles)
-    except NoDisponible:
+    except (NoDisponible, contexto_agente.SinEspacio):
         fallo()
         raise
     except (OSError, http.client.HTTPException, ValueError, KeyError, IndexError, AttributeError,

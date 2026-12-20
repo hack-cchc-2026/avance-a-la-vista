@@ -10,6 +10,7 @@ from typing import Callable
 import gateway
 import cobertura
 import contrato_escenario
+import contexto_agente
 import fidelidad
 import afirmaciones
 import suficiencia
@@ -190,7 +191,9 @@ def _investigar(pregunta, historial, catalogo, vigente, *, proveedor="deepseek",
             mensajes[0]["content"] += (
                 " El servidor aplicará las condiciones verificadas de cada dotación. "
                 "Pide simular_dotacion solo con personas. Cita los supuestos efectivos del motor. "
-                "Si alza_aplicada es falsa, indica que falta conciliar y omite los importes.")
+                "Si alza_aplicada es falsa, indica que falta conciliar y omite los importes. "
+                "Parámetros vigentes " + serializar(
+                    [c.argumentos(n) for n, c in contratos.items()]))
         if objetivos:
             yield evento("cobertura", escenarios=objetivos)
             mensajes[0]["content"] += (
@@ -211,6 +214,7 @@ def _investigar(pregunta, historial, catalogo, vigente, *, proveedor="deepseek",
                       llamadas=registro, fuentes=list(dict.fromkeys(evidencias[r[1:]]["codigo"] for r in refs)),
                       referencias=refs, aclaracion=False)
 
+    archivo = contexto_agente.ArchivoTurno(metas)
     acciones = 0
     for ronda in range(1, rondas+3):
         yield evento("consulta", ronda=ronda)
@@ -227,7 +231,7 @@ def _investigar(pregunta, historial, catalogo, vigente, *, proveedor="deepseek",
                 "Usa los resultados de este turno y respeta sus límites de verificación. "
                 "Responde con los datos obtenidos y sus citas sin solicitar más herramientas.")))
         try:
-            respuesta = gateway.turno(proveedor, list(mensajes), disponibles,
+            respuesta = gateway.turno(proveedor, list(mensajes), disponibles, archivo=archivo,
                                        registro=registro, timeout=min(25, control()))
         except gateway.NoDisponible:
             control()
@@ -289,6 +293,13 @@ def _investigar(pregunta, historial, catalogo, vigente, *, proveedor="deepseek",
             control()
             f = llamada["function"]
             nombre, args = f["name"], json.loads(f["arguments"])
+            if nombre == contexto_agente.RELEER:
+                contenido = archivo.recuperar(args)
+                control()
+                acciones += 1
+                mensajes.append(dict(role="tool", tool_call_id=llamada["id"], content=contenido))
+                yield evento("relectura", referencia=args["referencia"], pagina=args.get("pagina", 1))
+                continue
             h = catalogo.get(nombre)
             if not h or not h.validar(args):
                 raise ValueError("Solicitud fuera del catálogo autorizado o con parámetros inválidos.")
@@ -321,7 +332,7 @@ def _investigar(pregunta, historial, catalogo, vigente, *, proveedor="deepseek",
                 datos = condiciones.comprobar(datos, args["personas"])
             if not isinstance(datos, dict) or len(serializar(datos)) > 24000:
                 raise ValueError("La herramienta excedió el límite de evidencia. Acota la consulta.")
-            ref = str(acciones)
+            ref = str(len(pasos) + 1)
             evidencias[ref] = dict(codigo=h.codigo, datos=datos, partida=args.get("partida",""))
             resultado = dict(referencia="E"+ref, datos=datos)
             mensajes.append(dict(role="tool", tool_call_id=llamada["id"], content=serializar(resultado)))
