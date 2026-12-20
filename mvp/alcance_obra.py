@@ -22,7 +22,7 @@ incluye pendiente_clp y texto_pendiente con el importe literal. Nunca deduzcas u
 de una fecha, una urgencia o el momento de ejecución. Si el supuesto no se puede representar
 con las fuentes disponibles pide aclaración. No sustituyas un escenario económico por uno de plazo.
 La holgura del programa y el margen entre dos fechas de suministro son medidas distintas.
-Si el contexto admite ambas interpretaciones, pregunta a cuál se refiere antes de medir."""
+Si ambas medidas son posibles, pregunta a cuál se refiere antes de medir."""
 
 AUDITORIA = """Distingue importe contractual, presupuesto de partida, costo y pago. Un importe
 de subcontrato solo se acredita con su documento. Si la fuente anuncia subcontrato_clp,
