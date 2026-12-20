@@ -951,17 +951,6 @@ async function ensayo() {
     assert.deepEqual(await detalle.locator('dd:visible').allTextContents(),
       partidas.map(f => '$' + f.desvio_clp.toLocaleString('es-CL')))
     console.log('✓ Las partidas conservan el orden del motor y los montos en pesos')
-    await click('Nueva conversación')
-    await campo.fill('¿Quién aprobó el aumento de P250?')
-    siguiente = { caso: 'nativo', flujo: [flujo[0], {
-      ...flujo.at(-1), fuentes: [], referencias: [], pasos: [], cobertura: [], llamadas: [], suficiencia: [],
-      parcial: 'partida_ausente', aclaracion: false, texto: 'P250 no existe en esta obra.',
-    }] }
-    await click('Enviar')
-    await ultimo.getByText('P250 no existe en esta obra.', { exact: true }).waitFor()
-    await p.reload()
-    await ultimo.getByText('P250 no existe en esta obra.', { exact: true }).waitFor()
-    console.log('✓ Una partida ausente conserva el aviso sin consultas inventadas')
     for (const [tasa, alcance, aplicada, mensaje] of [
       [15, 'obra', false, /El alza de materiales quedó sin aplicar/],
       [15, 'P165', true, /Los escenarios usan supuestos distintos/],

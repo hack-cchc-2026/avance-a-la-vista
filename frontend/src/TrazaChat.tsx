@@ -312,7 +312,7 @@ function Respuesta({ r: turno }: { r: ResultadoChat }) {
     <>
       {aviso && <p className="ch-error" role="alert">{aviso}</p>}
       {comparacionRecuperada(turno) ??
-        <TextoRespuesta texto={lectura(r.texto, !!r.parcial && r.parcial !== 'partida_ausente', r.suficiencia?.some(m => m.estado === 'confirmada'))} contenido={parte => textoConMontos(r, parte)} />}
+        <TextoRespuesta texto={lectura(r.texto, !!r.parcial, r.suficiencia?.some(m => m.estado === 'confirmada'))} contenido={parte => textoConMontos(r, parte)} />}
       {!!r.discrepancias?.length && <p>Hay diferencias entre el documento y la obra. Revisa los detalles antes de decidir.</p>}
     </>
   )
