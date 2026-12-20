@@ -6,6 +6,7 @@ import secrets
 import time
 
 import gateway
+import lectura_acta
 import semantica
 from obras import exigir
 
@@ -25,7 +26,13 @@ def proponer(doc,o,p,corte,locales):
     codigo = p["codigo"]
     otros = {f["codigo"] for f in o["partidas"] if f["codigo"]!=codigo}
     seleccion = {}
-    for ref,f in doc["fragmentos"].items():
+    # La autorización no permite que una propuesta, otra partida o una nota privada
+    # se eludan enviando solo una línea y omitiendo el encabezado.
+    lineas, _, asunto, _ = lectura_acta.alcance(doc["fragmentos"], codigo, corte, otros)
+    for ref, texto in lineas.items():
+        if lectura_acta.situacion(asunto, texto)["estado"] != "constatado":
+            continue
+        f = doc["fragmentos"][ref]
         t = f["texto"]
         if not semantica.presente(codigo,t):
             continue

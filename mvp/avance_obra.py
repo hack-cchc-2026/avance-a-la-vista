@@ -5,36 +5,17 @@ bitácora, suma mediciones ni deduce cantidades de un monto o del precio unitari
 """
 from collections import defaultdict
 from dataclasses import asdict, dataclass
-import hashlib
-import json
 import re
 
+import actas_grail
 from archivo import normalizar
 import evidencia_obra
 import resguardo
+import lectura_acta
+from lectura_acta import ADJETIVO, ENTERO, ETIQUETAS, INDICADORES, concepto
 
-INDICADORES = ("declarado", "instalado", "validado", "aceptado", "facturado", "pagado")
-ETIQUETAS = {k: "Avance " + k for k in INDICADORES}
-ETIQUETAS["avance"] = "Avance registrado"
-
-# Las cantidades de programa y los importes CLP son enteros en el contrato de la obra.
-_ENTERO = r"(?:[0-9]{1,3}(?:\.[0-9]{3}){1,4}|[0-9]{1,15})"
-_CABECERA = re.compile(r"(?:folio\s*[:#]?\s*)?([a-z0-9][a-z0-9._/-]{0,31})\s*\|\s*(\d{4}-\d{2}-\d{2})\s*\|\s*(.*)")
-_VINCULO = re.compile(r"partida(?: vinculada)?\s*:\s*([a-z0-9_-]{1,20})")
-_PRIVADO = re.compile(
-    r"\b(?:privad[ao]s?|reservad[oa]s?|confidencial(?:es)?|notas? internas?|uso interno)\b"
-)
-_DESCARTAR = re.compile(
-    r"\b(?:borrador|preliminar|propuesta|estimad[oa]s?|proyectad[oa]s?|anulad[oa]|"
-    r"sin confirmar|sustituid[ao]|pendiente|por confirmar|por validar)\b"
-)
-_SIN_FIRMA = re.compile(
-    r"\b(?:sin firma|no(?: \w+){0,4} (?:firmad[ao]s?|firmo)|falta(?: \w+){0,4} firma\w*|firma pendiente)\b"
-)
-_CODIGO = re.compile(r"(?<![\w-])[a-zA-Z0-9_-]+(?![\w-])")
-_ADJETIVO = "|".join(k[:-1] + "[ao]s?" for k in INDICADORES)
 _CONCEPTO = re.compile(
-    r"\b(?:" + _ADJETIVO + r"|(?:declar|instal|valid|acept|factur|pag)(?:o|aron|acion))\b"
+    r"\b(?:" + ADJETIVO + r"|(?:declar|instal|valid|acept|factur|pag)(?:o|aron|acion))\b"
 )
 
 
@@ -48,115 +29,23 @@ class Medicion:
     fuente: dict
 
 
-def concepto(palabra):
-    return next(k for k in INDICADORES if palabra.startswith(k[:-3]))
-
-
-def _medida(frase, p, firmada):
-    """Solo enunciados afirmativos con unidad y magnitud identificables."""
-    codigo = re.escape(p["codigo"].lower())
-    unidad = re.escape(normalizar(p["unidad"])) + "s?"
-    dato = rf"(?P<n>{_ENTERO})\s*(?P<u>{unidad}|clp)"
-    # Una secuencia solo representa el acumulado si empieza en uno y el acta lo acredita.
-    if firmada and (tramo := re.fullmatch(
-        rf"(?:se reciben conformes|quedan aceptad[oa]s) (?:los|las) {unidad} 1 al ({_ENTERO})(?: acumulad[oa]s)?",
-        frase,
-    )):
-        cantidad = int(tramo[1].replace(".", ""))
-        if 0 < cantidad <= p["cantidad"]:
-            return "aceptado", cantidad, p["unidad"]
-        return None
-    if _DESCARTAR.search(frase) or re.search(r"\b(?:si|no|durante|adicional\w*|diari[oa]s?)\b|[?%]", frase):
-        return None
-    for patron in (
-        rf"(?:avance |superficie |cantidad |acumulado (?:efectivamente )?)?(?P<tipo>{_ADJETIVO})"
-        rf"(?: de {codigo}| a [\w-]+ hasta el estado anterior| sigue siendo)?\s*[:,=]?\s*{dato}",
-        rf"se (?P<tipo>(?:declar|instal|valid|acept|factur|pag)(?:o|aron)) {dato}(?: de [a-z ]+)?",
-        rf"(?:se contabilizan |se registran )?{dato} (?P<tipo>{_ADJETIVO})",
-        rf"(?P<solicitud>solicito valorizar) {dato} acumulad[oa]s",
-    ):
-        if m := re.fullmatch(patron, frase):
-            indicador = concepto(m["tipo"]) if "tipo" in m.groupdict() else "declarado"
-            valor = int(m["n"].replace(".", ""))
-            if m["u"] == "clp":
-                if indicador in ("declarado", "facturado", "pagado"):
-                    return indicador, valor, "CLP"
-            elif valor <= p["cantidad"]:
-                return indicador, valor, p["unidad"]
-    return None
-
-
-def explicito(frase, p, ref):
-    """El formato explícito puede alimentar controles sin convertir instalación en aceptación."""
-    dato = _medida(frase, p, False)
-    if dato and dato[2] == p["unidad"]:
-        indicador, valor, unidad = dato
-        return dict(campo=indicador, valor=valor, unidad=unidad, ref=ref)
-
-
-def _fragmento(texto, p, asunto=""):
-    """Proyección común a la ficha de Terreno y al fragmento autorizado de GRAIL."""
-    if _PRIVADO.search(texto) or _DESCARTAR.search(asunto) or _SIN_FIRMA.search(asunto):
-        return
-    firmada = bool(re.search(r"\bfirmada\b", asunto) or re.match(
-        r"^(?:medicion|acta|recepcion)(?: acumulada)? firmada[.;]", texto
-    ))
-    for frase in re.split(r"\.\s+|;", texto.rstrip(".")):
-        frase = frase.strip()
-        if firmada:
-            frase = re.sub(r"^en reemplazo del borrador [0-9]+, ", "", frase)
-        dato = _medida(frase, p, firmada)
-        if dato and (dato[0] == "declarado" or not _SIN_FIRMA.search(texto)):
-            yield dato
-
-
-def alcance(fragmentos, partida, corte):
-    """Mismo ámbito para el formato explícito y la lectura de actas ya archivadas."""
-    lineas, folio, asunto, vinculada = {}, None, "", False
-    for ref, f in fragmentos.items():
-        t = normalizar(f["texto"]).strip()
-        if _PRIVADO.search(t):
-            break
-        if re.match(r"partida(?: vinculada)?\s*:", t):
-            if not (m := _VINCULO.fullmatch(t)) or m[1].upper() != partida:
-                return {}, None, "", False
-            vinculada = True
-        elif cabecera := _CABECERA.fullmatch(t):
-            if folio or cabecera[2] != corte or _DESCARTAR.search(cabecera[3]) or _SIN_FIRMA.search(cabecera[3]):
-                return {}, None, "", False
-            folio, asunto = cabecera[1].upper(), cabecera[3]
-            lineas.clear()
-            vinculada = False
-        else:
-            lineas[ref] = t
-    return lineas, folio, asunto, vinculada
-
-
 def _acta(r, p, otras):
     fragmentos = r.get("fragmentos", {})
     if not fragmentos or resguardo.reservado(fragmentos):
         return
     if "dotacion_plan" not in r["datos"] and (
-        hashlib.sha256(json.dumps(fragmentos).encode()).hexdigest() != r.get("huella")
+        actas_grail.huella(fragmentos) != r.get("huella")
     ):
         return
     corte = r["datos"]["corte"]
-    codigo = p["codigo"].lower()
-    lineas, folio, asunto, vinculada = alcance(fragmentos, p["codigo"], corte)
-    prefijo = re.compile(rf"(?:{re.escape(corte)} )?{re.escape(codigo)}(?:[.:·|,]\s*|\s+)")
-    for ref, t in lineas.items():
-        inicio = prefijo.match(t)
-        if not inicio and not vinculada:
+    for h in lectura_acta.leer(fragmentos, p, corte, otras):
+        if h.get("sector") or h.get("campo") not in INDICADORES:
             continue
-        if any((c if len(c) == 1 else c.upper()) in otras for c in _CODIGO.findall(fragmentos[ref]["texto"])):
-            continue
-        if inicio:
-            t = t[inicio.end():]
-        for dato in _fragmento(t, p, asunto):
-            fuente = dict(tipo="acta", revision=r["revision"], evento=r["id"], ref=ref)
-            if folio:
-                fuente["folio"] = folio
-            yield Medicion(*dato, corte, p["codigo"], fuente)
+        fuente = dict(tipo="acta", revision=r["revision"], evento=r["id"], ref=h["ref"],
+                      firma=h["firma"], estado=h["estado"])
+        if h.get("folio"):
+            fuente["folio"] = h["folio"]
+        yield Medicion(h["campo"], h["valor"], h["unidad"], corte, p["codigo"], fuente)
 
 
 def desde_grail(fila):
@@ -165,7 +54,7 @@ def desde_grail(fila):
     cantidad = ubicacion.get("cantidad")
     unidad = ubicacion.get("unidad")
     codigo = fila.get("partida")
-    if (not codigo or not unidad or type(cantidad) is not int or not fila.get("fecha_hecho")
+    if (ubicacion.get("restringida") or not codigo or not unidad or type(cantidad) is not int or not fila.get("fecha_hecho")
             or not ubicacion.get("ref") or fila.get("estado") != "vigente" or fila.get("truncado")
             or ubicacion.get("corte") != fila["fecha_hecho"]):
         return
@@ -173,7 +62,7 @@ def desde_grail(fila):
     texto = normalizar(fila.get("contenido", ""))
     prefijo = rf"(?:{re.escape(fila['fecha_hecho'])} )?{re.escape(codigo.lower())}(?:[.:·|,]\s*|\s+)"
     texto = re.sub("^" + prefijo, "", texto)
-    yield from _fragmento(texto, p, normalizar(ubicacion.get("asunto") or ""))
+    yield from lectura_acta.mediciones(texto, p, normalizar(ubicacion.get("asunto") or ""))
 
 
 def proyectar(p, registros, revision, corte, otras):
@@ -204,8 +93,8 @@ def proyectar(p, registros, revision, corte, otras):
 # herramientas, interpreta la pregunta ni genera respuestas.
 _LIMITE = re.compile(r"[,;]|\b(?:y|e|pero|frente a|mientras que|de un total de)\b|(?<!\w)\d+(?:[.,]\d+)*(?!\w)")
 _FOLIO = re.compile(r"\b[A-Z]{1,8}-?\d{1,8}\b")
-_RAZON = re.compile(rf"\s+(?:de|sobre)\s+{_ENTERO}\b")
-_DOBLE = re.compile(rf"\b(?:{_ADJETIVO}) (?:y|e|o) (?:{_ADJETIVO})\b")
+_RAZON = re.compile(rf"\s+(?:de|sobre)\s+{ENTERO}\b")
+_DOBLE = re.compile(rf"\b(?:{ADJETIVO}) (?:y|e|o) (?:{ADJETIVO})\b")
 
 
 def afirmadas(frase):
@@ -224,7 +113,7 @@ def afirmadas(frase):
 def magnitud(frase, inicio, fin):
     """Asocia verbos y adjetivos a la cantidad, no al total de «x de y unidades»."""
     antes, despues = frase[:inicio], frase[fin:]
-    if re.search(rf"(?<!\w){_ENTERO}\s+(?:de|sobre)\s+$", antes):
+    if re.search(rf"(?<!\w){ENTERO}\s+(?:de|sobre)\s+$", antes):
         return ""
     despues = _RAZON.sub("", despues, count=1) if _RAZON.match(despues) else despues
     contexto = _LIMITE.split(antes)[-1] + " " + _LIMITE.split(despues, maxsplit=1)[0]
@@ -254,4 +143,4 @@ def contrastar(frase, campo, contexto):
 def cantidad_exacta(texto, valor):
     """En las cantidades enteras, 3.000 significa tres mil incluso si también hay un 3."""
     numero = texto.removeprefix("$")
-    return bool(re.fullmatch(_ENTERO, numero)) and numero.replace(".", "") == valor
+    return bool(re.fullmatch(ENTERO, numero)) and numero.replace(".", "") == valor

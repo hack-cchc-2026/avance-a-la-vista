@@ -19,6 +19,7 @@ import indice_costo
 import productividad
 import abastecimiento
 import avance_obra
+import lectura_acta
 import muestras_obra
 import memoria_temporal
 import memoria_cartera
@@ -107,9 +108,9 @@ def contexto(con,b,sid):
     return u,obra,partida,registros
 
 
-def hechos(fragmentos,p,corte):
-    resultado = []
-    lineas, _, _, _ = avance_obra.alcance(fragmentos, p["codigo"], corte)
+def hechos(fragmentos,p,corte,otras=()):
+    resultado = list(lectura_acta.hechos(lectura_acta.leer(fragmentos, p, corte, otras)))
+    lineas, _, _, _ = lectura_acta.alcance(fragmentos, p["codigo"], corte, otras)
     for ref,t in lineas.items():
         t = t.rstrip(".")
         if t.startswith(corte):
@@ -119,10 +120,7 @@ def hechos(fragmentos,p,corte):
             continue
         frase = t[prefijo.end():].strip()
         if frase.startswith("avance "):
-            dato = avance_obra.explicito(frase, p, ref)
-            if dato:
-                resultado.append(dato)
-            continue
+            continue  # El lector compartido separa los seis conceptos y su unidad.
         patrones = dict(archivo.PATRONES,suministro=r"(?:suministro|despacho) (confirmado|pendiente)")
         for campo,patron in patrones.items():
             m = re.fullmatch(patron,frase)
@@ -147,6 +145,11 @@ def contrastar(nuevos,registros,corte):
             continue
         for h in nuevos:
             for otro in r["datos"]["hechos"]:
+                # Un abono en dinero y una cantidad pagada no son mediciones alternativas.
+                if h["campo"] in avance_obra.INDICADORES and h.get("unidad") != otro.get("unidad"):
+                    continue
+                if h["campo"] not in avance_obra.INDICADORES and h.get("metodo") == "documental":
+                    continue  # Un contrato o turno distinto requiere conciliación por entidad.
                 if h["campo"]==otro["campo"] and h["valor"]!=otro["valor"]:
                     diferencias.append(dict(anterior=r["id"],ref_anterior=otro["ref"],antes=otro["valor"],**h))
                     exigir(len(diferencias)<=100,"Demasiadas diferencias. Divide el acta por tema.")
@@ -159,7 +162,7 @@ def abierta(registros):
             return r if r["tipo"]=="promesa" else None
 
 
-def guardar(con,b,u,p,registros,doc=None):
+def guardar(con,b,u,p,registros,doc=None,otras=()):
     oid,rev,accion = b["id"],b["revision"],b["accion"]
     promesa = abierta(registros)
     local = {}
@@ -187,11 +190,11 @@ def guardar(con,b,u,p,registros,doc=None):
         exigir(not any(r.get("huella")==huella and r["datos"]["corte"]==corte
                        and (sustituye is None or r["id"]==sustituye) for r in vigentes),
                "Este documento ya está registrado en la misma fecha.")
-        valores = hechos(fragmentos,p,corte)
+        valores = hechos(fragmentos,p,corte,otras)
         adicionales,llamadas = extraccion_obra.aceptar(con,b,u,fragmentos)
         valores.extend(adicionales)
-        otras = [r for r in vigentes if r["id"]!=sustituye]
-        datos = dict(corte=corte,hechos=valores,diferencias=contrastar(valores,otras,corte))
+        anteriores = [r for r in vigentes if r["id"]!=sustituye]
+        datos = dict(corte=corte,hechos=valores,diferencias=contrastar(valores,anteriores,corte))
         if sustituye is not None:
             exigir(valores,"La corrección debe aportar datos comparables de la partida.")
             datos["sustituye"] = sustituye
@@ -313,7 +316,9 @@ def investigar(o,p,registros):
         if r["tipo"]=="programa":
             detalle = f"entrega {d['entrega']}, costo {pesos(d['costo'])}"
         elif r["tipo"]=="acta":
-            detalle = d["corte"]+" · "+", ".join(f"{h['ref']} {h['campo']} {h['valor']}" for h in d["hechos"][:4])
+            detalle = d["corte"]+" · "+", ".join(
+                f"{h['ref']} {h['campo']} {h['valor']}" + (f" {h['unidad']}" if h.get("unidad") else "")
+                for h in d["hechos"][:4])
         elif r["tipo"]=="anulacion":
             detalle = f"acta #{d['sustituye']} anulada · {d['corte']}"
         elif r["tipo"] in ("solicitud","resolucion"):
@@ -361,8 +366,11 @@ def investigar(o,p,registros):
 def vista(con,b,u,o,p,registros):
     otros = {x["codigo"] for x in o["partidas"]} - {p["codigo"]}
     reemplazos = evidencia_obra.reemplazos(registros)
+    tipos = {r["id"]:r["tipo"] for r in registros}
     for r in registros:
         if r["tipo"] == "acta":
+            r["lectura"] = lectura_acta.para_vista(
+                r, p, otros, tipos.get(reemplazos.get(r["id"])), b["revision"])
             r["consultables"] = 0 if r["id"] in reemplazos else len(
                 actas_grail.fragmentos(r, p["codigo"], otros, r["datos"]["corte"]))
     fichas,alertas = investigar(o,p,registros)
@@ -469,7 +477,7 @@ def operar(b,sid):
         if accion=="extraer":
             exigir(b.get("consentimiento") is True,"Autoriza enviar los fragmentos al servicio externo.")
             corte = date.fromisoformat(cadena(b.get("corte"),10,10)).isoformat()
-            locales = hechos(doc["fragmentos"],p,corte)
+            locales = hechos(doc["fragmentos"],p,corte,{x["codigo"] for x in o["partidas"]}-{p["codigo"]})
             revisar()
             resultado = extraccion_obra.proponer(doc,o,p,corte,locales)
             with closing(gestion.conectar()) as con,con:
@@ -480,7 +488,7 @@ def operar(b,sid):
         con.execute("BEGIN" if accion in ("ver","chat") else "BEGIN IMMEDIATE")
         u,o,p,registros = contexto(con,b,sid)
         if accion not in ("ver","chat"):
-            guardar(con,b,u,p,registros,doc)
+            guardar(con,b,u,p,registros,doc,{x["codigo"] for x in o["partidas"]}-{p["codigo"]})
             u,o,p,registros = contexto(con,dict(b,accion="ver"),sid)
         v = vista(con,b,u,o,p,registros)
     if accion!="chat":

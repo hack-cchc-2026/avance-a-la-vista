@@ -79,7 +79,7 @@ def fuentes(registros):
         d = acta["datos"]
         for h in d.get("hechos", []):
             campo, ref, valor = h["campo"], h["ref"], h["valor"]
-            if campo not in CAMPOS:
+            if campo not in CAMPOS or (campo in avance_obra.INDICADORES and h.get("unidad") == "CLP"):
                 continue
             if campo in ESTADOS and valor not in ESTADOS[campo]:
                 continue

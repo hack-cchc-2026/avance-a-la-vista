@@ -27,7 +27,22 @@ _ROTULO = re.compile(
 _CODIGO = re.compile(r"(?<![\w-])[A-Za-z0-9_-]+(?![\w-])")
 
 
-def _menciona_otra(texto, otros, vinculada=False):
+def rotulo(texto):
+    return bool(_ROTULO.search(texto))
+
+
+def aviso(texto):
+    """Una leyenda independiente puede condicionar tanto el cuerpo como el pie de firma."""
+    return bool(re.fullmatch(
+        r"(?:(?:acta|documento|medici[oó]n|versi[oó]n|orden)(?: [\w-]*\d+)? )?"
+        r"(?:sin firma(?: de [\w ]{1,50})?|sin firmar|no firmad[ao]|"
+        r"(?:borrador|propuesta)(?: de [\w ]{1,50})?|firma\s*[:#]?\s*(?:pendiente|ausente)|"
+        r"pendiente de (?:firma|validaci[oó]n|aprobaci[oó]n|confirmaci[oó]n)|"
+        r"anulad[ao]|hist[oó]ric[ao]|(?:sustituid[ao]|reemplazad[ao])(?: por [\w-]+)?)\.?",
+        texto, re.I))
+
+
+def menciona_otra(texto, otros, vinculada=False):
     for token in _CODIGO.finditer(texto):
         codigo = token[0]
         if (codigo if len(codigo) == 1 else codigo.upper()) not in otros:
@@ -51,6 +66,7 @@ def fragmentos(local, partida, otros, corte):
     candidatos = []
     folio = asunto = None
     vinculada = False
+    restringida = False
     for ref, fila in filas.items():
         if not re.fullmatch(r"F[1-9]\d{0,2}", ref) or not isinstance(fila, dict):
             continue
@@ -74,15 +90,23 @@ def fragmentos(local, partida, otros, corte):
         if m := _FOLIO.fullmatch(texto):
             if folio is not None or m[2] != corte:
                 return []  # Múltiples documentos o un corte distinto del registro.
-            if _menciona_otra(m[3], otros):
+            if menciona_otra(m[3], otros):
                 return []
             folio, asunto = m[1], m[3]
             candidatos.clear()  # El membrete anterior no acredita hechos.
             continue
-        if _ROTULO.search(texto) or not re.search(r"[^\W\d_]", texto):
+        if aviso(texto):
+            # Una advertencia al pie alcanza también a las líneas anteriores del acta.
+            for fila in candidatos:
+                fila["restringida"] = True
+            restringida = True
+        elif re.match(r"^sector\s*[:#]", texto, re.I):
+            restringida = True
+        if rotulo(texto) or not re.search(r"[^\W\d_]", texto):
             continue
-        if _menciona_otra(texto, otros, vinculada):
+        if menciona_otra(texto, otros, vinculada):
             continue
         # El folio se obtiene del documento. Si falta, el evento identifica el acta.
-        candidatos.append(dict(ref=ref, origen=origen, texto=texto, folio=folio, asunto=asunto))
+        candidatos.append(dict(ref=ref, origen=origen, texto=texto, folio=folio, asunto=asunto,
+                               restringida=restringida))
     return candidatos

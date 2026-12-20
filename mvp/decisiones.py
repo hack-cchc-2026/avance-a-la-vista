@@ -30,7 +30,8 @@ def candidatos(registros,tarea):
         if a["id"]<=r["id"] or a["id"] in disputadas or a["datos"]["corte"]<d["desde"]:
             continue
         hechos = a["datos"]["hechos"]
-        avance = [h for h in hechos if h["campo"] in ("avance","validado")]
+        # Los controles exigen medición expresa vinculada al costo del acta.
+        avance = [h for h in hechos if h["campo"] in ("avance","validado") and h.get("metodo") != "documental"]
         costo = [h for h in hechos if h["campo"]=="ac_clp"]
         if len(avance)!=1 or len(costo)!=1:
             continue
