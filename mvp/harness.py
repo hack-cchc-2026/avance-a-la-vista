@@ -212,6 +212,8 @@ def _referencias_conciliadas(metas, balance, evidencias):
             for h in afirmaciones.extraer(e["datos"]):
                 if suficiencia.pertinente(meta, h, nombre):
                     campo = dict(objetivo=item["id"], referencia=ref, indicador=h.indicador)
+                    if FECHA.fullmatch(h.corte or ""):
+                        campo["corte"] = h.corte
                     if re.fullmatch(r"[a-z]{1,16}[23]?(?:/[a-z]{1,8}[23]?)?", h.unidad):
                         campo["unidad"] = h.unidad
                     if campo not in referencias:
@@ -303,6 +305,8 @@ def _investigar(pregunta, historial, catalogo, vigente, *, proveedor="deepseek",
             "concepto y un límite pequeño. Lee el contenido antes de concluir. Si solo recibes un título "
             "busca por folio o usa recuperar_con. Relee solo si falta un dato esencial en el resumen. "
             "Cita el folio literal junto a la referencia para abrir el párrafo. Separa documentos. "
+            "Para muestreo busca «muestras» en modo document. Cita el lote del que Laboratorio "
+            "no recibió muestras solo si consta expresamente en el folio. Separa cualquier resultado. "
             "Para contrastar declaración e instalación, cita primero al emisor que explica la diferencia. "
             "Si Terreno documenta un tramo en taller, cita juntos Terreno, puntos del tramo, taller, "
             "falta de montaje confirmado y folio. Separa lo declarado y lo instalado con su cantidad y folio, "
@@ -334,6 +338,8 @@ def _investigar(pregunta, historial, catalogo, vigente, *, proveedor="deepseek",
             "costo total, utilidad proyectada. Las órdenes no acreditan cobros. Los operandos y folios "
             "se muestran aparte. Para el saldo de un cambio cita su código y su importe sin cobertura "
             "de regularizar_clp. La utilidad inicial es de la obra y usa el corte de fuentes.base. "
+            "Para el saldo global con una orden incluida cita el total sin cobertura al corte. "
+            "Separa el importe reconocido de cada orden en otra línea. "
             "Al listar pendientes cita cada clave de regularizar_clp en una línea con el código "
             "y el saldo sin cobertura en CLP, sin mezclar totales ni calificar ejecución. "
             "Para relaciones documentales cita solo la relación, sin importes. En adicional_a, "
@@ -350,7 +356,11 @@ def _investigar(pregunta, historial, catalogo, vigente, *, proveedor="deepseek",
     if "conciliar_retrabajo" in catalogo:
         guias["conciliar_retrabajo"] = (
             " Cita por separado la superficie pendiente en m², la tarifa de reparación en CLP/m² "
-            "y el costo previsto en CLP según lo solicitado. El presupuesto no acredita gasto incurrido.")
+            "y el costo previsto en CLP según lo solicitado. Si preguntan por el saldo abierto tras "
+            "la firma, indica la superficie pendiente. Si consta costo_por_conciliar, cita también "
+            "en otra línea que falta liquidar el costo ya incurrido, con el folio de reinspección. "
+            "Evita repetir los operandos y las tarifas de turnos anteriores. "
+            "El presupuesto no acredita gasto incurrido.")
     if any(t in catalogo for t in ("conciliar_retrabajo", "conciliar_cambios", "comparar_despachos", "conciliar_estado_pago")):
         mensajes[0]["content"] += (
             " Identifica la partida y el corte ISO de la conciliación. Incluye una cifra con su unidad "
@@ -358,6 +368,8 @@ def _investigar(pregunta, historial, catalogo, vigente, *, proveedor="deepseek",
     if "comparar_despachos" in catalogo:
         guias["comparar_despachos"] = (
             " Para comparar despachos, cita cada alternativa con una sola cifra en CLP por frase [E1]. "
+            "Para la tarifa diaria cita el costo de extensión en CLP/día de atraso de la entrega "
+            "final con su folio, sin nombres de campos internos. Separa la holgura y cualquier total. "
             "Al priorizar por costo indica primero la alternativa de menor costo con sus condiciones. "
             "Después cita los costos totales de las opciones cotizadas al corte en líneas separadas. "
             "El atraso_expreso_dias es una proyección del expreso sujeta a disponibilidad de fábrica. "
@@ -368,7 +380,8 @@ def _investigar(pregunta, historial, catalogo, vigente, *, proveedor="deepseek",
             "Usa su referencia de comparar_despachos, sin detallar lotes, costos ni estados de otras actas. "
             "Para reemplazo cita en la primera línea todo el conjunto de requisitos_sustitucion "
             "a verificar antes de emitir otra orden, con una referencia para ese conjunto. "
-            "Cita solo el recuento de entregas tardías para frecuencia observada, en dígitos. "
+            "Expresa la frecuencia observada en una frase con ambos recuentos en dígitos "
+            "como N de M entregas tardías, con la referencia del historial. "
             "Separa desfase proyectado, holgura de suministro y atraso neto proyectado en días, "
             "cada uno con su propia referencia. Para atraso_parcial_dias cita el atraso del plan parcial "
             "en días y la condición de segunda entrega juntos. No vuelvas a descontar holguras. "
@@ -684,7 +697,8 @@ def _investigar(pregunta, historial, catalogo, vigente, *, proveedor="deepseek",
                     if referencias:
                         indicacion += (
                             " Corrige la redacción con los resultados del turno. Cita una medida por frase "
-                            "con su unidad y la referencia inmediata. Omite metadatos y cálculos accesorios. "
+                            "con su unidad y la referencia inmediata. Conserva la fecha de corte y las "
+                            "condiciones del resultado. Omite metadatos internos y cálculos accesorios. "
                             "Estos campos localizados identifican dónde comprobar cada medida: "
                             + serializar(referencias))
                 if ronda == rondas+1:

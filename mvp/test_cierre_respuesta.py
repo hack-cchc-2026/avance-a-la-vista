@@ -29,6 +29,15 @@ class Cierre(unittest.TestCase):
         self.assertFalse(self.revisar(pregunta, "En Cordillera se recibieron 8 t [E1].", acuse=True, anterior=tema))
         self.assertTrue(self.revisar("¿Recepción de GD-99?", "En Cordillera se recibieron 8 t [E1].", acuse=True))
 
+    def test_saldo_con_acuse_no_es_tonelaje_trasladado(self):
+        pregunta = "¿Cuánto acero queda pendiente de conciliación con el acuse GD-88?"
+        saldo = "Quedan 3 t pendientes de conciliación tras el acuse GD-88 [E1]."
+        self.assertFalse(self.revisar(pregunta, saldo, acuse=True))
+        self.assertTrue(self.revisar(pregunta, "Traslado conciliado de 8 t [E1].", acuse=True))
+        self.assertTrue(self.revisar(pregunta, "Saldo pendiente de 11 t [E1]."))
+        self.assertTrue(self.revisar(pregunta.replace("GD-88", "GD-99"), saldo, acuse=True))
+        self.assertTrue(self.revisar("¿Se acreditó la recepción de GD-88?", "Saldo pendiente de 3 t [E1].", acuse=True))
+
     def test_salida_no_es_stock(self):
         pregunta = "¿Qué salió del patio?"
         self.assertTrue(self.revisar(pregunta, "Quedan disponibles en patio 20 t [E1]. ¿Tienes el vale?"))
