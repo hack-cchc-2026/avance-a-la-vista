@@ -4,6 +4,7 @@ import json
 import re
 from dataclasses import asdict
 
+import alcance_obra
 import cobertura
 import contrato_escenario
 import gateway
@@ -51,7 +52,9 @@ class CoberturaIncompleta(ValueError):
         # No utilizar su plan, descripciones inventadas ni referencias de evidencia.
         fragmento = next((f for e in errores for f in e.get("fragmentos", [])
                           if not re.search(r"[¿?\[\]«»]", f)), "")
-        if any("supuestos" in e for e in errores):
+        if any("alcance_obra" in e for e in errores):
+            self.pregunta = "¿Qué documento o supuestos concretos debo usar para comprobar ese escenario?"
+        elif any("supuestos" in e for e in errores):
             self.pregunta = "¿Qué porcentaje y alcance debo aplicar a cada alternativa?"
         elif fragmento:
             self.pregunta = f"¿En qué documento o corte debo comprobar «{fragmento}»?"
@@ -168,7 +171,7 @@ def auditar(plan, historial, catalogo, proveedor, registro, control):
         "fuentes": {k: h.descripcion for k, h in catalogo.items()},
     }
     mensajes = [
-        {"role": "system", "content": GUIA},
+        {"role": "system", "content": GUIA + (alcance_obra.AUDITORIA if "simular_programa" in catalogo else "")},
         {"role": "user", "content": json.dumps(entrada, ensure_ascii=False)},
     ]
     respuesta = _consultar(proveedor, mensajes, esquema(ids), registro, control)
@@ -216,6 +219,11 @@ def revisar(alcance, historial, catalogo, proveedor, registro, control, evento, 
                 contratos = contrato_escenario.resolver(plan, historial[-1]["content"], anterior or {})
             except contrato_escenario.Ambiguedad as exc:
                 discrepancias.append({"supuestos": str(exc)})
+        if "simular_programa" in catalogo:
+            for meta in metas:
+                problema = alcance_obra.revisar(meta, historial[-1]["content"])
+                if problema:
+                    discrepancias.append({"revisar": [meta["id"]], "alcance_obra": problema})
         revision = dict(plan)
         if contratos:
             revision["condiciones_efectivas"] = [

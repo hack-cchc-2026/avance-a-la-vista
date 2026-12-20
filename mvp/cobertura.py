@@ -2,6 +2,7 @@
 import json
 import re
 
+import alcance_obra
 import contrato_escenario
 import resguardo
 
@@ -42,6 +43,8 @@ def guia(catalogo):
     personas = DOTACION if "simular_dotacion" in catalogo else "Devuelve personas vacía."
     if contrato_escenario.habilitado(catalogo):
         personas += "\n" + contrato_escenario.GUIA
+    if "simular_programa" in catalogo:
+        personas += "\n" + alcance_obra.GUIA
     return ALCANCE + fuentes + "\n" + personas
 
 
@@ -52,6 +55,9 @@ def esquema(catalogo):
                                 herramientas=dict(type="array", minItems=1, maxItems=4,
                                                   items=dict(type="string", enum=list(catalogo))),
                                 **{k: dict(type="string", maxLength=v) for k, v in LIMITES.items()}))
+    if "simular_programa" in catalogo:
+        meta["properties"].update({k: dict(type="string", maxLength=v) for k,v in alcance_obra.CAMPOS.items()})
+        meta["properties"]["programa"] = alcance_obra.PROGRAMA
     parametros = dict(type="object", additionalProperties=False, required=["personas", "metas"],
                       properties=dict(personas=dict(type="array", maxItems=12,
                                                     items=dict(type="integer", minimum=0, maximum=100000)),
@@ -95,9 +101,14 @@ def interpretar(respuesta, catalogo):
     if not isinstance(propuestas, list) or not 1 <= len(propuestas) <= 12:
         raise ValueError("Faltan objetivos verificables o se superó el máximo del turno.")
     metas = []
+    limites = dict(LIMITES)
+    campos_meta = {"objetivo", "herramientas", "historica", *limites}
+    if "simular_programa" in catalogo:
+        limites.update(alcance_obra.CAMPOS)
+        campos_meta.update({"programa", *alcance_obra.CAMPOS})
     for n, m in enumerate(propuestas, 1):
         if (not isinstance(m, dict) or not {"objetivo", "herramientas"} <= m.keys()
-                <= {"objetivo", "herramientas", "historica", *LIMITES} or not publico(m["objetivo"], 180)):
+                <= campos_meta or not publico(m["objetivo"], 180)):
             raise ValueError("Objetivo de investigación inválido.")
         herramientas = m["herramientas"]
         if (not isinstance(herramientas, list) or not 1 <= len(herramientas) <= 4 or
@@ -108,7 +119,11 @@ def interpretar(respuesta, catalogo):
             if type(m["historica"]) is not bool:
                 raise ValueError("Referencia histórica inválida.")
             meta["historica"] = m["historica"]
-        for k, limite in LIMITES.items():
+        if "programa" in m:
+            if not alcance_obra.sintaxis(m["programa"], publico):
+                raise SinObjetivos("Supuestos del programa inválidos.")
+            meta["programa"] = m["programa"]
+        for k, limite in limites.items():
             if k in m and m[k] != "":
                 if not publico(m[k], limite):
                     raise ValueError("Referencia del objetivo inválida.")

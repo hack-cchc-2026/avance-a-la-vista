@@ -9,7 +9,9 @@ import re
 import unicodedata
 from dataclasses import asdict, dataclass, replace
 
+import alcance_obra
 import avance_obra
+import respaldo_contrato
 import respaldo_bodega
 
 
@@ -148,6 +150,16 @@ def extraer(dato, ruta="", partida="", corte="", u="", historico=False, campo=""
             situacion = dato["estado"]
         acta = dato.get("tipo") == "acta" and str(fuente).startswith("memoria_obra:")
         if acta:
+            if (dato.get("estado") == "vigente" and not dato.get("truncado") and dato.get("fragmento")
+                    and isinstance(ubicacion, dict) and ubicacion.get("ref") == dato["fragmento"]
+                    and dato.get("folio") and ubicacion.get("folio") == dato["folio"]):
+                for codigo in dict.fromkeys(alcance_obra.NC.findall(dato.get("contenido") or "")):
+                    yield Hecho(ruta + "/contenido", partida, "registro_documental", codigo.upper(), "",
+                                corte, situacion, historico, orden=codigo.upper(), folio=dato["folio"])
+            if importe := respaldo_contrato.extraer(dato):
+                codigo, valor = importe
+                yield Hecho(ruta + "/contenido", partida, "subcontrato_clp", valor, "clp",
+                            dato["fecha_hecho"], "vigente", False, orden=codigo, folio=dato["folio"])
             for indicador, valor, medida_acta in avance_obra.desde_grail(dato):
                 yield Hecho(ruta + "/contenido", partida, indicador, str(valor), unidad(medida_acta),
                             dato["fecha_hecho"], situacion, historico, folio=dato.get("folio", ""))
@@ -173,7 +185,9 @@ def extraer(dato, ruta="", partida="", corte="", u="", historico=False, campo=""
                     hoja = replace(
                         hoja, recurso=str(dato["recurso"]), material=normalizar(dato["nombre"]), estado=""
                     )
-                if k == "valor" and isinstance(fuente, dict) and fuente.get("folio"):
+                if acta and dato.get("folio"):
+                    hoja = replace(hoja, folio=dato["folio"])
+                elif k == "valor" and isinstance(fuente, dict) and fuente.get("folio"):
                     hoja = replace(hoja, folio=fuente["folio"])
                 orden = dato.get("orden") or dato.get("oc")
                 yield (
@@ -227,6 +241,9 @@ def extraer(dato, ruta="", partida="", corte="", u="", historico=False, campo=""
             indicador = "entrega" if re.search(r"\b(entrega|recepcion)\b", linea) else campo
             yield Hecho(ruta, p, indicador, f, "", fecha, situacion, historico)
         limpia = FECHA.sub(" ", linea)
+        if campo == "texto_acta":
+            for patron in (alcance_obra.NC, alcance_obra.PARTIDA_W, alcance_obra.SC):
+                limpia = patron.sub(" ", limpia)
         for m in NUMERO.finditer(limpia):
             if limpia[: m.start()].endswith("#"):
                 continue
@@ -257,6 +274,8 @@ def indicador_compatible(nombre, campo):
         return True
     if nombre in ("personal", "dotacion"):
         return medida(campo, "") == "personas"
+    if nombre == "subcontrato_clp":
+        return campo == nombre
     if nombre in ("refuerzo_adicional", "utilidad", "neto"):
         return campo in (nombre, nombre + "_clp")
     if nombre == "extension":
@@ -286,6 +305,33 @@ def separar(bloque, codigos):
             if len(ids) > 1 and (NUMERO.search(parte) or ESTADO.search(normalizar(parte))):
                 raise ValueError("Separa cada partida y sus valores con su propia referencia.")
             yield parte, next(iter(ids), "")
+
+
+def referencias_documentales(normal, entidad, disponibles, vincular):
+    # Una fecha puede figurar en varias actas. Si se indica el folio, incluso
+    # la fecha y las unidades tienen que proceder de ese mismo documento.
+    folios = {h.folio.upper() for _, h in disponibles if h.folio and h.ruta.startswith("/evidencias/")}
+    citados = {f for f in folios if re.search(r"(?<![\w-])" + re.escape(f) + r"(?![\w-])", normal, re.I)}
+    if citados:
+        disponibles = [(k, h) for k, h in disponibles if h.folio.upper() in citados]
+    # Los sufijos de códigos no son cantidades. Acreditar el vínculo
+    # con la fila documental antes de comprobar cualquier medición.
+    registros = {c.upper() for c in alcance_obra.NC.findall(normal)}
+    partidas = {c.upper() for c in alcance_obra.PARTIDA_W.findall(normal)}
+    if partidas:
+        if len(partidas) != 1 or not any(h.partida.upper() in partidas for _, h in disponibles):
+            raise ValueError("Comprueba la partida y su fuente antes de citarla.")
+        normal = alcance_obra.PARTIDA_W.sub(" ", normal)
+    if registros:
+        folios = {c.upper() for c in re.findall(r"\bd\d+\b", normal)}
+        opciones = [(k, h) for k, h in disponibles if h.indicador == "registro_documental"
+                    and registros == {h.orden} and (not entidad or entidad == h.partida.upper())
+                    and (not folios or folios == {h.folio.upper()})]
+        vincular(opciones, "registro de no conformidad, partida y folio")
+        filas = {(k, h.ruta.rsplit("/", 1)[0]) for k, h in opciones}
+        disponibles = [(k, h) for k, h in disponibles if (k, h.ruta.rsplit("/", 1)[0]) in filas]
+        normal = alcance_obra.NC.sub(" ", normal)
+    return normal, disponibles
 
 
 def asociar(texto, evidencias, cifras):
@@ -344,19 +390,26 @@ def asociar(texto, evidencias, cifras):
             for parte in respaldo_bodega.separar(normalizar(frase), recursos)
         )
         for normal, entidad in frases:
+            subcontrato = respaldo_contrato.menciona(normal)
+            original = normal
+            normal = alcance_obra.SC.sub(" ", normal)
+            fuentes = disponibles
+            if obra_propia:
+                normal, fuentes = referencias_documentales(normal, entidad, disponibles, vincular)
             ordenes = set(re.findall(r"\bOC-\d+\b", normal.upper()))
             if len(ordenes) > 1:
                 raise ValueError("Separa las órdenes y cita sus fuentes individualmente.")
-            if ordenes and not any(h.orden in ordenes for _, h in disponibles):
+            if ordenes and not any(h.orden in ordenes for _, h in fuentes):
                 raise ValueError("La orden no está respaldada por la cita.")
             normal = re.sub(r"\boc-\d+\b", " ", normal)
             vigencia = re.search(r"\b(hoy|vigente|actualmente|actual)\b", normal)
             contexto = [
                 (k, h)
-                for k, h in disponibles
+                for k, h in fuentes
                 if (not entidad or h.partida.upper() == entidad)
                 and (not ordenes or h.orden in ordenes)
                 and not (h.historico and vigencia)
+                and not h.ruta.startswith("/original/")
             ]
             cortes = set()
             for f in FECHA.finditer(normal):
@@ -378,6 +431,17 @@ def asociar(texto, evidencias, cifras):
                 raise ValueError("Separa las cifras por fecha de corte.")
             if cortes:
                 contexto = [(k, h) for k, h in contexto if h.corte in cortes]
+            # Identificar un contrato no equivale a citar su monto. Conservar
+            # el enlace al único encabezado que relaciona el código y el folio.
+            codigos_sc = {c.upper() for c in alcance_obra.SC.findall(original)}
+            if codigos_sc and not NUMERO.search(normal):
+                identificaciones = [
+                    (k, replace(h, indicador="referencia_documental", valor=h.orden, unidad=""))
+                    for k, h in contexto if h.indicador == "subcontrato_clp" and {h.orden} == codigos_sc
+                    and re.search(r"(?<![\w-])" + re.escape(h.folio) + r"(?![\w-])", original, re.I)
+                ]
+                if identificaciones or any(h.indicador == "subcontrato_clp" for _, h in contexto):
+                    vincular(identificaciones, "código y folio del contrato")
             if cita_bodega or any(respaldo_bodega.mencion(normal, n) for n in recursos):
                 incompleto = any(
                     not f.get("conciliado")
@@ -434,7 +498,10 @@ def asociar(texto, evidencias, cifras):
                     else contexto
                 )
                 concepto = avance_obra.magnitud(normal, m.start(), m.end()) if obra_propia else ""
-                if concepto:
+                if subcontrato and not concepto and (u in ("", "clp") or campo == "presupuesto"):
+                    campo = "subcontrato_clp"
+                    candidatos = respaldo_contrato.comprobar(original, contexto, m[0], u)
+                elif concepto:
                     campo = concepto
                     candidatos = avance_obra.contrastar(normal, campo, candidatos)
                 elif obra_propia and (not campo or campo == "avance") and any(
@@ -446,6 +513,8 @@ def asociar(texto, evidencias, cifras):
                     (k, h)
                     for k, h in candidatos
                     if not FECHA.fullmatch(h.valor)
+                    and h.indicador != "registro_documental"
+                    and (h.indicador != "subcontrato_clp" or campo == h.indicador)
                     and (
                         respaldo_bodega.cantidad_exacta(m[0], h.valor)
                         if h.recurso
@@ -456,6 +525,9 @@ def asociar(texto, evidencias, cifras):
                     and (not u or h.unidad == u)
                     and indicador_compatible(campo, h.indicador)
                 ]
+                if obra_propia and u == "clp" and alcance_obra.SUPUESTO.search(normal):
+                    opciones = [(k, h) for k, h in opciones
+                                if isinstance(evidencias[k]["datos"].get("simulacion"), dict)]
                 if u == "personas" and "base" not in prefijo:
                     opciones = [(k, h) for k, h in opciones if h.indicador != "base_personas"]
                 vincular(opciones, m[0] + " " + u)

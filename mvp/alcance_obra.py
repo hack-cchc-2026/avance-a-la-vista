@@ -1,0 +1,150 @@
+"""Contrato de las metas de obra propia. El agente interpreta, el servidor verifica los supuestos."""
+
+import re
+from datetime import date
+
+from archivo import normalizar
+
+
+GUIA = """Para metas numéricas incluye el indicador y la unidad conocida. Si se solicitó una
+fecha concreta usa fecha ISO. Reserva folio para el folio del documento. El código de una
+no conformidad, una orden o un subcontrato va en identificador. Una pregunta por el alcance
+de un acta, incluida una posible exclusión de cantidades, puede resolverse con la propia acta.
+Solo añade una meta de medición si se pide una cantidad. El campo estado es un
+filtro previo sobre un hecho estructurado, por ejemplo una medición aceptada. Si se pregunta
+por el contenido de un documento, su alcance, el resultado de un cierre o si hubo recepción,
+ese resultado es una incógnita. En esas metas cualitativas omite estado e indicador. Busca el
+documento por su identificador y cita por separado cada conclusión y sus límites.
+Omite filtros desconocidos. El valor de un subcontrato exige una meta con
+indicador subcontrato_clp, la partida y solo buscar_grail. Busca el contrato y su código en
+las actas. Ni presupuesto ni pagos acreditan el importe contratado.
+Para una hipótesis añade en condicion la frase literal de la petición que cambia el escenario.
+Un cierre o ficha acredita su proyección registrada, no cuánto resultaría bajo otros supuestos.
+Para simular_programa se requiere una meta exclusiva con partida, indicador y objeto programa
+con dias y texto_dias, cita literal de la duración total en días. Si cambia el costo pendiente,
+incluye pendiente_clp y texto_pendiente con el importe literal. Nunca deduzcas una duración
+de una fecha, una urgencia o el momento de ejecución. Si el supuesto no se puede representar
+con las fuentes disponibles pide aclaración. No sustituyas un escenario económico por uno de plazo.
+La holgura del programa y el margen entre dos fechas de suministro son medidas distintas.
+Si ambas medidas son posibles, pregunta a cuál se refiere antes de medir."""
+
+AUDITORIA = """Distingue importe contractual, presupuesto de partida, costo y pago. Un importe
+de subcontrato solo se acredita con su documento. Si la fuente anuncia subcontrato_clp,
+ese indicador representa el valor del subcontrato en CLP. El código y el folio son datos de
+procedencia que se buscan al ejecutar, no filtros que el usuario deba conocer de antemano.
+La moneda del indicador es la unidad del registro. No implica asumir un importe.
+Las fechas de suministro y la red de actividades definen holguras diferentes.
+Solicita aclaración si falta el referente y comprueba que se use la fuente adecuada.
+Comprueba que la meta preserve todo supuesto
+del usuario. El cierre observado no responde a una hipótesis. Una simulación necesita duración
+total explícita, misma partida y mismos costos. No interpretes una fecha como una duración.
+Si no existe un modelo para lo solicitado, aclara qué escenario o respaldo falta."""
+
+LITERAL = {"type": "string", "minLength": 1, "maxLength": 180}
+PROGRAMA = {
+    "type": "object", "additionalProperties": False, "required": ["dias", "texto_dias"],
+    "properties": {
+        "dias": {"type": "integer", "minimum": 1, "maximum": 3650},
+        "pendiente_clp": {"type": "integer", "minimum": 0, "maximum": 10**12},
+        "texto_dias": LITERAL, "texto_pendiente": LITERAL,
+    },
+}
+CAMPOS = {"unidad": 30, "fecha": 10, "estado": 48, "folio": 32, "condicion": 180}
+DIAS = re.compile(r"(?<![\w.,+−-])(\d{1,4}|un|uno|una)\s+dias?\b")
+IMPORTE = r"(?:\d{1,3}(?:\.\d{3})+|\d{1,15})"
+PESOS = re.compile(rf"(?<![\w.,+−-])(?:(?:clp\b|\$)\s*({IMPORTE})(?!\w|[.,]\d)|({IMPORTE})\s*clp\b)")
+SC = re.compile(r"(?<![\w-])sc-[a-z0-9]+(?:-[a-z0-9]+)*(?![\w-])", re.I)
+NC = re.compile(r"(?<![\w-])nc-\d+(?![\w-])", re.I)
+PARTIDA_W = re.compile(r"(?<![\w-])w\d+-\d+(?![\w-])", re.I)
+VALOR = re.compile(r"\b(?:valor|precio|importe|monto|total|cuantia|cuanto vale)\b")
+SUPUESTO = re.compile(
+    r"\b(?:si (?:se |el |la |los |las |hoy )?\w+|suponiendo|hipotetic[oa]|simulad[ao]|"
+    r"simulacion|ejecutando|cerrariamos|quedaria|resultaria|bajo el supuesto|de ejecutarse)\b"
+)
+
+
+def subcontrato(meta):
+    """Restringir también una meta antigua sin indicador, aunque se proponga otra herramienta."""
+    texto = normalizar(meta["objetivo"])
+    return meta.get("indicador") == "subcontrato_clp" or (
+        bool(re.search(r"\bsubcontratos?\b", texto) or SC.search(texto))
+        and bool(VALOR.search(texto))
+        and not re.search(r"\b(?:abono|pagado|pago|facturado|por pagar|saldo)\b", texto)
+    )
+
+
+def hipotesis(meta):
+    if meta.get("programa") or meta.get("condicion"):
+        return True
+    # Defensa sobre la descripción de la meta incluso si se omite el supuesto estructurado.
+    return (meta.get("indicador", "").endswith("_clp")
+            and bool(SUPUESTO.search(normalizar(meta["objetivo"]))))
+
+
+def sintaxis(programa, publico):
+    if (not isinstance(programa, dict)
+            or not set(PROGRAMA["required"]) <= programa.keys() <= PROGRAMA["properties"].keys()):
+        return False
+    for k, v in programa.items():
+        if k.startswith("texto_"):
+            if not publico(v, 180):
+                return False
+        elif type(v) is not int or not PROGRAMA["properties"][k]["minimum"] <= v <= PROGRAMA["properties"][k]["maximum"]:
+            return False
+    return True
+
+
+def parametros(meta):
+    programa = meta.get("programa", {})
+    if not meta.get("partida") or not programa.get("dias") or meta["herramientas"] != ["simular_programa"]:
+        return None
+    args = dict(partida=meta["partida"], dias=programa["dias"])
+    if "pendiente_clp" in programa:
+        args["pendiente_clp"] = programa["pendiente_clp"]
+    return args
+
+
+def literal_completo(literal, pregunta):
+    # «7 días» no es el supuesto expresado en «17 días», «1,7 días» ni «-7 días».
+    return bool(literal and re.search(r"(?<![\w.,+−-])" + re.escape(literal.strip()) + r"(?!\w|[.,]\d)",
+                                     pregunta, re.IGNORECASE))
+
+
+def escenario_valido(meta, solicitud, datos):
+    args = parametros(meta)
+    return bool(args and solicitud["argumentos"] == args
+                and datos.get("partida") == args["partida"] and datos.get("duracion_dias") == args["dias"]
+                and ("pendiente_clp" not in args or datos.get("pendiente_clp") == args["pendiente_clp"])
+                and isinstance(datos.get("simulacion"), dict))
+
+
+def revisar(meta, pregunta):
+    """Comprobar citas del mensaje antes de ejecutar, sin inferir valores desde el documento."""
+    if meta.get("fecha"):
+        try:
+            if date.fromisoformat(meta["fecha"]).isoformat() != meta["fecha"]:
+                return "Indica una fecha ISO válida."
+        except ValueError:
+            return "Indica una fecha ISO válida."
+    if subcontrato(meta) and (meta["herramientas"] != ["buscar_grail"] or
+                              meta.get("indicador") != "subcontrato_clp" or not meta.get("partida")):
+        return "El importe del subcontrato exige subcontrato_clp y su propia acta en buscar_grail."
+    if meta.get("condicion", "").casefold() not in pregunta.casefold():
+        return "La condición debe citar el mensaje actual."
+    if not hipotesis(meta) and "simular_programa" not in meta["herramientas"]:
+        return ""
+    args = parametros(meta)
+    if not args or not meta.get("indicador"):
+        return "El cierre no acredita esa hipótesis. Precisa el alcance y solicita los supuestos faltantes."
+    p = meta["programa"]
+    literal = p.get("texto_dias", "")
+    dias = DIAS.findall(normalizar(literal))
+    if (not literal_completo(literal, pregunta) or len(dias) != 1
+            or (int(dias[0]) if dias[0].isdigit() else 1) != args["dias"]):
+        return "Falta una duración total en días explícita en la solicitud."
+    if "texto_pendiente" in p or "pendiente_clp" in p:
+        literal = p.get("texto_pendiente", "")
+        importes = [int((a or b).replace(".", "")) for a, b in PESOS.findall(normalizar(literal))]
+        if not literal_completo(literal, pregunta) or importes != [p.get("pendiente_clp")]:
+            return "El costo pendiente debe coincidir con el monto explícito en CLP."
+    return ""

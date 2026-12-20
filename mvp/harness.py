@@ -7,6 +7,7 @@ import re
 import time
 from typing import Callable
 
+import alcance_obra
 import bloqueos
 import gateway
 import cobertura
@@ -236,6 +237,12 @@ def _investigar(pregunta, historial, catalogo, vigente, *, proveedor="deepseek",
         return evento("bloqueo", datos=aviso)
 
     mensajes = [dict(role="system", content=GUIA)]
+    if "simular_programa" in catalogo:
+        mensajes[0]["content"] += (
+            " Para un subcontrato consulta el contrato vía buscar_grail en modo document. "
+            "Cita juntos el código del subcontrato, su importe CLP y el folio del contrato. "
+            "No equipares el presupuesto al valor contratado. Usa solo los parámetros del programa "
+            "del plan auditado. Si una hipótesis no está modelada pide los supuestos que faltan.")
     if "leer_adjunto" in catalogo:
         mensajes[0]["content"] += (
             " Hay un adjunto autorizado. Consulta leer_adjunto y una herramienta de obra. "
@@ -480,6 +487,14 @@ def _investigar(pregunta, historial, catalogo, vigente, *, proveedor="deepseek",
                 acciones += 1
                 codigo = "filtros_invalidos" if nombre == "buscar_grail" else "herramienta_rechazada"
                 aviso = recuperacion.registrar(codigo, nombre, metas, catalogo)
+                yield evento("bloqueo", datos=aviso)
+                mensajes.append(dict(role="tool", tool_call_id=llamada["id"],
+                                     content=serializar(dict(bloqueo=aviso))))
+                continue
+            if nombre == "simular_programa" and not any(alcance_obra.parametros(m) == args for m in metas):
+                acciones += 1
+                aviso = recuperacion.registrar("herramienta_rechazada", nombre, metas, catalogo)
+                aviso["causa"] = "La partida, duración o costo no corresponden al escenario auditado."
                 yield evento("bloqueo", datos=aviso)
                 mensajes.append(dict(role="tool", tool_call_id=llamada["id"],
                                      content=serializar(dict(bloqueo=aviso))))

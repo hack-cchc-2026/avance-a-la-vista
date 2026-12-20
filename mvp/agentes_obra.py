@@ -440,7 +440,12 @@ def consultar(b,v,revisar,sid):
     pasos, citas = [], []
     for paso in resultado["pasos"]:
         s = paso["solicitud"]
-        for e in paso["datos"].get("GRAIL", {}).get("evidencias", []):
+        # Una búsqueda puede traer varios folios. Una cifra respaldada abre
+        # exclusivamente las filas asociadas por el verificador en ese paso.
+        filas_citadas = {int(m[1]) for h in paso.get("hechos", [])
+                         if (m := re.match(r"^/evidencias/(\d+)/", h["ruta"]))}
+        evidencias = paso["datos"].get("GRAIL", {}).get("evidencias", [])
+        for indice, e in enumerate(evidencias):
             if not e.get("fragmento"):
                 continue
             # El diálogo conserva el localizador. La vista abre el original
@@ -448,7 +453,8 @@ def consultar(b,v,revisar,sid):
             e.pop("contenido", None)
             e.pop("vecinos", None)
             e.get("ubicacion", {}).pop("asunto", None)
-            if s["referencia"] in resultado["referencias"] and e["partida"] == v["partida"]:
+            if (s["referencia"] in resultado["referencias"] and e["partida"] == v["partida"]
+                    and (indice in filas_citadas or (not filas_citadas and len(evidencias) == 1))):
                 citas.append(dict(acta=e["evento"], ref=e["fragmento"], folio=e["folio"], cita=s["referencia"]))
         pasos.append(dict(rol=s["herramienta"],referencia=s["referencia"],argumentos=s["argumentos"],
                           ronda=paso["ronda"],dato=json.dumps(paso["datos"],ensure_ascii=False)))
