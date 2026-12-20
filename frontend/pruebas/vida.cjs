@@ -25,6 +25,26 @@ async function botonTema(p, tema) {
   return boton
 }
 
+// El SVG tiene su propia paleta. Comprobar el fondo en CSS no detecta un símbolo
+// que sigue al sistema en vez de respetar la elección manual del panel.
+async function verificarMarca(p, tema) {
+  const logo = p.locator('.marca51 img')
+  await logo.evaluate(img => img.decode())
+  const png = await logo.screenshot()
+  const colores = await p.evaluate(async bytes => {
+    const imagen = await createImageBitmap(new Blob([new Uint8Array(bytes)], { type: 'image/png' }))
+    const { width, height } = imagen
+    const ctx = new OffscreenCanvas(width, height).getContext('2d')
+    ctx.drawImage(imagen, 0, 0)
+    imagen.close()
+    const rgb = (x, y) => [...ctx.getImageData(x * width, y * height, 1, 1).data].slice(0, 3)
+    return { fondo: rgb(0.1, 0.5), losa: rgb(0.5, 0.58) }
+  }, [...png])
+  assert.deepEqual(colores, tema === 'dark'
+    ? { fondo: [22, 35, 58], losa: [191, 208, 230] }
+    : { fondo: [255, 255, 255], losa: [115, 153, 191] }, 'Paleta del logo en ' + tema)
+}
+
 async function prueba() {
   const browser = await chromium.launch({
     executablePath: process.env.CHROME,
@@ -80,8 +100,10 @@ async function prueba() {
     await p.goto(base + '/demo#chat')
     await nav.locator('[aria-current][aria-label="Odin Agent"]').waitFor()
     const restaurar = await botonTema(p, elegido)
+    await verificarMarca(p, elegido)
     await restaurar.click()
     await botonTema(p, sistema)
+    await verificarMarca(p, sistema)
     await botonTema(cartera, sistema)
     await cartera.getByRole('button', { name: 'Mi cuenta' }).click()
     const apariencia = cartera.getByRole('combobox', { name: 'Apariencia en este navegador' })

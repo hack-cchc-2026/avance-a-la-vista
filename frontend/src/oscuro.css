@@ -287,11 +287,12 @@
       box-shadow: inset 0 0 0 1px rgb(214 230 255 / 0.16);
     }
 
-    /* Dibujos: menos luz, mismas formas. La ficha blanca del logo conserva el símbolo original. */
+    /* El símbolo pequeño de navegación hereda el color-scheme del panel. */
     .marca51 img {
-      background: #e4ebf4;
+      background: #16233a;
+      box-shadow: inset 0 0 0 1px var(--borde-luz);
     }
-    img[src*='simbolo']:not(.marca51 img) {
+    img[src*='simbolo'] {
       content: url('./assets/simbolo-oscuro.svg');
     }
     .ct-acceso::before,

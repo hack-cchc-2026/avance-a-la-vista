@@ -135,10 +135,12 @@
   border-radius: 0;
 }
 .marca51 img {
-  width: 31px;
-  background: #fff;
-  padding: 3px;
-  border-radius: 9px;
+  flex: none;
+  width: 36px;
+  height: 36px;
+  background: var(--surface);
+  padding: 4px;
+  border-radius: 10px;
 }
 .rail51 .grupo51 {
   margin-top: 24px;

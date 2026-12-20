@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { I, Modal } from './ui'
 import { grupos, nombreVista, vistas, type Seccion as Vista } from './secciones'
-import logo from './assets/simbolo.svg'
+import logo from './assets/logo.svg'
 
 export function Navegacion({
   vista,
