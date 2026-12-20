@@ -64,7 +64,7 @@ class Comparacion(unittest.TestCase):
     def test_seguimiento(self):
         hilo = str(uuid4())
         with patch.object(gateway,"turno",side_effect=[
-                alcance(12), conforme(),llamadas(peticion("a","simular_dotacion",personas=12,alza_materiales=15)),
+                alcance(12, supuestos=[dict(alza_materiales=15, texto_alza="15 %")]), conforme(),llamadas(peticion("a","simular_dotacion",personas=12,alza_materiales=15)),
                 fin("12 personas [E1]"),alcance(10), conforme(),simulacion(10),fin("10 personas [E1]")]):
             enviar(self.app,"Doce con materiales 15 % más caros",hilo=hilo)
             r = enviar(self.app,"y si aumento solo a 10",hilo=hilo)

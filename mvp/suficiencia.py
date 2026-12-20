@@ -7,6 +7,7 @@ from collections import defaultdict
 from afirmaciones import extraer, normalizar
 
 ESTADOS = {
+    "sin_conciliar": "Alza sin aplicar por falta de conciliación",
     "sin_cotizacion": "Falta cotización del refuerzo",
     "sin_consulta": "Sin consulta pertinente",
     "sin_resultados": "Sin coincidencias en las fuentes consultadas",
@@ -85,6 +86,9 @@ def revisar(meta, pasos, citas, vinculados):
         if grail and (estado in ("pendiente", "parcial") or datos.get("pendientes")):
             estados["sincronizacion"].append(ref)
             continue
+        if nombre == "simular_dotacion" and datos.get("alza_aplicada") is False:
+            estados["sin_conciliar"].append(ref)
+            continue
         if set(datos) == {"falta"} or estado == "partida ausente en el cierre" or datos.get("total") == 0:
             estados["sin_resultados"].append(ref)
             continue
@@ -153,6 +157,7 @@ def revisar(meta, pasos, citas, vinculados):
         "contradiccion",
         "confirmada",
         "recuperada",
+        "sin_conciliar",
         "sin_cotizacion",
         "sin_cita",
         "sin_hecho",

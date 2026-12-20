@@ -113,6 +113,8 @@ def contexto_simulacion(supuestos):
         except ValueError:
             continue
         if isinstance(datos, dict) and "personas" in datos:
+            if datos.get("contrato") != "AG20":
+                return dict(ambiguo=True)
             tasa, alcance = datos.get("alza_materiales", 0), datos.get("alcance", "obra")
             if type(tasa) in (float, int) and 0 <= tasa <= 1000 and alcance in ("obra", "P165"):
                 tasas.add((tasa, alcance))
@@ -149,8 +151,8 @@ def capacidades(db, panel, recuerdos, anterior, vigente=lambda: None):
         "simular_dotacion": Herramienta("Simula una cuadrilla en P165, la partida con ofertas en esta demo. "
             "Repite para cada alternativa. El alza porcentual se aplica a materiales pendientes de la obra "
             "salvo que se especifique P165. Una simulación no confirma disponibilidad ni suministro. "
-            "Conserva los supuestos anteriores al variar la dotación. Omite los parámetros que no cambian. "
-            "Para quitar un alza indica cero explícitamente. Indicadores: personas, entrega, atraso, "
+            "El plan define el alza y el alcance. Para retirar el alza, declara cero en el plan. "
+            "Indicadores: personas, entrega, atraso, "
             "extension, ahorro_extension, refuerzo_adicional, utilidad, costo, neto, alza_materiales_pct, "
             "sobrecosto, variacion_dotacion_pct. Contexto anterior " + json.dumps(anterior),
             dict(personas=dict(type="integer", minimum=6, maximum=12, enum=[6,8,10,12]),
@@ -231,7 +233,7 @@ def ejecutar(db, panel_fn, b, usuario, autorizar):
             "Revisa el adjunto autorizado en páginas de diez fragmentos, desde 1. "
             "La planilla es una simulación sin aplicar. Contrasta las discrepancias con la obra.",
             dict(desde=dict(type="integer", minimum=1, maximum=len(fragmentos))), (), leer_adjunto, "DOC")
-    for e in investigar(pregunta, historial, catalogo, vigente):
+    for e in investigar(pregunta, historial, catalogo, vigente, anterior=anterior):
         if e["tipo"] == "resultado":
             vigente()
             e.update(version=version, ensayo=ensayo)
@@ -251,8 +253,8 @@ def ejecutar(db, panel_fn, b, usuario, autorizar):
                 referencias.append(sol["referencia"]+" "+sol["herramienta"])
                 if sol["herramienta"] == "simular_dotacion":
                     datos = paso["datos"]["S05"]
-                    if "alza_materiales_pct" in datos:
-                        supuestos.append(json.dumps(dict(personas=datos["personas"],
+                    if "origen_alza" in datos and datos.get("alza_aplicada") is not False:
+                        supuestos.append(json.dumps(dict(contrato="AG20", personas=datos["personas"],
                             alza_materiales=datos["alza_materiales_pct"], alcance=datos["alcance"])))
                 for obs in paso["datos"].get("GRAIL",{}).get("evidencias",[]):
                     referencias.append(obs["id"])
