@@ -526,6 +526,24 @@ def _actas_del_bloque(bloque, datos, disponibles):
     return bloque, disponibles
 
 
+def comprobar_disponibilidad(bloque, fuentes):
+    """Una oferta o una simulación no confirma la dotación en terreno."""
+    if not any("tiene_cotizacion" in f["datos"] or "disponibilidad_respaldada" in f["datos"]
+               for f in fuentes):
+        return
+    for frase in re.split(r"[.;\n]", normalizar(bloque)):
+        if not re.search(r"\b(?:disponibilidad (?:real|confirmada|acreditada)|"
+                         r"(?:personas|cuadrilla|personal|trabajadores) (?:estan? )?disponibles?|"
+                         r"disponemos de|hay disponibilidad|se confirma la disponibilidad)\b", frase):
+            continue
+        if re.search(r"\b(?:no|sin|falta|pendiente|por confirmar)\b", frase):
+            continue
+        personas = {int(n) for n in re.findall(r"(\d+) (?:personas|trabajadores)", frase)}
+        if not any(f.get("codigo") == "R04" and f["datos"].get("disponibilidad_respaldada") is True
+                   and (not personas or personas == {f["datos"]["personas"]}) for f in fuentes):
+            raise ValueError("La cotización no acredita disponibilidad. Cita la confirmación de Terreno o indica que falta.")
+
+
 def asociar(texto, evidencias, cifras):
     """Devuelve por cita las rutas de hechos que sustentan el texto precedente."""
     hechos = {k: list(extraer(v["datos"], partida=v.get("partida", ""))) for k, v in evidencias.items()}
@@ -563,6 +581,7 @@ def asociar(texto, evidencias, cifras):
         bloque = texto[anterior : grupo.start()]
         anterior = grupo.end()
         refs = re.findall(r"\[E(\d+)\]", grupo[0])
+        comprobar_disponibilidad(bloque, [evidencias[k] for k in refs])
         disponibles = [(k, h) for k in dict.fromkeys(refs) for h in hechos[k]]
         if len(refs) == 1:
             evidencia = evidencias[refs[0]]

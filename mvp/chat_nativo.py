@@ -3,7 +3,6 @@ from contextlib import closing
 from decimal import Decimal, ROUND_HALF_UP
 import json
 import sqlite3
-import re
 
 import gemelos
 import costos_partida
@@ -247,22 +246,6 @@ def capacidades(db, panel, recuerdos, anterior, vigente=lambda: None):
     return catalogo
 
 
-def revisar_disponibilidad(resultado):
-    """Una oferta o simulación por sí sola nunca acredita personal disponible."""
-    for linea in resultado["texto"].splitlines():
-        if not re.search(r"disponibilidad real|(?:personas|cuadrilla|personal) (?:están? )?disponibles?", linea, re.I):
-            continue
-        if re.search(r"\b(?:no|sin|falta|pendiente)\b", linea, re.I):
-            continue
-        refs = re.findall(r"\[(E\d+)\]", linea)
-        pasos = [p for p in resultado["pasos"] if p["solicitud"]["referencia"] in refs]
-        if any("S05" in p["datos"] for p in pasos) and not any(
-                p["datos"].get("R04", {}).get("disponibilidad_respaldada") for p in pasos):
-            resultado.update(texto="La simulación no acredita disponibilidad. Falta el respaldo de Terreno.",
-                             parcial=True, cobertura=[], referencias=[], citas=[])
-            return
-
-
 def ejecutar(db, panel_fn, b, usuario, autorizar):
     pregunta = b.get("pregunta")
     if not isinstance(pregunta,str) or not 1 <= len(pregunta.strip()) <= 800:
@@ -326,7 +309,6 @@ def ejecutar(db, panel_fn, b, usuario, autorizar):
             e = dict(e, datos={k:v for k,v in e["datos"].items() if k!="fragmentos"})
         if e["tipo"] == "resultado":
             vigente()
-            revisar_disponibilidad(e)
             e.update(version=version, ensayo=ensayo)
             if doc:
                 # Adjuntos y contenido derivado quedan fuera del contexto persistente.
