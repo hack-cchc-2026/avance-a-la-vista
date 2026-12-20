@@ -6,7 +6,7 @@ from unittest.mock import patch
 
 import chat_nativo
 from test_chat import enviar
-from test_harness import alcance, fin, llamadas, peticion
+from test_harness import alcance, conforme, fin, llamadas, peticion
 import gateway
 import servicio
 import test_mvp
@@ -20,7 +20,7 @@ class Controller(TestCase):
 
     def test_solo_lectura(self):
         antes = self.app.req("estado")
-        with patch("gateway.turno",side_effect=[alcance(),llamadas(peticion("a","cierre")),
+        with patch("gateway.turno",side_effect=[alcance(), conforme(),llamadas(peticion("a","cierre")),
                 fin("Utilidad 43926426 y entrega 2030-09-04 [E1].")]):
             r = enviar(self.app,"¿Qué utilidad y entrega prevé el cierre?")
         self.assertEqual(r["fuentes"],["C01"])
@@ -47,7 +47,7 @@ class Controller(TestCase):
             proveedor.assert_not_called()
 
     def test_rechaza_escritura(self):
-        with patch("gateway.turno",side_effect=[alcance(),llamadas(peticion("a","aprobar"))]):
+        with patch("gateway.turno",side_effect=[alcance(), conforme(),llamadas(peticion("a","aprobar"))]):
             enviar(self.app,"Aprueba la oferta",code=422)
         self.assertIsNone(self.app.req("estado")["estado"]["decision"])
 
@@ -55,7 +55,7 @@ class Controller(TestCase):
         def cambiar(*args,**kw):
             self.app.accion("dotacion",personas=12)
             return fin("Utilidad 43926426 [E1]")
-        respuestas = iter([alcance(),llamadas(peticion("a","cierre"))])
+        respuestas = iter([alcance(), conforme(),llamadas(peticion("a","cierre"))])
         with patch("gateway.turno",side_effect=lambda *a,**kw:next(respuestas,None) or cambiar()):
             enviar(self.app,"Utilidad",code=409)
 

@@ -25,6 +25,11 @@ def alcance(*personas, fuente=None):
                              metas=[dict(objetivo="Revisar la obra", herramientas=[herramienta])]))
 
 
+def conforme(cantidad=1):
+    return llamadas(peticion("audit", "auditar_plan", estado="completo",
+                             cubiertos=[f"O{n+1}" for n in range(cantidad)]))
+
+
 def fin(texto):
     return dict(role="assistant",content=texto)
 
@@ -114,15 +119,15 @@ class ChatIntegrado(unittest.TestCase):
     def test_dialogo_y_borrado(self):
         pregunta = "¿Y con dos personas más que en la base?"
         with patch.object(gateway,"turno",side_effect=[
-            alcance(12), llamadas(peticion("uno","simular_dotacion",personas=12,alza_materiales=15)),
+            alcance(12), conforme(), llamadas(peticion("uno","simular_dotacion",personas=12,alza_materiales=15)),
             fin("12 personas. Utilidad de $13.578.961 [E1]"),
-            alcance(10), llamadas(peticion("dos","simular_dotacion",personas=10)),
+            alcance(10), conforme(), llamadas(peticion("dos","simular_dotacion",personas=10)),
             fin("10 personas. Ahorro de $900.000 [E1]. Falta cotización.")]) as modelo:
             self.assertTrue(self.enviar("Compara con doce y un alza de 15 %")["guardado"])
             turno = self.enviar(pregunta)
             self.assertTrue(turno["guardado"])
             self.assertEqual(turno["pasos"][0]["datos"]["S05"]["sobrecosto"], 31147465)
-            contexto = modelo.call_args_list[4].args[1]
+            contexto = modelo.call_args_list[6].args[1]
             self.assertEqual(contexto[-1]["content"],pregunta)
             self.assertIn("13.578.961",contexto[-2]["content"])
             self.assertNotIn("inyectado",str(contexto))
@@ -132,9 +137,9 @@ class ChatIntegrado(unittest.TestCase):
 
     def test_retirar_alza(self):
         with patch.object(gateway,"turno",side_effect=[
-            alcance(fuente="simular_dotacion"), llamadas(peticion("a","simular_dotacion",personas=12,alza_materiales=15)),
+            alcance(fuente="simular_dotacion"), conforme(), llamadas(peticion("a","simular_dotacion",personas=12,alza_materiales=15)),
             fin("Alza del 15 % [E1]"),
-            alcance(fuente="simular_dotacion"), llamadas(peticion("b","simular_dotacion",personas=12,alza_materiales=0)),
+            alcance(fuente="simular_dotacion"), conforme(), llamadas(peticion("b","simular_dotacion",personas=12,alza_materiales=0)),
             fin("Sin alza [E1]")]):
             self.enviar("Aplica 15 %")
             turno = self.enviar("Ahora sin sobrecosto")
@@ -156,23 +161,23 @@ class ChatIntegrado(unittest.TestCase):
 
     def test_recupera_alternativa_omitida(self):
         with patch.object(gateway, "turno", side_effect=[
-            alcance(8,12), llamadas(peticion("a","simular_dotacion",personas=8)),
+            alcance(8,12), conforme(), llamadas(peticion("a","simular_dotacion",personas=8)),
             fin("8 personas [E1]"), llamadas(peticion("b","simular_dotacion",personas=12)),
             fin("8 personas [E1]"), fin("8 personas [E1] y 12 personas [E2]")]) as modelo:
             turno = self.enviar("¿Paso de ocho a doce en P165?")
             self.assertEqual(turno["cobertura"], [8,12])
             self.assertEqual(turno["referencias"], ["E1","E2"])
-            self.assertIn("Ejecuta simular_dotacion para 12", modelo.call_args_list[3].args[1][-1]["content"])
+            self.assertIn("Ejecuta simular_dotacion para 12", modelo.call_args_list[4].args[1][-1]["content"])
 
     def test_incompleta_no_se_persiste(self):
         with patch.object(gateway, "turno", side_effect=[
-            alcance(8,12), llamadas(peticion("a","simular_dotacion",personas=8)),
+            alcance(8,12), conforme(), llamadas(peticion("a","simular_dotacion",personas=8)),
             *[fin("8 personas [E1]")]*6]):
             self.assertEqual(self.enviar("Compara ocho con doce")["tipo"], "error")
             self.assertFalse(memoria_chat.leer(self.app.db, **self.ambito))
 
     def test_aclaracion_no_marca_alternativas_evaluadas(self):
-        with patch.object(gateway, "turno", side_effect=[alcance(14), fin("¿Qué otro equipo consideras?")]):
+        with patch.object(gateway, "turno", side_effect=[alcance(14), conforme(), fin("¿Qué otro equipo consideras?")]):
             turno = self.enviar("¿Y con catorce trabajadores?")
             self.assertTrue(turno["aclaracion"])
             self.assertEqual(turno["cobertura"], [])
@@ -225,7 +230,7 @@ class ChatIntegrado(unittest.TestCase):
             proveedor.assert_not_called()
         self.datos["compartir_texto"] = True
         with patch.object(gateway,"turno",side_effect=[
-            alcance(), llamadas(peticion("a","leer_adjunto"),peticion("b","cierre")),
+            alcance(), conforme(), llamadas(peticion("a","leer_adjunto"),peticion("b","cierre")),
             fin(f"{monto} pernos [E1]"),fin(f"{monto} pernos [E1] [E2]")]):
             r = self.enviar("Cruza lo que dejó escrito la bodega con el corte")
             self.assertEqual(r["citas"][0]["texto"], doc["fragmentos"]["F1"]["texto"])
@@ -252,7 +257,7 @@ class ChatIntegrado(unittest.TestCase):
                             (f"DEMO-01/ensayo-1/2030-04-15/v{v}",str(v),v))
         self.datos.update(version=2,documento=cargar(test_archivo.B,2),compartir_texto=True)
         with patch.object(gateway, "turno", side_effect=[
-            alcance(), llamadas(peticion("a","leer_adjunto"),peticion("b","cierre")),
+            alcance(), conforme(), llamadas(peticion("a","leer_adjunto"),peticion("b","cierre")),
             fin("Revisar el acta antes de conciliar [E1] [E2]")]) as proveedor:
             r = self.enviar("¿Coinciden los respaldos de terreno con el parte más reciente?")
         self.assertEqual(len(r["discrepancias"]), 2)

@@ -7,7 +7,7 @@ import chat_nativo
 import gateway
 import test_mvp
 from test_chat import enviar, simulacion
-from test_harness import alcance, fin, llamadas, peticion
+from test_harness import alcance, conforme, fin, llamadas, peticion
 
 
 class Comparacion(unittest.TestCase):
@@ -52,7 +52,7 @@ class Comparacion(unittest.TestCase):
     def test_fuentes_cruzadas(self):
         consulta = llamadas(peticion("c","cierre"),peticion("d","consultar_direccion",partida="P165"),
                             peticion("b","consultar_bodega",partida="P165"))
-        with patch.object(gateway,"turno",side_effect=[alcance(),consulta,fin("Revisa [E1] [E2] [E3].")]):
+        with patch.object(gateway,"turno",side_effect=[alcance(), conforme(),consulta,fin("Revisa [E1] [E2] [E3].")]):
             r = enviar(self.app,"Revisa costo, entrega, ruta y suministro")
         self.assertEqual(r["fuentes"],["C01","P02","B03"])
         self.assertIn("4.686",str(r["pasos"][2]))
@@ -64,8 +64,8 @@ class Comparacion(unittest.TestCase):
     def test_seguimiento(self):
         hilo = str(uuid4())
         with patch.object(gateway,"turno",side_effect=[
-                alcance(12),llamadas(peticion("a","simular_dotacion",personas=12,alza_materiales=15)),
-                fin("12 personas [E1]"),alcance(10),simulacion(10),fin("10 personas [E1]")]):
+                alcance(12), conforme(),llamadas(peticion("a","simular_dotacion",personas=12,alza_materiales=15)),
+                fin("12 personas [E1]"),alcance(10), conforme(),simulacion(10),fin("10 personas [E1]")]):
             enviar(self.app,"Doce con materiales 15 % más caros",hilo=hilo)
             r = enviar(self.app,"y si aumento solo a 10",hilo=hilo)
         self.assertEqual(r["pasos"][0]["datos"]["S05"]["sobrecosto"],31147465)
