@@ -4,7 +4,9 @@ import re
 
 
 ALCANCE = """Llama una vez a delimitar_escenarios para registrar las dotaciones pedidas en
-el último mensaje. Incluye ambos extremos de un cambio aunque no haya oferta. Resuelve
+el último mensaje. Al comparar dos cantidades registra ambos extremos sin inventar
+opciones intermedias, salvo que el usuario pida recorrer el intervalo completo.
+Conserva las cantidades solicitadas aunque no haya oferta. Resuelve
 referencias y números escritos con palabras usando el historial. En un seguimiento
 incluye solo opciones aún solicitadas. Excluye fechas, códigos, porcentajes e importes.
 Si no hay una cantidad concreta de personas, usa una lista vacía. No respondas al usuario."""

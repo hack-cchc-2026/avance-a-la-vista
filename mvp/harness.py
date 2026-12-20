@@ -154,7 +154,8 @@ def investigar(pregunta, historial, catalogo, vigente, *, proveedor="deepseek", 
             mensajes[0]["content"] += (
                 f" Evalúa todas las dotaciones solicitadas {objetivos}. Primero llama a simular_dotacion "
                 "por cada opción admitida con los mismos supuestos. Identifica en dígitos cada cantidad "
-                "de personas y cita cada simulación al comparar. Si alguna no está admitida pide aclaración.")
+                "de personas y cita cada simulación al comparar. Si alguna no está admitida, "
+                "responde solo con una pregunta entre ¿ y ? sin citas ni afirmaciones.")
     acciones = 0
     for ronda in range(1, rondas+3):
         yield evento("consulta", ronda=ronda)
