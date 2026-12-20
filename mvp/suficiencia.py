@@ -309,6 +309,14 @@ def revisar(meta, pasos, citas, vinculados):
                 for citado in vinculados.get(ref[1:], []) for h in hechos
             ):
                 estados["sin_hecho"].append(ref)
+            elif grail and not requiere_hecho and any(
+                h.get("historico") for h in vinculados.get(ref[1:], [])
+            ) and not any(
+                h.get("ruta", "").startswith(prefijo) for h in vinculados.get(ref[1:], [])
+            ):
+                # Una cita puede incluir varios cierres. Una fila vigente sin
+                # vínculo no acredita el hecho de otra fila de la misma cita.
+                estados["sin_hecho"].append(ref)
             elif bodega and meta.get("identificador") and not any(
                 h["ruta"].startswith(prefijo) for h in vinculados.get(ref[1:], [])
             ):
@@ -460,17 +468,110 @@ def orientar(balance, disponibles):
     )
 
 
+def simulaciones(pasos, personas):
+    """Reconstruir solo valores de las simulaciones ejecutadas y auditadas."""
+    lineas = {}
+    for paso in pasos:
+        solicitud = paso["solicitud"]
+        n = solicitud["argumentos"].get("personas")
+        if solicitud["herramienta"] != "simular_dotacion" or n not in personas:
+            continue
+        datos = paso["datos"].get("S05", {})
+        if datos.get("personas") != n or datos.get("alza_aplicada") is False or not datos.get("entrega"):
+            continue
+        medidas = [f"entrega proyectada para el {datos['entrega']}"]
+        for clave, nombre in (("utilidad", "utilidad"), ("refuerzo", "refuerzo total"),
+                              ("extension", "extensión"), ("costo_dia_atraso_clp", "por día de atraso")):
+            if type(datos.get(clave)) is int:
+                monto = f"${datos[clave]:,}".replace(",", ".")
+                medidas.append(f"{nombre} {monto}")
+        if not datos.get("cotizacion_disponible"):
+            medidas.append("sin cotización para calcular la utilidad")
+        if datos.get("alza_materiales_pct"):
+            medidas.append(f"alza de materiales del {datos['alza_materiales_pct']} % en {datos['alcance']}")
+        ref = solicitud["referencia"]
+        lineas[n] = (ref, f"- {n} personas, " + ", ".join(medidas) + f" [{ref}].")
+    return [lineas[n] for n in personas if n in lineas]
+
+
 def _medida(h):
     campo = h["indicador"].replace("_", " ")
     valor = h.get("valor")
     unidad = h.get("unidad", "")
+    historico = h.get("historico")
     if campo == "atraso":
-        return f"Atraso de {valor} días"
-    if campo == "entrega":
-        return f"Entrega proyectada para {valor}"
-    return " · ".join(str(v) for v in (h.get("partida"), h.get("orden"), h.get("corte"),
-                                         campo, valor, unidad if unidad != campo else "")
-                       if v is not None and v != "")
+        frase = f"El atraso era de {valor} días" if historico else f"Atraso de {valor} días"
+    elif campo == "entrega":
+        frase = f"La entrega se proyectaba para {valor}" if historico else f"Entrega proyectada para {valor}"
+    elif campo == "personas":
+        frase = f"Se consideraban {valor} personas" if historico else f"La dotación es de {valor} personas"
+    else:
+        medida = str(valor)
+        if unidad and unidad != campo:
+            medida += " " + ("CLP" if unidad == "clp" else unidad)
+        if campo.endswith(" clp"):
+            campo = campo[:-4]
+        frase = f"{campo.capitalize()} de {medida}"
+    for k in ("partida", "orden"):
+        if h.get(k):
+            frase += f" en {h[k]}"
+    if h.get("corte"):
+        frase += f" al {h['corte']}"
+    if historico:
+        frase = "En un cierre anterior, " + frase[0].lower() + frase[1:]
+    return frase
+
+
+def promesa_vigente(pasos):
+    """La evaluación autorizada ya contiene el dictamen y sus restricciones."""
+    for paso in pasos:
+        sol = paso["solicitud"]
+        datos = paso["datos"].get("C01", {})
+        if sol["herramienta"] != "evaluar_promesa" or datos.get("obra") != "DEMO-01":
+            continue
+        ref = sol["referencia"]
+        lineas = [
+            f"La promesa está {datos['promesa'].lower()}. El cierre vigente con {datos['personas']} personas "
+            f"proyecta la entrega para {datos['entrega']}, con {datos['atraso']} días de atraso [{ref}].",
+            f"Partidas sin holgura en la ruta crítica: {', '.join(datos['criticas'])} [{ref}].",
+        ]
+        if datos["reforzar_P165_no_cambia_entrega"]:
+            lineas.append(f"Reforzar P165 no cambia la entrega [{ref}].")
+        if datos["responsables_pendientes"]:
+            pendientes = ", ".join(f"{tema} ({quien})" for tema, quien in datos["responsables_pendientes"].items())
+            lineas.append(f"Falta confirmar {pendientes} [{ref}].")
+        return ref, "\n".join(lineas)
+
+
+def validar_vigencia(texto, hechos):
+    """Una fecha coincidente no convierte un antecedente en el cierre vigente."""
+    segmentos = {h.get("segmento") for filas in hechos.values() for h in filas if h.get("historico")}
+    inicio = 0
+    for i, cita in enumerate(CITAS.finditer(texto), 1):
+        frase = normalizar(texto[inicio:cita.start()])
+        inicio = cita.end()
+        if i in segmentos and not re.search(
+                r"\b(anterior(?:es)?|historic[ao]s?|original(?:es)?|linea base|previos?|previas?)\b", frase):
+            raise ValueError("Indica en la misma frase que el dato corresponde a un cierre anterior.")
+
+
+def _clasificacion(pasos, refs):
+    """Publicar las filas del motor en el orden recibido, sin inventar desvíos."""
+    for paso in pasos:
+        sol = paso["solicitud"]
+        if sol["herramienta"] != "ranking_partidas" or sol["referencia"] not in refs:
+            continue
+        datos = paso["datos"].get("RANK", {})
+        if sol.get("argumentos", {}).get("indicador") != "desvio_clp" or datos.get("unidad") != "CLP":
+            continue
+        ref = sol["referencia"]
+        filas = datos.get("partidas", [])
+        if not filas or not all(type(f.get("desvio_clp")) is int for f in filas):
+            continue
+        return [f"Desvíos proyectados al {datos['corte']} de mayor a menor [{ref}]."] + [
+            f"- {f['partida']}, {f['desvio_clp']} CLP [{ref}]." for f in filas
+        ]
+    return []
 
 
 def informe(balance, hechos, texto="", *, revalidados=False, incluir_estados=True, metas=(), pasos=()):
@@ -488,7 +589,9 @@ def informe(balance, hechos, texto="", *, revalidados=False, incluir_estados=Tru
     for linea in texto.splitlines():
         for parte in re.split(r"(?<=\]\.)\s+|(?<=\.\])\s+", linea):
             citas = set(re.findall(r"\[(E[0-9]+)\]", parte))
-            if citas and citas <= exclusivas:
+            if citas and citas <= exclusivas and not any(
+                h.get("historico") for r in citas for h in hechos.get(r[1:], [])
+            ):
                 lineas.append(parte)
                 cubiertos.update(m["id"] for r in citas for m in por_ref[r] if m["estado"] == "confirmada")
     if any(item["estado"] == "memoria_desactivada" for item in balance):
@@ -499,6 +602,12 @@ def informe(balance, hechos, texto="", *, revalidados=False, incluir_estados=Tru
     for item in balance:
         refs = item["referencias"]
         if item["estado"] != "confirmada":
+            if item["estado"] in ("recuperada", "sin_hecho", "sin_cita", "sin_desglose"):
+                clasificacion = _clasificacion(pasos, refs)
+                if clasificacion:
+                    lineas.extend(t for t in clasificacion if t not in lineas)
+                    cubiertos.add(item["id"])
+                    continue
             if incluir_estados:
                 lineas.append(item["id"] + " · " + item["detalle"] + " " + " ".join("[" + r + "]" for r in refs))
             continue
@@ -515,6 +624,8 @@ def informe(balance, hechos, texto="", *, revalidados=False, incluir_estados=Tru
                     lineas.append(linea)
                 cubiertos.add(item["id"])
             for h in hechos.get(ref[1:], []):
+                if h.get("historico") and not (meta and meta.get("historica")):
+                    continue
                 if meta and meta.get("indicador"):
                     if not indicador(meta, h["indicador"]) or revisar(
                         meta, pasos, [ref[1:]], {ref[1:]: [h]}

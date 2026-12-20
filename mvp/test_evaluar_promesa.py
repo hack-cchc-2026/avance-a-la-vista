@@ -68,6 +68,31 @@ class Promesa(unittest.TestCase):
         self.assertEqual(r["pasos"][0]["hechos"][0]["ruta"], "/entrega")
         self.assertEqual(antes, self.app.req("estado"))
 
+    def test_parcial_conserva_el_cierre_vigente(self):
+        for n in (6, 8, 12):
+            self.app.accion("dotacion", personas=n)
+        meta = dict(objetivo="Credibilidad de la promesa", herramientas=["evaluar_promesa"])
+        turnos = [plan(meta), conforme(), llamadas(peticion("p", "evaluar_promesa")),
+                  *[fin("Entrega proyectada para 2030-09-04 [E1].")] * 6]
+        with patch("gateway.turno", side_effect=turnos):
+            r = enviar(self.app, "¿Es creíble la promesa de entrega?")
+        self.assertTrue(r["parcial"])
+        for valor in ("12 personas", "2030-08-31", "condicionada", "Bodega", "[E1]"):
+            self.assertIn(valor, r["texto"])
+        self.assertNotIn("2030-09-04", r["texto"])
+
+    def test_antecedente_debe_identificarse(self):
+        import suficiencia
+
+        h = dict(historico=True, indicador="personas", valor="8", segmento=1)
+        with self.assertRaises(ValueError):
+            suficiencia.validar_vigencia("8 personas [E1]", {"1": [h]})
+        balance = [dict(id="O1", estado="confirmada", referencias=["E1"])]
+        texto = suficiencia.informe(balance, {"1": [h]}, "8 personas [E1]",
+                                    metas=[dict(id="O1", historica=True)])
+        self.assertIn("En un cierre anterior, se consideraban 8 personas", texto)
+        suficiencia.validar_vigencia(texto, {"1": [h]})
+
     def test_documentacion_pendiente_no_oculta_la_proyeccion(self):
         import suficiencia
 

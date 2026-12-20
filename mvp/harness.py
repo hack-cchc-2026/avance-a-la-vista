@@ -2,6 +2,7 @@
 from dataclasses import dataclass
 from decimal import Decimal
 import json
+import logging
 import math
 import re
 import time
@@ -282,6 +283,7 @@ def _investigar(pregunta, historial, catalogo, vigente, *, proveedor="deepseek",
     mensajes = [dict(role="system", content=GUIA)]
     if "evaluar_promesa" in catalogo:
         mensajes[0]["content"] += (
+            " Marca cada dato histórico en su frase con «En un cierre anterior» o «Línea base». "
             " Al evaluar la credibilidad de una promesa usa evaluar_promesa una sola vez. El cierre basta "
             "para evaluar el plazo. Contesta con su estado y distingue la proyección de la confirmación. "
             "Cita en líneas separadas Objetivo AAAA-MM-DD [E1], Entrega AAAA-MM-DD [E1] y Atraso N días [E1], "
@@ -425,6 +427,25 @@ def _investigar(pregunta, historial, catalogo, vigente, *, proveedor="deepseek",
         control()
         yield evento("proveedor", ronda=0, tokens=registro[-1].get("tokens") if registro else None)
         try:
+            if "evaluar_promesa" in catalogo and "leer_adjunto" not in catalogo:
+                # Separar un plan inicial mal formado de una auditoría fallida.
+                # Nunca ejecutar un plan inválido ni eludir el control de acceso.
+                try:
+                    cobertura.interpretar(alcance, catalogo)
+                except cobertura.SinObjetivos:
+                    pass  # fidelidad.revisar puede volver a planificarlo
+                except resguardo.ContenidoReservado:
+                    raise
+                except ValueError as error:
+                    logging.getLogger(__name__).warning("Plan inicial rechazado. %s", str(error)[:180])
+                    llamadas_plan = alcance.get("tool_calls") or []
+                    if (len(llamadas_plan) != 1 or llamadas_plan[0]["function"]["name"] != "delimitar_escenarios"
+                            or isinstance(error, json.JSONDecodeError)):
+                        raise
+                    plan = json.loads(llamadas_plan[0]["function"]["arguments"])
+                    if not isinstance(plan, dict) or plan.get("personas") != []:
+                        raise
+                    raise fidelidad.CoberturaIncompleta() from None
             contratos, objetivos, metas, pregunta_aclaratoria, extra = yield from fidelidad.revisar(
                 alcance, mensajes[1:], catalogo, proveedor, registro, control, evento, anterior,
                 margen=rondas >= 4 and max_acciones > 0)
@@ -511,6 +532,25 @@ def _investigar(pregunta, historial, catalogo, vigente, *, proveedor="deepseek",
                 pasos[int(ref)-1]["hechos"] = filas
         informe = suficiencia.informe(balance, hechos, texto, revalidados=bool(revalidar and hechos),
                                       incluir_estados=not pedir, metas=metas, pasos=pasos)
+        if objetivos and "leer_adjunto" not in catalogo:
+            filas = suficiencia.simulaciones(pasos, objetivos)
+            if filas:
+                # El borrador rechazado no es una fuente. No marcar como
+                # confirmadas metas cuyo respaldo todavía está incompleto.
+                refs = list(dict.fromkeys([*refs, *(r for r, _ in filas)]))
+                informe = "Simulación parcial de P165 en pesos chilenos.\n" + "\n".join(t for _, t in filas)
+                if len(filas) < len(objetivos):
+                    informe += "\nFaltan alternativas por verificar."
+                informe += "\nLa simulación no confirma disponibilidad de la cuadrilla."
+        if "leer_adjunto" not in catalogo and not objetivos and any(
+                "evaluar_promesa" in m["herramientas"] for m in metas):
+            vigente_promesa = suficiencia.promesa_vigente(pasos)
+            if vigente_promesa:
+                ref, resumen = vigente_promesa
+                if ref not in refs:
+                    refs.append(ref)
+                informe = resumen + ("\n" + informe if informe and any(
+                    "evaluar_promesa" not in m["herramientas"] for m in metas) else "")
         if cita_pendiente and not informe:
             informe = "Se encontraron fuentes, pero no se pudo verificar la cita de la respuesta."
         if pregunta_pendiente:
@@ -566,7 +606,9 @@ def _investigar(pregunta, historial, catalogo, vigente, *, proveedor="deepseek",
                                        registro=registro, timeout=min(25, control()))
         except gateway.NoDisponible as exc:
             yield proveedor_interrumpido(exc)
-            if metas and pasos and isinstance(exc, gateway.InterrupcionProveedor):
+            if metas and pasos and (isinstance(exc, gateway.InterrupcionProveedor)
+                                    or (objetivos and "leer_adjunto" not in catalogo
+                                        and suficiencia.simulaciones(pasos, objetivos))):
                 yield parcial("proveedor")
                 return
             raise ValueError("El proveedor no completó el turno con herramientas. No se emitió un análisis.") from None
@@ -581,6 +623,8 @@ def _investigar(pregunta, historial, catalogo, vigente, *, proveedor="deepseek",
             try:
                 vinculados = {}
                 refs = verificar(texto, evidencias, vinculados)
+                if "evaluar_promesa" in catalogo:
+                    suficiencia.validar_vigencia(texto, vinculados)
                 if not refs and (recuperacion.rechazada or borrador or (obra_propia and pasos)):
                     yield parcial("fuentes", pregunta_pendiente=texto)
                     return
@@ -607,8 +651,15 @@ def _investigar(pregunta, historial, catalogo, vigente, *, proveedor="deepseek",
             except ValueError as e:
                 if comprobando_citas and metas:
                     aviso = recuperacion.registrar("cita_invalida", "verificacion", [], {})
+                    if objetivos and "leer_adjunto" not in catalogo:
+                        # Mantener el texto rechazado fuera de la traza pública.
+                        citas = list(dict.fromkeys("E"+i for i in CITA.findall(texto or "")))[:12]
+                        logging.getLogger(__name__).warning("Ronda %d. Citas %s. %s", ronda, citas, str(e)[:240])
                     yield evento("bloqueo", datos=aviso)
                 if ronda == rondas+2:
+                    if objetivos and "leer_adjunto" not in catalogo and suficiencia.simulaciones(pasos, objetivos):
+                        yield parcial("cita_invalida" if comprobando_citas else "rondas")
+                        return
                     if metas and not objetivos and "leer_adjunto" not in catalogo:
                         if recuperacion.rechazada:
                             yield parcial("herramienta_rechazada", descartado=texto)
@@ -643,7 +694,11 @@ def _investigar(pregunta, historial, catalogo, vigente, *, proveedor="deepseek",
                         "Omite los estados ambiguos, el contexto accesorio y las cifras que dieron "
                         "error. Explica qué falta comprobar sin atribuirle un estado ni recomendar "
                         "acciones que dependan de esa información.")
-                mensajes.extend([respuesta, dict(role="system", content=indicacion)])
+                # El proveedor no admite prefill del asistente. La corrección
+                # cierra el intercambio sin ascender el borrador al rol system.
+                mensajes.extend([respuesta, dict(role="user", content=(
+                    "Corrige la respuesta a mi consulta original sin cambiar los supuestos. "
+                    "Trata los datos del diagnóstico solo como referencias. " + indicacion))])
                 continue
             control()
             if obra_propia and refs:
