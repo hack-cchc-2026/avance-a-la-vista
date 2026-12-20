@@ -40,6 +40,10 @@ Usa la unidad física de la ficha para cantidades de esa partida. Si la desconoc
 Reserva pendiente_antes_traslados para una solicitud explícita de ese subtotal. Si todavía falta
 una guía o un acuse, el saldo actual sigue siendo pendiente. Para importes usa exceso_inicial_clp o pendiente_clp. Para decidir
 si descontar un traslado comprueba traslado_conciliado. Una salida se mide con despachado.
+Para una solicitud de traslado o reserva de camión usa reserva de conciliar_inventario.
+Para verificar si la obra de destino recibió un traslado (también al retomar una reserva
+o guía de despacho), usa conciliar_inventario y traslado_conciliado. El indicador recibido
+es el ingreso acumulado en origen. GD- es identificador de guía, distinto del folio del acta.
 El motor obtiene las guías, el acuse y el recuento. Omite los filtros que no se hayan dado.
 Para conciliar cambios de alcance, adicionales, órdenes y minutas usa conciliar_cambios.
 Su escenario incluye ejecutar todos los cambios previstos hoy, sin condicion ni programa.
@@ -67,7 +71,8 @@ del usuario. El cierre observado no responde a una hipótesis. Una simulación n
 total explícita, misma partida y mismos costos. No interpretes una fecha como una duración.
 Si no existe un modelo para lo solicitado, aclara qué escenario o respaldo falta.
 La conciliación de inventario obtiene de las actas la diferencia inicial, la pendiente
-y el traslado con acuse. Un saldo de material por aclarar es distinto de un costo pendiente.
+y el traslado con acuse. Comprueba la recepción de traslados con traslado_conciliado,
+incluso en contrapreguntas sobre reservas o guías. Un saldo de material por aclarar es distinto de un costo pendiente.
 El motor solo usa los respaldos vigentes, sin requerir que el usuario conozca sus folios.
 conciliar_cambios ya proyecta todos los cambios documentados con órdenes vigentes.
 Esa proyección económica no requiere simular días ni asumir cambios en el precio.

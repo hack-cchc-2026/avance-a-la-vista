@@ -258,7 +258,9 @@ def _investigar(pregunta, historial, catalogo, vigente, *, proveedor="deepseek",
             " Para un balance de materiales utiliza conciliar_inventario. El desglose y los folios ya se muestran. "
             "Cita el dato solicitado con un concepto y una cifra por frase, con la unidad de partida o CLP. "
             "Distingue salida del patio, exceso inicial y saldo pendiente. Para decidir sobre traslados "
-            "indica la cantidad conciliada y distingue despacho de acuse. La reserva no acredita traslado. "
+            "usa «Traslado conciliado» con su cantidad y unidad. En otras frases separa «Despacho» "
+            "y el estado del acuse de destino. Evita confundirlo con los ingresos del origen. "
+            "La reserva no acredita traslado. "
             "Para resolver una diferencia usa el pendiente neto. Si informas el subtotal previo a traslados "
             "y hay traslados conciliados, cita también el saldo pendiente actual en otra frase. "
             "La merma admisible no es una medición real. Una diferencia no prueba sustracción ni autoriza bajas.")
