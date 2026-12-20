@@ -9,6 +9,7 @@ import time
 
 import gateway
 import informe_agente
+import herramienta_grail
 import memoria_ejecutiva
 from obras import cadena, exigir, numero, validar
 
@@ -59,7 +60,10 @@ def configurar(con,b,u):
     con.execute("DELETE FROM permisos_vigilancia WHERE obra=?",(b["id"],))
     if flash:
         exigir(b.get("ciclo_agente") is True,"Autoriza hasta cinco llamadas por ciclo diario.")
-        con.execute("INSERT INTO permisos_vigilancia VALUES(?,?,hex(randomblob(16)))",(b["id"],u["id"]))
+        # Los permisos antiguos solo cubren las alertas estructuradas.
+        alcance = "grail:" if b.get("consultar_grail") is True else ""
+        con.execute("INSERT INTO permisos_vigilancia VALUES(?,?,? || hex(randomblob(16)))",
+                    (b["id"],u["id"],alcance))
     con.execute("""INSERT INTO vigilancia(obra,autoriza) VALUES(?,?)
         ON CONFLICT(obra) DO UPDATE SET autoriza=excluded.autoriza,procesado=NULL""",
         (b["id"],u["id"] if flash else None))
@@ -123,13 +127,13 @@ def analizar(con,oid,obra,hoy):
     return informes
 
 
-def priorizar(informes,revisar):
+def priorizar(informes,revisar,grail=None):
     alertas = [(k,i,a) for k,(_,_,d) in informes.items() for i,a in enumerate(d["alertas"])][:16]
     opciones = {"alerta_"+str(n):fila for n,fila in enumerate(alertas,1)}
     fuentes = {clave:dict(rol=a["rol"],hallazgo=a["detalle"]) for clave,(_,_,a) in opciones.items()}
     try:
         resultado = informe_agente.analizar("Contrasta las alertas de ejecución y prioriza la más urgente.",
-                                            fuentes,revisar)
+                                            fuentes,revisar,grail=grail)
     except ValueError:
         return "No se obtuvo una prioridad verificada del agente."
     k,i,_ = opciones[resultado["orden"][0]]
@@ -199,7 +203,11 @@ def ciclo(oid,hoy=None):
                 AND EXISTS(SELECT 1 FROM cuentas WHERE id=? AND activa=1 AND rol='administrador')""",
                 (hoy,oid,autorizado,hoy,autorizado))
         if reserva.rowcount:
-            modo = priorizar(pendientes,vigente)
+            grail = None
+            if permiso_inicial.startswith("grail:"):
+                grail = herramienta_grail.obra(None, oid, r["revision"], vigente,
+                                               vigilancia=(autorizado, permiso_inicial))
+            modo = priorizar(pendientes,vigente,grail)
     with closing(gestion.conectar()) as con,con:
         con.execute("BEGIN IMMEDIATE")
         cfg = con.execute("SELECT * FROM vigilancia WHERE obra=?",(oid,)).fetchone()

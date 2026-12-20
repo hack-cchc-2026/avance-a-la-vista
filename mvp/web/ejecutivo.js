@@ -39,7 +39,7 @@ async function consultarCartera(b){
  <div id="alcanceEjecutivo" ${r.continuar?'':'hidden'}><div class="between"><strong>${r.continuar?'Consulta #'+r.continuar+' · '+esc(r.obras[0].nombre):''}</strong>${boton('todaCartera','Preguntar por toda la cartera','small')}</div></div>
  <label>Filtrar por<select name="foco">${Object.entries(r.filtros).map(([k,v])=>`<option value="${esc(k)}" ${r.foco===v?'selected':''}>${esc(v)}</option>`).join('')}</select></label>
  ${r.flash?campo('pregunta','Pregunta opcional para el agente',r.analisis.texto?r.pregunta:'','text','minlength="3" maxlength="400"'):''}
- <div class="between">${r.flash?'<label><input name="flash" type="checkbox"> Autorizo enviar mi pregunta e indicadores de hasta 16 obras al agente en hasta cinco llamadas. Sin pregunta se aplica solo el filtro.</label>':'<small>Indicadores de obras activas</small>'}
+ <div class="between">${r.flash?'<label><input name="flash" type="checkbox"> Autorizo enviar mi pregunta, indicadores y antecedentes verificados de GRAIL de hasta 16 obras al agente en hasta cinco llamadas. Sin pregunta se aplica solo el filtro.</label>':'<small>Indicadores de obras activas</small>'}
  <button class="primary">Investigar</button></div></form>
  ${memoriaEjecutiva(r)}
  <div class="card"><div class="over">${esc(r.foco)} · ${modoConsulta(r.modo)}</div>

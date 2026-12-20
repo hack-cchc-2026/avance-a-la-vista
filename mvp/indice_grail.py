@@ -6,7 +6,9 @@ from math import log, sqrt
 import re
 import unicodedata
 
-EXTRACTOR = "conceptos-obra-es-1"
+import fragmentos_grail as fragmentos
+
+EXTRACTOR = "contexto-obra-es-2"
 EMBEDDING = "tfidf-conceptos-1"
 MODOS = ("local", "document", "cascade", "global")
 # Vocabulario del índice. Las equivalencias nunca eligen herramientas ni redactan respuestas.
@@ -43,9 +45,20 @@ def conceptos(texto):
 
 
 @lru_cache(maxsize=1024)
-def _extraer(proyecto, observacion, contenido, tipo, extractor, embedding):
+def _extraer(proyecto, observacion, contenido, tipo, extractor, embedding, resumen, partida):
     # Clave inmutable por proyecto, revisión del contenido y familia de modelos.
-    return conceptos(tipo + " " + contenido)
+    unidades = list(fragmentos.dividir({"contenido": contenido}, json.loads(resumen)))
+    vectores = []
+    for ruta, contexto, frag, inicio in unidades:
+        if inicio is None:
+            # Cada atributo aparece una vez. Duplicar el corte, estado o
+            # partida en el contexto distorsiona los pesos de frecuencia.
+            fila = dict(contexto, **json.loads(frag))
+            if partida:
+                fila.setdefault("partida", partida)
+            frag = json.dumps(fila, ensure_ascii=False)
+        vectores.append(conceptos(" ".join([tipo, ruta, frag])))
+    return unidades, vectores
 
 
 def reconstruir():
@@ -63,20 +76,35 @@ def recuperar(proyecto, documentos, consulta, modo, limite):
     q = conceptos(consulta)
     frecuencias = Counter()
     vectores = []
+    bloques = []
     sustituidos = {}
     for e, datos, entidades, evento in documentos:
-        vector = _extraer(proyecto, e["observacion"], e["contenido"], e["tipo"], EXTRACTOR, EMBEDDING)
+        unidades, vectores_fila = _extraer(proyecto, e["observacion"], e["contenido"], e["tipo"],
+                                           EXTRACTOR, EMBEDDING, json.dumps(datos), e.get("partida") or "")
+        bloques.append((unidades, vectores_fila))
+        vector = Counter(k for fila in vectores_fila for k in fila)
         vectores.append(vector)
         frecuencias.update(vector.keys())
         if e["tipo"] == "acta" and datos.get("sustituye"):
             sustituidos[datos["sustituye"]] = e["fuente"]
     pesos = {k: 1 + log((1+len(documentos))/(1+frecuencias[k])) for k in frecuencias.keys() | q.keys()}
-    puntajes = [_coseno(q, vec, pesos) for vec in vectores]
-    # Los identificadores explícitos restringen los resultados aun cuando coincidan otros términos.
+    puntajes = []
+    elegidos = []
     codigos = {k for k in q if CODIGO.fullmatch(k)}
+    for n, (unidades, filas) in enumerate(bloques):
+        # Una coincidencia con P040 en una fila no autoriza a devolver la
+        # cantidad de otra partida del mismo documento.
+        filtro = documentos[n][0].get("_partida")
+        opciones = [(_coseno(q, fila, pesos), -j) for j,fila in enumerate(filas)
+                    if (not codigos or codigos.intersection(fila))
+                    and (not filtro or unidades[j][1].get("partida", filtro)==filtro)]
+        puntaje, negativo = max(opciones, default=(0,1))
+        puntajes.append(puntaje)
+        elegidos.append(-negativo)
+    # Los identificadores explícitos restringen los resultados aun cuando coincidan otros términos.
     candidatos = []
     for i,(e, datos, entidades, evento) in enumerate(documentos):
-        if not e.get("_elegible", True):
+        if not e.get("_elegible", True) or elegidos[i] < 0:
             continue
         if modo == "document" and e["tipo"] != "acta" and "documento" not in datos:
             continue
@@ -99,15 +127,12 @@ def recuperar(proyecto, documentos, consulta, modo, limite):
     presupuesto = 21000
     for i in orden[:limite]:
         e, datos, entidades, evento = documentos[i]
-        texto = e["contenido"]
-        fragmentos = [texto[j:j+1300] for j in range(0,len(texto),1200)]
-        elegido = max(range(len(fragmentos)),key=lambda j: sum(pesos[k] for k in conceptos(fragmentos[j]).keys() & q.keys()))
-        inicio = elegido * 1200
-        frag = fragmentos[elegido]
+        unidades, filas = bloques[i]
+        j = elegidos[i]
+        item = fragmentos.presentar(e, unidades, j)
         diferencias = datos.get("diferencias", []) + datos.get("documento",{}).get("contrastes",[])
         previos = {x["anterior"] for x in diferencias if x["anterior"] not in sustituidos}
-        item = dict(e, contenido=frag, inicio=inicio, truncado=len(frag)<len(texto),
-                    coincidencias=sorted(vectores[i].keys() & q.keys())[:15],
+        item.update(coincidencias=sorted(filas[j].keys() & q.keys())[:15],
                     contraste_con=sorted(previos)[:12], entidades=sorted(entidades)[:12])
         if e["tipo"] == "acta" and diferencias:
             item["conciliacion"] = [
@@ -115,7 +140,7 @@ def recuperar(proyecto, documentos, consulta, modo, limite):
                 for j,x in enumerate(diferencias) if x["anterior"] not in sustituidos
                 for estado,fuente in [estados.get(f"{evento}-{j}", ("pendiente", e["fuente"]))]
             ][:12]
-        item.pop("_elegible", None)
+        item.pop("_partida", None)
         if modo == "global":
             item["comunidades"] = sorted(entidades & grupos.keys())[:8]
         presupuesto -= len(json.dumps(item,ensure_ascii=False))

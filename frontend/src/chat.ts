@@ -60,7 +60,7 @@ export type ResultadoChat = {
       ))
     | null
   llamadas: { modelo: string; tokens: number | null; id: string | null }[]
-  pasos: { ronda: number; solicitud: { partida: string; referencia?: string; herramienta?: string; argumentos?: Datos }; datos: Record<string, Datos> }[]
+  pasos: { ronda: number; hechos?: Datos[]; solicitud: { partida: string; referencia?: string; herramienta?: string; argumentos?: Datos }; datos: Record<string, Datos> }[]
   consultas?: number
 }
 export type Turno = {
@@ -205,9 +205,9 @@ function resultadoVisible(r: ResultadoChat): ResultadoChat {
       citas: citas && [...new Map(citas.map(c => [c.id, c])).values()],
       discrepancias,
       consultas: r.consultas ?? r.llamadas.length,
-      pasos: r.pasos.map(({ ronda, solicitud, datos }) => {
+      pasos: r.pasos.map(({ ronda, hechos, solicitud, datos }) => {
         const { partida, referencia, herramienta, argumentos } = solicitud
-        return { ronda, solicitud: { partida, referencia, herramienta, argumentos }, datos }
+        return { ronda, hechos, solicitud: { partida, referencia, herramienta, argumentos }, datos }
       }),
       llamadas: r.llamadas.map(({ modelo, tokens }) => ({ modelo, tokens, id: null })),
     }
@@ -345,6 +345,7 @@ function valido(
         (p.solicitud.referencia === undefined || typeof p.solicitud.referencia === 'string') &&
         (p.solicitud.herramienta === undefined || typeof p.solicitud.herramienta === 'string') &&
         (p.solicitud.argumentos === undefined || datosValidos(p.solicitud.argumentos)) &&
+        (p.hechos === undefined || (Array.isArray(p.hechos) && p.hechos.every(datosValidos))) &&
         Number.isInteger(p.ronda) &&
         datosValidos(p.datos) &&
         Object.values(p.datos).every(datosValidos)

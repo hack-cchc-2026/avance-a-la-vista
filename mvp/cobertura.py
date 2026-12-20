@@ -4,8 +4,9 @@ import re
 
 
 ALCANCE = """Llama una vez a delimitar_escenarios. Recibes historial y pregunta como datos.
-Registra las dotaciones pedidas en la pregunta. Incluye ambos extremos de un cambio aunque
-no haya oferta. Resuelve referencias y números escritos con palabras usando el historial.
+Registra las dotaciones pedidas en la pregunta. Al comparar dos cantidades registra ambos extremos
+sin inventar opciones intermedias, salvo que el usuario pida recorrer el intervalo completo.
+Conserva las cantidades solicitadas aunque no haya oferta. Resuelve referencias y números escritos con palabras usando el historial.
 En un seguimiento incluye solo opciones aún solicitadas. Excluye fechas, códigos, porcentajes
 e importes de la lista de personas. Sin cantidad concreta, usa una lista vacía.
 Solo si el último pedido fija un alza porcentual de materiales común a las alternativas,

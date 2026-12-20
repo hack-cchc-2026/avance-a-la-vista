@@ -622,7 +622,8 @@ async function ensayo() {
       texto: 'Compara **las dotaciones [E1]**. Con 8 personas [E3] al 2030-09-04 CLP 43926426. Neto -$800000 frente a 12 [E4]. 10 personas [E5] sin oferta.',
       pasos: [{ ronda: 1, solicitud: { partida: 'P165', herramienta: 'confiabilidad',
         referencia: 'E1', argumentos: { partida: 'P165' } },
-        datos: { I07: { origen: 'Muestra sintética', dimension: 'Plazo' } } },
+        hechos: [{ partida: 'P165', indicador: 'indice', valor: '76', ruta: '/indice' }],
+        datos: { I07: { origen: 'Muestra sintética', dimension: 'Plazo', indice: 76 } } },
         simular('E2', 8, 15), // Descartada por el agente durante la verificación.
         simular('E3', 8), simular('E4', 12), simular('E5', 10)],
       salida_modelo: { reasoning_content: 'contenido privado simulado' },
@@ -648,11 +649,15 @@ async function ensayo() {
     const evidenciaIndice = p.locator('.ch-turno').last().getByRole('button', { name: 'Consultar evidencia E1' })
     await evidenciaIndice.click()
     await ver('Muestra sintética')
+    await p.getByText('P165 · indice · 76').click()
+    await ver('/indice')
     await click('Volver a la respuesta')
     await p.setViewportSize({ width: 360, height: 800 })
     await p.reload()
     await evidenciaIndice.click()
     await ver('Muestra sintética')
+    await p.getByText('P165 · indice · 76').click()
+    await ver('/indice')
     assert.equal(await p.getByText('contenido privado simulado').count(), 0)
     assert(await p.locator('.ch-detalle').evaluate(el => el.scrollWidth <= el.clientWidth))
     assert.deepEqual(errores, [])

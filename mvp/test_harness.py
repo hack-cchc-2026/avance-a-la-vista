@@ -147,10 +147,10 @@ class ChatIntegrado(unittest.TestCase):
             alcance(6, 8, alza_materiales=0),
             llamadas(peticion("b", "simular_dotacion", personas=6),
                      peticion("c", "simular_dotacion", personas=8)),
-            fin("6 personas [E1] frente a 8 [E2]. Neto -880000 CLP."),
+            fin("6 personas con beneficio neto de -880000 CLP [E1] frente a 8 personas [E2]."),
             llamadas(peticion("d", "simular_dotacion", personas=6, alza_materiales=0),
                      peticion("e", "simular_dotacion", personas=8, alza_materiales=0)),
-            fin("6 personas [E3] frente a 8 [E4]. Neto -880000 CLP.")]) as modelo:
+            fin("6 personas con beneficio neto de -880000 CLP [E3] frente a 8 personas [E4].")]) as modelo:
             self.assertTrue(self.enviar("Con 8 y 15 % de alza")["guardado"])
             turno = self.enviar("Compara 6 y 8 sin alza")
         self.assertIn("alza_materiales=0", modelo.call_args_list[6].args[1][-1]["content"])

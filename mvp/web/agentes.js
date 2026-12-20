@@ -293,7 +293,8 @@ async function enviarAgente(form,extraer=false){
   b.flash=b.flash==='on';
   b.consentimiento=b.flash;
   b.ciclo_agente=b.flash;
-  if(b.flash&&!confirm('¿Activar un ciclo diario de hasta cinco llamadas al servicio externo para priorizar alertas de esta obra?'))return;
+  b.consultar_grail=b.flash;
+  if(b.flash&&!confirm('¿Activar un ciclo diario de hasta cinco llamadas al servicio externo para priorizar alertas con antecedentes verificados de GRAIL de esta obra?'))return;
  }
  if(accion==='control'){b.decision=Number(form.dataset.decision);b.acta=Number(b.acta)}
  if(accion==='cerrar')b.caso=Number(form.dataset.caso);
@@ -444,7 +445,7 @@ function seguimientoAgente(v,solo){
  ${admin&&!solo?`<details><summary>Configuración de la obra · ${s.flash?'Servicio externo autorizado':'Solo local'}</summary>
  <form data-agente="seguimiento" class="stack sp">
  <label><input type="checkbox" name="flash" ${s.flash?'checked':''}> Autorizar el servicio externo para priorizar alertas automáticamente</label>
- <small>Un ciclo diario de hasta cinco llamadas por obra con un máximo de 16 alertas estructuradas. Las comprobaciones locales continúan sin autorización externa.</small>
+ <small>Un ciclo diario de hasta cinco llamadas por obra con un máximo de 16 alertas estructuradas y consultas a GRAIL. Las comprobaciones locales continúan sin autorización externa.</small>
  <button>Guardar configuración</button></form></details>`:''}
  </section>`;
 }

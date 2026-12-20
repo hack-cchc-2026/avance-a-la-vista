@@ -32,6 +32,6 @@ def investigar(db, panel_fn, b, *, autorizar=None):
 
     if proveedor != "reglas" and b.get("consentimiento") is not True:
         raise ValueError("Autoriza la investigación externa.")
-    informe = autonomia.investigar(panel, recuerdos, proveedor, vigente)
+    informe = autonomia.investigar(panel, recuerdos, proveedor, vigente, db=db)
     vigente()
     return informe
