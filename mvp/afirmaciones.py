@@ -115,6 +115,8 @@ def medida(campo, explicita):
         return "clp/dia"
     if campo in ("dotacion", "personal", "personas", "base_personas", "trabajadores", "dotacion_plan"):
         return "personas"
+    if campo == "costo_dia_atraso_clp":
+        return "clp/dia"
     if campo.endswith("_clp") or campo in (
         "costo",
         "utilidad",
@@ -440,6 +442,20 @@ def indicador_compatible(nombre, campo):
     if nombre == "costo":
         return campo.startswith(("costo", "ac_clp", "etc_clp"))
     return nombre in campo.split("_")
+
+
+def comprobar_multas(frase):
+    """La tarifa del cierre no permite afirmar penalizaciones contractuales."""
+    sin_exclusiones = re.sub(
+        r"\b(?:sin(?: incluir| considerar| contar)?|no (?:incluyen?|contemplan?|consideran?|es una)|"
+        r"excluyen?) (?:las )?multas?\b", "", frase)
+    if re.search(r"\bmultas?\b", sin_exclusiones):
+        raise ValueError("La tarifa de extensión no acredita multas. Indica que las excluye.")
+
+
+def importe_diario(prefijo, resto):
+    return (re.search(r"\b(?:diari[oa]s?|(?:por (?:cada )?|cada )dia)\b", prefijo)
+            or re.match(r"[ *]*(?:clp[ *]*)?(?:diari[oa]s?|(?:/|por (?:cada )?|al ) *dia)\b", resto))
 
 
 def separar(bloque, codigos):
@@ -822,6 +838,9 @@ def asociar(texto, evidencias, cifras):
                     if evidencias[k].get("codigo") != "S05"
                     or evidencias[k]["datos"].get("personas") == int(equipos[0])
                 ]
+            con_tarifa = any(h.indicador == "costo_dia_atraso_clp" for _, h in contexto)
+            if con_tarifa:
+                comprobar_multas(normal)
             sin_cantidad = avance_obra.afirmadas(normal) if obra_propia else set()
             ultimo = 0
             for m in NUMERO.finditer(normal):
@@ -876,6 +895,14 @@ def asociar(texto, evidencias, cifras):
                     and valores.intersection(cifras(h.valor)) for _, h in contexto
                 ):
                     raise ValueError("Indica el concepto de cada medición y cita su fuente.")
+                if con_tarifa and u in ("", "clp"):
+                    if importe_diario(prefijo, normal[m.end():]):
+                        candidatos = [(k, h) for k, h in candidatos if h.indicador == "costo_dia_atraso_clp"]
+                        u = "clp/dia"
+                        if campo == "extension":
+                            campo = "costo"
+                    else:
+                        candidatos = [(k, h) for k, h in candidatos if h.indicador != "costo_dia_atraso_clp"]
                 opciones = [
                     (k, h)
                     for k, h in candidatos
