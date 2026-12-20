@@ -1,3 +1,4 @@
+import { Nombre, useNombres, nombreDemo } from './Nombres'
 import React, { useState, useEffect } from 'react'
 import type { Partida } from './tipos'
 import { I, Modal } from './ui'
@@ -42,6 +43,7 @@ type Edita = {
   ocupado: boolean
 }
 function Editor({ p, cerrar, enviar, ocupado, desactualizada }: Edita) {
+  const nombres = useNombres()
   const id = React.useId()
   const actual = edicionInicial(p)
   const [datos, cambiar] = useState<Record<string, string>>({})
@@ -50,7 +52,7 @@ function Editor({ p, cerrar, enviar, ocupado, desactualizada }: Edita) {
   )
   const formatoInvalido = Object.values(datos).some(v => v !== '' && !entero.test(v))
   return (
-    <Modal title={p.actividad} sub={'Simular cambio en ' + p.id} close={cerrar}>
+    <Modal title={nombreDemo(p)} sub={nombres('Simular cambio en ' + p.id)} close={cerrar}>
       <form
         className="stack editor-partida"
         onSubmit={(e) => {
@@ -71,14 +73,14 @@ function Editor({ p, cerrar, enviar, ocupado, desactualizada }: Edita) {
       >
         {desactualizada ? (
           <p role="alert" className="alerta">
-            El cierre cambió durante la edición de {p.id}. Revisa la ficha actualizada antes de volver a
+            El cierre cambió durante la edición de <Nombre>{p.id}</Nombre>. Revisa la ficha actualizada antes de volver a
             simular.
           </p>
         ) : (
           <p>
             Los campos vacíos conservan su valor.{' '}
             {p.id === 'P165'
-              ? 'La duración de P165 depende de la dotación.'
+              ? nombres('La duración de P165 depende de la dotación.')
               : 'Usa 0 para calcular la duración automáticamente.'}
           </p>
         )}
@@ -172,7 +174,7 @@ function Ficha({
             <strong className="p-code">{p.id}</strong>
             <span className="f-state">{p.estado}</span>
           </div>
-          <h2>{p.actividad}</h2>
+          <h2>{nombreDemo(p)}</h2>
           <div className="renglon">
             <I name="MapPin" size={15} />
             {p.zona}
@@ -229,7 +231,7 @@ function Ficha({
         </button>
         <button className="vbtn" onClick={() => descargar(p.id)}>
           <I name="Download" size={17} />
-          Plantilla de {p.id}
+          Plantilla de <Nombre>{p.id}</Nombre>
         </button>
       </div>
     </section>
@@ -271,7 +273,7 @@ export function Catalogo({
   const porZona = partidas.filter(
     (x) =>
       (f.zona === 'Todas' || x.zona === f.zona) &&
-      coincide([x.id, x.actividad, x.zona].join(' ')).includes(consulta),
+      coincide([x.id, x.actividad, x.zona, nombreDemo(x)].join(' ')).includes(consulta),
   )
   const lista = porZona.filter((x) => f.estado === 'Todas' || x.estado === f.estado)
   if (f.orden) lista.sort((a, b) => f.orden * (a.etc - b.etc))
@@ -410,7 +412,7 @@ export function Catalogo({
                     >
                       <strong>{x.id}</strong>
                       <span>
-                        {x.actividad}
+                        {nombreDemo(x)}
                         <small>
                           {x.zona} ({x.unidad})
                         </small>

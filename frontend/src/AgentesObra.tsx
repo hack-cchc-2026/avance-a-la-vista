@@ -1,3 +1,4 @@
+import { Nombre, Nombres, SelectorPartida, useNombres } from './Nombres'
 import { TextoRespuesta } from './TextoRespuesta'
 import { avisoVerificacion, DetalleTurno, lectura, ObjetivosTurno, paraLectura } from './DetalleTurno'
 import { FuenteTerreno, ParteSemanal } from './FuenteTerreno'
@@ -189,7 +190,7 @@ function Historial({ v, panel }: { v: Vista; panel: Panel }) {
   if (!registros.length)
     return (
       <p className="ao-nota">
-        {panel === 'Actas' ? 'Sin actas' : 'Sin promesas'} para {v.partida}.
+        {panel === 'Actas' ? 'Sin actas' : 'Sin promesas'} para <Nombre>{v.partida}</Nombre>.
       </p>
     )
   return (
@@ -352,7 +353,7 @@ function Dialogo({ v, corregir }: { v: Vista; corregir?: (turno: number) => void
       {[...v.chat].reverse().map((t) => (
         <article key={t.id}>
           {(v.cursor !== t.cursor || v.revision !== t.revision) && <small>Antecedentes anteriores</small>}
-          <h3>{t.pregunta}</h3>
+          <h3><Nombre>{t.pregunta}</Nombre></h3>
           <TextoRespuesta texto={resumenTurno(t)} />
           {v.correcciones.some((c) => c.propia && c.turno === t.id &&
             c.estado !== 'rechazada' && c.estado !== 'revocada') && (
@@ -406,6 +407,7 @@ function Dialogo({ v, corregir }: { v: Vista; corregir?: (turno: number) => void
 }
 
 function Pregunta({ v, enviando }: { v: Vista; enviando: boolean }) {
+  const nombres = useNombres()
   const campo = useRef<HTMLInputElement>(null)
   const [texto, cambiar] = useState('')
   return (
@@ -413,18 +415,18 @@ function Pregunta({ v, enviando }: { v: Vista; enviando: boolean }) {
       <div className="ideas-obra55" role="group" aria-label="Preguntas de esta partida">
         {v.sugerencias.map(q => (
           <button key={q} type="button" onClick={() => {
-            cambiar(q)
+            cambiar(nombres(q))
             campo.current?.focus()
           }}>
-            <I name="ArrowUpRight" size={16} />{textoLocal(q)}
+            <I name="ArrowUpRight" size={16} /><Nombre>{textoLocal(q)}</Nombre>
           </button>
         ))}
         {!v.sugerencias.length && <small>Agrega avance, costos o fechas para obtener sugerencias.</small>}
       </div>
       <label className="ct-campo">
         Pregunta al Controller
-        <input
-          name="pregunta"
+        <input type="hidden" name="preguntaOriginal" value={v.sugerencias.find(q => nombres(q) === texto) ?? texto} />
+        <input name="pregunta"
           ref={campo}
           required
           minLength={2}
@@ -438,12 +440,12 @@ function Pregunta({ v, enviando }: { v: Vista; enviando: boolean }) {
       ) && (
         <label className="ao-texto">
           <input type="checkbox" name="compartir_texto" />
-          <span>Compartir fragmentos de las actas de {v.partida} con el modelo solo en esta consulta.</span>
+          <span>Compartir fragmentos de las actas de <Nombre>{v.partida}</Nombre> con el modelo solo en esta consulta.</span>
         </label>
       )}
       <div className="ao-linea">
         <button className="vbtn primary" disabled={texto.trim().length < 2 || !v.proveedores.length || enviando}>
-          Consultar {v.partida}
+          Consultar <Nombre>{v.partida}</Nombre>
         </button>
       </div>
       {!v.proveedores.length && <p role="status">Sin proveedor de IA. Puedes revisar los gemelos y la memoria.</p>}
@@ -642,7 +644,7 @@ export function AgentesObra({
       }
       const cuerpo =
         accion === 'chat'
-          ? { pregunta: datos.get('pregunta'), proveedor, consentimiento: true, compartir_texto: datos.has('compartir_texto') }
+          ? { pregunta: datos.get('preguntaOriginal') ?? datos.get('pregunta'), proveedor, consentimiento: true, compartir_texto: datos.has('compartir_texto') }
           : accion === 'acta'
             ? {
                 sustituye: Number(datos.get('sustituye')) || undefined,
@@ -716,6 +718,7 @@ export function AgentesObra({
     )
   const principal = v?.alertas[0]
   return (
+    <Nombres partidas={obra.partidas}>
     <section className="ao" aria-busy={cargando}>
       <div className="ao-linea">
         <button className="linkbtn" onClick={volver}>
@@ -735,17 +738,12 @@ export function AgentesObra({
         </div>
         <label className="ct-campo">
           Partida
-          <select
-            disabled={cargando || desactualizada}
-            value={codigo}
-            onChange={(e) => navegar('Consultar', e.target.value)}
-          >
-            {obra.partidas.map((p) => (
-              <option key={p.codigo} value={p.codigo}>
-                {p.codigo} {p.actividad}
-              </option>
-            ))}
-          </select>
+          <SelectorPartida
+            ids={obra.partidas.map(p => p.codigo)}
+            valor={codigo}
+            bloqueado={cargando || desactualizada}
+            elegir={id => navegar('Consultar', id)}
+          />
         </label>
       </div>
       <div className="ao-hoja">
@@ -861,7 +859,7 @@ export function AgentesObra({
                     )}
                   </aside>
                 ) : (
-                  <p className="ao-nota">Sin alertas para {codigo} en esta revisión.</p>
+                  <p className="ao-nota">Sin alertas para <Nombre>{codigo}</Nombre> en esta revisión.</p>
                 )}
                 {!lector && <FormatoRespuesta v={v} enviar={enviar} />}
               </>
@@ -980,5 +978,6 @@ export function AgentesObra({
         </div>
       </div>
     </section>
+    </Nombres>
   )
 }

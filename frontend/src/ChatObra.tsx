@@ -1,3 +1,4 @@
+import { Nombre, useNombres } from './Nombres'
 import { cierreVigente } from './motor'
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { Panel } from './motor'
@@ -90,7 +91,9 @@ function ChatActual({
   const [hilos, guardar] = useState(inicial.hilos)
   const [id, activar] = useState<string | null>(() => inicial.hilos[0]?.id ?? null)
   const [aviso, avisar] = useState(inicial.advertencia)
+  const nombres = useNombres()
   const [borrador, escribir] = useState('')
+  const [plantilla, recordar] = useState('')
   const [reenvio, indicarReenvio] = useState(false)
   const [turno, cambiar] = useState<Turno | null>(null)
   const [adjunto, adjuntar] = useState<Adjunto | null>(null)
@@ -125,7 +128,12 @@ function ChatActual({
   const hilo = hilos.find((h) => h.id === id)
   const ocupado = !!turno || leyendo
   const vencido = expirado || (!!adjunto && adjunto.version !== p.version)
-  const pregunta = borrador.trim() || (adjunto ? preguntaDoc : '')
+  // Solo restaurar códigos procedentes de la sugerencia elegida. Si se borra
+  // el nombre al editar, la consulta deja de incluir esa partida.
+  const codigos = plantilla.match(/\b(?:P\d+|H05)\b/g) ?? []
+  const original = plantilla && nombres(plantilla) === borrador ? plantilla :
+    codigos.reduce((texto, id) => texto.split(nombres(id)).join(id), borrador)
+  const pregunta = original.trim() || (adjunto ? preguntaDoc : '')
   const enviarHabilitado =
     !lector &&
     habilitado &&
@@ -169,14 +177,15 @@ function ChatActual({
       resaltar(false)
     }
   }, [visible])
-  function editar(s: string) {
+  function editar(s: string, origen = '') {
+    recordar(origen)
     sugerida.current = false
     indicarReenvio(false)
     escribir(s)
     autorizar(false)
   }
   function elegir(s: string) {
-    editar(s)
+    editar(nombres(s), s)
     sugerida.current = p.sugerencias.includes(s)
     campo.current?.focus()
   }
@@ -213,7 +222,8 @@ function ChatActual({
     )
       return
     elegirHilo(null)
-    editar(preguntaExterna.texto.slice(0, 800))
+    const original = preguntaExterna.texto.slice(0, 800)
+    editar(nombres(original), original)
   }, [visible, lector, ocupado, preguntaExterna, borrador, adjunto])
   function vigente(h: Hilo) {
     const base = soloSesion.current.get(h.id)
@@ -378,6 +388,7 @@ function ChatActual({
     if (cuenta !== cuentaId()) return
     if (!control.signal.aborted && (registro.error === corteChat || registro.error === actualizacionChat)) {
       // Restaurar solo en el hilo vigente, sin pisar un mensaje escrito durante la espera.
+      recordar(actual => actual || plantilla)
       escribir((actual) => actual || (borrador.trim() ? borrador : pregunta))
     }
     const nuevo = { ...actual, turnos: [...actual.turnos, registro], actualizado: Date.now() }
@@ -414,7 +425,7 @@ function ChatActual({
       aria-label="Mensaje para OdinIA"
       aria-describedby={!resumen && perfil === false ? 'ch-sin-ia' : 'ch-limite'}
       ref={campo}
-      onChange={(e) => editar(e.currentTarget.value)}
+      onChange={(e) => editar(e.currentTarget.value, e.currentTarget.value ? plantilla : '')}
       onKeyDown={(e) => {
         if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
           e.preventDefault()
@@ -619,7 +630,7 @@ function ChatActual({
           }}
         >
           <span>
-            {p.investigacion.fase} ({p.investigacion.partida ?? 'H05'})
+            {p.investigacion.fase} · <Nombre>{p.investigacion.partida ?? 'H05'}</Nombre>
           </span>
           <I name="ArrowRight" size={17} />
         </button>
@@ -641,7 +652,7 @@ function ChatActual({
               onClick={() => elegirHilo(h.id)}
             >
               <I name="MessageSquareText" size={16} />
-              <span>{h.turnos[0].pregunta}</span>
+              <span><Nombre>{h.turnos[0].pregunta}</Nombre></span>
             </button>
           ))}
           {!hilos.length && (
@@ -844,7 +855,7 @@ function ChatActual({
                       </strong>
                     </div>
                     <div>
-                      Entrega H05
+                      Entrega final de la obra
                       <strong>
                         {fecha(impacto.antes.entrega)} → {fecha(impacto.despues.entrega)}
                       </strong>
@@ -852,7 +863,7 @@ function ChatActual({
                   </div>
                   <div className="ch-ruta">
                     <I name="Route" size={17} /> Partidas críticas{' '}
-                    <b>{impacto.despues.criticas.join(', ') || 'Sin partidas críticas'}</b>
+                    <b><Nombre>{impacto.despues.criticas.join(', ') || 'Sin partidas críticas'}</Nombre></b>
                   </div>
                 </section>
               ) : (

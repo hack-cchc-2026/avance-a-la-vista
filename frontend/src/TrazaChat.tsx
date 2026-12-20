@@ -1,3 +1,4 @@
+import { Nombre, useNombres } from './Nombres'
 import { textoDeObra, TextoRespuesta } from './TextoRespuesta'
 import { Evidencia } from './Evidencia'
 import React from 'react'
@@ -90,7 +91,7 @@ function TablaDotaciones({ base, filas, alza }: {
           ))}
         </tbody>
       </table>
-      <div className="referencia55">Neto frente a {base} personas en CLP sin IVA{alza !== null && <>. {alza || 'Sin alza de materiales'}</>}</div>
+      <div className="referencia55">Neto frente a {base} personas en CLP sin IVA{alza !== null && <>. {alza ? <Nombre>{alza}</Nombre> : 'Sin alza de materiales'}</>}</div>
       {filas.some(f => f.disponible === undefined && f.utilidad !== null) &&
         <div className="referencia55">La cotización no confirma disponibilidad de la cuadrilla.</div>}
     </div>
@@ -164,13 +165,13 @@ function Comparar({ tabla, texto }: { tabla?: Comparativa; texto: string }) {
         ].every(Number.isSafeInteger)
     )
   )
-    return <p className="ch-texto">{textoLocal(sinDiagnostico(texto))}</p>
+    return <p className="ch-texto"><Nombre>{textoLocal(sinDiagnostico(texto))}</Nombre></p>
   const { encabezado, base, extra, filas, riesgos } = tabla
   return (
     <section className="ch-comparativa" aria-label="Comparación de dotaciones">
-      <strong>{textoLocal(encabezado[0] || texto)}</strong>
+      <strong><Nombre>{textoLocal(encabezado[0] || texto)}</Nombre></strong>
       {encabezado.slice(1).map((s, i) => (
-        <p key={i}>{textoLocal(s)}</p>
+        <p key={i}><Nombre>{textoLocal(s)}</Nombre></p>
       ))}
       <TablaDotaciones
         base={base}
@@ -224,7 +225,7 @@ function Comparar({ tabla, texto }: { tabla?: Comparativa; texto: string }) {
       {riesgos.length > 0 && (
         <ul className="riesgos55">
           {riesgos.map((s, i) => (
-            <li key={i}>{textoLocal(s)}</li>
+            <li key={i}><Nombre>{textoLocal(s)}</Nombre></li>
           ))}
         </ul>
       )}
@@ -238,7 +239,7 @@ function textoConMontos(r: ResultadoChat, texto: string) {
 
 // El servidor identifica los cálculos que sobrevivieron al rechazo de la redacción.
 // Con alzas, ofertas incompletas o supuestos distintos se conserva la explicación íntegra.
-function comparacionRecuperada(turno: ResultadoChat) {
+function comparacionRecuperada(turno: ResultadoChat, nombres: ReturnType<typeof useNombres>) {
   if (!turno.parcial || !turno.texto.startsWith('Simulación parcial de P165') ||
       turno.fuentes.includes('DOC')) return null
   // El balance puede incluir herramientas descartadas. Solo cuentan las citas de la respuesta.
@@ -255,8 +256,8 @@ function comparacionRecuperada(turno: ResultadoChat) {
         (f.fuente as Datos | undefined)?.version !== turno.version ||
         ![f.utilidad, f.extension, f.refuerzo].every(Number.isSafeInteger))) return null
   return (
-    <section className="ch-simulaciones" aria-label="Simulación parcial de P165">
-      <strong>Simulación parcial de P165</strong>
+    <section className="ch-simulaciones" aria-label={nombres('Simulación parcial de P165')}>
+      <strong>Simulación parcial de <Nombre>P165</Nombre></strong>
       <p>Cada día de atraso cuesta {pesos(Number(costo_dia_atraso_clp))}, sin multas.</p>
       <p>La simulación no confirma disponibilidad de la cuadrilla.</p>
       {turno.texto.includes('Faltan alternativas') && <p>Faltan alternativas por verificar.</p>}
@@ -313,12 +314,13 @@ function mezclaSinIdentificar(r: ResultadoChat) {
 }
 
 function Respuesta({ r: turno }: { r: ResultadoChat }) {
+  const nombres = useNombres()
   const aviso = escenariosCitados(turno)?.aviso
   const r = { ...turno, ...paraLectura(turno.texto, turno) }
   return (
     <>
       {aviso && <p className="ch-error" role="alert">{aviso}</p>}
-      {comparacionRecuperada(turno) ??
+      {comparacionRecuperada(turno, nombres) ??
         <TextoRespuesta texto={lectura(r.texto, !!r.parcial, r.suficiencia?.some(m => m.estado === 'confirmada'))} contenido={parte => textoConMontos(r, parte)} />}
       {!!r.discrepancias?.length && <p>Hay diferencias entre el documento y la obra. Revisa los detalles antes de decidir.</p>}
     </>
@@ -377,11 +379,11 @@ function Sintesis({ r, eventos }: { r: ResultadoChat; eventos: Evento[] }) {
               <details key={i}>
                 <summary>
                   {(hecho.historico === true || hecho.vigencia === 'historica') && 'Antecedente histórico. '}
-                  {[hecho.partida, hecho.material,
+                  <Nombre>{[hecho.partida, hecho.material,
                     typeof hecho.indicador === 'string' ? hecho.indicador.replaceAll('_', ' ') : hecho.origen,
                     hecho.valor, hecho.unidad]
                     .filter(v => (typeof v === 'string' && v.trim()) || typeof v === 'number')
-                    .join(' ') || 'Ver evidencia'}
+                    .join(' ') || 'Ver evidencia'}</Nombre>
                   {hecho.corte ? ' (' + hecho.corte + ')' : ''}
                 </summary>
                 <Evidencia datos={hecho} />
@@ -491,13 +493,13 @@ function Cronologia({ eventos, viva, respuesta }: { eventos: Evento[]; viva: boo
             {e.datos ? (
               <details>
                 <summary>
-                  {titulo(e)} <I name="ChevronDown" size={15} />
+                  <Nombre>{titulo(e)}</Nombre> <I name="ChevronDown" size={15} />
                 </summary>
                 {e.codigo === 'GRAIL' && Array.isArray(e.datos.evidencias)
                   ? <ConsultaGrail evento={e} respuesta={respuesta} /> : <Evidencia datos={e.datos} />}
               </details>
             ) : (
-              <span>{titulo(e)}</span>
+              <span><Nombre>{titulo(e)}</Nombre></span>
             )}
             <time>+{segundos(e.ms)}</time>
           </li>
@@ -523,7 +525,7 @@ export function Intercambio({
   if (t.local)
     return (
       <article className="ch-turno">
-        <div className="ch-yo">{t.pregunta}</div>
+        <div className="ch-yo"><Nombre>{t.pregunta}</Nombre></div>
         <div className="ch-firma">
           <img src={simbolo} alt="" />
           OdinIA <span>Cálculo local sin IA</span>
@@ -561,7 +563,7 @@ export function Intercambio({
             {t.documento}
           </small>
         )}
-        {t.pregunta}
+        <Nombre>{t.pregunta}</Nombre>
       </div>
       <div className="ch-firma">
         <img src={simbolo} alt="" />
@@ -572,7 +574,7 @@ export function Intercambio({
         <div className="ch-progreso" role="status">
           <i />
           {t.eventos.length
-            ? titulo(t.eventos[t.eventos.length - 1])
+            ? <Nombre>{titulo(t.eventos[t.eventos.length - 1])}</Nombre>
             : 'Conectando con el Controller…'}
         </div>
       )}
@@ -694,7 +696,7 @@ export function Intercambio({
               <div key={i}>
                 <b>
                   {typeof p.solicitud.referencia === 'string' && '[' + p.solicitud.referencia + '] '}
-                  Ronda {p.ronda} ({p.solicitud.herramienta?.replaceAll('_', ' ') || p.solicitud.partida})
+                  Ronda {p.ronda} ({p.solicitud.herramienta?.replaceAll('_', ' ') || <Nombre>{p.solicitud.partida}</Nombre>})
                 </b>
                 {Object.entries(p.datos).map(([k, d]) => (
                   <details key={k}>

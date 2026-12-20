@@ -1,3 +1,4 @@
+import { Nombre } from './Nombres'
 import React, { useState } from 'react'
 import { codificar, previsualizar, type Impacto, type Incidencia, type Previa } from './carga'
 import { fecha, numero, pesos, pesosConSigno } from './formato'
@@ -196,7 +197,7 @@ function Cambios({ previa, unidades }: Lote) {
           <div className="adjunto-par" key={nombre}>
             <span>{nombre}</span>
             <span>
-              {a} → <strong>{b}</strong>
+              <Nombre>{a}</Nombre> → <strong><Nombre>{b}</Nombre></strong>
             </span>
           </div>
         ))}
@@ -208,7 +209,7 @@ function Cambios({ previa, unidades }: Lote) {
       {filas.map((f, i) => (
         <div className="adjunto-fila" key={f.id}>
           <b>
-            [F{i + 1}] {f.id}
+            [F{i + 1}] <Nombre>{f.id}</Nombre>
           </b>{' '}
           en {f.archivo}, fila {f.fila}
           {f.cambios.map(({ campo, antes, despues }) => {

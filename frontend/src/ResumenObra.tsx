@@ -1,3 +1,4 @@
+import { Nombre, Nombres } from './Nombres'
 import type { Cuenta, Obra } from './carteraDatos'
 import { porcentaje } from './cortes'
 import { fecha, numero, pesos, retraso } from './formato'
@@ -83,7 +84,7 @@ function Proyeccion({ obra, mayor }: { obra: Obra; mayor?: Sobrecosto }) {
         </div>
         <div>
           <dt>Mayor sobrecosto</dt>
-          <dd>{mayor ? mayor.partida.codigo + ' · ' + pesos(mayor.monto) : 'Sin sobrecostos'}</dd>
+          <dd>{mayor ? <><Nombre>{mayor.partida.codigo}</Nombre> · {pesos(mayor.monto)}</> : 'Sin sobrecostos'}</dd>
         </div>
       </dl>
     </section>
@@ -121,8 +122,8 @@ function Seguimiento({ obra, consultar, ficha }: Pick<Props, 'obra' | 'consultar
       <Proyeccion obra={obra} mayor={mayor} />
       {prioridad && (
         <section className="siguiente51" aria-label="Prioridad de la obra">
-          <span className="etiqueta51">{prioridad.etiqueta} · {prioridad.partida.codigo}</span>
-          <h2 id="ro-prioridad">{prioridad.partida.actividad}</h2>
+          <span className="etiqueta51">{prioridad.etiqueta}</span>
+          <h2 id="ro-prioridad"><Nombre>{prioridad.partida.codigo}</Nombre></h2>
           <p>{prioridad.detalle}</p>
           <div className="paso51">
             <button
@@ -130,7 +131,7 @@ function Seguimiento({ obra, consultar, ficha }: Pick<Props, 'obra' | 'consultar
               aria-describedby="ro-prioridad"
               onClick={() => consultar(prioridad.partida.codigo)}
             >
-              Revisar {prioridad.partida.codigo} <I name="ArrowRight" />
+              Revisar <Nombre>{prioridad.partida.codigo}</Nombre> <I name="ArrowRight" />
             </button>
           </div>
         </section>
@@ -147,7 +148,7 @@ function Seguimiento({ obra, consultar, ficha }: Pick<Props, 'obra' | 'consultar
             <ul>
               {criticas.map(p => (
                 <li key={p.codigo}>
-                  <span><b>{p.codigo}</b> {p.actividad}</span>
+                  <span>{p.actividad}</span>
                   <span>Fin el {fecha(p.fin, true)}</span>
                 </li>
               ))}
@@ -168,7 +169,7 @@ function Seguimiento({ obra, consultar, ficha }: Pick<Props, 'obra' | 'consultar
                     aria-describedby={'ro-alerta-' + p.codigo}
                     onClick={() => consultar(p.codigo)}
                   >
-                    Consultar {p.codigo} <I name="ArrowRight" size={16} />
+                    Consultar <Nombre>{p.codigo}</Nombre> <I name="ArrowRight" size={16} />
                   </button>
                 </li>
               ))}
@@ -224,7 +225,9 @@ export function ResumenObra({ obra, rol, volver, ficha, consultar, evolucion, im
         </div>
       </header>
       {conPartidas ? (
-        <Seguimiento obra={obra} consultar={consultar} ficha={ficha} />
+        <Nombres partidas={obra.partidas}>
+          <Seguimiento obra={obra} consultar={consultar} ficha={ficha} />
+        </Nombres>
       ) : (
         <section className="ct-tarjeta ct-pila">
           <h2>Esta obra aún no tiene partidas</h2>
