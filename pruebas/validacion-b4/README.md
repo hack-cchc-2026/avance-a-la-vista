@@ -5,7 +5,7 @@
 ## Recorrido en Chromium
 
 1. En Mis obras crea el ensayo **Recuperación de plazo** y carga [el primer corte](../cortes-semanales/recuperacion-01.example.csv).
-2. Abre el Controller de EST y registra una promesa para el 3 de febrero de 2030. Escribe responsable, respaldo y [75 % de probabilidad de cumplimiento](b4-emision.png). Se admite de 0 a 100 entero. Un campo vacío indica ausencia de estimación.
+2. Abre el Controller de EST y registra una promesa para el 3 de febrero de 2026. Escribe responsable, respaldo y [75 % de probabilidad de cumplimiento](b4-emision.png). Se admite de 0 a 100 entero. Un campo vacío indica ausencia de estimación.
 3. Carga en orden los cortes 02 a 04 del [mismo escenario](../cortes-semanales/). En EST verifica la promesa como cumplida el 3 de febrero y registra el folio del acta.
 4. En [Validación de plazo](b4-validacion.png) aparece un pronóstico humano sobre un cierre con respaldo. Al emitir aún no había historial ni modelo habilitado. La comparación permanece vacía. El porcentaje humano se guarda en el evento local con autor y hora UTC, fuera del resumen de GRAIL. No se admite incorporarlo al cierre.
 

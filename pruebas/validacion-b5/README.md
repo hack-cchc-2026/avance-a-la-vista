@@ -4,7 +4,7 @@ La pregunta es si el costo final de la partida quedará dentro del presupuesto q
 
 ## Recorrido en Chromium
 
-1. En Mis obras crea un ensayo de recuperación. Carga [el primer corte](../cortes-semanales/recuperacion-01.example.csv) y abre el Controller de EST. Registra una promesa al 3 de febrero de 2030 con responsable y respaldo. Comprueba [el presupuesto de emisión de $20.000.000](b5-inicio.png).
+1. En Mis obras crea un ensayo de recuperación. Carga [el primer corte](../cortes-semanales/recuperacion-01.example.csv) y abre el Controller de EST. Registra una promesa al 3 de febrero de 2026 con responsable y respaldo. Comprueba [el presupuesto de emisión de $20.000.000](b5-inicio.png).
 2. Carga en orden los cortes 02 a 04 de [recuperación](../cortes-semanales/). Registra el resultado de plazo como cumplido el 3 de febrero con su acta.
 3. En **Confiabilidad de costo**, ingresa 20650000 y el folio de liquidación del ensayo. Pulsa [Verificar costo final](b5-verificacion.png). Comprueba [el sobrecosto de $650.000](b5-cierre.png). Con GRAIL activo, pulsa Actualizar tras sincronizar y revisa [el enlace con la promesa](b5-grail.png).
 4. La confirmación es humana. Se contrasta el importe con la ficha y se guarda el folio localmente. La aplicación no autentica el documento contable. GRAIL recibe la relación y los importes, sin el folio.

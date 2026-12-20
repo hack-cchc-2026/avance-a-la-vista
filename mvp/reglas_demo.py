@@ -6,19 +6,22 @@ su propio calendario, costos y ofertas, aunque coincidan los códigos.
 from graphlib import TopologicalSorter
 from math import ceil
 
+import frente_demo
 from base import Datos, fecha, DIA
 
 
 db = Datos()
 CUT = db.corte
 OBRA = db.obra["obra_id"]
+NOMBRES = {r["codigo"]: dict(tipo=r["tipo"], nombre=r["nombre"], en_frase=r["en_frase"])
+           for r in db.leer("soporte/nombres")}
 META = db.meta
 HITO = db.rc["RC-03"]["aplica_a"]
-PARTIDA = db.rc["RC-04"]["aplica_a"]
+PARTIDA = frente_demo.PARTIDA
 FRENTE_FIJO = db.rc["RC-06"]["aplica_a"]
 TURNO = db.dotacion(PARTIDA)[2]
-DIAS_CONTROL = 3
-PERSONAS_INICIALES = 8
+DIAS_CONTROL = (frente_demo.CONTROL - CUT).days
+PERSONAS_INICIALES = frente_demo.INICIAL
 RESPALDOS = 4
 
 BASE_COST = db.costos(PARTIDA)[0]
@@ -62,7 +65,7 @@ HH = sum(float(r["horas_total"]) for r in db.leer("horas_partida")
          if r["estado"] == "aprobada" and r["partida_id"] == PARTIDA and r["fecha"] <= str(CUT))
 APU = float(db.jornadas(PARTIDA)) * TURNO
 # El balance físico es del corte original. Una rectificación exige conciliar nuevamente.
-PLACA = next(r for r in db.leer("inventario") if r["recurso_id"] == "R165-02")
+PLACA = next(r for r in db.leer("inventario") if r["recurso_id"] == frente_demo.MATERIAL)
 PLACA_CONS = next(r for r in db.leer("conciliaciones") if r["recurso_id"] == PLACA["recurso_id"])
 PLACA_APU = next(r for r in db.leer("apu_detalle") if r["recurso_id"] == PLACA["recurso_id"])
 FALTA = round(float(PLACA_APU["cantidad_teorica"]) - float(PLACA_CONS["consumo_confirmado"])

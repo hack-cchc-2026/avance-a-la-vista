@@ -8,7 +8,7 @@ El número de la aprobación identifica la tarea. Repetir la misma solicitud dev
 
 1. Crea un ensayo **Cambio de ruta crítica** y carga los CSV [semana 1](../cortes-semanales/ruta-01.example.csv) y [semana 2](../cortes-semanales/ruta-02.example.csv).
 2. En **Controller ejecutivo → Comparar alternativas**, simula recortar siete días en ELE con saldo de $8.019.000. Frente al plan base, se proyectan cinco días de adelanto y $300.000 de costo adicional.
-3. Define una meta de 45 unidades al 27 de enero de 2030 y aprueba. [Ver comparación y aprobación](b3-aprobar.png). Comprueba que figura [una tarea con acta pendiente](b3-tarea.png).
+3. Define una meta de 45 unidades al 27 de enero de 2026 y aprueba. [Ver comparación y aprobación](b3-aprobar.png). Comprueba que figura [una tarea con acta pendiente](b3-tarea.png).
 4. En **Revisar tarea → Registrar documento**, carga un TXT para el 27 de enero con estas dos líneas.
 
 ```text

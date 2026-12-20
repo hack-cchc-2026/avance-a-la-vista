@@ -20,7 +20,7 @@ META = dict(objetivo="Verificar si el monto respaldado cubre la solicitud", herr
 
 
 def fila(folio, asunto, texto, dia=16):
-    return dict(folio=folio, asunto=asunto, texto=texto, corte=f"2030-06-{dia}",
+    return dict(folio=folio, asunto=asunto, texto=texto, corte=f"2026-06-{dia}",
                 ref="F3", evento=100*dia+int(folio[1:]), restringida=False)
 
 
@@ -160,12 +160,12 @@ class Conciliacion(unittest.TestCase):
         pago = calcular([*BASE, PROTOCOLO])
         self.assertEqual(pago["corte"], PROTOCOLO["corte"])
         evidencia = {"1": dict(codigo="EP", datos=pago)}
-        texto = ("El protocolo E01 del 2030-06-17 no autoriza el pago [E1]. "
-                 "Aceptado según D05 del 2030-06-16 por 360000000 CLP [E1]. "
+        texto = ("El protocolo E01 del 2026-06-17 no autoriza el pago [E1]. "
+                 "Aceptado según D05 del 2026-06-16 por 360000000 CLP [E1]. "
                  "Pagado anteriormente, descontado del acumulado aceptado, 336000000 CLP [E1].")
         self.assertEqual(harness.verificar(texto, evidencia), ["1"])
         with self.assertRaises(ValueError):
-            harness.verificar(texto.replace("E01 del 2030-06-17", "E01 del 2030-06-16"), evidencia)
+            harness.verificar(texto.replace("E01 del 2026-06-17", "E01 del 2026-06-16"), evidencia)
 
     def test_no_inferir_transferencias_desde_el_saldo(self):
         estado = {"1": dict(codigo="EP", datos=calcular(BASE + [ACTA]))}

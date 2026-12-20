@@ -73,14 +73,14 @@ def ejecutar(app, ventana):
     correcto = (
         t["estado"] == "validada"
         and t["objetivos"] == t["confirmados"] > 0
-        and "2030-09-02" in r.get("texto", "")
+        and "2026-09-02" in r.get("texto", "")
         and "2031-01-09" not in r["texto"]
         and any(
             d.get("personas") == 10
             and d.get("alza_materiales_pct") == 15
             and d.get("alcance") == "obra"
             and d.get("origen_alza") == "heredado"
-            and d.get("entrega") == "2030-09-02"
+            and d.get("entrega") == "2026-09-02"
             for d in datos
         )
     )

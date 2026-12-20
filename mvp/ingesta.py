@@ -1,4 +1,5 @@
 """Lotes completos. La previsualización opera sobre una copia del último cierre."""
+import frente_demo
 from copy import deepcopy
 from base64 import b64decode
 import re,unicodedata
@@ -53,7 +54,7 @@ def revisar(r,actual):
         n=int(val)
         if f=='dias':
             exigir(n<=730,'dias_restantes debe estar entre 0 y 730.')
-            if n:exigir(p!='P165','P165 se programa por dotación. Deja dias_restantes vacío.')
+            if n:exigir(p!=frente_demo.PARTIDA,f'{frente_demo.PARTIDA} se programa por dotación. Deja dias_restantes vacío.')
             n=n or None
         if n!=actual[f]:
             cambios[f]=n
@@ -103,8 +104,8 @@ def previsualizar(state,archivos):
                 filas.append(dict(archivo=name,fila=num,id=p,cambios=desc,respaldo=fuente))
                 if 'avance' in cambios and 'etc' not in cambios:
                     avisos.append(p+' conserva el costo pendiente. Confirma su estimación.')
-                if p=='P165' and 'avance' in cambios:
-                    avisos.append('P165 requiere conciliar el material y las horas con la nueva medición.')
+                if p==frente_demo.PARTIDA and 'avance' in cambios:
+                    avisos.append(f'{frente_demo.PARTIDA} requiere conciliar el material y las horas con la nueva medición.')
                 if not r.get('respaldo'):avisos.append(p+' sin referencia documental.')
             except ValueError as ex:errores.append(dict(archivo=name,fila=num,detalle=str(ex)))
     if res['leidas']>200:errores.append(dict(archivo='Lote',fila=0,detalle='Máximo 200 filas por lote.'))

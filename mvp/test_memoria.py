@@ -69,7 +69,7 @@ class Memoria(unittest.TestCase):
             actual, anterior = self.leer()["antecedentes"]
             self.assertNotEqual(actual["observacion"], anterior["observacion"])
             self.assertEqual(actual["partidas"], ["P123", "P138", "P160"])
-            self.assertEqual((actual["utilidad"], actual["entrega"]), (41376426, "2030-09-07"))
+            self.assertEqual((actual["utilidad"], actual["entrega"]), (41376426, "2026-09-07"))
             self.app.reiniciar()
             self.app.aplicar("04_ruta.xlsx")
             self.assertEqual(procesar(), 2)

@@ -43,7 +43,7 @@ class Intervencion(unittest.TestCase):
             self.assertEqual(antes,list(con.iterdump()))
             flash.assert_not_called()
         self.assertEqual((r["dias"],r["utilidad"],r["nuevas"]),(-5,-300000,["EST"]))
-        self.assertEqual((r["entrega"],r["atraso"],r["proyeccion"]),("2030-02-07",0,5750000))
+        self.assertEqual((r["entrega"],r["atraso"],r["proyeccion"]),("2026-02-07",0,5750000))
 
     def test_empate_y_sin_cortes(self):
         obra = test_gestion.proyecto()
@@ -81,11 +81,11 @@ class Intervencion(unittest.TestCase):
         self.assertEqual(self.ficha()["impacto"]["utilidad"],-2700000)
 
     def test_cambio_de_meta_y_edicion_posterior(self):
-        obra = dict(test_gestion.proyecto(),termino="2030-01-12")
-        self.api("obra",dict(accion="guardar",obra=obra,corte="2030-01-10"))
+        obra = dict(test_gestion.proyecto(),termino="2026-01-12")
+        self.api("obra",dict(accion="guardar",obra=obra,corte="2026-01-10"))
         self.assertIsNone(self.ficha()["impacto"])
-        self.api("obra",dict(accion="guardar",id=1,revision=1,corte="2030-01-11",
-                 obra=dict(obra,termino="2030-01-20",contrato=600)))
+        self.api("obra",dict(accion="guardar",id=1,revision=1,corte="2026-01-11",
+                 obra=dict(obra,termino="2026-01-20",contrato=600)))
         self.api("obra",dict(accion="guardar",id=1,revision=2,obra=obra))
         o = self.ficha()
         x = o["impacto"]

@@ -34,7 +34,7 @@ class Costo(unittest.TestCase):
 
     def test_pronostico_emitido(self):
         p=test_gestion.proyecto()["partidas"][0]
-        d=dict(corte="2030-01-01",variables=[0,0,0,0])
+        d=dict(corte="2026-01-01",variables=[0,0,0,0])
         filas=casos()
         for c in filas:
             c["variables"] += [0]*4
@@ -73,7 +73,7 @@ class Costo(unittest.TestCase):
         t.cargar(3)
         t.cargar(4)
         t.escribir("resultado",promesa=p["id"],estado="cumplida",ejecutada=True,
-                   fecha="2030-02-03",evidencia="Acta de plazo")
+                   fecha="2026-02-03",evidencia="Acta de plazo")
         self.assertEqual(t.ver()["indice"]["costo"]["verificadas"],0)
         for cambio in (dict(real=42),dict(evidencia=""),dict(promesa=999)):
             t.escribir("costo_final",422,**dict(b,**cambio))
@@ -97,13 +97,13 @@ class Costo(unittest.TestCase):
         t.setUp()
         self.addCleanup(t.doCleanups)
         obra = test_gestion.proyecto()
-        t.api("obra",dict(accion="guardar",obra=obra,corte="2030-01-10"))
+        t.api("obra",dict(accion="guardar",obra=obra,corte="2026-01-10"))
         ctx = dict(id=1,revision=1,partida="A")
         v=t.api("agentes",dict(ctx,accion="ver"))
-        p=t.api("agentes",dict(ctx,accion="promesa",cursor=v["cursor"],meta="2030-01-12",
+        p=t.api("agentes",dict(ctx,accion="promesa",cursor=v["cursor"],meta="2026-01-12",
                  responsable="Equipo",evidencia="Solicitud"))["abierta"]
         obra["partidas"][0].update(precio=8,real=100,pendiente=0,avance=10)
-        t.api("obra",dict(accion="guardar",id=1,revision=1,obra=obra,corte="2030-01-13"))
+        t.api("obra",dict(accion="guardar",id=1,revision=1,obra=obra,corte="2026-01-13"))
         ctx["revision"]=2
         cursor=t.api("agentes",dict(ctx,accion="ver"))["cursor"]
         b=dict(ctx,accion="costo_final",cursor=cursor,real=100,promesa=p["id"],evidencia="Folio")

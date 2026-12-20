@@ -38,10 +38,10 @@ class Instalacion(TestCase):
         self.api("ficha",ficha,422)
         self.assertEqual(self.api("ficha")["nombre"],"Proyecto uno")
         self.api("ficha",dict(ficha,revision=1,nombre=" "),422)
-        self.api("ficha",dict(ficha,revision=1,corte="2030-01-01"),422)
+        self.api("ficha",dict(ficha,revision=1,corte="2026-01-01"),422)
 
     def test_archivos(self):
         import hashlib
-        self.assertEqual(len(app.ARCHIVOS),29)
+        self.assertEqual(len(app.ARCHIVOS),30)
         for nombre,huella in app.ARCHIVOS.items():
             self.assertEqual(hashlib.sha256((app.raiz()/nombre).read_bytes()).hexdigest(),huella)

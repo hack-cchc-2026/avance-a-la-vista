@@ -2,7 +2,6 @@
 
 import importlib.util
 import json
-from pathlib import Path
 import unittest
 from unittest.mock import patch
 
@@ -54,8 +53,7 @@ class Entrega(unittest.TestCase):
         caso = test_actas_grail.Citas()
         caso.setUp()
         self.addCleanup(caso.doCleanups)
-        archivo = Path(__file__).parents[1] / "pruebas/e250/sinteticas/casos.txt"
-        lineas = archivo.read_text(encoding="utf8").split(f"@{demo}|")[1].splitlines()
+        lineas = test_despachos.casos_demo().split(f"@{demo}|")[1].splitlines()
         codigo, _, unidad, cantidad = lineas[0].split("|")[5:9]
         partida = dict(caso.obra["partidas"][0], codigo=codigo, unidad=unidad, cantidad=int(cantidad))
         obra = dict(caso.obra, partidas=[partida])
@@ -63,7 +61,7 @@ class Entrega(unittest.TestCase):
         caso.ctx.update(revision=2, partida=codigo)
         for i, linea in enumerate(lineas[1:11 + (dia - 16)], 1):
             asunto, texto = linea.lstrip("+").split("|")[:2]
-            fecha = f"2030-06-{max(16, i+6)}"
+            fecha = f"2026-06-{max(16, i+6)}"
             folio = f"D{i:02}" if i <= 10 else f"E{i-10:02}"
             doc = f"{folio} | {fecha} | {asunto}\nPartida vinculada: {codigo}\n{texto}"
             caso.escribir("acta", corte=fecha, archivo=file("acta.txt", doc.encode()))
@@ -82,7 +80,7 @@ class Entrega(unittest.TestCase):
             if indicador == "utilidad_inicial_clp":
                 meta["historica"] = True
             metas.append(meta)
-            lineas.append(f"Partida {codigo} al 2030-06-{dia}. {frase} [E1].")
+            lineas.append(f"Partida {codigo} al 2026-06-{dia}. {frase} [E1].")
         respuesta = "\n".join(lineas)
         turnos = [plan(*metas), conforme(len(metas)), llamadas(peticion("n", herramienta, partida=codigo)), fin(respuesta)]
         with patch("gateway.opciones", return_value=[dict(id="deepseek")]), patch("gateway.turno", side_effect=turnos):
@@ -102,7 +100,7 @@ class Entrega(unittest.TestCase):
         rutas = [r[0] for r in resultados] + list(contexto)
         self.assertEqual([h["ruta"] for h in hechos["1"]], ["/" + r for r in rutas])
         for h in hechos["1"]:
-            self.assertEqual((h["partida"], h["corte"]), (codigo, f"2030-06-{dia}"))
+            self.assertEqual((h["partida"], h["corte"]), (codigo, f"2026-06-{dia}"))
 
     def test_02_p29(self):
         self.consultar(2, 16, "conciliar_inventario", "¿Autorizo la baja por las 22 t?", [
@@ -119,7 +117,7 @@ class Entrega(unittest.TestCase):
         caso = test_actas_grail.Citas()
         caso.setUp()
         self.addCleanup(caso.doCleanups)
-        caso.acta("D03 | 2030-06-16 | Contratista · EP-8\nPartida vinculada: INST\n"
+        caso.acta("D03 | 2026-06-16 | Contratista · EP-8\nPartida vinculada: INST\n"
                   + test_estado_pago.SOLICITUD["texto"])
         caso.acta(test_actas_grail.D04)
         caso.acta(test_actas_grail.D05)
@@ -222,12 +220,12 @@ class Alcance(unittest.TestCase):
             ("CC", cc, "Saldo sin cobertura de CC-2 97000000 CLP"),
             ("CC", cc, "Saldo sin cobertura de CC-3 22000000 CLP"),
             ("CC", cc, "Utilidad inicial de la partida CAM 448000000 CLP"),
-            ("CC", cc, "Utilidad de origen de la obra al 2030-06-18 448000000 CLP"),
+            ("CC", cc, "Utilidad de origen de la obra al 2026-06-18 448000000 CLP"),
             ("DS", ds, "Recargo expreso 8000000 CLP"),
             ("DS", ds, "Ahorro parcial frente a sustitución 8000000 CLP"),
             ("DS", ds, "Ahorro de la sustitución frente al parcial si se cumple la segunda entrega 8000000 CLP"),
             ("DS", ds, "Ahorro parcial frente al expreso si se cumple la segunda entrega 8000000 CLP"),
-            ("DS", ds, "Al 2030-06-16 ahorro parcial frente a sustitución si se cumple la segunda entrega 8000000 CLP"),
+            ("DS", ds, "Al 2026-06-16 ahorro parcial frente a sustitución si se cumple la segunda entrega 8000000 CLP"),
             ("EP", ep, "Precio unitario 4800000 CLP/m²"),
             ("RT", rt, "Partida BOM tarifa de reparación 32000 CLP/m²"),
             ("RT", rt, "Tarifa de reparación 32000 CLP/punto"),

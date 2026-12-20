@@ -1,3 +1,4 @@
+import { Nombre, SelectorPartida, Frente, useFrente } from './Nombres'
 import { useRef, useEffect, useState, type CSSProperties, type FormEvent, type KeyboardEvent } from 'react'
 import { solicitarApi, type Accion, type Panel, type Respaldo, type Rol } from './motor'
 import { nombreDotacion, sinRefuerzo } from './propuesta'
@@ -146,7 +147,7 @@ function Evidencia({ ficha, panel, verSolicitud }: {
     <section className="sheet gm-evidencia">
       <div className="gm-tarea">
         <h2>{ficha.nombre}</h2>
-        <p>{textoLocal(indicandoDotacion(ficha.tarea))}</p>
+        <p><Nombre>{textoLocal(indicandoDotacion(ficha.tarea))}</Nombre></p>
       </div>
       <div className="gm-datos">
         {inventario.size > 0 && <Matriz inventario={inventario} decimales={decimales} />}
@@ -154,8 +155,8 @@ function Evidencia({ ficha, panel, verSolicitud }: {
           <dl>
             {notas.map(([nombre, dato], i) => (
               <div key={i}>
-                <dt>{nombre}</dt>
-                <dd>{textoLocal(indicandoDotacion(dato))}</dd>
+                <dt><Nombre>{nombre}</Nombre></dt>
+                <dd><Nombre>{textoLocal(indicandoDotacion(dato))}</Nombre></dd>
               </div>
             ))}
           </dl>
@@ -204,6 +205,7 @@ function Responder({
   otros: string[]
   editar: (borrador: Borrador) => void
 }) {
+  const frente = useFrente()
   const completa = Array.from(referencia.trim()).length >= 2
   const falta = !respuesta
     ? completa
@@ -218,7 +220,7 @@ function Responder({
     void accion({
       accion: 'responder_gemelo',
       gemelo: ficha.rol,
-      partida: 'P165',
+      partida: frente,
       clave: control.clave,
       respuesta,
       referencia: referencia.trim(),
@@ -231,7 +233,7 @@ function Responder({
         <Estado estado={ficha.estado} />
       </div>
       <fieldset disabled={ocupado}>
-        <legend>{control.pregunta}</legend>
+        <legend><Nombre>{control.pregunta}</Nombre></legend>
         <OpcionesRespuesta
           valor={respuesta}
           elegir={(valor) => editar({ respuesta: valor, referencia })}
@@ -360,6 +362,7 @@ function Fichas({
   rol: Rol
   cambiar: (r: Rol) => void
 }) {
+  const frente = useFrente()
   const [vista, mostrar] = useState<Consulta>()
   const [error, fallo] = useState('')
   const [intento, actualizar] = useState(0)
@@ -393,7 +396,7 @@ function Fichas({
   }, [partida, version, ronda, intento])
 
   const ficha = vista?.fichas.find((f) => f.rol === rol)
-  const control = partida === 'P165' && ficha?.control
+  const control = partida === frente && ficha?.control
   const capacidad = p.investigacion.tareas.find((t) => t.clave === 'capacidad')
   const consultar = !!control && (sinRefuerzo(p) || !!capacidad)
   const ruta = p.investigacion.partida
@@ -453,7 +456,7 @@ function Fichas({
                 panel={p}
                 verSolicitud={solicitud ? () => controller(rol) : undefined}
                 ficha={
-                  sinRefuerzo(p) && partida === 'P165'
+                  sinRefuerzo(p) && partida === frente
                     ? { ...ficha, tarea: p.investigacion.recomendacion }
                     : ficha
                 }
@@ -461,7 +464,7 @@ function Fichas({
               {consultar && (
                 <section className="sheet gm-paso">
                   <h2>
-                    {capacidad ? capacidad.pregunta : ruta ? 'Ruta crítica en ' + ruta : 'Ruta crítica'}
+                    <Nombre>{capacidad ? capacidad.pregunta : ruta ? 'Ruta crítica en ' + ruta : 'Ruta crítica'}</Nombre>
                   </h2>
                   {capacidad && (
                     <p>
@@ -514,6 +517,7 @@ export function Gemelos({
   recargar,
   lector,
 }: Props) {
+  const frente = useFrente()
   const confirmados = Object.keys(p.estado.checks).length
   const titulo = useRef<HTMLHeadingElement>(null)
   const version = useRef(p.version)
@@ -535,26 +539,20 @@ export function Gemelos({
       <div className="gm-seleccion">
         <label>
           Partida
-          <select value={partida} onChange={(e) => seleccionar(e.target.value)} disabled={ocupado}>
-            {p.partidas.map((r) => (
-              <option key={r.id} value={r.id}>
-                {r.id} {r.actividad}{r.zona && ', ' + r.zona}
-              </option>
-            ))}
-          </select>
+          <SelectorPartida ids={p.partidas.map(r => r.id)} valor={partida} elegir={seleccionar} bloqueado={ocupado} />
         </label>
-        {partida === 'P165' && sinRefuerzo(p) ? (
+        {partida === frente && sinRefuerzo(p) ? (
           <p>
             <I name="GitFork" size={17} /> {p.investigacion.fase} (solo consulta)
           </p>
-        ) : partida === 'P165' ? (
+        ) : partida === frente ? (
           <p className="gm-conteo" role="status">
             <I name={confirmados === 4 ? 'CircleCheck' : 'ClipboardCheck'} size={18} />
             <b>{confirmados} de 4</b> respaldos confirmados
           </p>
         ) : (
-          <button className="linkbtn" disabled={ocupado} onClick={() => seleccionar('P165')}>
-            Ver respaldos de P165 <I name="ArrowRight" size={16} />
+          <button className="linkbtn" disabled={ocupado} onClick={() => seleccionar(frente)}>
+            Ver respaldos de <Frente /> <I name="ArrowRight" size={16} />
           </button>
         )}
       </div>

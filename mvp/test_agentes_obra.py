@@ -30,7 +30,7 @@ class Agentes(unittest.TestCase):
         v = self.ver()
         return self.api("agentes",dict(self.base,accion=accion,cursor=v["cursor"],**kw),code)
 
-    def acta(self,n,corte="2030-01-10",code=200):
+    def acta(self,n,corte="2026-01-10",code=200):
         texto = f"A. Terreno confirma {n} personas.\nB. Terreno confirma 21 personas.\nTexto reservado"
         archivo = dict(nombre="reservado.txt",base64=base64.b64encode(texto.encode()).decode())
         return self.escribir("acta",code,archivo=archivo,corte=corte)
@@ -43,7 +43,7 @@ class Agentes(unittest.TestCase):
     def test_aislamiento(self):
         self.acta(8)
         self.acta(8,code=422)
-        self.assertFalse(self.acta(10,"2030-01-11")["alertas"])
+        self.assertFalse(self.acta(10,"2026-01-11")["alertas"])
         v = self.acta(12)
         self.assertEqual(len(v["alertas"]),1)
         self.assertEqual(len(v["registros"][0]["datos"]["hechos"]),1)
@@ -73,7 +73,7 @@ class Agentes(unittest.TestCase):
         self.escribir("promesa",403)
 
     def test_promesa(self):
-        argumentos = dict(meta="2030-01-11",responsable="Prueba",evidencia="Acta de arranque")
+        argumentos = dict(meta="2026-01-11",responsable="Prueba",evidencia="Acta de arranque")
         v = self.escribir("promesa",**argumentos)
         sur, norte = self.api()["obras"]
         self.assertEqual(sur["partidas_con_promesas"], [])
@@ -82,7 +82,7 @@ class Agentes(unittest.TestCase):
         self.assertIn("en riesgo",v["alertas"][0]["detalle"])
         self.escribir("promesa",422,**argumentos)
         self.assertIsNone(self.ver(id=2)["abierta"])
-        cierre = dict(estado="cumplida",fecha="2030-01-11",evidencia="Acta final",promesa=v["abierta"]["id"])
+        cierre = dict(estado="cumplida",fecha="2026-01-11",evidencia="Acta final",promesa=v["abierta"]["id"])
         self.escribir("resultado",422,**cierre)
         obra = test_gestion.proyecto()
         obra["partidas"][0]["unidad"]="kg"

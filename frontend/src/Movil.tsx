@@ -1,3 +1,4 @@
+import { Nombre, Frente } from './Nombres'
 import React, { useLayoutEffect, useRef, useState } from 'react'
 import type { Panel } from './motor'
 import { I, Modal } from './ui'
@@ -56,7 +57,9 @@ export function ContextoMovil({
             </div>
             <div>
               <dt>Dotación</dt>
-              <dd>{p.activo.personas} personas en P165</dd>
+              <dd>
+                {p.activo.personas} personas en <Frente />
+              </dd>
             </div>
             <div>
               <dt>Plazo</dt>
@@ -174,7 +177,7 @@ export function PieSecciones({
           <div className="accion-movil">
             <span>{resumen}</span>
             <button className="vbtn primary" onClick={acceso[1]}>
-              {acceso[0]}
+              <Nombre>{acceso[0]}</Nombre>
             </button>
           </div>
         )}

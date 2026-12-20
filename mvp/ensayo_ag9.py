@@ -56,8 +56,8 @@ def ejecutar(pregunta=PREGUNTA):
         antes = consultar(app, pregunta)
         texto = "P165. Terreno confirma 17 personas."
         doc = app.req("chat/documentos", archivo=test_mvp.file("acta.txt", texto.encode()),
-                      corte="2030-04-15")
-        app.accion("archivar", token=doc["token"], corte="2030-04-15")
+                      corte="2026-04-15")
+        app.accion("archivar", token=doc["token"], corte="2026-04-15")
         despues = consultar(app, pregunta)
         if ("sin acta" not in antes["respuesta"].lower() or "17 personas" in antes["respuesta"]
                 or "17 personas" not in despues["respuesta"] or "eventos:2" not in despues["fuentes"]

@@ -30,7 +30,7 @@ class Evolucion(unittest.TestCase):
                 seguimiento.ciclo(oid)
             cortes = self.serie(oid,5)
             self.assertEqual([x["revision"] for x in cortes],[2,3,4,5])
-            self.assertEqual([x["fecha"] for x in cortes],["2030-01-13","2030-01-20","2030-01-27","2030-02-03"])
+            self.assertEqual([x["fecha"] for x in cortes],["2026-01-13","2026-01-20","2026-01-27","2026-02-03"])
             self.assertNotIn("cambio",cortes[0])
             self.assertEqual(cortes[-1]["margen"],final)
             for c in cortes:
@@ -60,18 +60,18 @@ class Evolucion(unittest.TestCase):
             con.execute("UPDATE ensayos_semana SET historial=?",(json.dumps(h),))
         gestion.preparar()
         self.assertEqual(actual,self.serie(oid,2))
-        self.api("obra",dict(id=oid,revision=2,accion="guardar",obra=self.api()["obras"][0],corte="2030-03-01"),422)
+        self.api("obra",dict(id=oid,revision=2,accion="guardar",obra=self.api()["obras"][0],corte="2026-03-01"),422)
         self.assertEqual(actual,self.serie(oid,2))
 
     def test_ficha_y_aislamiento(self):
         base = dict(accion="guardar",obra=test_gestion.proyecto())
         oid = self.api("obra",base)["id"]
         self.assertEqual(self.serie(oid,1),[])
-        b = dict(base,id=oid,revision=1,corte="2030-01-15")
+        b = dict(base,id=oid,revision=1,corte="2026-01-15")
         self.api("obra",b)
-        for fecha in ("2030-01-15","2030-01-14","2030-01-01","sin fecha","2030-02-31"):
+        for fecha in ("2026-01-15","2026-01-14","2026-01-01","sin fecha","2026-02-31"):
             self.api("obra",dict(b,revision=2,corte=fecha),422)
-        self.api("obra",dict(b,revision=2,corte="2030-01-16",obra=dict(base["obra"],contrato=0)))
+        self.api("obra",dict(b,revision=2,corte="2026-01-16",obra=dict(base["obra"],contrato=0)))
         self.assertIsNone(self.serie(oid,3)[1]["cambio"]["margen"])
         self.api("evolucion",dict(id=oid,revision=2),409)
         otro=self.api("obra",base)["id"]
@@ -80,7 +80,7 @@ class Evolucion(unittest.TestCase):
         self.api("entrar",u)
         self.assertEqual(len(self.serie(oid,3)),2)
         self.api("evolucion",dict(id=otro,revision=1),403)
-        self.api("obra",dict(b,revision=3,corte="2030-01-17"),403)
+        self.api("obra",dict(b,revision=3,corte="2026-01-17"),403)
         self.api("entrar",self.t.alta)
         self.api("obra",dict(id=oid,revision=3,accion="archivar"))
         self.api("evolucion",dict(id=oid,revision=4),409)

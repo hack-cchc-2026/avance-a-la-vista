@@ -215,6 +215,8 @@ async function ensayo() {
     const ultimo = p.locator('.ch-turno').last()
     const abrirDetalles = (turno = ultimo) => turno.getByRole('button', { name: 'Ver detalles', exact: true }).click()
     const sinCitas = texto => texto.replace(/ \[E\d+\]/g, '')
+    const costoVisible = sinCitas(respuestaCosto).replace('P019', 'Proyecto sanitario y aguas lluvias del Bloque B')
+    const rutaVisible = sinCitas(respuestaRuta).replace('P040', 'Espejos y cristales de servicios comunes')
     const cerrarAvisoHistorial = async () => {
       const aviso = p.getByRole('alert').filter({ hasText: 'Hay conversaciones que este navegador no pudo recuperar.' })
       if (await aviso.isVisible()) await aviso.getByRole('button', { name: 'Cerrar' }).click()
@@ -382,26 +384,26 @@ async function ensayo() {
       ['P040']
     )
     assert.equal(lote.impacto.utilidad, -5400000)
-    assert.equal(lote.impacto.despues.entrega, '2030-09-16')
+    assert.equal(lote.impacto.despues.entrega, '2026-09-16')
     await bandeja.getByText('Sin aplicar').waitFor()
     await bandeja.locator('summary').filter({ hasText: 'Revisar cambios' }).click()
     assert.match(await bandeja.innerText(), /−\$5\.400\.000/)
-    assert.match(await bandeja.innerText(), /P040/)
+    assert.match(await bandeja.innerText(), /Espejos y cristales de servicios comunes/)
     assert.equal(consultas.length, 0)
     assert.deepEqual(await estado(), inicio)
     const primera = '¿Qué cambia en la ruta con esta planilla?'
     await enviar('progresivo', primera, lote)
     await ver('Ejecución en vivo')
-    await p.locator('.ch-traza summary').filter({ hasText: 'Dirección (P02) para P040' }).click()
+    await p.locator('.ch-traza summary').filter({ hasText: 'Dirección (P02) para Espejos y cristales de servicios comunes' }).click()
     await p
       .locator('dd')
       .filter({ hasText: /^Dirección$/ })
       .first()
       .waitFor()
     assert(await boton('Enviar').isDisabled())
-    assert.equal(await p.getByText(sinCitas(respuestaRuta)).count(), 0)
+    assert.equal(await p.getByText(rutaVisible).count(), 0)
     await p.evaluate(() => window.terminarEnsayo())
-    await ver(sinCitas(respuestaRuta))
+    await ver(rutaVisible)
     await abrirDetalles()
     await ver('Cronología de la ejecución')
     await p.getByText('Ver ejecución y fuentes', { exact: true }).click()
@@ -419,7 +421,7 @@ async function ensayo() {
     await ver('Resumen ejecutivo')
     await click('Abrir Odin Agent')
     await click('Ampliar Odin Agent')
-    await ver(sinCitas(respuestaRuta))
+    await ver(rutaVisible)
     await quitar()
     assert.deepEqual(await estado(), inicio)
     console.log(
@@ -489,7 +491,7 @@ async function ensayo() {
       { prefijo, ajeno }
     )
     await p.reload()
-    await ver(sinCitas(respuestaRuta))
+    await ver(rutaVisible)
     assert.equal(await p.getByText(ajeno).count(), 0)
     await p.evaluate((ajeno) => {
       for (const k of Object.keys(localStorage)) {
@@ -559,7 +561,7 @@ async function ensayo() {
       },
     ])
     extraccion = undefined
-    const nuevaFecha = '2030-04-16'
+    const nuevaFecha = '2026-04-16'
     await dialogo.getByLabel('Fecha de referencia').fill(nuevaFecha)
     assert.equal(await boton('Archivar evidencia').count(), 0)
     const [r] = await Promise.all([
@@ -699,7 +701,7 @@ async function ensayo() {
         entrega: oferta.entrega, personas, atraso: oferta.atraso, utilidad: oferta.utilidad,
         refuerzo: oferta.refuerzo, tiene_cotizacion: true, neto: oferta.utilidad - nuevo.calculo.utilidad,
       } : {
-        personas, entrega: '2030-09-02', atraso: 2, tiene_cotizacion: false, utilidad: null, neto: null,
+        personas, entrega: '2026-09-02', atraso: 2, tiene_cotizacion: false, utilidad: null, neto: null,
       }
       return {
         ronda: 1, solicitud: { partida: 'P165', herramienta: 'simular_dotacion', referencia },
@@ -709,7 +711,7 @@ async function ensayo() {
     }
     Object.assign(flujo.at(-1), {
       nativo: true, fuentes: ['I07', 'S05'], referencias: ['E1', 'E3', 'E4', 'E5'], cobertura: [8, 10, 12],
-      texto: 'Compara **las dotaciones [E1]**. Con 8 personas [E3] al 2030-09-04 CLP 43926426. Neto -$800000 frente a 12 [E4]. 10 personas [E5] sin oferta.',
+      texto: 'Compara **las dotaciones [E1]**. Con 8 personas [E3] al 2026-09-04 CLP 43926426. Neto -$800000 frente a 12 [E4]. 10 personas [E5] sin oferta.',
       suficiencia: [
         { id: 'O1', objetivo: 'Verificar índice', estado: 'confirmada', detalle: 'Con respaldo', referencias: ['E1'] },
       ],
@@ -741,13 +743,13 @@ async function ensayo() {
     assert.equal(await tabla.getByText('Solo cotización').count(), 2)
     await ver('Neto frente a 12 personas en CLP sin IVA. Sin alza de materiales')
     const sintesis = p.locator('.ch-texto').filter({ hasText: 'las dotaciones' }).first()
-    assert((await sintesis.innerText()).includes('4 sep 2030 $43.926.426. Neto −$800.000'))
-    assert((await almacen()).includes('2030-09-04 CLP 43926426'))
+    assert((await sintesis.innerText()).includes('4 sep 2026 $43.926.426. Neto −$800.000'))
+    assert((await almacen()).includes('2026-09-04 CLP 43926426'))
     const evidenciaIndice = p.locator('.ch-turno').last().getByRole('button', { name: 'Consultar evidencia E1' })
     await ver('Objetivos con respaldo (1 de 1)')
     await evidenciaIndice.click()
     await ver('Muestra sintética')
-    await p.getByText('P165 indice 76').click()
+    await p.getByText('Pavimento de terciado estructural del Bloque D indice 76').click()
     await ver('/indice')
     await click('Volver a la respuesta')
     await p.setViewportSize({ width: 360, height: 800 })
@@ -756,7 +758,7 @@ async function ensayo() {
     await ver('Objetivos con respaldo (1 de 1)')
     await evidenciaIndice.click()
     await ver('Muestra sintética')
-    await p.getByText('P165 indice 76').click()
+    await p.getByText('Pavimento de terciado estructural del Bloque D indice 76').click()
     await ver('/indice')
     assert.equal(await p.getByText('contenido privado simulado').count(), 0)
     assert(await p.locator('.ch-detalle').evaluate(el => el.scrollWidth <= el.clientWidth))
@@ -932,7 +934,7 @@ async function ensayo() {
     await campo.fill('Compara 6, 8 y 12 personas en P165')
     siguiente = { caso: 'nativo', flujo: [flujo[0], rescate] }
     await click('Enviar')
-    const proyecciones = ultimo.getByRole('region', { name: 'Simulación parcial de P165' })
+    const proyecciones = ultimo.getByRole('region', { name: 'Simulación parcial de Pavimento de terciado estructural del Bloque D' })
     for (const width of [1366, 768, 320]) {
       await p.setViewportSize({ width, height: 800 })
       if (width === 320) await p.reload()
@@ -1001,7 +1003,7 @@ async function ensayo() {
       const evidencias = [{ fuente: 'eventos:1', version: inicio.version, vigencia }]
       siguiente = { caso: 'nativo', flujo: [flujo[0], {
         ...flujo.at(-1), fuentes: ['GRAIL'], referencias: ['E1'], cobertura: [], suficiencia: [],
-        texto: 'Entrega proyectada 2030-09-04 previa autorización de jefatura [E1].',
+        texto: 'Entrega proyectada 2026-09-04 previa autorización de jefatura [E1].',
         pasos: [{ ronda: 1, solicitud: { partida: 'P165', herramienta: 'buscar_grail', referencia: 'E1' },
           datos: { GRAIL: { estado: 'verificada', evidencias } } }],
       }] }
@@ -1009,9 +1011,9 @@ async function ensayo() {
       await ultimo.getByText(/cierres anteriores sin identificar/).waitFor()
       await p.reload()
       await ultimo.getByText(/cierres anteriores sin identificar/).waitFor()
-      assert.doesNotMatch(await ultimo.innerText(), /Entrega proyectada|2030-09-04|4 sep 2030/)
+      assert.doesNotMatch(await ultimo.innerText(), /Entrega proyectada|2026-09-04|4 sep 2026/)
       await abrirDetalles()
-      await ultimo.getByText(/Entrega proyectada 4 sep 2030/).waitFor()
+      await ultimo.getByText(/Entrega proyectada 4 sep 2026/).waitFor()
       assert.doesNotMatch(await ultimo.innerText(), /Cifras y referencias comprobadas/)
     }
     console.log('✓ Un turno antiguo sin vigencia conserva el original solo en los detalles')
@@ -1047,7 +1049,11 @@ async function ensayo() {
     await abrirDetalles()
     await ultimo.getByRole('button', { name: 'Consultar evidencia E1' }).click()
     await detalle.getByText('Sobrecosto proyectado', { exact: true }).waitFor()
-    assert.deepEqual(await detalle.locator('dt:visible').allTextContents(), partidas.map(f => f.partida))
+    assert.deepEqual(await detalle.locator('dt:visible').allTextContents(), [
+      'Aislación térmica del Bloque D',
+      'Barandas y pasamanos del Bloque C',
+      'Moldaje de sobrecimientos del Bloque D',
+    ])
     assert.deepEqual(await detalle.locator('dd:visible').allTextContents(),
       partidas.map(f => '$' + f.desvio_clp.toLocaleString('es-CL')))
     console.log('✓ Las partidas conservan el orden del motor y los montos en pesos')
@@ -1263,10 +1269,10 @@ async function ensayo() {
       assert(!JSON.stringify(cuerpo).includes(respaldoPlanilla))
       assert(!JSON.stringify(cuerpo).includes(costoPlanilla))
       if (cambio) await p.locator('.ch-turno').filter({ hasText: pregunta }).getByRole('alert').waitFor()
-      else await ver(sinCitas(respuestaCosto))
+      else await ver(costoVisible)
     }
     await p.reload()
-    await ver(sinCitas(respuestaCosto))
+    await ver(costoVisible)
     const [planilla] = await Promise.all([p.waitForEvent('download'), click('Descargar JSON')])
     const exportacion = await fs.readFile(await planilla.path(), 'utf8')
     const registros = JSON.parse(exportacion).turnos
@@ -1323,6 +1329,31 @@ async function ensayo() {
     await ver('La conexión terminó sin una respuesta verificada.')
     await editarFallida('Corte desde el panel lateral', nuevo, 'lateral')
     console.log('✓ Editar y reenviar exige un envío explícito y único en pantalla completa y panel lateral')
+    const originalPregunta = '¿Qué pasa con P165 y H05?'
+    const respuestaNombres = eventos(nuevo, 'cierre')
+    respuestaNombres.at(-1).texto = 'H05 se proyecta 4 días tarde. **P165** y P123. Reforzar P165 no adelanta H05. ' +
+      'Aislación térmica (P063), EINS-P165-104, AP165 y P165_X. FAB123, PRU123 y RECEP. Revisar (P019). $100.000 el 15/04/2026 [E1].'
+    siguiente = { caso: 'cierre', flujo: respuestaNombres }
+    await campo.fill(originalPregunta)
+    await click('Enviar')
+    for (const vista of ['lateral', 'completa']) {
+      if (vista === 'completa') await click('Ampliar Odin Agent')
+      const respuesta = ultimo.locator('.ch-texto')
+      await respuesta.locator('strong').first().waitFor()
+      assert.equal(await ultimo.locator('.ch-yo').innerText(), '¿Qué pasa con Pavimento de terciado estructural del Bloque D y la entrega final de la obra?')
+      assert.equal(consultas.at(-1).pregunta, originalPregunta)
+      assert.equal(await respuesta.locator('strong').first().innerText(), 'Pavimento de terciado estructural del Bloque D')
+      const visible = await respuesta.innerText()
+      assert.match(visible, /^La entrega final de la obra se proyecta 4 días tarde/)
+      assert.match(visible, /Accesorios y grifería del Bloque D. Reforzar Pavimento de terciado estructural no adelanta la entrega final de la obra/)
+      assert.match(visible, /Aislación térmica del Bloque D, EINS-P165-104, AP165 y P165_X. Fabricación, Pruebas y Recepción/)
+      assert.match(visible, /Revisar Proyecto sanitario y aguas lluvias del Bloque B/)
+      assert.match(visible, /\$100\.000 el 15\/04\/2026/)
+    }
+    assert.deepEqual(errores, [])
+    assert((await almacen()).includes('**P165** y P123. Reforzar P165 no adelanta H05.'))
+    assert((await almacen()).includes('15/04/2026 [E1]'))
+    console.log('✓ Los nombres visibles conservan la pregunta original al enviar y conservan énfasis, identificadores, fechas y montos')
     console.log('✓ El panel lateral conserva la salvedad y cierra solo el detalle con Escape')
 
   } finally {

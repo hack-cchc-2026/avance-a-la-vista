@@ -1,4 +1,5 @@
 """API de la demo. Control de versión, vista previa sin escritura y registro de ensayos."""
+import frente_demo
 from pathlib import Path
 import os,sqlite3,json,secrets,time,threading,mimetypes
 from contextlib import closing
@@ -98,7 +99,7 @@ def modificar(s,b, *, usuario=None):
     requiere(s['decision'] is None,'Decisión cerrada. Inicia otro ensayo.',409)
     if accion=='dotacion':
         personas=b.get('personas')
-        requiere(personas in [6,8,12],'Dotación admitida de 6, 8 o 12 personas.')
+        requiere(personas in frente_demo.DOTACIONES,'Selecciona una dotación con oferta: '+', '.join(map(str,frente_demo.DOTACIONES))+'.')
         requiere(personas!=s['personas'],'La propuesta ya está activa.')
         antes=m.calcular(s)
         s.update(personas=int(personas),checks={},reportes={},capacidad=None,restriccion=None)
@@ -111,7 +112,7 @@ def modificar(s,b, *, usuario=None):
         codigo, respuesta = b.get("gemelo"), b.get("respuesta")
         requiere(isinstance(codigo,str) and codigo in gemelos.ROLES, "Gemelo desconocido.")
         nombre, clave, _ = gemelos.ROLES[codigo]
-        requiere(b.get("clave")==clave and b.get("partida")=="P165", "Condición fuera del rol.",403)
+        requiere(b.get("clave")==clave and b.get("partida")==frente_demo.PARTIDA, "Condición fuera del rol.",403)
         requiere(s["reloj"]=="inicio" and m.calcular(s)["dias"]>0, "Refuerzo inactivo.",409)
         requiere(isinstance(respuesta,str) and respuesta in gemelos.ESTADOS,"Respuesta desconocida.")
         referencia=promesas.texto(b,"referencia")
@@ -119,7 +120,7 @@ def modificar(s,b, *, usuario=None):
             s["checks"][clave]="Confirmación simulada"
         else:
             s["checks"].pop(clave,None)
-        reporte=dict(rol=codigo,clave=clave,respuesta=respuesta,partida="P165",version=b["version"]+1)
+        reporte=dict(rol=codigo,clave=clave,respuesta=respuesta,partida=frente_demo.PARTIDA,version=b["version"]+1)
         if codigo=="terreno":
             reporte["declaracion"]=investigacion.declaracion_terreno(referencia,usuario)
         s.setdefault("reportes",{})[codigo]=reporte
@@ -150,8 +151,8 @@ def modificar(s,b, *, usuario=None):
                 decision["tarea_id"] = "ADM-01-"+decision["propuesta_id"]
         if accion=='aprobar':
             requiere(s['reloj']=='inicio' and len(s['checks'])==4,'Comprueba los cuatro respaldos y la vigencia.',409)
-            requiere(c['optima']==c['id'] and c['dias']>0,'Selecciona la alternativa de menor costo disponible con P165 abierta.',409)
-            decision.update(responsable='ADM-01',meta=c['meta'],revision='2030-04-18T15:00')
+            requiere(c['optima']==c['id'] and c['dias']>0,f'Selecciona la alternativa de menor costo disponible con {frente_demo.PARTIDA} abierta.',409)
+            decision.update(responsable='ADM-01',meta=c['meta'],revision=f'{frente_demo.CONTROL}T15:00')
         s['decision']=decision
         return ('Aprobación' if accion=='aprobar' else 'Rechazo')+' · '+c['id'],s,decision
     raise Falla(422,'Acción desconocida.')
@@ -374,7 +375,7 @@ def responder(method,target,body=b'', *, usuario=None, autorizar=lambda: None):
             with closing(sqlite3.connect(DB)) as con:
                 con.execute("BEGIN")
                 return jsonresp(gemelos.proyectar(panel(con), memoria.consultar(con),
-                    params.get("partida",["P165"])[0],params.get("rol",[None])[0]))
+                    params.get("partida",[frente_demo.PARTIDA])[0],params.get("rol",[None])[0]))
         if path=='/api/proveedores':
             return jsonresp(dict(proveedores=gateway.opciones()))
         if path=='/api/promesas/ejemplos':

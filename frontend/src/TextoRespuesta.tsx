@@ -1,3 +1,4 @@
+import { useNombres } from './Nombres'
 import React from 'react'
 import { pesos, pesosConSigno, textoLocal } from './formato'
 import { ConMontos } from './Cifras'
@@ -15,7 +16,9 @@ export function textoDeObra(texto: string) {
 
 export function TextoRespuesta({ texto, contenido }: { texto: string; contenido?: (parte: string) => React.ReactNode }) {
   // En el Controller la moneda puede quedar fuera del énfasis. No alterar documentos del chat.
-  const lectura = contenido ? texto : texto
+  const nombres = useNombres()
+  const visible = nombres(texto)
+  const lectura = contenido ? visible : visible
     .replace(/\bCLP[ \u00a0]+\*\*([+−-]?\d{1,15})\*\*/g, '**CLP $1**')
     .replace(/\*\*([+−-]?\d{1,15})\*\*[ \u00a0]+CLP\b/g, '**$1 CLP**')
   const render = contenido ?? ((parte: string) => <ConMontos texto={textoDeObra(parte)} />)

@@ -21,7 +21,7 @@ class Controller(TestCase):
     def test_solo_lectura(self):
         antes = self.app.req("estado")
         with patch("gateway.turno",side_effect=[alcance(), conforme(),llamadas(peticion("a","cierre")),
-                fin("Utilidad 43926426 y entrega 2030-09-04 [E1].")]):
+                fin("Utilidad 43926426 y entrega 2026-09-04 [E1].")]):
             r = enviar(self.app,"¿Qué utilidad y entrega prevé el cierre?")
         self.assertEqual(r["fuentes"],["C01"])
         self.assertEqual(antes,self.app.req("estado"))
@@ -37,7 +37,7 @@ class Controller(TestCase):
         self.app.aplicar("04_ruta.xlsx")
         datos = chat_nativo.escenario(self.app.req("estado"),12)
         self.assertIn("P040",datos["criticas"])
-        self.assertEqual((datos["entrega"],datos["neto"]),("2030-09-16",-1000000))
+        self.assertEqual((datos["entrega"],datos["neto"]),("2026-09-16",-1000000))
         self.assertEqual(datos["fuente"]["version"],2)
 
     def test_limites(self):
@@ -110,12 +110,12 @@ class Controller(TestCase):
         self.assertEqual(estado,dict(estado="Sin memoria verificada disponible", sintetico=True))
 
     def test_promesa_privada(self):
-        self.app.accion("prometer", partida="P165", necesidad="2030-04-16", meta="2030-04-28",
+        self.app.accion("prometer", partida="P165", necesidad="2026-04-16", meta="2026-04-28",
                         equipo_plan=8, equipo_confirmado=8, rendimiento_previo=0.12,
                         presupuesto_clp=6500000, responsable="dato-privado", rol="Terreno",
                         evidencia="archivo-privado", pedido_confirmado=True, bloqueo=False)
         herramienta = chat_nativo.capacidades(servicio.DB,self.app.req("estado"),{}, {})["consultar_promesas"]
         r = herramienta.ejecutar("P165")
-        self.assertIn("2030-04-28",str(r))
+        self.assertIn("2026-04-28",str(r))
         self.assertNotIn("privado", str(r))
         self.assertEqual(herramienta.ejecutar("P040")["total"],0)

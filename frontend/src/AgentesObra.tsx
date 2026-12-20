@@ -1,3 +1,4 @@
+import { Nombre, Nombres, SelectorPartida, useNombres } from './Nombres'
 import { TextoRespuesta } from './TextoRespuesta'
 import { avisoVerificacion, DetalleTurno, lectura, ObjetivosTurno, paraLectura } from './DetalleTurno'
 import { FuenteTerreno, ParteSemanal } from './FuenteTerreno'
@@ -195,7 +196,7 @@ function Historial({ v, panel }: { v: Vista; panel: Panel }) {
   if (!registros.length)
     return (
       <p className="ao-nota">
-        {panel === 'Actas' ? 'Sin actas' : 'Sin promesas'} para {v.partida}.
+        {panel === 'Actas' ? 'Sin actas' : 'Sin promesas'} para <Nombre>{v.partida}</Nombre>.
       </p>
     )
   return (
@@ -358,7 +359,7 @@ function Dialogo({ v, corregir }: { v: Vista; corregir?: (turno: number) => void
       {[...v.chat].reverse().map((t) => (
         <article key={t.id}>
           {(v.cursor !== t.cursor || v.revision !== t.revision) && <small>Antecedentes anteriores</small>}
-          <h3>{t.pregunta}</h3>
+          <h3><Nombre>{t.pregunta}</Nombre></h3>
           <TextoRespuesta texto={resumenTurno(t)} />
           {v.correcciones.some((c) => c.propia && c.turno === t.id &&
             c.estado !== 'rechazada' && c.estado !== 'revocada') && (
@@ -412,6 +413,7 @@ function Dialogo({ v, corregir }: { v: Vista; corregir?: (turno: number) => void
 }
 
 function Pregunta({ v, texto, cambiar }: { v: Vista; texto: string; cambiar: (texto: string) => void }) {
+  const nombres = useNombres()
   const campo = useRef<HTMLInputElement>(null)
   const modelo = v.proveedores[0]
   return (
@@ -419,16 +421,17 @@ function Pregunta({ v, texto, cambiar }: { v: Vista; texto: string; cambiar: (te
       <div className="ideas-obra55" role="group" aria-label="Preguntas de esta partida">
         {v.sugerencias.map(q => (
           <button key={q} type="button" onClick={() => {
-            cambiar(q)
+            cambiar(nombres(q))
             campo.current?.focus()
           }}>
-            <I name="ArrowUpRight" size={16} />{textoLocal(q)}
+            <I name="ArrowUpRight" size={16} /><Nombre>{textoLocal(q)}</Nombre>
           </button>
         ))}
         {!v.sugerencias.length && <small>Agrega avance, costos o fechas para obtener sugerencias.</small>}
       </div>
       <label className="ct-campo">
         Pregunta a {nombreAgente}
+        <input type="hidden" name="preguntaOriginal" value={v.sugerencias.find(q => nombres(q) === texto) ?? texto} />
         <input
           name="pregunta"
           ref={campo}
@@ -445,7 +448,7 @@ function Pregunta({ v, texto, cambiar }: { v: Vista; texto: string; cambiar: (te
       ) && (
         <label className="ao-texto">
           <input type="checkbox" name="compartir_texto" />
-          <span>Compartir fragmentos de las actas de {v.partida} con el modelo solo en esta consulta.</span>
+          <span>Compartir fragmentos de las actas de <Nombre>{v.partida}</Nombre> con el modelo solo en esta consulta.</span>
         </label>
       )}
       {modelo ? (
@@ -658,8 +661,9 @@ export function AgentesObra({
     try {
       if (accion === 'chat') {
         avanzar('Iniciando la consulta')
+        const original = String(datos.get('preguntaOriginal') ?? pregunta).trim()
         const respuesta = await consultarEnVivo(
-          v, pregunta.trim(), datos.has('compartir_texto'), peticion.signal, avanzar
+          v, original, datos.has('compartir_texto'), peticion.signal, avanzar
         )
         if (peticion.signal.aborted) return
         mostrar(respuesta)
@@ -776,6 +780,7 @@ export function AgentesObra({
     </button>
   )
   return (
+    <Nombres partidas={obra.partidas}>
     <section className="ao" aria-busy={progreso ? undefined : cargando}>
       <div className="ao-linea">
         <button className="linkbtn" onClick={volver}>
@@ -795,17 +800,12 @@ export function AgentesObra({
         </div>
         <label className="ct-campo">
           Partida
-          <select
-            disabled={cargando || desactualizada}
-            value={codigo}
-            onChange={(e) => navegar(panel, e.target.value)}
-          >
-            {obra.partidas.map((p) => (
-              <option key={p.codigo} value={p.codigo}>
-                {p.codigo} {p.actividad}
-              </option>
-            ))}
-          </select>
+          <SelectorPartida
+            ids={obra.partidas.map(p => p.codigo)}
+            valor={codigo}
+            bloqueado={cargando || desactualizada}
+            elegir={id => navegar(panel, id)}
+          />
         </label>
       </div>
       <div className="ao-hoja">
@@ -928,7 +928,7 @@ export function AgentesObra({
                     )}
                   </aside>
                 ) : (
-                  <p className="ao-nota">Sin alertas para {codigo} en esta revisión.</p>
+                  <p className="ao-nota">Sin alertas para <Nombre>{codigo}</Nombre> en esta revisión.</p>
                 )}
                 {!lector && <FormatoRespuesta v={v} enviar={enviar} />}
               </>
@@ -1035,7 +1035,7 @@ export function AgentesObra({
                 </fieldset>
                 <div className="ao-envio" ref={envio}>
                   <button className="vbtn primary" disabled={inactivo || pregunta.trim().length < 2 || !v.proveedores.length}>
-                    Consultar {v.partida}
+                    Consultar <Nombre>{v.partida}</Nombre>
                   </button>
                   {progreso && (
                     <button type="button" className="vbtn" onClick={cancelar}>Cancelar consulta</button>
@@ -1066,5 +1066,6 @@ export function AgentesObra({
         </div>
       </div>
     </section>
+    </Nombres>
   )
 }

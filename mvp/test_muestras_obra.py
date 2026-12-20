@@ -20,7 +20,7 @@ class Muestras(unittest.TestCase):
         self.base=dict(id=self.oid,partida="EST",revision=1)
         self.medida=dict(tipo="refuerzo",aprobada=True,costo_previsto=21000000,
                          recomendacion="Reforzar equipo reservado")
-        self.promesa=dict(meta="2030-02-03",responsable="Jefatura",evidencia="Solicitud 41",
+        self.promesa=dict(meta="2026-02-03",responsable="Jefatura",evidencia="Solicitud 41",
                           decision=self.medida)
 
     def cargar(self,n):
@@ -43,20 +43,20 @@ class Muestras(unittest.TestCase):
         v=self.escribir("promesa",**self.promesa)
         pid=v["abierta"]["id"]
         self.escribir("promesa",422,**self.promesa)
-        cierre=dict(promesa=pid,fecha="2030-02-03",ejecutada=True,estado="cumplida",evidencia="Acta 42")
+        cierre=dict(promesa=pid,fecha="2026-02-03",ejecutada=True,estado="cumplida",evidencia="Acta 42")
         self.escribir("resultado",422,**dict(cierre,estado="incumplida"))
         for i in range(2,5):
             self.cargar(i)
             self.assertEqual(self.ver()["muestras"]["exclusiones"],{"pendiente_de_acta":1})
         self.escribir("resultado",422,**dict(cierre,ejecutada=None))
-        self.escribir("resultado",422,**dict(cierre,fecha="2030-01-13"))
+        self.escribir("resultado",422,**dict(cierre,fecha="2026-01-13"))
         final=self.escribir("resultado",**cierre)["muestras"]
         self.escribir("resultado",422,**cierre)
         self.assertTrue(final["sintetico"])
         self.assertEqual(len(final["muestras"]),1)
         m=final["muestras"][0]
         self.assertEqual(m["variables"],v["abierta"]["datos"]["variables"])
-        self.assertEqual((m["corte"],m["corte_cierre"]),("2030-01-13","2030-02-03"))
+        self.assertEqual((m["corte"],m["corte_cierre"]),("2026-01-13","2026-02-03"))
         self.assertEqual((m["costo_real"],m["decision"]["costo_base"]),(20650000,20000000))
         self.assertEqual(m["decision"]["recomendacion"],self.medida["recomendacion"])
         self.assertTrue(m["ejecutada"] and m["cumplida"])
@@ -79,31 +79,31 @@ class Muestras(unittest.TestCase):
 
     def test_incumplimiento_y_sin_costo_final(self):
         self.cargar(1)
-        v=self.escribir("promesa",**dict(self.promesa,meta="2030-01-19"))
+        v=self.escribir("promesa",**dict(self.promesa,meta="2026-01-19"))
         self.cargar(2)
         seguimiento.ciclo(self.oid,"2026-12-19")
         self.assertIn("vencida",self.ver()["seguimiento"]["casos"][0]["detalle"]["alertas"][0]["detalle"])
-        cierre=dict(promesa=v["abierta"]["id"],fecha="2030-01-20",ejecutada=False,
+        cierre=dict(promesa=v["abierta"]["id"],fecha="2026-01-20",ejecutada=False,
                     estado="incumplida",evidencia="Inspección 43")
-        self.escribir("resultado",422,**dict(cierre,fecha="2030-01-18"))
+        self.escribir("resultado",422,**dict(cierre,fecha="2026-01-18"))
         m=self.escribir("resultado",**cierre)["muestras"]["muestras"][0]
         self.assertFalse(m["cumplida"] or m["ejecutada"])
         self.assertIsNone(m["costo_real"])
 
     def test_aprobacion_restringida_y_corte_operativo(self):
         obra=test_gestion.proyecto()
-        oid=self.api("obra",dict(accion="guardar",obra=obra,corte="2030-01-10"))["id"]
+        oid=self.api("obra",dict(accion="guardar",obra=obra,corte="2026-01-10"))["id"]
         self.base=dict(id=oid,revision=1,partida="A")
         self.api("usuario",dict(usuario="editor",nombre="Editor",rol="editor",obras=[oid],
                                 clave="una clave temporal",activa=True))
         self.api("entrar",dict(usuario="editor",clave="una clave temporal"))
         self.escribir("promesa",403,**self.promesa)
-        v=self.escribir("promesa",meta="2030-01-12",responsable="Equipo",evidencia="Registro E1")
+        v=self.escribir("promesa",meta="2026-01-12",responsable="Equipo",evidencia="Registro E1")
         obra["partidas"][0].update(avance=10,real=100,pendiente=0)
-        self.api("obra",dict(id=oid,revision=1,accion="guardar",obra=obra,corte="2030-01-13"))
+        self.api("obra",dict(id=oid,revision=1,accion="guardar",obra=obra,corte="2026-01-13"))
         self.base["revision"]=2
         fin=self.escribir("resultado",promesa=v["abierta"]["id"],estado="cumplida",
-                         fecha="2030-01-12",evidencia="Acta E1")
+                         fecha="2026-01-12",evidencia="Acta E1")
         m=fin["muestras"]["muestras"][0]
         self.assertFalse(m["sintetico"])
         self.assertIsNone(m["decision"])

@@ -130,9 +130,9 @@ class Contexto(unittest.TestCase):
             "utilidad": 75,
             "vigencia": "historica",
             "hasta_evento": 23,
-            "fecha_hecho": "2030-03-23",
+            "fecha_hecho": "2026-03-23",
             "texto": "archivo " * 1900,
-            "evidencias": [{"partida": "P165", "contradiccion": True, "corte": "2030-04-15"}],
+            "evidencias": [{"partida": "P165", "contradiccion": True, "corte": "2026-04-15"}],
         }
         herramientas = [self.catalogo["leer"].esquema("leer")]
         previos = [
@@ -160,7 +160,7 @@ class Contexto(unittest.TestCase):
         resumen = json.loads(c["messages"][2]["content"])
         self.assertEqual(resumen["datos"]["vigencia"], "historica")
         self.assertEqual(resumen["datos"]["hasta_evento"], 23)
-        self.assertEqual(resumen["datos"]["fecha_hecho"], "2030-03-23")
+        self.assertEqual(resumen["datos"]["fecha_hecho"], "2026-03-23")
         self.assertEqual(resumen["datos"]["utilidad"], 75)
         self.assertTrue(resumen["datos"]["evidencias"][0]["contradiccion"])
         for args in [

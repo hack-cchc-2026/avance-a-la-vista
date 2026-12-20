@@ -20,7 +20,7 @@ class Montaje(unittest.TestCase):
         self.fila = acta("D04", version=4, contenido=test_actas_grail.D04.splitlines()[4])
         self.fila["ubicacion"].update(asunto="Terreno · medición", cantidad=100, unidad="punto")
         self.texto = ("Terreno explica la diferencia de 5 puntos, del 86 al 90 permanecen en taller "
-                      "sin montaje confirmado. Folio D04, revisión 4 vigente al 2030-06-16 [E1].")
+                      "sin montaje confirmado. Folio D04, revisión 4 vigente al 2026-06-16 [E1].")
 
     def verificar(self, texto, **cambios):
         datos = dict(estado="verificada", evidencias=[dict(self.fila, **cambios)])

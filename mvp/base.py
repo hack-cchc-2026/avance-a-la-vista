@@ -1,4 +1,5 @@
 """Adaptadores de referencia para el juego sintético DEMO-01. Sin acceso a pruebas/."""
+import frente_demo
 import csv
 from pathlib import Path
 from decimal import Decimal as D, ROUND_HALF_UP
@@ -134,5 +135,5 @@ class Datos:
     def dotacion(self,p):
         equipo=self.prog[p]["equipo_id"]
         q=indice(self.leer("cuadrillas"),"equipo_id")[equipo]
-        base=int(q["dotacion"])+int(self.rc["RC-04"]["valor"]) if p=="P165" else int(self.rc["RC-06"]["valor"])
+        base=int(q["dotacion"])+int(self.rc["RC-04"]["valor"]) if p==frente_demo.PARTIDA else int(self.rc["RC-06"]["valor"])
         return equipo,base,int(q["horas_turno"])

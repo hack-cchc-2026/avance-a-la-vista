@@ -36,9 +36,9 @@ class OfertasObra(unittest.TestCase):
         corta, larga = comparacion["ofertas"]
         self.assertEqual(corta["cambio"], dict(dias=0, costo=-20, utilidad=20))
         self.assertEqual((corta["fin"], corta["entrega"], corta["costo"], corta["utilidad"]),
-                         ("2030-01-10", "2030-01-15", 295, 105))
+                         ("2026-01-10", "2026-01-15", 295, 105))
         self.assertEqual(larga["cambio"], dict(dias=2, costo=20, utilidad=-20))
-        self.assertEqual((larga["entrega"], larga["atraso"]), ("2030-01-17", 2))
+        self.assertEqual((larga["entrega"], larga["atraso"]), ("2026-01-17", 2))
         self.assertEqual(corta["autor"], "admin")
         self.assertTrue(corta["fecha"])
         self.assertEqual(comparacion, self.ofertas())
@@ -150,21 +150,21 @@ class OfertasObra(unittest.TestCase):
         a["dias"] = 10
         c.update(pre=["A"], dias=2, avance=0, desfase=-6)
         obra["partidas"].append(dict(c, codigo="D", pre=["C"], dias=10, desfase=0))
-        self.crear(obra, corte="2030-01-13")
+        self.crear(obra, corte="2026-01-13")
         # La duración de A es admisible por sí sola. Pero C pasaría a empezar
         # el 10 o el 13 de enero, cuando se sabe que seguía sin iniciar al corte.
         for dias in (6, 9):
             self.registrar(dias=dias, estado=422)
         self.assertEqual(self.ofertas()["ofertas"], [])
         vigente, = self.registrar(dias=10)["ofertas"]
-        self.assertEqual(vigente["entrega"], "2030-01-25")
+        self.assertEqual(vigente["entrega"], "2026-01-25")
 
     def test_una_oferta_no_posterga_trabajo_ejecutado_a_despues_del_corte(self):
         obra = test_gestion.proyecto()
         a, _, c = obra["partidas"]
         a["dias"] = 10
         c.update(pre=["A"], dias=2, avance=10, desfase=-8)
-        self.crear(obra, corte="2030-01-13")
+        self.crear(obra, corte="2026-01-13")
         # C terminó el 13. Una oferta de 11 días desplazaría el fin al 14
         # y una de 14 días incluso desplazaría su inicio al 16.
         for dias in (11, 14):
@@ -174,7 +174,7 @@ class OfertasObra(unittest.TestCase):
     def test_corte_y_partida_terminada(self):
         obra = test_gestion.proyecto()
         obra["partidas"][1]["avance"] = 10
-        self.crear(obra, corte="2030-01-11")
+        self.crear(obra, corte="2026-01-11")
         self.assertEqual(self.ofertas()["minimo_dias"], 3)
         self.registrar(dias=2, estado=422)
         self.registrar(dias=3)

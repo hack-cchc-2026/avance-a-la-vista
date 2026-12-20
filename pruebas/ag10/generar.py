@@ -9,7 +9,7 @@ from evaluar import ejecutar, resumen, respalda
 import gateway
 
 GUIA = """Responde solo JSON con la lista de hechos que resuelven la pregunta.
-Formato {"hechos":[{"fuente":17,"partida":"P001","indicador":"dotación","valor":4,"unidad":"personas","corte":"2030-04-14"}]}.
+Formato {"hechos":[{"fuente":17,"partida":"P001","indicador":"dotación","valor":4,"unidad":"personas","corte":"2026-04-14"}]}.
 Usa exclusivamente las filas de la consulta. Copia los seis campos literalmente, incluyendo el tipo
 de valor, y el número de fuente que acompaña cada fragmento. Si se comparan hechos entrega ambos.
 No incluyas hechos ajenos a la pregunta. Si faltan datos, devuelve {"hechos":[]}."""

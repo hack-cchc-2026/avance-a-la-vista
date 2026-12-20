@@ -5,7 +5,7 @@
 ## Recorrido en Chromium
 
 1. Crea un ensayo **Recuperación de plazo**. Carga [el primer corte](../cortes-semanales/recuperacion-01.example.csv) y abre el Controller de EST.
-2. En **Registrar promesa de término** elige una meta al 3 de febrero de 2030. Completa responsable y respaldo. Selecciona Estructuras y registra rendimiento previo de 0,45 y prometido de 0,50 unidades por hora-persona productiva. [Ver emisión](b6-emision.png).
+2. En **Registrar promesa de término** elige una meta al 3 de febrero de 2026. Completa responsable y respaldo. Selecciona Estructuras y registra rendimiento previo de 0,45 y prometido de 0,50 unidades por hora-persona productiva. [Ver emisión](b6-emision.png).
 3. Vuelve a Mis obras, abre Ver semanas y carga [el segundo corte](../cortes-semanales/recuperacion-02.example.csv). En EST, confirma las 25 unidades del período (41 acumuladas menos 16 iniciales), 60 horas-persona y el folio ficticio Parte EST 02. Las horas son un supuesto del ejercicio. [Ver medición](b6-medicion.png).
 4. Pulsa **Verificar rendimiento**. [El resultado](b6-resultado.png) es 0,4167 un/HH, bajo la meta de 0,5, con error absoluto de 0,0833 un/HH. La meta de plazo permanece abierta. El gemelo de Terreno incorpora el dato. Con GRAIL activo, actualiza tras la sincronización para comprobar [la verificación](b6-grail.png).
 

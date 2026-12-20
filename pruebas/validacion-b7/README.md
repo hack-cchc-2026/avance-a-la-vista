@@ -5,7 +5,7 @@ La pregunta es si la totalidad del material crítico estuvo utilizable en la fec
 ## Repetir el ensayo en el navegador
 
 1. En Mis obras, crea el ensayo de recuperación de plazo. Aplica el [primer corte](../cortes-semanales/recuperacion-01.example.csv) y abre el Controller en EST.
-2. Registra una promesa al 3 de febrero de 2030 con responsable y respaldo. Indica «Placas · 80 unidades», necesarias el 19 de enero, con pedido sin confirmar. La fecha y el estado del pedido quedan fijos al emitir.
+2. Registra una promesa al 3 de febrero de 2026 con responsable y respaldo. Indica «Placas · 80 unidades», necesarias el 19 de enero, con pedido sin confirmar. La fecha y el estado del pedido quedan fijos al emitir.
 3. Aplica el [segundo corte](../cortes-semanales/recuperacion-02.example.csv). En Abastecimiento registra el despacho del 15 y la recepción parcial del 17 de enero con sus respaldos. Bodega mantiene la alerta. La cobertura es 0 de 1.
 4. Registra la disponibilidad del 20 de enero, confirma que el total está utilizable e ingresa el respaldo. Se acredita 1 de 1 con un día de atraso. También se admite acreditar directamente el total. Los hitos son únicos, ordenados y posteriores al corte de emisión, hasta el corte activo.
 5. Con GRAIL activo, actualiza el Controller hasta verificar el evento. GRAIL vincula los hitos con la promesa. El nombre del material y el texto del respaldo se conservan en la base local. La verificación de memoria acredita la persistencia del evento. La recepción física requiere comprobación en terreno.

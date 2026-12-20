@@ -1,3 +1,4 @@
+import { Nombre } from './Nombres'
 import type { Datos } from './chat'
 import { numero, pesos, pesosConSigno, textoLocal } from './formato'
 
@@ -33,7 +34,7 @@ function partidas(datos: Datos) {
       <dl className="ch-evidencia">
         {filas.map(f => (
           <div key={f.partida} className="ch-costo">
-            <dt>{f.partida}</dt>
+            <dt><Nombre>{f.partida}</Nombre></dt>
             <dd>{indicador === 'holgura'
               ? numero(f.holgura) + (Math.abs(f.holgura) === 1 ? ' día' : ' días')
               : sobrecostos ? pesos(f.desvio_clp) : valor(indicador, f[indicador])}</dd>
@@ -66,7 +67,9 @@ function valor(k: string, v: unknown) {
     ].includes(k)
       ? pesos(v)
       : numero(v)
-  return typeof v === 'string' ? textoLocal(v) : JSON.stringify(v)
+  if (typeof v !== 'string') return JSON.stringify(v)
+  return ['partida', 'entidad', 'criticas', 'alcance', 'ruta', 'hito'].includes(k)
+    ? <Nombre>{textoLocal(v)}</Nombre> : textoLocal(v)
 }
 
 export function Evidencia({ datos, nivel = 0 }: { datos: Datos; nivel?: number }) {

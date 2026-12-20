@@ -52,7 +52,7 @@ def proyectar(programa, *, partida, hito, objetivo, venta, presupuesto, costo_ba
 # nombre. Cargarlos solo aquí permite usar programar y proyectar sin instalar la demo.
 def __getattr__(nombre):
     if nombre in {
-        "db", "CUT", "OBRA", "META", "BASE_COST", "VENTA", "PRES", "DIA_COST", "GG",
+        "db", "CUT", "OBRA", "NOMBRES", "META", "BASE_COST", "VENTA", "PRES", "DIA_COST", "GG",
         "base", "costos", "prev_date", "prev_cost", "EXTRA", "PRED", "SUCC", "ORDEN",
         "TERMINADAS", "HH", "APU", "PLACA", "PLACA_CONS", "PLACA_APU", "FALTA",
     }:
@@ -93,6 +93,7 @@ def escenario(opt, filas, hh, eac):
 
 
 def calcular(state):
+    import frente_demo
     import reglas_demo as demo
     filas = items(state)
     ac = sum(r["ac"] for r in filas.values())
@@ -119,7 +120,8 @@ def calcular(state):
         **seleccionada, pv=pv, ev=ev, ac=ac, etc=etc, gg=demo.GG, cv=ev-ac, sv=ev-pv,
         spi=round(ev / pv, 4) if pv else None, cpi=round(ev / ac, 4) if ac else None,
         venta=demo.VENTA, presupuesto=demo.PRES, base=eac, utilidad_inicial=demo.VENTA-demo.PRES,
-        obra=demo.OBRA, corte=str(demo.CUT), objetivo=str(demo.META),
+        nombres=demo.NOMBRES, frente=demo.PARTIDA, dotaciones=list(frente_demo.DOTACIONES),
+        control=str(frente_demo.CONTROL), obra=demo.OBRA, corte=str(demo.CUT), objetivo=str(demo.META),
         partidas=list(filas.values()), escenarios=escenarios, curva=curva,
         criticas=[p for p, r in filas.items() if r["critica"]], optima=optima,
         **demo.respaldo(state, filas[demo.PARTIDA], seleccionada["atraso"]),

@@ -22,7 +22,7 @@ def documentos():
         asunto, texto, *_ = line.lstrip("+").split("|")
         folio = f"D{n:02}" if n <= 10 else f"E{n-10:02}"
         yield dict(asunto=asunto, texto=texto, restringida=False, evento=n, ref="F4",
-                   corte=f"2030-06-{max(16,6+n)}", folio=folio)
+                   corte=f"2026-06-{max(16,6+n)}", folio=folio)
 
 
 DOCS = list(documentos())

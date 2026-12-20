@@ -1,4 +1,5 @@
 """Investigación de lectura. El agente elige simulaciones sin escribir el cierre."""
+import frente_demo
 import informe_agente
 import herramienta_grail
 import gemelos
@@ -22,7 +23,7 @@ def contrastar(panel, fichas):
                         f"El reporte pasó de {previo['estado']} en v{previo['version']} a "
                         f"{ultimo['estado']} en v{ultimo['version']}.",
                         "¿Qué respaldo explica el cambio entre las dos versiones?")
-    if caso["partida"] != "P165":
+    if caso["partida"] != frente_demo.PARTIDA:
         agregar("Dirección y Terreno", caso["recomendacion"],
                 "¿Qué duración respaldada corresponde al frente crítico?")
         return cruces
@@ -84,7 +85,7 @@ def investigar(panel, recuerdos, proveedor, vigente, *, db=None):
                     pendientes=[(t["rol"], t["clave"], t["estado"]) for t in caso["tareas"]])
     orden = list(gemelos.ROLES)
     pruebas = ["ruta"]
-    if partida == "P165" and not panel["estado"]["decision"] and panel["estado"]["reloj"] == "inicio":
+    if partida == frente_demo.PARTIDA and not panel["estado"]["decision"] and panel["estado"]["reloj"] == "inicio":
         pruebas.insert(0, "dotacion")
         if panel["calculo"]["obs"]:
             pruebas.insert(0, "ritmo")

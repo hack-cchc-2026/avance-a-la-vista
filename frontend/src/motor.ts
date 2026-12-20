@@ -20,7 +20,8 @@ type Tarea = { gemelo: Rol; partida: string; referencia: string } & (
   | { accion: 'investigar'; clave: 'capacidad' | 'ruta'; respuesta: RespuestaRol }
   | { accion: 'responder_gemelo'; clave: Respaldo; respuesta: RespuestaRol }
 )
-export type Dotacion = 6 | 8 | 12
+// Las dotaciones admitidas son las que tienen oferta en los datos de la obra.
+export type Dotacion = number
 export type Respaldo = 'personal' | 'material' | 'fabrica' | 'facultad'
 export type Accion =
   | { accion: 'dotacion'; personas: Dotacion }
@@ -73,6 +74,10 @@ type Frente = {
   fuentes?: Record<string, { archivo: string; fila: number; respaldo: string }>
 }
 type Calculo = Escenario & {
+  nombres: NombresObra
+  frente: string
+  dotaciones: Dotacion[]
+  control: string
   escenarios: Escenario[]
   venta: number
   presupuesto: number
@@ -196,15 +201,8 @@ export const campos = {
 }
 export const csv = (nombre: string, contenido: string) =>
   new File([contenido], nombre, { type: 'text/csv' })
-const sectores: Record<string, string> = {
-  Z1: 'Bloque A',
-  Z2: 'Bloque B',
-  Z3: 'Bloque C',
-  Z4: 'Bloque D',
-  Z5: 'Servicios comunes',
-  Z6: 'Urbanización',
-}
-function ficha(r: Frente): Partida {
+export type NombresObra = Record<string, { tipo: 'sector' | 'hito'; nombre: string; en_frase: string }>
+function ficha(r: Frente, nombres: NombresObra): Partida {
   const fuentes = ['Partida ' + r.id, 'Cierre ' + r.cierre]
   if (r.evidencia) fuentes.push('Medición original ' + r.evidencia)
   for (const [k, v] of Object.entries(r.fuentes || {})) {
@@ -220,7 +218,8 @@ function ficha(r: Frente): Partida {
   return {
     id: r.id,
     actividad: r.nombre,
-    zona: sectores[r.zona] ? r.zona + ' (' + sectores[r.zona] + ')' : r.zona,
+    zona: nombres[r.zona] ? r.zona + ' (' + nombres[r.zona].nombre + ')' : r.zona,
+    ubicacion: nombres[r.zona]?.en_frase,
     unidad: r.unidad.replace('m2', 'm²').replace('m3', 'm³'),
     avance: r.avance,
     total: r.total,
@@ -326,7 +325,9 @@ function adaptar(r: Respuesta): Panel {
     !Number.isSafeInteger(r.version) ||
     c?.obra !== 'DEMO-01' ||
     c?.partidas?.length !== 200 ||
-    !c.partidas.some((x) => x.id === 'P165') ||
+    !c.partidas.some((x) => x.id === c.frente) ||
+    !c.dotaciones?.length ||
+    !c.nombres?.H05 ||
     !Array.isArray(c.curva) ||
     !c.curva.some((x) => x.fecha === c.corte) ||
     !Array.isArray(historial) ||
@@ -337,7 +338,7 @@ function adaptar(r: Respuesta): Panel {
     r.investigacion.ensayo !== s.ronda ||
     !Array.isArray(r.investigacion.tareas) ||
     !Array.isArray(r.investigacion.alertas) ||
-    ![6, 8, 12].every((n) =>
+    !c.dotaciones.every((n) =>
       c.escenarios?.some(
         (e) => e.personas === n && Number.isSafeInteger(e.utilidad) && !!e.entrega,
       ),
@@ -356,7 +357,7 @@ function adaptar(r: Respuesta): Panel {
     activo,
     escenarios: c.escenarios,
     impacto,
-    partidas: c.partidas.map(ficha),
+    partidas: c.partidas.map(f => ficha(f, c.nombres)),
     optima: c.optima,
     criticas: c.criticas,
     ruta: c.ruta.map((t) => t.id),

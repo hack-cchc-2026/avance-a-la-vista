@@ -7,10 +7,10 @@ PARTIDA = dict(codigo="A",cantidad=100,unidad="m2")
 
 def muestra(i,**kw):
     datos = dict(obra=1,partida="A",sintetico=True,promesa=i,resultado=i+100,
-                 revision=2,corte="2030-01-10",fecha="2030-01-14",cantidad=100,unidad="m2",
+                 revision=2,corte="2026-01-10",fecha="2026-01-14",cantidad=100,unidad="m2",
                  costo_real=130,ejecutada=True,cumplida=True,evidencia="Acta 1",
-                 decision=dict(tipo="refuerzo",recomendacion="Ampliar equipo",fin_base="2030-01-19",
-                               fin_previsto="2030-01-15",costo_base=100,costo_previsto=120))
+                 decision=dict(tipo="refuerzo",recomendacion="Ampliar equipo",fin_base="2026-01-19",
+                               fin_previsto="2026-01-15",costo_base=100,costo_previsto=120))
     return dict(datos,**kw)
 
 
@@ -66,7 +66,7 @@ class CicloSemanal(unittest.TestCase):
         b=dict(id=oid,partida="EST",revision=2,accion="ver")
         decision=dict(tipo="refuerzo",aprobada=True,recomendacion="Reforzar la cuadrilla",costo_previsto=20600000)
         abierta=api("agentes",dict(b,accion="promesa",cursor=api("agentes",b)["cursor"],
-            responsable="Jefatura",meta="2030-02-03",evidencia="Acta inicial",decision=decision))
+            responsable="Jefatura",meta="2026-02-03",evidencia="Acta inicial",decision=decision))
         self.assertFalse(abierta["intervenciones"]["grupos"])
         for n in (2,3,4):
             cargar(n)
@@ -74,7 +74,7 @@ class CicloSemanal(unittest.TestCase):
         v=api("agentes",b)
         self.assertFalse(v["intervenciones"]["grupos"])
         cierre=api("agentes",dict(b,accion="resultado",promesa=abierta["abierta"]["id"],
-            cursor=v["cursor"],ejecutada=True,estado="cumplida",fecha="2030-02-03",evidencia="Acta final"))
+            cursor=v["cursor"],ejecutada=True,estado="cumplida",fecha="2026-02-03",evidencia="Acta final"))
         h=cierre["intervenciones"]
         self.assertTrue(h["sintetico"])
         x=h["grupos"][0]["casos"][0]

@@ -1,3 +1,4 @@
+import { Nombres } from './Nombres'
 import './styles.css'
 import React, { useEffect, useRef, useState } from 'react'
 import { Navegacion } from './Navegacion'
@@ -102,13 +103,6 @@ function App(acceso: Acceso) {
       )}
     </main>
   )
-}
-// El nombre de la demo ya suele incluir el número de simulación.
-function nombreEnsayo(nombre: string) {
-  const obra = nombre.replace(/\s*·\s*simulación( \d+)?$/i, ' (simulación$1)')
-  return obra.length <= 40 && /\bsimula(?:ción|d[ao]s?)\b/i.test(obra)
-    ? obra
-    : 'Simulación de ' + nombre.replace(/\s*·\s*simulación( \d+)?$/i, '')
 }
 
 function BotonBuscar({ abrir }: { abrir: () => void }) {
@@ -215,7 +209,8 @@ function PanelObra({
     window.addEventListener('hashchange', volver)
     return () => window.removeEventListener('hashchange', volver)
   }, [vista, p.version])
-  const [gemelo, verGemelo] = useState<{ partida: string; rol?: Rol }>({ partida: 'P165' })
+  const frente = p.calculo.frente
+  const [gemelo, verGemelo] = useState<{ partida: string; rol?: Rol }>({ partida: frente })
   const [rolSolicitud, abrirSolicitud] = useState<Rol>()
   const verPartida = (id: string) => saltar({ tipo: 'partida', id })
   function abrirGemelo(partida: string, rol: Rol) {
@@ -244,7 +239,7 @@ function PanelObra({
   const lock = useRef(false)
   const [busqueda, buscar] = useState(false)
   const [cambio, proponer] = useState<{ version: number; personas: Dotacion } | null>(null)
-  const obra = nombreEnsayo(ficha.nombre || p.calculo.obra)
+  const obra = ficha.nombre || p.calculo.obra
   useEffect(() => {
     function atajo(e: KeyboardEvent) {
       if ((e.ctrlKey || e.metaKey) && !e.altKey && e.key.toLowerCase() === 'k') {
@@ -349,7 +344,7 @@ function PanelObra({
   function revisarPropuesta(clave?: Respaldo) {
     if (sinRefuerzo(p) || p.estado.control || p.decision === 'aprobada') return ir('Controller')
     if (clave && p.decision === 'pendiente' && !p.vencida)
-      return abrirGemelo('P165', rolPorClave[clave])
+      return abrirGemelo(frente, rolPorClave[clave])
     ir(
       'Decisión',
       p.decision !== 'pendiente' || p.vencida
@@ -439,7 +434,7 @@ function PanelObra({
         limpiar()
         filtrar(filtrosInicio)
         elegir('P019')
-        verGemelo({ partida: 'P165' })
+        verGemelo({ partida: frente })
         ir('Resumen')
         aviso('Nuevo ensayo listo. Se conservó la bitácora.')
       } else if (a.accion === 'dotacion') {
@@ -507,6 +502,7 @@ function PanelObra({
     })
   }
   return (
+    <Nombres partidas={p.partidas} datos={p.calculo.nombres} frente={p.calculo.frente}>
     <ErrorDeAccion.Provider value={error}>
       <div
         className={'espacio51' + (compacta ? ' compacta' : '') + (lateral ? ' acoplado' : '')}
@@ -549,7 +545,7 @@ function PanelObra({
             </button>
             <button
               className="obra51"
-              aria-label={`Configurar obra, ${obra}`}
+              aria-label={`Configurar obra, ${obra}. Datos simulados`}
               title={obra}
               onClick={() => configurar(true)}
             >
@@ -692,7 +688,7 @@ function PanelObra({
                   accion={accion}
                   ocupado={!!ocupado}
                   revisar={revisarPropuesta}
-                  ficha={() => saltar({ tipo: 'partida', id: 'P165' })}
+                  ficha={() => saltar({ tipo: 'partida', id: frente })}
                 />
               )}
               {pagina === 'Partidas' && (
@@ -779,7 +775,7 @@ function PanelObra({
                   panel={p}
                   accion={accion}
                   ocupado={!!ocupado}
-                  gemelo={(rol) => abrirGemelo('P165', rol)}
+                  gemelo={(rol) => abrirGemelo(frente, rol)}
                   controller={() => ir('Controller')}
                 />
               )}
@@ -808,7 +804,7 @@ function PanelObra({
       {cambio && (
         <Modal
           title={'¿Cambiar a ' + cambio.personas + ' personas?'}
-          sub="Dotación de P165"
+          sub="Cambio de dotación"
           close={() => !lock.current && proponer(null)}
         >
           <div className="stack">
@@ -965,6 +961,7 @@ function PanelObra({
         </div>
       )}
     </ErrorDeAccion.Provider>
+    </Nombres>
   )
 }
 createRoot(document.getElementById('root')!).render(

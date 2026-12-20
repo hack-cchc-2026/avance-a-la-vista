@@ -1,3 +1,4 @@
+import { Nombres } from './Nombres'
 import { useEffect, useRef, useState } from 'react'
 import { type CarteraActiva, type Obra, gestionar, ErrorGestion } from './carteraDatos'
 import { type Corte, type Serie, porcentaje } from './cortes'
@@ -222,14 +223,16 @@ function Lectura({
     </>
   )
   const intervencion = obra.partidas.length > 0 && obra.id > 0 && (
-    <Intervencion
-      key={datos.yo.id + ':' + intento}
-      obra={obra}
-      admin={datos.yo.rol === 'administrador' && !obra.archivada}
-      cuenta={datos.yo.id}
-      recargar={recargar}
-      investigar={investigar}
-    />
+    <Nombres partidas={obra.partidas}>
+      <Intervencion
+        key={datos.yo.id + ':' + intento}
+        obra={obra}
+        admin={datos.yo.rol === 'administrador' && !obra.archivada}
+        cuenta={datos.yo.id}
+        recargar={recargar}
+        investigar={investigar}
+      />
+    </Nombres>
   )
   return (
     <>

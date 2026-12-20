@@ -26,7 +26,7 @@ class Evidencia(unittest.TestCase):
     def corregir(self,n,code=200,**kw):
         texto = f"A. Terreno confirma {n} personas."
         archivo = dict(nombre="correccion.txt",base64=base64.b64encode(texto.encode()).decode())
-        datos = dict(archivo=archivo,corte="2030-01-10",sustituye=self.caso["actual"])
+        datos = dict(archivo=archivo,corte="2026-01-10",sustituye=self.caso["actual"])
         return self.escribir("acta",code,**dict(datos,**kw))
 
     def test_ciclo(self):
@@ -49,7 +49,7 @@ class Evidencia(unittest.TestCase):
         self.assertTrue(all(h["autor"]=="admin" and h["fecha"] for h in historial))
         self.assertEqual(historial[-1]["datos"]["solicitud"],historial[0]["id"])
         self.assertEqual(historial[-1]["respaldo"],self.resolver["respaldo"])
-        v = self.escribir("promesa",meta="2030-01-15",responsable="Equipo",evidencia="Control de asistencia")
+        v = self.escribir("promesa",meta="2026-01-15",responsable="Equipo",evidencia="Control de asistencia")
         self.assertEqual(v["abierta"]["datos"]["variables"][-1],0)
         v = self.corregir(10)
         self.assertEqual([c["estado"] for c in v["conflictos"]],["pendiente","sustituida"])
@@ -60,7 +60,7 @@ class Evidencia(unittest.TestCase):
         self.assertFalse(self.corregir(8,sustituye=v["cursor"])["alertas"])
 
     def test_aislamiento(self):
-        self.corregir(10,422,corte="2030-01-11")
+        self.corregir(10,422,corte="2026-01-11")
         self.corregir(10,422,sustituye=True)
         for destino in (dict(id=2),dict(partida="B")):
             v = self.t.ver(**destino)

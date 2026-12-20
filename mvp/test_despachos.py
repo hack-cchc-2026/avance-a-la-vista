@@ -17,9 +17,16 @@ TAB = dict(codigo="TAB", holgura=104)
 ARCHIVO = Path(__file__).resolve().parents[1] / "pruebas/e250/sinteticas/casos.txt"
 
 
+def casos_demo():
+    """Alinear la fecha explícita de OC-T con los cortes del MVP sin modificar E250."""
+    return ARCHIVO.read_text(encoding="utf8").replace(
+        "30 de junio de 2030", f"30 de junio de {test_actas_grail.CORTE[:4]}"
+    )
+
+
 def fuentes():
     filas = (
-        ARCHIVO.read_text(encoding="utf8")
+        casos_demo()
         .split("@5|")[1]
         .split("@6|")[0]
         .splitlines()[1:14]
@@ -32,7 +39,7 @@ def fuentes():
             evento=i,
             ref="F3",
             restringida=False,
-            corte=f"2030-06-{16 + max(0, i - 10)}",
+            corte=f"2026-06-{16 + max(0, i - 10)}",
             folio=f"D{i:02}" if i <= 10 else f"E{i - 10:02}",
         )
 
@@ -52,7 +59,7 @@ class Despachos(unittest.TestCase):
             )
             self.assertEqual(
                 (d["compromiso"], d["limite_sin_atraso"], d["salida_probable"]),
-                ("2030-06-30", "2030-07-02", "2030-07-14"),
+                ("2026-06-30", "2026-07-02", "2026-07-14"),
             )
             self.assertEqual(d["fuentes"]["ventana"]["folio"], "D02")
             self.assertEqual(

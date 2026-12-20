@@ -11,7 +11,7 @@ def preparar():
     ]):
         def agregar(n, campo, valor, unidad="", semana=2, **extra):
             evento = 10*i+n
-            datos = dict(partida=p, actividad=actividad, corte=f"2030-04-{7*semana:02d}",
+            datos = dict(partida=p, actividad=actividad, corte=f"2026-04-{7*semana:02d}",
                          semana=semana, indicador=campo, valor=valor, unidad=unidad, **extra)
             corpus[evento] = dict(obra=1, revision=semana, datos=datos)
             return evento
@@ -48,7 +48,7 @@ def preparar():
             "¿Cuántos cabros fueron a pavimentos en la segunda semana?"][i], hoy)
         caso("informal", f"¿Cuánta plata llevamos gastada en {actividad}?", costo)
         caso("semanas", f"Compara personal de {p} entre la primera y segunda semana.", antes, hoy)
-        caso("semanas", f"¿Cuántas personas tenía {actividad} al 2030-04-07?", antes)
+        caso("semanas", f"¿Cuántas personas tenía {actividad} al 2026-04-07?", antes)
         caso("rectificaciones", f"¿Qué cifra quedó vigente tras corregir personal de {p}?", hoy)
         caso("rectificaciones", f"¿Qué dotación reemplazó a {19+i} personas en {actividad}?", hoy)
         caso("abastecimiento", f"¿Cuánto se despachó y cuánto se recibió en {oc} para {p}?", pedido, disponible)

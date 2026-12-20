@@ -32,7 +32,7 @@ def entrada(llamada):
 class Fidelidad(unittest.TestCase):
     def setUp(self):
         self.bodega = Mock(side_effect=lambda partida: {"partida": partida, "faltante": 35})
-        self.cierre = Mock(return_value={"entrega": "2030-04-15"})
+        self.cierre = Mock(return_value={"entrega": "2026-04-15"})
         self.catalogo = {
             "cierre": harness.Herramienta("Entrega de la obra", {}, (), self.cierre, "C01"),
             "consultar_bodega": harness.Herramienta(
@@ -63,7 +63,7 @@ class Fidelidad(unittest.TestCase):
                         plan(PLACA, PLAZO),
                         conforme(2),
                         llamadas(peticion("b", "consultar_bodega", partida="P165"), peticion("c", "cierre")),
-                        fin("Faltante 35 [E1]. Entrega 2030-04-15 [E2]."),
+                        fin("Faltante 35 [E1]. Entrega 2026-04-15 [E2]."),
                     ],
                 )
                 self.assertEqual(len(llamadas_modelo), 6)
@@ -88,7 +88,7 @@ class Fidelidad(unittest.TestCase):
     def test_simple_y_presupuesto_compartido(self):
         eventos, consultas = self.ejecutar(
             "¿Cuándo se entrega la obra?",
-            [plan(PLAZO), conforme(), llamadas(peticion("c", "cierre")), fin("Entrega 2030-04-15 [E1].")],
+            [plan(PLAZO), conforme(), llamadas(peticion("c", "cierre")), fin("Entrega 2026-04-15 [E1].")],
             segundos=7,
         )
         self.assertEqual(len(consultas), 4)

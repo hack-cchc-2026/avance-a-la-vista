@@ -356,3 +356,13 @@
     max-height: none;
   }
 }
+
+.filas-cambio summary {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 3px 10px;
+}
+.filas-cambio summary .ico {
+  grid-column: 2;
+  grid-row: 1 / 3;
+}

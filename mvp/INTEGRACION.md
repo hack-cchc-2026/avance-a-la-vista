@@ -95,13 +95,13 @@ Francisco abre un ensayo temporal, Patricio propone una cifra oculta de P019 y F
 `GET /api/estado` incluye `promesas` del ensayo vigente. Enviar `POST /api/accion` con versión actual. Las dos acciones incrementan la versión, invalidan las vistas previas pendientes y conservan los cálculos del cierre. Un conflicto de versión devuelve 409 y los errores de validación devuelven 422.
 
 ```json
-{"version":1,"accion":"prometer","partida":"P165","necesidad":"2030-04-16","meta":"2030-04-28","rol":"Administración","responsable":"ADM-01","evidencia":"EVI-01","equipo_plan":8,"equipo_confirmado":8,"presupuesto_clp":6589397,"rendimiento_previo":0.1202,"pedido_confirmado":true,"bloqueo":false}
+{"version":1,"accion":"prometer","partida":"P165","necesidad":"2026-04-16","meta":"2026-04-28","rol":"Administración","responsable":"ADM-01","evidencia":"EVI-01","equipo_plan":8,"equipo_confirmado":8,"presupuesto_clp":6589397,"rendimiento_previo":0.1202,"pedido_confirmado":true,"bloqueo":false}
 ```
 
 Usar el identificador de la promesa devuelta y la versión vigente para cerrar.
 
 ```json
-{"version":2,"accion":"verificar_promesa","id":"ID_DEVUELTO","aceptacion":"2030-04-30","acta":"ACTA-01","verificador":"CONTROL-01"}
+{"version":2,"accion":"verificar_promesa","id":"ID_DEVUELTO","aceptacion":"2026-04-30","acta":"ACTA-01","verificador":"CONTROL-01"}
 ```
 
 `GET /api/promesas/ejemplos` devuelve ejemplos simulados de compromisos en m² verificados en este ensayo. Cada registro incluye `promesa_id`, `entradas` y `resultado` con aceptación y etiqueta binaria de plazo. La predicción se realiza únicamente con la fotografía al emitir.

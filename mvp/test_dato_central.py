@@ -46,7 +46,7 @@ class SaldoConOrden(unittest.TestCase):
         def balance(hechos, pedido=meta, datos=self.datos):
             return suficiencia.evaluar([pedido], [dict(paso, datos={"CC": datos})], ["1"], {"1": hechos})[0]["estado"]
 
-        total = verificar("CC", self.datos, "CAM con OC-02 al 2030-06-18 queda sin cobertura por 97000000 CLP [E1].")
+        total = verificar("CC", self.datos, "CAM con OC-02 al 2026-06-18 queda sin cobertura por 97000000 CLP [E1].")
         self.assertEqual([h["ruta"] for h in total], ["/descubierto_clp"])
         self.assertTrue({"E02", "D02", "D08"} <= folios(cambios_contrato, self.datos, total))
         self.assertEqual(balance(total), "confirmada")
@@ -118,10 +118,10 @@ class TarifaDiaria(unittest.TestCase):
 
     def test_ahorro_condicionado_conserva_el_corte(self):
         datos = ds.calcular(list(ds.fuentes())[:12])
-        texto = ("TAB al 2030-06-18. El plan parcial ofrece un ahorro proyectado de 8000000 CLP "
+        texto = ("TAB al 2026-06-18. El plan parcial ofrece un ahorro proyectado de 8000000 CLP "
                  "frente al reemplazo, siempre que se cumpla la segunda entrega [E1].")
         h, = verificar("DS", datos, texto)
-        self.assertEqual((h["indicador"], h["corte"]), ("ahorro_parcial_clp", "2030-06-18"))
+        self.assertEqual((h["indicador"], h["corte"]), ("ahorro_parcial_clp", "2026-06-18"))
         for a, b in (("siempre que se cumpla", "aunque falle"), ("18", "16"), ("parcial", "expreso")):
             with self.subTest(b=b), self.assertRaises(ValueError):
                 verificar("DS", datos, texto.replace(a, b))
@@ -214,8 +214,8 @@ class Muestreo(unittest.TestCase):
         caso = test_actas_grail.Citas()
         caso.setUp()
         self.addCleanup(caso.doCleanups)
-        caso.acta("Acta de obra\nE01 | 2030-06-16 | Laboratorio · muestras\nPartida vinculada: INST\n\n"+ACTA)
-        caso.acta("D05 | 2030-06-16 | Bodega\nPartida vinculada: INST\nComedor recibió lote L8.")
+        caso.acta("Acta de obra\nE01 | 2026-06-16 | Laboratorio · muestras\nPartida vinculada: INST\n\n"+ACTA)
+        caso.acta("D05 | 2026-06-16 | Bodega\nPartida vinculada: INST\nComedor recibió lote L8.")
         caso.proyectar()
         meta = dict(objetivo="Identificar el lote sin muestras", partida="INST",
                     herramientas=["buscar_grail"], indicador="lote_sin_muestras")

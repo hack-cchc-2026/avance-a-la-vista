@@ -14,8 +14,8 @@ El motor calcula la fecha y los costos de cada equipo sobre el mismo cierre. Dee
 
 | Personas | Entrega proyectada | Utilidad original | Utilidad con alza |
 |---|---|---:|---:|
-| 8 | 4 sep 2030 | $43.926.426 | $12.778.961 |
-| 12 | 31 ago 2030 | $44.726.426 | $13.578.961 |
+| 8 | 4 sep 2026 | $43.926.426 | $12.778.961 |
+| 12 | 31 ago 2026 | $44.726.426 | $13.578.961 |
 
 El 15 % se aplica una vez a $207.649.768 de materiales pendientes de toda la obra al corte. El recargo redondeado de $31.147.465 es común a ambas filas. Si la consulta especifica P165 se usa la base de esa partida, salvo que indique toda la obra. Con avance o costo por terminar rectificado en el alcance se solicita conciliación antes de aplicar el alza.
 
@@ -25,6 +25,6 @@ El refuerzo ahorra $1.800.000 en extensión y cuesta $1.000.000 adicionales. La 
 
 ## Caso de control
 
-Tras importar `04_ruta.xlsx`, preguntar «Compara 6, 8 y 12 personas en P165 para plazo, utilidad, suministro y riesgos con P040 crítica». En el ensayo con Flash las tres fechas fueron el 16 de septiembre de 2030. Ninguna cumple el contrato. Respecto de 8 personas, 6 mejoran la utilidad en $920.000 y 12 la reducen en $1.000.000. El simulador solo admite esas tres dotaciones para P165.
+Tras importar `04_ruta.xlsx`, preguntar «Compara 6, 8 y 12 personas en P165 para plazo, utilidad, suministro y riesgos con P040 crítica». En el ensayo con Flash las tres fechas fueron el 16 de septiembre de 2026. Ninguna cumple el contrato. Respecto de 8 personas, 6 mejoran la utilidad en $920.000 y 12 la reducen en $1.000.000. El simulador solo admite esas tres dotaciones para P165.
 
 Desde `mvp/`, ejecutar `python -m unittest -v test_comparacion` para comprobar los casos de regresión con proveedor simulado y sin gasto de API. Las capturas de la ejecución real corresponden a la primera consulta.

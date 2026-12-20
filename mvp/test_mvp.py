@@ -54,7 +54,7 @@ class Pruebas(unittest.TestCase):
     def test_mezcla_y_repeticion(self):
         nombres=['01_avance.csv','02_costo.xlsx','03_plazo.csv']
         c=self.aplicar(*nombres)
-        self.assertEqual((c['utilidad'],c['entrega'],c['ev']),(41376426,'2030-09-07',800855453))
+        self.assertEqual((c['utilidad'],c['entrega'],c['ev']),(41376426,'2026-09-07',800855453))
         self.assertNotIn('token',self.lote(*nombres))
         self.assertEqual(self.v,2)
         self.assertEqual(c['curva'][3]['ev_clp'],800855453)
@@ -65,11 +65,11 @@ class Pruebas(unittest.TestCase):
         c=self.aplicar('04_ruta.xlsx')
         self.assertEqual(c['criticas'],['P040'])
         self.assertEqual(c['optima'],'A0')
-        self.assertEqual({r['entrega'] for r in c['escenarios']},{'2030-09-16'})
+        self.assertEqual({r['entrega'] for r in c['escenarios']},{'2026-09-16'})
         self.assertEqual(c['utilidad'],38526426)
     def test_recuperacion(self):
         c=self.aplicar('06_recuperar.xlsx')
-        self.assertEqual((c['entrega'],c['utilidad']),('2030-08-31',45126426))
+        self.assertEqual((c['entrega'],c['utilidad']),('2026-08-31',45126426))
     def test_error_atomico(self):
         self.assertEqual(len(self.lote('99_errores.csv')['errores']),4)
         self.assertTrue(self.lote('05_cierre.xlsx','01_avance.csv')['errores'])

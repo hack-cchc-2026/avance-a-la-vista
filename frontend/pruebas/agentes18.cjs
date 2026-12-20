@@ -61,8 +61,8 @@ async function probar() {
         sintetico: nombre === 'Proyecto Sur',
         obra: {
           nombre,
-          inicio: '2030-04-01',
-          termino: '2030-05-01',
+          inicio: '2026-04-01',
+          termino: '2026-05-01',
           contrato: 1000,
           generales: 100,
           partidas: [
@@ -87,7 +87,7 @@ async function probar() {
       ? p.locator('.ao-tabs').getByRole('button', { name, exact: true }).click()
       : boton(name).click()
     const esperar = async (name, status = 200) => {
-      const [r] = await Promise.all([p.waitForResponse(name === 'Consultar P001' ? eventos : agentes), clic(name)])
+      const [r] = await Promise.all([p.waitForResponse(name === 'Consultar Estructura' ? eventos : agentes), clic(name)])
       assert.equal(r.status(), status, name + ' · ' + r.status())
       await p.locator('.ao[aria-busy="false"]').waitFor()
       return r.json()
@@ -101,7 +101,7 @@ async function probar() {
       await p.locator('.ao[aria-busy="false"]').waitFor()
       await p.getByRole('heading', { name: nombre, exact: true }).waitFor()
     }
-    const adjuntar = async (n, fecha = '2030-04-15') => {
+    const adjuntar = async (n, fecha = '2026-04-15') => {
       await p.locator('[name=corte]').fill(fecha)
       await p.locator('[name=archivo]').setInputFiles({
         name: 'turno-' + n + '.txt',
@@ -140,17 +140,17 @@ async function probar() {
     await p.setViewportSize({ width: 375, height: 812 })
     await ancho()
     if (process.env.CAPTURA_18) await p.screenshot({ path: process.env.CAPTURA_18, fullPage: true })
-    const distinto = await adjuntar(10, '2030-04-16')
+    const distinto = await adjuntar(10, '2026-04-16')
     assert.equal(distinto.registros[0].datos.diferencias.length, 0)
     assert.equal(await contraste.count(), 1)
     await clic('Consultar')
     const ideas = p.getByRole('group', {name:'Preguntas de esta partida'}).getByRole('button')
     assert((await ideas.count()) > 0 && (await ideas.count()) <= 3)
     await ideas.first().click()
-    assert.match(await p.locator('[name=pregunta]').inputValue(), /P001/)
+    assert.match(await p.locator('[name=pregunta]').inputValue(), /Estructura/)
     await p.locator('[name=pregunta]').fill('¿Qué contradicciones indican las actas?')
     await recuperarFoco()
-    assert(await boton('Consultar P001').isDisabled())
+    assert(await boton('Consultar Estructura').isDisabled())
     await p.getByText(/Sin proveedor de IA/).waitFor()
     assert.match(await p.locator('[name=pregunta]').inputValue(), /contradicciones/)
     p.once('dialog', (d) => d.accept())
@@ -163,7 +163,7 @@ async function probar() {
     assert.equal(await accesoPromesas.count(), 0)
     await clic('Promesas')
     await p.locator('[name=responsable]').fill('Turno simulado')
-    await p.locator('[name=meta]').fill('2030-04-13')
+    await p.locator('[name=meta]').fill('2026-04-13')
     await p.locator('[name=evidencia]').fill('Referencia simulada')
     const promesa = await esperar('Registrar promesa')
     assert(promesa.abierta.id)
@@ -171,7 +171,7 @@ async function probar() {
     assert.equal(await accesoPromesas.getAttribute('aria-current'), 'page')
     await p.setViewportSize({ width: 375, height: 812 })
     await p.locator('[name=estado]').selectOption('incumplida')
-    await p.locator('[name=fecha]').fill('2030-04-15')
+    await p.locator('[name=fecha]').fill('2026-04-15')
     await p.locator('[name=evidencia]').fill('Control simulado')
     assert.equal((await esperar('Guardar verificación')).abierta, null)
     await clic('Memoria')
@@ -181,7 +181,7 @@ async function probar() {
     await abrir('Proyecto Sur')
     assert.equal(await p.locator('.ao article').count(), 0)
     await clic('Actas')
-    await p.getByText('Sin actas para P001.').waitFor()
+    await p.getByText('Sin actas para Estructura.').waitFor()
     const sur = await adjuntar(6)
     assert.notEqual(sur.id, v.id)
     assert.equal(sur.registros[0].datos.diferencias.length, 0)
@@ -198,12 +198,12 @@ async function probar() {
       revision: sur.revision,
       partida: 'P001',
       cursor: sur.cursor,
-      meta: '2030-04-14',
+      meta: '2026-04-14',
       responsable: 'Equipo sur',
       evidencia: 'Fuente QA',
     })
     await clic('Actas')
-    await p.locator('[name=corte]').fill('2030-04-16')
+    await p.locator('[name=corte]').fill('2026-04-16')
     await p.locator('[name=archivo]').setInputFiles({
       name: 'otro.txt', mimeType: 'text/plain', buffer: Buffer.from('P001. Terreno confirma 7 personas.'),
     })
@@ -264,18 +264,18 @@ async function probar() {
     const ctx = { id: v.id, partida: v.partida, revision: v.revision }
     const origen = await post('agentes', { ...ctx, accion: 'ver' })
     const medicion = await post('agentes', {
-      ...ctx, accion: 'acta', cursor: origen.cursor, corte: '2030-04-16',
+      ...ctx, accion: 'acta', cursor: origen.cursor, corte: '2026-04-16',
       archivo: {
         nombre: 'avance.txt',
-        base64: Buffer.from('MT-25 | 2030-04-16 | Terreno\nPartida: P001\nSe registraron 38 m² instalados.').toString('base64'),
+        base64: Buffer.from('MT-25 | 2026-04-16 | Terreno\nPartida: P001\nSe registraron 38 m² instalados.').toString('base64'),
       },
     })
     assert.equal(medicion.registros[0].datos.hechos[0].campo, 'instalado')
     const actas = await post('agentes', {
-      ...ctx, accion: 'acta', cursor: medicion.cursor, corte: '2030-04-16',
+      ...ctx, accion: 'acta', cursor: medicion.cursor, corte: '2026-04-16',
       archivo: {
         nombre: 'medicion.txt',
-        base64: Buffer.from('D04 | 2030-04-16 | Terreno\nPartida vinculada: P001\nMedición pendiente del sector este.').toString('base64'),
+        base64: Buffer.from('D04 | 2026-04-16 | Terreno\nPartida vinculada: P001\nMedición pendiente del sector este.').toString('base64'),
       },
     })
     const acta = actas.registros[0]
@@ -283,13 +283,13 @@ async function probar() {
     const terreno = {
       partida: 'P001',
       mediciones: [
-        { indicador: 'instalado', partida: 'P001', unidad: 'm²', valor: 38, corte: '2030-04-16',
+        { indicador: 'instalado', partida: 'P001', unidad: 'm²', valor: 38, corte: '2026-04-16',
           fuente: { tipo: 'acta', evento: instalada.id, folio: 'MT-25', ref: 'F3' } },
         { indicador: 'validado', partida: 'P001', unidad: 'm²', valor: 0, corte: null,
           fuente: { tipo: 'programa' } },
       ],
       sin_respaldo: ['pagado'],
-      conflictos_medicion: [{ indicador: 'declarado', unidad: 'm²', corte: '2030-04-16' }],
+      conflictos_medicion: [{ indicador: 'declarado', unidad: 'm²', corte: '2026-04-16' }],
     }
     assert.equal(acta.consultables, 1)
     assert.equal(acta.datos.hechos.length, 0)
@@ -317,13 +317,13 @@ async function probar() {
         pasos: datos.compartir_texto ? [
           { rol: 'consultar_terreno', referencia: 'E1', dato: JSON.stringify({ R04: terreno }) },
           { rol: 'consultar_administracion', referencia: 'E2', dato: JSON.stringify({ T06: {
-            moneda: 'CLP', partida: 'P01', corte: '2030-04-15', presupuesto_clp: 5000000,
+            moneda: 'CLP', partida: 'P01', corte: '2026-04-15', presupuesto_clp: 5000000,
             ac_clp: 2200000, etc_clp: 3000000, eac_clp: 5200000, desvio_clp: 200000, utilidad_clp: 0,
           } }) },
         ] : [{
           rol: 'conciliar_estado_pago', referencia: 'E1',
           dato: JSON.stringify({ EP: {
-            estado: 'conciliado', solicitud: 'EP-3', subcontrato: 'SC-15', corte: '2030-04-16',
+            estado: 'conciliado', solicitud: 'EP-3', subcontrato: 'SC-15', corte: '2026-04-16',
             unidad: 'm²', contrato_clp: 400000, cantidad_contratada: 100, precio_unitario_clp: 4000,
             cantidad_aceptada: 40, aceptado_clp: 160000, pagado_clp: 100000, saldo_clp: 60000,
             cobro_clp: 90000, respaldado_clp: 60000, expuesto_clp: 30000,
@@ -334,7 +334,7 @@ async function probar() {
         }, {
           rol: 'conciliar_inventario', referencia: 'E2',
           dato: JSON.stringify({ INV: {
-            estado: 'conciliado', partida: 'P001', corte: '2030-04-16', unidad: 'm²', nc: 'NC-10',
+            estado: 'conciliado', partida: 'P001', corte: '2026-04-16', unidad: 'm²', nc: 'NC-10',
             saldo_inicial: 0, recibido: 120, patio: 20, incorporado: 80, merma_admisible: 2, previsto: 82,
             salida_patio: 100, exceso_inicial: 18, adicional: 8, segregado: 1, pendiente_antes_traslados: 9,
             traslado_conciliado: 6, pendiente: 3, precio_unitario_clp: 12000, exceso_inicial_clp: 216000,
@@ -371,15 +371,15 @@ async function probar() {
     assert(!(await permiso.isChecked()))
     await p.locator('[name=pregunta]').fill('Consulta el acta')
     await p.route(eventos, falloProxy, { times: 1 })
-    await clic('Consultar P001')
+    await clic('Consultar Estructura')
     await p.locator('.ao [role=alert]').filter({ hasText: /El servidor no pudo confirmar/ }).waitFor()
     assert.equal(await p.locator('[name=pregunta]').inputValue(), 'Consulta el acta')
     assert.doesNotMatch(await p.locator('.ao').innerText(), /Unexpected token|Bad Gateway/)
-    assert(await boton('Consultar P001').isDisabled())
+    assert(await boton('Consultar Estructura').isDisabled())
     await esperar('Actualizar')
     assert.equal(await p.locator('[name=pregunta]').inputValue(), 'Consulta el acta')
     await permiso.check()
-    await esperar('Consultar P001')
+    await esperar('Consultar Estructura')
     assert(!(await permiso.isChecked()))
     const mensaje = p.locator('.ch-texto:visible').filter({ hasText: 'Revisa el sector este.' }).first()
     await mensaje.waitFor()
@@ -449,7 +449,7 @@ async function probar() {
     assert(await detalles.evaluate(el => el === document.activeElement))
     assert.equal(await citas.count(), 0)
     await p.locator('[name=pregunta]').fill('Consulta la partida')
-    await esperar('Consultar P001')
+    await esperar('Consultar Estructura')
     assert.deepEqual(permisos, [true, false])
     await detalles.click()
     assert.equal(await citas.count(), 0)
@@ -472,7 +472,7 @@ async function probar() {
     }
     // Un código de partida también puede ser el identificador de un objetivo.
     actas.chat = [{ ...actas.chat[0], pregunta: 'Verificar avance de O1', parcial: 'cita_invalida',
-      conclusion: 'O1 · Con respaldo [E1]\nO1 · 2030-04-16 · instalado · 38 · m² [E1]',
+      conclusion: 'O1 · Con respaldo [E1]\nO1 · 2026-04-16 · instalado · 38 · m² [E1]',
       suficiencia: [{ id: 'O1', objetivo: 'Avance', estado: 'confirmada', detalle: 'Con respaldo', referencias: ['E1'] }],
       pasos: [], citas_actas: [{ acta: instalada.id, folio: 'MT-25', ref: 'F99', cita: 'E1' }],
     }]
@@ -480,7 +480,7 @@ async function probar() {
     await abrir('Proyecto Norte')
     const anterior = p.locator('article').filter({ hasText: 'Verificar avance de O1' })
     await anterior.getByText('No se pudieron verificar todas las citas').waitFor()
-    assert.match(await anterior.innerText(), /O1 · 16 abr 2030 · instalado · 38 · m²/)
+    assert.match(await anterior.innerText(), /O1 · 16 abr 2026 · instalado · 38 · m²/)
     assert.doesNotMatch(await anterior.innerText(), /O1 · Con respaldo/)
     await anterior.getByRole('button', { name: 'Ver detalles' }).click()
     await anterior.getByText(/Párrafo no disponible/).waitFor()
@@ -508,7 +508,7 @@ async function probar() {
       llamadas: [{ modelo: 'Prueba A', tokens: null }, { modelo: 'Prueba B', tokens: 0 }],
       suficiencia: [{ id: 'O1', objetivo: 'Consultar el parte', estado: 'confirmada', detalle: 'Con respaldo', referencias: ['E1'] }],
       pasos: [
-        pasoParte('E1', { tipo: 'parte_personal', partida: 'P001', corte: '2030-05-26', vigencia: 'historica',
+        pasoParte('E1', { tipo: 'parte_personal', partida: 'P001', corte: '2026-05-26', vigencia: 'historica',
           equipo: 'Q01', horas_turno: 164, unidad: 'horas', fuentes: { parte: { folio: 'D13', evento: 17, ref: 'F4' } } }),
         pasoParte('E2', { falta: 'Sin ficha en la fecha solicitada.' }),
         pasoParte('E3', { estado: 'contradiccion' }),
@@ -525,7 +525,7 @@ async function probar() {
     await semana.getByText('Prueba B (0 tokens)').waitFor()
     await semana.getByText('Equipo Q01').waitFor()
     assert.match(await semana.innerText(), /164 horas/)
-    assert.match(await semana.innerText(), /26 may 2030/)
+    assert.match(await semana.innerText(), /26 may 2026/)
     assert.match(await semana.innerText(), /D13, F4/)
     assert.match(await semana.innerText(), /Sin ficha en la fecha solicitada/)
     assert.match(await semana.innerText(), /Hay más de un registro semanal/)

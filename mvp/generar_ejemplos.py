@@ -4,7 +4,7 @@ from ingesta import CAB
 def guardar(nombre,filas):
     (Path(__file__).parent/'ejemplos'/nombre).write_bytes(escribir([CAB]+filas,nombre.split('.')[-1]))
 if __name__=='__main__':
-    f='2030-04-15'
+    f='2026-04-15'
     obra=['P160',f,'m2',72,2472696,953840,None,'Acta 72 · recinto sur']
     costo=['P138',f,'m2',None,None,3625301,None,'Nueva oferta de fundaciones']
     plazo=['P123',f,'un',None,None,None,30,'Reprogramación montaje']

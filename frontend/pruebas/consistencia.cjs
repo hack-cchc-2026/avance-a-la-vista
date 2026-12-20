@@ -33,7 +33,7 @@ function muestra(simulado) {
     modelo: simulado ? 'qa-local' : 'qa-remoto',
     estrategia: simulado ? 'normal' : 'compacta',
     modo: simulado ? 'simulado' : 'real',
-    version: 'p165-v1', fecha: '2030-01-01T18:00:00Z',
+    version: 'p165-v1', fecha: '2026-01-01T18:00:00Z',
     total: {
       ...tarea, nombre: 'Todas las tareas', intentos: tarea.intentos * 2, tasa: tarea.tasa / 2,
       fallos_agente: extra.fallos_agente, tokens: simulado ? null : 12400,

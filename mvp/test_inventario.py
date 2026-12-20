@@ -19,7 +19,7 @@ PARTIDA = dict(codigo="ACERO", unidad="t", cantidad=200, precio=1)
 
 
 def fila(folio, asunto, texto, dia=16):
-    return dict(folio=folio, asunto=asunto, texto=texto, corte=f"2030-06-{dia}",
+    return dict(folio=folio, asunto=asunto, texto=texto, corte=f"2026-06-{dia}",
                 evento=100*dia+int(folio[1:]), ref="F4", restringida=False)
 
 
@@ -123,7 +123,7 @@ class Balance(unittest.TestCase):
                 self.assertEqual(calcular([*filas, reemplazo])["estado"], "incompleto")
         for f, nuevo in ((ADICIONAL, dict(ADICIONAL, texto=ADICIONAL["texto"].replace("firmada", "sin firma"))),
                          (RECEPCION, dict(RECEPCION, texto="Las guías suman 180 t.")),
-                         (PATIO, dict(PATIO, corte="2030-06-15")),
+                         (PATIO, dict(PATIO, corte="2026-06-15")),
                          (SEGREGADO, dict(SEGREGADO, texto=SEGREGADO["texto"].replace("5 t", "5 kg")))):
             r = calcular([nuevo if x == f else x for x in BASE])
             self.assertNotIn("pendiente", r)
@@ -135,7 +135,7 @@ class Balance(unittest.TestCase):
     def test_conflictos_de_cantidad_destino_acuse_fecha_y_recuento(self):
         for otro in (dict(SALIDA, texto=SALIDA["texto"].replace("8 t", "9 t")),
                      dict(ACUSE, texto=ACUSE["texto"].replace("8 t", "7 t")),
-                     dict(ACUSE, asunto="Sur · acuse GD-88"), dict(ACUSE, corte="2030-06-16"),
+                     dict(ACUSE, asunto="Sur · acuse GD-88"), dict(ACUSE, corte="2026-06-16"),
                      dict(PRECIO, texto="Precio neto de 33 CLP por t."),
                      dict(RECUENTO, texto=RECUENTO["texto"].replace("5 t", "4 t"))):
             r = calcular([*BASE, SALIDA, otro])
@@ -180,7 +180,7 @@ class Citas(unittest.TestCase):
     def test_revision_de_la_obra_no_es_tonelaje(self):
         datos = dict(calcular([*BASE, SALIDA]), fuente=dict(obra=1, revision=4))
         fuente = {"1": dict(codigo="INV", datos=datos)}
-        texto = "Traslado conciliado 0 t [E1]. Corte 2030-06-17, revisión 4 [E1]."
+        texto = "Traslado conciliado 0 t [E1]. Corte 2026-06-17, revisión 4 [E1]."
         hechos = {}
         harness.verificar(texto, fuente, hechos)
         self.assertEqual([h["indicador"] for h in hechos["1"]], ["traslado_conciliado"])
@@ -218,9 +218,9 @@ class Citas(unittest.TestCase):
                          "/traslado_conciliado", "/pendiente", "/pendiente_clp"])
         for falsa in ("Salida del patio 135 t", "Saldo pendiente 11 t", "Segregado 20 t", "Saldo 3 kg",
                       "Pendiente 3 CLP", "Pendiente 2.850.000 USD", "Merma admisible 3 t según E03",
-                      "Recibido 180 t según D04", "Recibido 180 t el 2030-06-19 según D02",
+                      "Recibido 180 t según D04", "Recibido 180 t el 2026-06-19 según D02",
                       "GD-98", "Recuento E08", "Precio OC-B", "La merma real fue de 3 t",
-                      "Traslado conciliado de 8 t según E01", "Saldo 3 t al 2030-06-16 según D02",
+                      "Traslado conciliado de 8 t según E01", "Saldo 3 t al 2026-06-16 según D02",
                       "Son dos envíos", "No quedan 3 t", "Hubo sustracción", "Se robaron las barras",
                       "Saldo sin aclarar de 3 t por robo", "Autorizo la baja", "Autoriza la baja", "Cierra la auditoría"):
             with self.subTest(falsa=falsa), self.assertRaises(ValueError):
@@ -266,11 +266,11 @@ class Citas(unittest.TestCase):
         paso = dict(solicitud=dict(herramienta=HERRAMIENTA, referencia="E1", argumentos=dict(partida="ACERO")),
                     datos={"INV": datos})
         meta = dict(id="O1", objetivo="Traslado con acuse", herramientas=[HERRAMIENTA], indicador="traslado_conciliado")
-        for filtro in ({}, dict(identificador="GD-88"), dict(folio="D10"), dict(folio="E01"), dict(fecha="2030-06-17")):
+        for filtro in ({}, dict(identificador="GD-88"), dict(folio="D10"), dict(folio="E01"), dict(fecha="2026-06-17")):
             r = suficiencia.evaluar([dict(meta, **filtro)], [paso], refs, hechos, texto)
             self.assertEqual(r[0]["estado"], "confirmada")
         for filtro in (dict(identificador="GD-32"), dict(folio="D04"), dict(unidad="kg"),
-                       dict(partida="OTRA"), dict(fecha="2030-06-16"), dict(indicador="reserva"), dict(historica=True)):
+                       dict(partida="OTRA"), dict(fecha="2026-06-16"), dict(indicador="reserva"), dict(historica=True)):
             r = suficiencia.evaluar([dict(meta, **filtro)], [paso], refs, hechos, texto)
             self.assertNotEqual(r[0]["estado"], "confirmada")
 

@@ -127,7 +127,7 @@ class Arranque(unittest.TestCase):
         cuenta = dict(usuario="qa.arranque", clave=secrets.token_hex(20))
         partida = dict(codigo="P001", actividad="Prueba", unidad="un", cantidad=10,
                        precio=10, avance=3, real=30, pendiente=70, dias=3, pre=[])
-        obra = dict(nombre="Prueba sintética", inicio="2030-01-10", termino="2030-01-15",
+        obra = dict(nombre="Prueba sintética", inicio="2026-01-10", termino="2026-01-15",
                     contrato=400, generales=15, partidas=[partida])
         with servidor(raiz, False, db) as api:
             self.assertTrue(api()["inicial"])
@@ -136,7 +136,7 @@ class Arranque(unittest.TestCase):
             self.assertFalse(inicial["demo"])
             self.assertFalse(inicial["flash"])
             self.assertEqual(inicial["obras"], [])
-            api("/obra", dict(accion="guardar", obra=obra, corte="2030-01-11"))
+            api("/obra", dict(accion="guardar", obra=obra, corte="2026-01-11"))
             api("/demo", {})
             antes = api()
             oid = antes["obras"][0]["id"]

@@ -15,7 +15,7 @@ def acta(n, folio, codigo, entidad="P165"):
         dict(ref="F3", origen="línea 3", texto="Apertura de faena.", folio=folio, asunto="Obra"),
         dict(ref="F4", origen="línea 4", texto=f"{codigo} personal en terreno.", folio=folio, asunto="Obra"),
     ]
-    return doc(n, "{}", entidad, corte="2030-06-16", _extractos=extractos)
+    return doc(n, "{}", entidad, corte="2026-06-16", _extractos=extractos)
 
 
 class Recuperacion(TestCase):

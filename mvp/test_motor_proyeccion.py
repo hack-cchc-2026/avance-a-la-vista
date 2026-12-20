@@ -10,7 +10,7 @@ from unittest.mock import patch
 class Proyeccion(unittest.TestCase):
     def setUp(self):
         # Otro proyecto puede calcular antes de que esté instalada la demo.
-        bloqueo = patch.dict(sys.modules, {"base": None, "reglas_demo": None})
+        bloqueo = patch.dict(sys.modules, {"base": None, "frente_demo": None, "reglas_demo": None})
         bloqueo.start()
         self.addCleanup(bloqueo.stop)
         spec = importlib.util.spec_from_file_location("motor_aislado", Path(__file__).with_name("motor.py"))

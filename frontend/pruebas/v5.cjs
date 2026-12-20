@@ -180,14 +180,14 @@ async function probar() {
     await clic('Nueva obra')
     await campos({
       nombre: 'Centro deportivo · Simulación',
-      inicio: '2030-04-01',
-      termino: '2030-05-15',
+      inicio: '2026-04-01',
+      termino: '2026-05-15',
       contrato: '6800000',
       generales: '100000',
     })
     const fechaCorte = p.getByLabel('Fecha de corte', { exact: true })
     assert.equal(await fechaCorte.inputValue(), '')
-    await fechaCorte.fill('2030-04-15')
+    await fechaCorte.fill('2026-04-15')
     await clic('Guardar obra')
     await texto('Agrega una partida o quita la fecha de corte.')
     assert.equal(guardados.length, 0)
@@ -212,9 +212,9 @@ async function probar() {
       )
       assert.equal(guardados.length, 0)
     }
-    await campos({ actividad: 'Prueba', termino: '2030-03-31' })
+    await campos({ actividad: 'Prueba', termino: '2026-03-31' })
     await errorCampo('termino', /anterior al inicio/)
-    await campos({ termino: '2030-05-15', avance: '2' })
+    await campos({ termino: '2026-05-15', avance: '2' })
     await errorCampo('avance', /supera la cantidad/)
     await campos({ avance: '0', pre: 'P99' })
     await query('.ct-partida summary').click()
@@ -240,11 +240,11 @@ async function probar() {
     ]) {
       assert.equal(await partida.getByRole('spinbutton', { name: nombre, exact: true }).inputValue(), valor)
     }
-    await fechaCorte.fill('2030-03-31')
+    await fechaCorte.fill('2026-03-31')
     await clic('Guardar obra')
     await texto('El corte debe ser igual o posterior al inicio de la obra.')
     assert.equal(guardados.length, 0)
-    await fechaCorte.fill('2030-04-15')
+    await fechaCorte.fill('2026-04-15')
     const calculo = await peticion('gestion/calcular', 'Calcular impacto')
     await texto('Vista previa')
     assert.equal((await get('gestion')).obras.length, 0)
@@ -253,22 +253,22 @@ async function probar() {
     await btn('Abrir obra').waitFor()
     assert.equal((await get('gestion')).obras[0].partidas[0].fin, calculo.partidas[0].fin)
     assert.equal(guardados.length, 1)
-    assert.equal(guardados[0].corte, '2030-04-15')
+    assert.equal(guardados[0].corte, '2026-04-15')
     assert(!('corte' in guardados[0].obra))
     const primera = (await get('gestion')).obras[0]
     const serie = await cortes(primera)
     assert.deepEqual(
       serie.map((c) => c.fecha),
-      ['2030-04-15']
+      ['2026-04-15']
     )
     assert.equal(serie[0].utilidad, calculo.utilidad)
     await clic('Abrir obra')
     await clic('Editar ficha')
-    await query('[name=corte][min="2030-04-16"]').waitFor()
+    await query('[name=corte][min="2026-04-16"]').waitFor()
     assert.equal(await fechaCorte.inputValue(), '')
     await query('.ct-partida summary').click()
     await campos({ pendiente: '1100000' })
-    for (const corte of ['2030-04-14', '2030-04-15']) {
+    for (const corte of ['2026-04-14', '2026-04-15']) {
       await fechaCorte.fill(corte)
       await clic('Guardar obra')
       assert.equal(await fechaCorte.getAttribute('aria-invalid'), 'true')
@@ -284,7 +284,7 @@ async function probar() {
     assert.equal((await get('gestion')).obras[0].revision, primera.revision)
     await clic('Quitar fecha de corte')
     const segunda = await peticion('gestion/calcular', 'Calcular impacto')
-    await fechaCorte.fill('2030-04-22')
+    await fechaCorte.fill('2026-04-22')
     await texto('Vista previa')
     assert.equal((await cortes(primera)).length, 1)
     await peticion('gestion/obra', 'Guardar obra')
@@ -295,7 +295,7 @@ async function probar() {
     assert.equal(actual.revision, primera.revision + 1)
     assert.deepEqual(
       historial.map((c) => c.fecha),
-      ['2030-04-15', '2030-04-22']
+      ['2026-04-15', '2026-04-22']
     )
     assert.equal(historial[0].utilidad, calculo.utilidad)
     assert.equal(historial[1].utilidad, segunda.utilidad)
@@ -305,7 +305,7 @@ async function probar() {
     )
     await clic('Abrir obra')
     await clic('Editar ficha')
-    await query('[name=corte][min="2030-04-23"]').waitFor()
+    await query('[name=corte][min="2026-04-23"]').waitFor()
     await campos({ ubicacion: 'Sector de ensayo' })
     await peticion('gestion/obra', 'Guardar obra')
     await btn('Abrir obra').waitFor()
@@ -320,7 +320,7 @@ async function probar() {
     await texto('Resumen ejecutivo')
     let base = await original()
     assert.equal(base.calculo.utilidad, 43926426)
-    assert.equal(base.calculo.entrega, '2030-09-04')
+    assert.equal(base.calculo.entrega, '2026-09-04')
     assert.equal(base.calculo.partidas.length, 200)
     await p.getByRole('button',{ name: /^Configurar obra, / }).click()
     await p.getByLabel('Nombre de la obra').fill('Centro de servicios · Norte')
@@ -334,7 +334,7 @@ async function probar() {
     )
     await peticion('ficha', 'Guardar ficha')
     await p.reload()
-    await texto('Simulación de Centro de servicios · Norte')
+    await p.locator('.espacio51').getByText('Centro de servicios · Norte', { exact: true }).first().waitFor()
     await captura(
       '04-Hoy',
       [
@@ -351,7 +351,7 @@ async function probar() {
     assert.match(await alternativa(6).innerText(), /880\.000/)
     await alternativa(12).click()
     assert.match(await alternativa(12).innerText(), /44\.726\.426/)
-    await query('#ruta-consultada').getByText(/P165/).first().waitFor()
+    await query('#ruta-consultada').getByText(/Pavimento de terciado estructural/).first().waitFor()
     await captura('05-Comparacion')
     const sinCambios = await original()
     assert.equal(sinCambios.version, base.version)
@@ -359,7 +359,7 @@ async function probar() {
     assert.deepEqual(sinCambios.estado.checks, base.estado.checks)
     assert.equal(await query('[data-frente=paralela]').count(), 2)
     const prueba = await peticion('accion', 'Simular con 12 personas')
-    assert.equal(prueba.calculo.entrega, '2030-08-31')
+    assert.equal(prueba.calculo.entrega, '2026-08-31')
     assert.equal(prueba.calculo.utilidad, 44726426)
     await clic('Nuevo ensayo')
     base = await peticion('accion', 'Restaurar base')
@@ -474,7 +474,7 @@ async function probar() {
       await clic('Adjuntar en Odin Agent')
       await query('#archivo-chat').setInputFiles('../mvp/demo-documental/acta-' + i + '.txt')
       await clic('Revisar acta')
-      assert.equal(await p.getByLabel('Fecha de referencia').inputValue(), '2030-04-15')
+      assert.equal(await p.getByLabel('Fecha de referencia').inputValue(), '2026-04-15')
       if (i === 2) {
         await texto('Posibles contradicciones (2)')
         await captura('06-Lectura')
@@ -506,7 +506,7 @@ async function probar() {
     if (grail) {
       await contrastes.first().click()
       await p.waitForFunction(() =>
-        document.querySelector('.ch-pie textarea')?.value.includes('P165')
+        document.querySelector('.ch-pie textarea')?.value.includes('Pavimento de terciado estructural')
       )
       console.log(
         '✓ Dos actas con dos diferencias, GRAIL verificada, pregunta precargada sin envío'
@@ -522,17 +522,17 @@ async function probar() {
     await btn('Aplicar al cierre').waitFor()
     assert.equal((await original()).version, despues.version)
     const cierre = await peticion('aplicar', 'Aplicar al cierre')
-    assert.equal(cierre.calculo.entrega, '2030-09-16')
+    assert.equal(cierre.calculo.entrega, '2026-09-16')
     assert.equal(cierre.calculo.utilidad, 38526426)
     const doce = cierre.calculo.escenarios.find((e) => e.personas === 12)
     assert.equal(doce.impacto.utilidad, -1000000)
-    assert.equal(doce.entrega, '2030-09-16')
+    assert.equal(doce.entrega, '2026-09-16')
     assert(doce.criticas.includes('P040'))
     await clic('Decisión')
     await alternativa(12).click()
     assert.match(await alternativa(12).innerText(), /1\.000\.000/)
     await query('.cp-efecto')
-      .getByText(/P040 fija la entrega/)
+      .getByText(/La entrega depende de Espejos y cristales de servicios comunes/)
       .waitFor()
     assert.equal(await btn('Simular con 12 personas').count(), 0)
     await captura('08-P040')
