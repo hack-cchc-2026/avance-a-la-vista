@@ -47,6 +47,36 @@ class Ciclo(unittest.TestCase):
             eventos = list(harness.investigar("Pregunta original", [], self.catalogo, lambda:None, **kw))
         return eventos,proveedor
 
+    def test_simulacion_sin_supuestos_consume_la_ultima_accion(self):
+        self.catalogo["simular_dotacion"] = harness.Herramienta(
+            "Simular", dict(personas=dict(type="integer", minimum=8, maximum=12, enum=[8, 12]),
+                            alza_materiales=dict(type="number", minimum=0, maximum=100),
+                            alcance=dict(type="string")), ("personas",), self.fail, "S05")
+        eventos, modelo = self.ejecutar([
+            alcance(fuente="consulta"), conforme(),
+            llamadas(peticion("a", "simular_dotacion", personas=8)),
+            fin("¿Qué dotación quieres simular?")], max_acciones=1)
+        self.assertEqual([e["datos"]["codigo"] for e in eventos if e["tipo"] == "bloqueo"],
+                         ["sin_supuesto"])
+        self.assertEqual(modelo.call_args.args[2], [])
+        self.assertEqual(eventos[-1]["pasos"], [])
+
+    def test_revocacion_entre_proveedor_y_aclaracion_del_plan(self):
+        self.catalogo["cierre"] = self.catalogo["buscar_grail"] = self.catalogo["consulta"]
+        respuesta = llamadas(peticion("a", "delimitar_escenarios", personas=[], metas=[],
+                                     aclaracion="¿Cuál de las dos obras quieres consultar?"))
+        def vigente():
+            if revocado:
+                raise PermissionError("Acceso revocado")
+        revocado = False
+        with patch.object(gateway, "turno", return_value=respuesta):
+            flujo = harness.investigar("¿Cómo va la que está junto al puerto?", [], self.catalogo, vigente)
+            self.assertEqual(next(flujo)["tipo"], "consulta")
+            self.assertEqual(next(flujo)["tipo"], "proveedor")
+            revocado = True
+            with self.assertRaises(PermissionError):
+                next(flujo)
+
     def test_signo_de_moneda(self):
         for signo in ("−", "-"):
             fuentes = {"1":dict(datos=dict(variacion_clp=-5400000))}
