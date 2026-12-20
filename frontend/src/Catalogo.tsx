@@ -1,3 +1,4 @@
+import { Nombre, useNombres } from './Nombres'
 import React, { useState, useEffect } from 'react'
 import type { Partida } from './tipos'
 import { I, Modal } from './ui'
@@ -42,6 +43,7 @@ type Edita = {
   ocupado: boolean
 }
 function Editor({ p, cerrar, enviar, ocupado, desactualizada }: Edita) {
+  const nombres = useNombres()
   const id = React.useId()
   const actual = edicionInicial(p)
   const [datos, cambiar] = useState<Record<string, string>>({})
@@ -50,7 +52,7 @@ function Editor({ p, cerrar, enviar, ocupado, desactualizada }: Edita) {
   )
   const formatoInvalido = Object.values(datos).some(v => v !== '' && !entero.test(v))
   return (
-    <Modal title={p.actividad} sub={'Simular cambio en ' + p.id} close={cerrar}>
+    <Modal title={p.actividad} sub={nombres('Simular cambio en ' + p.id)} close={cerrar}>
       <form
         className="stack editor-partida"
         onSubmit={(e) => {
@@ -71,14 +73,14 @@ function Editor({ p, cerrar, enviar, ocupado, desactualizada }: Edita) {
       >
         {desactualizada ? (
           <p role="alert" className="alerta">
-            El cierre cambió durante la edición de {p.id}. Revisa la ficha actualizada antes de volver a
+            El cierre cambió durante la edición de <Nombre>{p.id}</Nombre>. Revisa la ficha actualizada antes de volver a
             simular.
           </p>
         ) : (
           <p>
             Los campos vacíos conservan su valor.{' '}
             {p.id === 'P165'
-              ? 'La duración de P165 depende de la dotación.'
+              ? nombres('La duración de P165 depende de la dotación.')
               : 'Usa 0 para calcular la duración automáticamente.'}
           </p>
         )}
@@ -229,7 +231,7 @@ function Ficha({
         </button>
         <button className="vbtn" onClick={() => descargar(p.id)}>
           <I name="Download" size={17} />
-          Plantilla de {p.id}
+          Plantilla de <Nombre>{p.id}</Nombre>
         </button>
       </div>
     </section>

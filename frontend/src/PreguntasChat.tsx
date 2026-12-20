@@ -1,3 +1,4 @@
+import { useNombres } from './Nombres'
 import type { Panel } from './motor'
 import { I, type IconName } from './ui'
 import simbolo from './assets/simbolo.svg'
@@ -17,20 +18,22 @@ function tema(texto: string): [IconName, string] {
 }
 type Props = { p: Panel; elegir: (q: string) => void; breve?: boolean }
 export function Preguntas({ p, elegir, breve }: Props) {
+  const nombres = useNombres()
   if (!p.sugerencias.length)
     return <small>Sin sugerencias para este corte. Puedes escribir una pregunta.</small>
   return (
     <div className={breve ? 'atajos55' : 'ch-ideas'} role="group" aria-label="Preguntas del corte">
       {p.sugerencias.map((q) => {
         const [icono, titulo] = tema(q)
+        const pregunta = nombres(textoLocal(q), [], true)
         const codigo = q.match(/\bP\d+\b/)?.[0]
         return (
           <button
             type="button"
             key={q}
             onClick={() => elegir(q)}
-            title={q}
-            aria-label={breve ? [titulo, codigo, textoLocal(q)].filter(Boolean).join(' ') : undefined}
+            title={nombres(q, [], true)}
+            aria-label={breve ? [titulo, pregunta].filter(Boolean).join(' ') : undefined}
           >
             <span>
               <I name={icono} size={breve ? 16 : 19} />
@@ -38,9 +41,9 @@ export function Preguntas({ p, elegir, breve }: Props) {
             <div>
               <b>
                 {titulo}
-                {codigo && <> <em>{codigo}</em></>}
+                {breve && codigo && <em>{nombres(codigo)}</em>}
               </b>
-              {!breve && <small>{textoLocal(q)}</small>}
+              {!breve && <small>{pregunta}</small>}
             </div>
             {!breve && <I name="ArrowUpRight" size={17} />}
           </button>

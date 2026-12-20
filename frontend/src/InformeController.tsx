@@ -1,3 +1,4 @@
+import { useNombres } from './Nombres'
 import { cierreVigente, autoria } from './motor'
 import { Hallazgos } from './Grail'
 import { useCallback, useEffect, useRef, useState } from 'react'
@@ -74,6 +75,7 @@ function completo(r: Informe, proveedor: Motor) {
 }
 
 function Evidencia({ f, prioridad }: { f: Fuente; prioridad: number }) {
+  const nombres = useNombres()
   return (
     <details className="ic-fuente" open={prioridad === 1}>
       <summary>
@@ -87,7 +89,7 @@ function Evidencia({ f, prioridad }: { f: Fuente; prioridad: number }) {
         <p>
           {f.dato}{' '}
           <strong>
-            <ConMontos texto={textoLocal(f.valor)} />
+            <ConMontos texto={nombres(textoLocal(f.valor))} />
           </strong>
         </p>
         <small>Fuente de obra<br />{f.fuente}</small>
@@ -102,6 +104,7 @@ function Evidencia({ f, prioridad }: { f: Fuente; prioridad: number }) {
 }
 
 function Resultado({ r }: { r: Informe }) {
+  const nombres = useNombres()
   return (
     <article aria-label="Informe para jefatura">
       {r.aviso && (
@@ -118,7 +121,7 @@ function Resultado({ r }: { r: Informe }) {
           </span>
         </div>
         <p>
-          <ConMontos texto={textoLocal(r.conclusion)} />
+          <ConMontos texto={nombres(textoLocal(r.conclusion))} />
         </p>
         {Object.entries(r.analisis?.evidencias ?? {}).map(([ref, fuente]) => (
           <details key={ref}><summary>[{ref}] {fuente.clave}</summary>{fuente.grail ? <Hallazgos datos={fuente.grail} /> : fuente.simulacion}</details>
@@ -128,7 +131,7 @@ function Resultado({ r }: { r: Informe }) {
             {pruebas[r.prueba]}
           </strong>
           <p>
-            <ConMontos texto={textoLocal(r.simulacion)} />
+            <ConMontos texto={nombres(textoLocal(r.simulacion))} />
           </p>
         </div>
       </div>
@@ -149,11 +152,11 @@ function Resultado({ r }: { r: Informe }) {
               </summary>
               <div>
                 <p>
-                  <ConMontos texto={textoLocal(c.hecho)} />
+                  <ConMontos texto={nombres(textoLocal(c.hecho))} />
                 </p>
                 <p>
                   <strong>
-                    <ConMontos texto={textoLocal(c.pregunta)} />
+                    <ConMontos texto={nombres(textoLocal(c.pregunta))} />
                   </strong>
                 </p>
               </div>
@@ -167,7 +170,7 @@ function Resultado({ r }: { r: Informe }) {
             <div>
               {r.pendientes.map((t) => (
                 <p key={t.clave}>
-                  <strong>{t.nombre}</strong> <ConMontos texto={textoLocal(t.pregunta)} />
+                  <strong>{t.nombre}</strong> <ConMontos texto={nombres(textoLocal(t.pregunta))} />
                 </p>
               ))}
               {!r.pendientes.length && <p>Sin solicitudes pendientes para los gemelos.</p>}
@@ -317,6 +320,7 @@ export function InformeController({
   cerrar: () => void
   actualizar: () => Promise<void>
 }) {
+  const nombres = useNombres()
   const { partida } = p.investigacion
   const ensayo = p.estado.ronda
   const declaracion = p.estado.reportes?.terreno?.declaracion
@@ -325,7 +329,7 @@ export function InformeController({
     <Modal
       kind="ic-dialog"
       title="Informe para jefatura"
-      sub={(partida || 'H05') + ' (ensayo ' + ensayo + ')'}
+      sub={nombres(partida || 'H05') + ' (ensayo ' + ensayo + ')'}
       close={cerrar}
     >
       <p className="ic-alcance">

@@ -1,3 +1,4 @@
+import { Nombre, Nombres, SelectorPartida } from './Nombres'
 import { TextoRespuesta } from './TextoRespuesta'
 import { avisoVerificacion, DetalleTurno, lectura, ObjetivosTurno, paraLectura } from './DetalleTurno'
 import { FuenteTerreno, ParteSemanal } from './FuenteTerreno'
@@ -189,7 +190,7 @@ function Historial({ v, panel }: { v: Vista; panel: Panel }) {
   if (!registros.length)
     return (
       <p className="ao-nota">
-        {panel === 'Actas' ? 'Sin actas' : 'Sin promesas'} para {v.partida}.
+        {panel === 'Actas' ? 'Sin actas' : 'Sin promesas'} para <Nombre>{v.partida}</Nombre>.
       </p>
     )
   return (
@@ -416,7 +417,7 @@ function Pregunta({ v, enviando }: { v: Vista; enviando: boolean }) {
             cambiar(q)
             campo.current?.focus()
           }}>
-            <I name="ArrowUpRight" size={16} />{textoLocal(q)}
+            <I name="ArrowUpRight" size={16} /><Nombre>{textoLocal(q)}</Nombre>
           </button>
         ))}
         {!v.sugerencias.length && <small>Agrega avance, costos o fechas para obtener sugerencias.</small>}
@@ -438,12 +439,12 @@ function Pregunta({ v, enviando }: { v: Vista; enviando: boolean }) {
       ) && (
         <label className="ao-texto">
           <input type="checkbox" name="compartir_texto" />
-          <span>Compartir fragmentos de las actas de {v.partida} con el modelo solo en esta consulta.</span>
+          <span>Compartir fragmentos de las actas de <Nombre>{v.partida}</Nombre> con el modelo solo en esta consulta.</span>
         </label>
       )}
       <div className="ao-linea">
         <button className="vbtn primary" disabled={texto.trim().length < 2 || !v.proveedores.length || enviando}>
-          Consultar {v.partida}
+          Consultar <Nombre>{v.partida}</Nombre>
         </button>
       </div>
       {!v.proveedores.length && <p role="status">Sin proveedor de IA. Puedes revisar los gemelos y la memoria.</p>}
@@ -716,6 +717,7 @@ export function AgentesObra({
     )
   const principal = v?.alertas[0]
   return (
+    <Nombres partidas={obra.partidas}>
     <section className="ao" aria-busy={cargando}>
       <div className="ao-linea">
         <button className="linkbtn" onClick={volver}>
@@ -735,17 +737,12 @@ export function AgentesObra({
         </div>
         <label className="ct-campo">
           Partida
-          <select
-            disabled={cargando || desactualizada}
-            value={codigo}
-            onChange={(e) => navegar('Consultar', e.target.value)}
-          >
-            {obra.partidas.map((p) => (
-              <option key={p.codigo} value={p.codigo}>
-                {p.codigo} {p.actividad}
-              </option>
-            ))}
-          </select>
+          <SelectorPartida
+            ids={obra.partidas.map(p => p.codigo)}
+            valor={codigo}
+            bloqueado={cargando || desactualizada}
+            elegir={id => navegar('Consultar', id)}
+          />
         </label>
       </div>
       <div className="ao-hoja">
@@ -980,5 +977,6 @@ export function AgentesObra({
         </div>
       </div>
     </section>
+    </Nombres>
   )
 }

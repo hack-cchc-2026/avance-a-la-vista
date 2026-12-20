@@ -1,15 +1,9 @@
+import { useNombres } from './Nombres'
 import type { Consulta } from './Comparador'
 import { I, Selector } from './ui'
 import { fecha, retraso } from './formato'
 import './gantt.css'
 
-const nombres: Record<string, string> = {
-  FAB123: 'Fabricación',
-  PRU123: 'Pruebas',
-  RECEP: 'Recepción',
-  P165: 'Estructura',
-  P123: 'Equipamiento',
-}
 const dia = (iso: string) => Date.parse(iso.slice(0, 10)) / 86400000
 
 // La escala es común a las tres cadenas. El motor incluye el día final de cada actividad.
@@ -41,6 +35,7 @@ export function Gantt({
   ver,
   verPartida,
 }: Consulta & { verPartida?: (id: string) => void }) {
+  const nombres = useNombres()
   const { escenarios, activo, calculo } = panel
   const { escala, meta, meses } = calendario(calculo)
   const criticas = vista.criticas ?? (activo.id === vista.id ? panel.criticas : null)
@@ -98,7 +93,7 @@ export function Gantt({
               const estado = adicional ? (t.critica ? 'paralela' : 'holgura') : undefined
               const inicio = escala(dia(t.desde))
               const fin = escala(dia(t.hasta) + 1)
-              const nombre = nombres[t.id] ?? panel.partidas.find((p) => p.id === t.id)?.actividad
+              const nombre = nombres(t.id)
               return (
                 <li
                   key={t.id}
@@ -106,7 +101,7 @@ export function Gantt({
                   data-separador={indice === vista.ruta.length || undefined}
                 >
                   <span className="gt-task">
-                    <b>{t.id}</b> {nombre}
+                    {nombre}
                     {adicional && (
                       <small>{t.critica ? 'Crítica en paralelo' : 'Con holgura'}</small>
                     )}
@@ -153,12 +148,12 @@ export function Gantt({
                   <button
                     key={id}
                     onClick={() => verPartida(id)}
-                    aria-label={'Abrir ficha de ' + id + ' del cierre activo'}
+                    aria-label={'Abrir ficha de ' + nombres(id) + ' del cierre activo'}
                   >
-                    {id} <I name="ArrowUpRight" size={14} />
+                    {nombres(id)} <I name="ArrowUpRight" size={14} />
                   </button>
                 ) : (
-                  <span key={id}>{id}</span>
+                  <span key={id}>{nombres(id)}</span>
                 ),
               )}
       </div>
