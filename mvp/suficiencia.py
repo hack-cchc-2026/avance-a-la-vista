@@ -7,6 +7,7 @@ from collections import defaultdict
 import alcance_obra
 import avance_obra
 import estado_pago
+import inventario
 import respaldo_contrato
 import bloqueos
 from afirmaciones import CITAS, extraer, normalizar, unidad
@@ -61,6 +62,8 @@ def coincide(meta, fila, solicitud):
     directa = fila.get("partida") or solicitud["argumentos"].get("partida")
     if partida and directa and partida.upper() != str(directa).upper():
         return False
+    if solicitud["herramienta"] == "conciliar_inventario":
+        return inventario.corresponde(meta, fila)
     if solicitud["herramienta"] == "conciliar_estado_pago":
         return estado_pago.corresponde(meta, fila)
     if (
@@ -99,7 +102,8 @@ def pertinente(meta, h, nombre):
     if ((meta.get("fecha") and meta["fecha"] != h.corte)
             or (meta.get("unidad") and unidad(meta["unidad"]) != h.unidad)
             or (meta.get("estado") and normalizar(meta["estado"]) not in estados)
-            or (nombre != "conciliar_estado_pago" and meta.get("folio") and meta["folio"].upper() != h.folio.upper())):
+            or (nombre not in ("conciliar_estado_pago", "conciliar_inventario") and meta.get("folio")
+                and meta["folio"].upper() != h.folio.upper())):
         return False
     if alcance_obra.subcontrato(meta):
         codigo = meta.get("identificador", "").upper()
@@ -144,7 +148,8 @@ def revisar(meta, pasos, citas, vinculados):
                 continue
         estado = normalizar(datos.get("estado", ""))
         grail = nombre in ("buscar_grail","reconstruir_actas")
-        if nombre == "conciliar_estado_pago" and (estado != "conciliado" or meta.get("historica")):
+        if nombre in ("conciliar_estado_pago", "conciliar_inventario") and (
+                estado != "conciliado" or meta.get("historica")):
             motivo = {"pendiente": "sincronizacion", "incompleto": "sin_hecho",
                       "contradiccion": "contradiccion", "conciliado": "sin_resultados"}
             estados[motivo.get(estado, "no_disponible")].append(ref)

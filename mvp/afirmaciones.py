@@ -15,6 +15,8 @@ import respaldo_contrato
 import respaldo_bodega
 import estado_pago
 import respaldo_pago
+import inventario
+import respaldo_inventario
 
 
 def normalizar(texto):
@@ -134,6 +136,17 @@ def extraer(dato, ruta="", partida="", corte="", u="", historico=False, campo=""
             yield from extraer(fila, f"{ruta}/{i}", partida, corte, u, historico, campo, situacion)
         return
     if isinstance(dato, dict):
+        if dato.get("tipo") == "conciliacion_inventario":
+            if dato.get("estado") == "conciliado":
+                for indicador in inventario.INDICADORES:
+                    if indicador not in dato:
+                        continue
+                    origenes = inventario.origenes(dato, indicador)
+                    fuente = max(origenes, key=lambda f: (f["corte"], f["evento"]))
+                    yield Hecho(f"{ruta}/{indicador}", dato["partida"], indicador, str(dato[indicador]),
+                                medida(indicador, dato["unidad"]), fuente["corte"], "conciliado", False,
+                                folio=fuente["folio"])
+            return
         if dato.get("tipo") == "conciliacion_pago":
             if dato.get("estado") == "conciliado":
                 for indicador, rol in estado_pago.INDICADORES.items():
@@ -348,6 +361,9 @@ def asociar(texto, evidencias, cifras):
     """Devuelve por cita las rutas de hechos que sustentan el texto precedente."""
     hechos = {k: list(extraer(v["datos"], partida=v.get("partida", ""))) for k, v in evidencias.items()}
     pagos = {k for k, v in evidencias.items() if v.get("codigo") == "EP"}
+    inventarios = {k for k, v in evidencias.items() if v.get("codigo") == "INV"}
+    if inventarios:
+        respaldo_inventario.verificar_decision(normalizar(texto))
     if pagos:
         respaldo_pago.verificar_decision(normalizar(texto))
     vinculados = {}
@@ -396,11 +412,12 @@ def asociar(texto, evidencias, cifras):
             if registro not in fila:
                 fila.append(registro)
 
-        if pagos.intersection(refs):
+        if (pagos | inventarios).intersection(refs):
             if len(refs) != 1:
                 raise ValueError("Cita la conciliación por separado.")
             datos = evidencias[refs[0]]["datos"]
-            for campo in respaldo_pago.indicadores(normalizar(bloque), datos, NUMERO, FECHA):
+            respaldo = respaldo_inventario if refs[0] in inventarios else respaldo_pago
+            for campo in respaldo.indicadores(normalizar(bloque), datos, NUMERO, FECHA):
                 vincular([(k, h) for k, h in disponibles if h.indicador == campo], campo)
             continue
         cita_bodega = bool(bodega.intersection(refs))

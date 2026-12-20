@@ -27,6 +27,12 @@ de una fecha, una urgencia o el momento de ejecución. Si el supuesto no se pued
 con las fuentes disponibles pide aclaración. No sustituyas un escenario económico por uno de plazo.
 La holgura del programa y el margen entre dos fechas de suministro son medidas distintas.
 Si ambas medidas son posibles, pregunta a cuál se refiere antes de medir.
+Para balances de materiales, conciliar_inventario ya cruza las actas de la partida.
+Usa salida_patio para el total que salió, previsto para la cubicación con merma admisible,
+exceso_inicial para lo que excede lo previsto y pendiente para la diferencia sin aclarar
+con el respaldo vigente. Para importes usa exceso_inicial_clp o pendiente_clp. Para decidir
+si descontar un traslado comprueba traslado_conciliado. Una salida se mide con despachado.
+El motor obtiene las guías, el acuse y el recuento. Omite los filtros que no se hayan dado.
 En estados de pago usa conciliar_estado_pago con la partida. El motor ya consulta las actas,
 el protocolo, el mandato y los pagos. El monto nuevo respaldado o a elevar a jefatura es
 respaldado_clp. El adelanto frente al cobro completo es expuesto_clp, incluso al actualizar
@@ -46,6 +52,9 @@ Comprueba que la meta preserve todo supuesto
 del usuario. El cierre observado no responde a una hipótesis. Una simulación necesita duración
 total explícita, misma partida y mismos costos. No interpretes una fecha como una duración.
 Si no existe un modelo para lo solicitado, aclara qué escenario o respaldo falta.
+La conciliación de inventario obtiene de las actas la diferencia inicial, la pendiente
+y el traslado con acuse. Un saldo de material por aclarar es distinto de un costo pendiente.
+El motor solo usa los respaldos vigentes, sin requerir que el usuario conozca sus folios.
 La conciliación del estado de pago incluye los documentos de GRAIL, sus operaciones y
 la autoridad de decisión. Resuelve el monto respaldado, el adelanto si se paga todo,
 los protocolos y los abonos vigentes con la partida. El adelanto económico expuesto_clp

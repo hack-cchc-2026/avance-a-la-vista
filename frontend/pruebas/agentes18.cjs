@@ -270,7 +270,7 @@ async function probar() {
         actas.chat = [{
           id: 19, pregunta: datos.pregunta, conclusion: 'Revisa el sector este [E1].',
           nativo: true, revision: v.revision, cursor: actas.cursor, proveedor: 'sintetico',
-          llamadas: [], referencias: ['E1'],
+          llamadas: [], referencias: datos.compartir_texto ? ['E1'] : ['E1', 'E2'],
           pasos: datos.compartir_texto ? [] : [{
             rol: 'conciliar_estado_pago', referencia: 'E1',
             dato: JSON.stringify({ EP: {
@@ -280,6 +280,20 @@ async function probar() {
               cobro_clp: 90000, respaldado_clp: 60000, expuesto_clp: 30000,
               fuentes: { contrato: {folio:'C1'}, aceptacion_ito_firmada: {folio:'M2'}, abono: {folio:'T1'},
                 criterio: {folio:'C2'}, solicitud: {folio:'S1'} },
+            }}),
+          }, {
+            rol: 'conciliar_inventario', referencia: 'E2',
+            dato: JSON.stringify({ INV: {
+              estado: 'conciliado', partida: 'P001', corte: '2030-04-16', unidad: 'm²', nc: 'NC-10',
+              saldo_inicial: 0, recibido: 120, patio: 20, incorporado: 80, merma_admisible: 2, previsto: 82,
+              salida_patio: 100, exceso_inicial: 18, adicional: 8, segregado: 1, pendiente_antes_traslados: 9,
+              traslado_conciliado: 6, pendiente: 3, precio_unitario_clp: 12000, exceso_inicial_clp: 216000,
+              pendiente_clp: 36000, alertas: ['Diferencia abierta.'],
+              guias: { 'GD-55': {cantidad:6, estado:'recibida'}, 'GD-56': {cantidad:2, estado:'sin_acuse'} },
+              fuentes: { recepcion: {folio:'D1'}, patio: {folio:'D2'}, cubicacion: {folio:'D3'},
+                adicional: {folio:'D4'}, segregacion: {folio:'D5'}, criterio: {folio:'D6'}, precio: {folio:'D7'},
+                'salida_GD-55': {folio:'S1'}, 'acuse_GD-55': {folio:'A1'}, 'salida_GD-56': {folio:'S2'},
+                recuento: {folio:'R3'} },
             }}),
           }],
           citas_actas: datos.compartir_texto ? [{acta: acta.id, folio: 'D04', ref: 'F3', cita: 'E1'}] : [],
@@ -314,6 +328,12 @@ async function probar() {
     await pago.getByText('Aceptación ITO · M2').waitFor()
     assert.match(await pago.innerText(), /\$90\.000 − \$60\.000 = \$30\.000/)
     assert.match(await pago.innerText(), /requiere autorización humana/)
+    const inventario = p.locator('.ao-inventario')
+    await inventario.getByText('GD-55 · Salida S1 · Acuse A1').waitFor()
+    await inventario.getByText('2 m² · Sin acuse').waitFor()
+    assert.match(await inventario.innerText(), /9 − 6 = 3 m²/)
+    assert.match(await inventario.innerText(), /3 × \$12\.000 = \$36\.000/)
+    assert.match(await inventario.innerText(), /Diferencia abierta/)
     await ancho()
     console.log('✓ Acta sin hechos, permiso de un turno y cita navegable')
     assert.deepEqual(errores, [])

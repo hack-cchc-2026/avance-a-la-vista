@@ -243,6 +243,13 @@ def _investigar(pregunta, historial, catalogo, vigente, *, proveedor="deepseek",
             "Cita juntos el código del subcontrato, su importe CLP y el folio del contrato. "
             "No equipares el presupuesto al valor contratado. Usa solo los parámetros del programa "
             "del plan auditado. Si una hipótesis no está modelada pide los supuestos que faltan.")
+    if "conciliar_inventario" in catalogo:
+        mensajes[0]["content"] += (
+            " Para un balance de materiales utiliza conciliar_inventario. El desglose y los folios ya se muestran. "
+            "Cita el dato solicitado con un concepto y una cifra por frase, con la unidad de partida o CLP. "
+            "Distingue salida del patio, exceso inicial y saldo pendiente. Para decidir sobre traslados "
+            "indica la cantidad conciliada y distingue despacho de acuse. La reserva no acredita traslado. "
+            "La merma admisible no es una medición real. Una diferencia no prueba sustracción ni autoriza bajas.")
     if "conciliar_estado_pago" in catalogo:
         mensajes[0]["content"] += (
             " Para estados de pago ejecuta conciliar_estado_pago. La conciliación ya muestra operaciones "

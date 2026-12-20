@@ -8,6 +8,7 @@ import avance_obra
 import consulta_grail
 import estado_pago
 import herramienta_grail
+import inventario
 import gestion
 import corte_economico
 from harness import Herramienta, investigar
@@ -81,10 +82,10 @@ def capacidades(sid, oid, revision, *, texto_partida=None):
         return dict(fuente=fuente, partida=p["codigo"], unidad=p["unidad"], moneda="CLP", **medidas,
                     rol=rol, datos=fichas[rol], alertas=[a["detalle"] for a in alertas if a["rol"] == rol][:8])
 
-    def conciliar(partida):
+    def conciliar(partida, motor):
         _, p, _ = contexto(partida)
         actas = consulta_grail.actas_calculo(sid, oid, revision, partida)
-        resultado = estado_pago.conciliar(p, actas)
+        resultado = motor(p, actas)
         vigente()
         return dict(resultado, fuente=fuente)
 
@@ -145,7 +146,13 @@ def capacidades(sid, oid, revision, *, texto_partida=None):
             "(respaldado_clp) y el adelanto si se desembolsa todo (expuesto_clp) con aceptación acumulada ITO "
             "firmada, protocolo, contrato, abonos previos, solicitud y mandato. Distingue aceptación y transferencia. "
             "Solo lectura. Indicadores: " + ", ".join(estado_pago.INDICADORES) + ".",
-            codigo, ("partida",), conciliar, "EP")
+            codigo, ("partida",), lambda partida: conciliar(partida, estado_pago.conciliar), "EP")
+        catalogo["conciliar_inventario"] = Herramienta(
+            "Balance de materiales de la partida en GRAIL. Calcula salidas de patio, cubicación con merma "
+            "admisible, exceso inicial sobre lo previsto, adicionales y segregación. Distingue reserva, "
+            "despacho firmado y traslado con acuse, sin duplicar guías. Determina lo pendiente de aclarar "
+            "y su valor, incluso tras un recuento. Solo lectura. Indicadores: " + ", ".join(inventario.INDICADORES) + ".",
+            codigo, ("partida",), lambda partida: conciliar(partida, inventario.conciliar), "INV")
         for rol, clave in ROLES.items():
             descripcion = agentes_obra.ROLES[rol]+" de una partida del cierre."
             if rol == "terreno":
