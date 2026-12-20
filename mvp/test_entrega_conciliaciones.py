@@ -24,10 +24,20 @@ OBJETIVOS = {
     "pendiente": "Verificar el saldo de material aún sin aclarar.",
     "control_baja": "Identificar el control documentado antes de registrar pérdidas.",
     "precio_unitario_clp": "Verificar el precio unitario contratado por cada punto de INST.",
+    "aceptado_clp": "Contrastar el valor acumulado que respalda el acta firmada.",
+    "pagado_clp": "Contrastar el pago efectivo con Tesorería.",
+    "saldo_clp": "Verificar la diferencia entre lo aceptado y lo pagado.",
+    "sin_transferencia": "Comprobar si hubo un nuevo giro según Tesorería.",
     "descubierto_clp": "Determinar el saldo de CC-2 que permanece sin cobertura contractual en CAM.",
     "ejecutado_sin_cobertura_clp": "Priorizar la formalización de los trabajos ya ejecutados en CAM.",
     "sin_orden_firmada": "Verificar si la bitácora de CC-3 acredita una fecha de pago.",
     "atraso_parcial_dias": "Atraso del plan parcial de suministro si se cumple la segunda entrega.",
+    "atraso_expreso_dias": "Proyección de atraso del despacho expreso.",
+    "menor_costo": "Identificar la alternativa de menor costo incremental.",
+    "requisitos_sustitucion": "Verificar qué exige reemplazar el pedido.",
+    "expreso_clp": "Costo total del expreso.",
+    "sustitucion_clp": "Costo total de sustituir.",
+    "espera_clp": "Costo total de esperar.",
     "utilidad_inicial_clp": "Determinar la utilidad de origen de la partida CAM.",
     "ahorro_parcial_clp": "Cuantificar el ahorro del despacho parcial frente al reemplazo en TAB.",
     "tarifa_clp": "Tarifa base de reparación por metro cuadrado de REV.",
@@ -80,7 +90,8 @@ class Entrega(unittest.TestCase):
         self.assertEqual(chat["conclusion"], respuesta)
         self.assertEqual([m["estado"] for m in chat["suficiencia"]], ["confirmada"] * len(metas))
         self.assertTrue(folios <= {c["folio"] for c in chat["citas_actas"] if c["cita"] == "E1"})
-        if indicador in ("ejecutado_sin_cobertura_clp", "sin_orden_firmada", "atraso_parcial_dias"):
+        if indicador in ("ejecutado_sin_cobertura_clp", "sin_orden_firmada", "atraso_parcial_dias",
+                         "sin_transferencia", "atraso_expreso_dias", "espera_clp"):
             self.assertEqual(folios, {c["folio"] for c in chat["citas_actas"]})
         clave, datos = next(iter(json.loads(chat["pasos"][0]["dato"]).items()))
         hechos = {}
@@ -99,6 +110,40 @@ class Entrega(unittest.TestCase):
     def test_03_p14(self):
         self.consultar(3, 16, "conciliar_estado_pago", "¿Cuánto vale cada punto?", [
             ("precio_unitario_clp", "CLP/punto", "Precio unitario 4800000 CLP/punto")], {"D01"})
+
+    def test_03_p19(self):
+        caso = test_actas_grail.Citas()
+        caso.setUp()
+        self.addCleanup(caso.doCleanups)
+        caso.acta("D03 | 2030-06-16 | Contratista · EP-8\nPartida vinculada: INST\n"
+                  + test_estado_pago.SOLICITUD["texto"])
+        caso.acta(test_actas_grail.D04)
+        caso.acta(test_actas_grail.D05)
+        caso.proyectar()
+        metas = [dict(objetivo=objetivo, partida="INST", herramientas=["buscar_grail"],
+                      indicador=indicador, unidad="punto") for indicador, objetivo in (
+            ("en_taller", "Verificar el tramo sin montaje constatado por Terreno."),
+            ("declarado", "Verificar la declaración del contratista."),
+            ("instalado", "Verificar el montaje en obra."))]
+        texto = ("Terreno ubica 5 puntos del 86 al 90 en taller, sin montaje confirmado. Folio D04 [E1].\n"
+                 "Declarado por el contratista 90 puntos según D03 [E1].\n"
+                 "Instalado en obra 85 puntos según D04 [E1].")
+        turnos = [plan(*metas), conforme(3), llamadas(peticion("g", "buscar_grail", entidad="INST",
+                  consulta="puntos", modo="document")), fin(texto)]
+        with patch("gateway.opciones", return_value=[dict(id="deepseek")]), patch("gateway.turno", side_effect=turnos):
+            chat = caso.escribir("chat", pregunta="¿Quién explica la diferencia entre 85 y 90?",
+                                 proveedor="deepseek", consentimiento=True, compartir_texto=True)["chat"][-1]
+        self.assertFalse(chat["parcial"])
+        self.assertEqual([m["estado"] for m in chat["suficiencia"]], ["confirmada"] * 3)
+        self.assertEqual({(c["folio"], c["ref"]) for c in chat["citas_actas"]}, {("D03", "F3"), ("D04", "F4")})
+
+    def test_03_p23(self):
+        self.consultar(3, 19, "conciliar_estado_pago", "¿Lo aceptado ya se pagó?", [
+            ("aceptado_clp", "CLP", "Acumulado aceptado por ITO 384000000 CLP"),
+            ("pagado_clp", "CLP", "Acumulado pagado 336000000 CLP"),
+            ("saldo_clp", "CLP", "Saldo pendiente 48000000 CLP"),
+            ("sin_transferencia", None, "Tesorería confirma que no se ha transferido el nuevo monto")],
+            {"D01", "D07", "E02", "E03"})
 
     def test_04_p13(self):
         self.consultar(4, 18, "conciliar_cambios", "¿Qué saldo de CC-2 permanece descubierto?", [
@@ -122,6 +167,18 @@ class Entrega(unittest.TestCase):
         self.consultar(5, 18, "comparar_despachos", "¿Cuál es el atraso bajo el plan parcial?", [
             ("atraso_parcial_dias", "días",
              "El plan parcial proyecta 2 días de atraso final si se cumple la segunda entrega")], {"E02"})
+
+    def test_05_p29_y_antecedente_del_expreso(self):
+        self.consultar(5, 16, "comparar_despachos", "¿Qué atraso proyecta el expreso?", [
+            ("atraso_expreso_dias", "días", "El expreso proyecta 4 días de atraso sujeto a disponibilidad de fábrica")],
+            {"D07"})
+        self.consultar(5, 16, "comparar_despachos", "¿Qué oferta priorizo al inicio?", [
+            ("menor_costo", None, "La sustitución tiene el menor costo incremental"),
+            ("requisitos_sustitucion", None, "Antes de sustituir verificar homologación, compatibilidad y cupo"),
+            ("sustitucion_clp", "CLP", "Costo de sustitución 15000000 CLP"),
+            ("expreso_clp", "CLP", "Costo del expreso 16000000 CLP"),
+            ("espera_clp", "CLP", "Costo de esperar 24000000 CLP")],
+            {"D01", "D02", "D03", "D05", "D07", "D08", "D09"})
 
     def test_05_p32(self):
         self.consultar(5, 18, "comparar_despachos", "¿Qué ahorro ofrece el parcial frente al reemplazo?", [

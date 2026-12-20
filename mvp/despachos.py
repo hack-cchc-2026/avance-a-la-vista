@@ -314,7 +314,7 @@ def validar(texto, datos):
     if datos.get("estado") != "conciliado":
         raise ValueError("Falta la comparación de despachos vigente.")
     if re.search(
-        r"\b(?:garantizad[oa]|autoriza(?:d[oa])?|aprobad[oa]|homologad[oa]|"
+        r"\b(?:garantiza(?:n|d[oa])?|autoriza(?:d[oa])?|aprobad[oa]|homologad[oa]|"
         r"segunda entrega (?:ya |esta |fue )*confirmada|se confirmo|confirmacion escrita recibida|"
         r"(?:emite|emitan|puedes emitir|procede emitir|emitir ya) (?:la |una )?(?:nueva )?orden)\b",
         texto,

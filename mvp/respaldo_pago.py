@@ -24,7 +24,7 @@ _TRANSFERENCIA = re.compile(
     r"|(?:el |lo )?aceptado (?:ya )?(?:esta|fue|quedo) (?:totalmente )?pagado)\b")
 _SIN_GIRO = re.compile(
     r"\b(?:no se (?:ha transferido|transfirio|ha abonado|abono) (?:el )?(?:nuevo )?(?:importe|monto|saldo|cobro)"
-    r"|no (?:hubo|hay|se registro|se ha (?:efectuado|realizado)) (?:un |una )?(?:nuevo abono|(?:nueva )?transferencia)"
+    r"|no (?:hubo|hay|se registro|se ha (?:efectuado|realizado)) (?:un |una |la )?(?:nuevo abono|(?:nueva )?transferencia)"
     r"|(?:importe|monto|saldo|cobro|giro)(?: (?:nuevo|recien respaldado))? (?:aun )?"
     r"(?:no (?:se ha transferido|se transfirio|fue transferido)|sigue sin (?:efectuarse|transferirse))"
     r"|sin (?:nueva )?transferencia)\b")
