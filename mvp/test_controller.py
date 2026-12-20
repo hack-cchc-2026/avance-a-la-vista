@@ -107,7 +107,7 @@ class Controller(TestCase):
         self.assertNotEqual(chat_nativo.escenario(panel,8)["neto"],800000)
         estado = chat_nativo.documentos_verificados(panel,dict(version=3,ensayo=42,
                    pendientes=0,antecedentes=[]),"P165")
-        self.assertEqual(estado,dict(estado="Sin memoria verificada disponible"))
+        self.assertEqual(estado,dict(estado="Sin memoria verificada disponible", sintetico=True))
 
     def test_promesa_privada(self):
         self.app.accion("prometer", partida="P165", necesidad="2030-04-16", meta="2030-04-28",
