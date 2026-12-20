@@ -666,8 +666,8 @@ def asociar(texto, evidencias, cifras):
             # El sufijo numérico del folio verificado no es una segunda medición.
             for folio in {h.folio for _, h in disponibles if re.fullmatch(r"[A-Z]+-\d+", h.folio, re.I)}:
                 bloque = re.sub(r"(?<![\w-])" + re.escape(folio) + r"(?![\w-])", " ", bloque, flags=re.I)
-        costos = {k for k in refs if evidencias[k].get("codigo") == "T06"
-                  and "ac_clp" in evidencias[k]["datos"]}
+        costos = {k for k in refs if evidencias[k].get("codigo") == "RANK"
+                  or (evidencias[k].get("codigo") == "T06" and "ac_clp" in evidencias[k]["datos"])}
         cita_bodega = bool(bodega.intersection(refs))
         frases = (
             (parte, entidad)
