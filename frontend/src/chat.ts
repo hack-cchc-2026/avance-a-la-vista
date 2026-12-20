@@ -1,3 +1,4 @@
+import { filtroChat } from './resguardoChat'
 import { mensajePublico } from './formato'
 import { fetchPanel } from './sesion'
 import type { Impacto } from './carga'
@@ -104,7 +105,7 @@ export function leerHilos(cuenta: number, ensayo: number) {
     for (const clave of Object.keys(localStorage)) {
       if (!clave.startsWith(prefijoChat(cuenta, ensayo))) continue
       try {
-        const h: Hilo = JSON.parse(localStorage.getItem(clave) ?? 'null')
+        const h: Hilo = JSON.parse(localStorage.getItem(clave) ?? 'null', filtroChat)
         if (
           h.ensayo !== ensayo ||
           typeof h.id !== 'string' ||
@@ -233,7 +234,7 @@ function resultadoVisible(r: ResultadoChat): ResultadoChat {
   }
 }
 export function exportarHilo(hilo: Hilo) {
-  return {
+  const datosPublicos = {
     ensayo: hilo.ensayo,
     turnos: hilo.turnos.map(
       ({ version, pregunta, documento, impacto, bloques, local, error, eventos, respuesta }) => {
@@ -253,6 +254,7 @@ export function exportarHilo(hilo: Hilo) {
       }
     ),
   }
+  return JSON.parse(JSON.stringify(datosPublicos, filtroChat))
 }
 export class CambioCierre extends Error {}
 function valido(
@@ -355,9 +357,7 @@ export async function conversar(
       pendiente = done ? '' : lineas.pop()!
       for (const linea of lineas) {
         if (!linea.trim()) continue
-        const e = JSON.parse(linea, (k, v) =>
-          /^(reasoning|reasoning_content|thinking|chain_of_thought)$/i.test(k) ? undefined : v
-        )
+        const e = JSON.parse(linea, filtroChat)
         if (e?.nativo === true) delete e.salida_modelo
         if (e.tipo === 'error') {
           if (e.codigo === 409)

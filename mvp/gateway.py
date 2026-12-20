@@ -6,6 +6,7 @@ import sqlite3
 import contexto_agente
 import observabilidad
 import perfil_ia
+import resguardo
 from pathlib import Path
 import re
 import ssl
@@ -167,6 +168,9 @@ def completar(p, clave, instrucciones, pregunta, esquema, *, registro=None):
 
 
 def _enviar(url, headers, cuerpo, timeout):
+    clave = headers.get("Authorization", "").removeprefix("Bearer ")
+    if clave and resguardo.contiene_credencial(json.loads(cuerpo),clave):
+        raise ValueError("Credencial en el cuerpo de la solicitud.")
     args = dict(host=url.hostname, port=url.port, timeout=timeout)
     conexion = (http.client.HTTPSConnection(**args, context=ssl.create_default_context())
                 if url.scheme == "https" else http.client.HTTPConnection(**args))
@@ -186,7 +190,10 @@ def _enviar(url, headers, cuerpo, timeout):
         conexion.close()
     if len(raw) > 65536:
         raise ValueError
-    return json.loads(raw)
+    respuesta = json.loads(raw)
+    if resguardo.contiene_credencial(respuesta.get("choices"),clave):
+        raise ValueError("Credencial en el contenido del proveedor.")
+    return respuesta
 
 
 def _registrar(registro, respuesta, perfil, clave):
@@ -258,6 +265,7 @@ def _asistente(mensaje, usados, disponibles=None):
         datos = json.loads(argumentos, object_pairs_hook=_objeto)
         if not isinstance(datos, dict):
             raise ValueError
+        resguardo.exigir_publico(datos)
         json.dumps(datos, allow_nan=False)
         usados.add(identidad)
         normalizado["tool_calls"].append(dict(id=identidad, type="function",

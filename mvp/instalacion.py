@@ -106,7 +106,7 @@ def ficha(cambios=None):
         return dict(zip((*campos,"revision"),nueva))
 
 
-def responder(method, target, body=b""):
+def responder(method, target, body=b"", *, usuario=None, autorizar=lambda: None):
     ruta = urlsplit(target).path
     if ruta == "/api/ficha":
         try:
@@ -121,5 +121,5 @@ def responder(method, target, body=b""):
         except ValueError as exc:
             return respuesta(dict(error=str(exc)),422)
     if _servicio is not None:
-        return _servicio.responder(method, target, body)
+        return _servicio.responder(method, target, body, usuario=usuario, autorizar=autorizar)
     return respuesta(dict(error="Carga la demo desde Obras."),503)

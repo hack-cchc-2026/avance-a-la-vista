@@ -402,7 +402,10 @@ def atender(metodo,target,cuerpo=b"",cabecera=""):
             html = (instalacion.ROOT/"web/index.html").read_text()
             html = html.replace("data-usuario",f'data-flash="{int(flash)}" data-commit="{despliegue.COMMIT}" data-usuario="{u["id"]}" data-rol="{u["rol"]}"')
             return 200,"text/html; charset=utf-8",html.encode(),None,None
-        return (*instalacion.responder(metodo,target,cuerpo),None)
+        def comprobar_cuenta():
+            permitir(autorizar(sid, metodo)["id"] == u["id"])
+
+        return (*instalacion.responder(metodo, target, cuerpo, usuario=u["id"], autorizar=comprobar_cuenta),None)
     except Acceso as e:
         if ruta=="/demo" and metodo=="GET":
             return 200,"text/html",b'<meta http-equiv="refresh" content="0;url=/">',None,None

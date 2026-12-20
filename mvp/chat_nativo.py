@@ -14,6 +14,7 @@ import verificador
 from harness import Herramienta, investigar
 import memoria
 import memoria_chat
+import resguardo
 import motor
 
 
@@ -202,7 +203,7 @@ def ejecutar(db, panel_fn, b, usuario, autorizar):
     if type(b.get("version")) is not int or version != b["version"]:
         raise controller.Conflicto
     import servicio
-    adjunto = servicio.adjunto_chat(b)
+    adjunto = servicio.adjunto_chat(b, usuario)
     doc, diferencias = None, []
     if adjunto:
         panel, doc = documentos.preparar(panel, adjunto)
@@ -216,7 +217,7 @@ def ejecutar(db, panel_fn, b, usuario, autorizar):
     def vigente():
         autorizar()
         if adjunto:
-            servicio.adjunto_chat(b)
+            servicio.adjunto_chat(b, usuario)
         with closing(sqlite3.connect(db)) as con:
             if con.execute("SELECT MAX(version) FROM eventos").fetchone()[0] != version:
                 raise controller.Conflicto
@@ -228,28 +229,38 @@ def ejecutar(db, panel_fn, b, usuario, autorizar):
     yield dict(tipo="cierre", ms=0, version=version, ensayo=ensayo)
     catalogo = capacidades(db,panel,recuerdos,anterior,vigente)
     if doc:
-        fragmentos = list(doc["fragmentos"])
+        visibles = resguardo.fragmentos(doc)
+        if not visibles:
+            raise ValueError("No hay fragmentos que se puedan compartir. Retira credenciales y contenido activo.")
+        fragmentos = list(visibles)
         yield dict(tipo="documento", ms=0, clase=doc["tipo"], fragmentos=len(fragmentos))
         if diferencias:
             yield dict(tipo="contraste", ms=0, cantidad=len(diferencias))
         def leer_adjunto(desde=1):
             ids = fragmentos[desde-1:desde+9]
-            return dict(doc, fragmentos={k:doc["fragmentos"][k] for k in ids},
+            return dict(doc, fragmentos={k:visibles[k] for k in ids},
+                        confianza="declaración sin contrastar" if doc["tipo"]=="texto" else "simulación",
+                        origen="adjunto temporal",
                         total=len(fragmentos), discrepancias=diferencias, aplicado=False)
         catalogo["leer_adjunto"] = Herramienta(
             "Revisa el adjunto autorizado en páginas de diez fragmentos, desde 1. "
             "La planilla es una simulación sin aplicar. Contrasta las discrepancias con la obra.",
             dict(desde=dict(type="integer", minimum=1, maximum=len(fragmentos))), (), leer_adjunto, "DOC")
     for e in investigar(pregunta, historial, catalogo, vigente, anterior=anterior):
+        if e["tipo"] == "herramienta" and e.get("codigo") == "DOC":
+            # El modelo recibe la página autorizada. La traza pública solo conserva su procedencia.
+            e = dict(e, datos={k:v for k,v in e["datos"].items() if k!="fragmentos"})
         if e["tipo"] == "resultado":
             vigente()
             e.update(version=version, ensayo=ensayo)
             if doc:
                 # Adjuntos y contenido derivado quedan fuera del contexto persistente.
                 e["discrepancias"] = diferencias
-                e["citas"] = [dict(id=k, **f) for paso in e["pasos"]
-                              if paso["solicitud"]["referencia"] in e["referencias"]
-                              for k, f in paso["datos"].get("DOC", {}).get("fragmentos", {}).items()]
+                e["citas"] = resguardo.citas_publicas(e)
+                yield e
+                return
+            if not resguardo.reutilizable(e):
+                e["guardado"] = False
                 yield e
                 return
             supuestos, referencias = [], []
@@ -275,6 +286,8 @@ def transmitir(db, panel_fn, b, usuario, autorizar):
         for e in ejecutar(db, panel_fn, b, usuario, autorizar):
             yield (json.dumps(e,ensure_ascii=False)+"\n").encode()
         return
+    except PermissionError:
+        error = dict(tipo="error",codigo=403,error="Una consulta excede el alcance autorizado.")
     except controller.Conflicto:
         error = dict(tipo="error",codigo=409,error="Cambió la versión del cierre.")
     except ValueError as exc:

@@ -3,6 +3,7 @@ import json
 import re
 
 import contrato_escenario
+import resguardo
 
 
 ALCANCE = """Llama exactamente una vez a delimitar_escenarios para planificar el último mensaje.
@@ -60,7 +61,7 @@ def esquema(catalogo):
 
 def publico(valor, limite):
     return (isinstance(valor, str) and 0 < len(valor) <= limite and valor.strip() and
-            valor.isprintable() and not re.search(r"<|>|\b(?:reasoning|analysis|bearer|api_key)\b", valor, re.I))
+            valor.isprintable() and not resguardo.reservado(valor) and not re.search(r"<|>|\b(?:reasoning|analysis|bearer|api_key)\b", valor, re.I))
 
 
 def interpretar(respuesta, catalogo):
@@ -68,6 +69,7 @@ def interpretar(respuesta, catalogo):
     if len(llamadas) != 1 or llamadas[0]["function"]["name"] != "delimitar_escenarios":
         raise ValueError("Falta delimitar los escenarios de la consulta.")
     args = json.loads(llamadas[0]["function"]["arguments"])
+    resguardo.exigir_publico(args)
     campos = {"personas", "metas", "aclaracion"}
     if contrato_escenario.habilitado(catalogo):
         campos.update(contrato_escenario.ESQUEMA)

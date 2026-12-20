@@ -3,6 +3,7 @@ import bloqueos
 import consulta_grail
 import fuentes_demo
 import observabilidad
+import resguardo
 from harness import Herramienta
 
 
@@ -29,7 +30,7 @@ def herramienta(leer, revisar, *, alias=()):
         except ValueError:
             raise bloqueos.FiltroInvalido("Filtros de memoria inválidos.") from None
         revisar()
-        return datos
+        return resguardo.grail(datos)
 
     contrato = Herramienta(
         "Busca antecedentes verificados. Sin filtros devuelve eventos recientes. Combina entidad y texto "

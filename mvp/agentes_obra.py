@@ -8,6 +8,7 @@ import uuid
 
 import sugerencias
 import archivo
+import resguardo
 import evidencia_obra
 import documentos
 import decisiones
@@ -162,6 +163,7 @@ def guardar(con,b,u,p,registros,doc=None):
     if accion=="acta":
         corte = date.fromisoformat(cadena(b.get("corte"),10,10)).isoformat()
         fragmentos = doc["fragmentos"]
+        resguardo.exigir_publico((fragmentos,b["archivo"]["nombre"]))
         huella = hashlib.sha256(json.dumps(fragmentos).encode()).hexdigest()
         vigentes = evidencia_obra.vigentes(registros)
         sustituye = b.get("sustituye")
@@ -391,7 +393,7 @@ def consultar(b,v,revisar,sid):
         "Resumen de actas, discrepancias y alertas de la partida seleccionada.",{},(),memoria,"MEM")
     historial = []
     for t in v["chat"][-4:]:
-        if (t.get("nativo") and t["revision"] == v["revision"] and t["cursor"] == v["cursor"]
+        if (t.get("nativo") and resguardo.reutilizable(t) and t["revision"] == v["revision"] and t["cursor"] == v["cursor"]
                 and t["proveedor"] == proveedor):
             historial.extend([dict(role="user",content=t["pregunta"]),
                               dict(role="assistant",content=t["conclusion"])])

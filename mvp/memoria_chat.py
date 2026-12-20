@@ -3,7 +3,7 @@ from contextlib import closing, contextmanager
 import json
 import os
 from pathlib import Path
-import re
+import resguardo
 import sqlite3
 from uuid import UUID
 
@@ -12,18 +12,6 @@ TURNOS_HILO = 20
 TURNOS_CUENTA = 200
 CARACTERES_CONTEXTO = 24000
 _AMBITO = "usuario=? AND obra=? AND ensayo=? AND version=? AND hilo=?"
-
-# Defensa adicional sobre los únicos campos públicos que se admite persistir.
-# El llamador excluye por completo adjuntos, trazas y razonamiento del modelo.
-_PRIVADO = re.compile(
-    r"\bBearer\s+\S+|\bsk-[A-Za-z0-9_-]{12,}|[?&](?:code|token|key)="
-    r"|\b(?:authorization|password|contrase[ñn]a|api[_-]?key|access_token|"
-    r"refresh_token|deepseek_key|openai_api_key|reasoning_content|reasoning|"
-    r"texto_adjunto|contenido_adjunto)\b['\"]?\s*[:=]"
-    r"|</?(?:think|thinking|analysis|reasoning|adjunto)\b|data:[^\s,]*;base64,",
-    re.IGNORECASE,
-)
-
 
 def _ambito(usuario, obra, ensayo, version, hilo):
     if (any(type(n) is not int or not 0 <= n < 2**63 for n in (usuario, obra, ensayo, version))
@@ -66,7 +54,7 @@ def _conexion(db, crear=False):
 
 def _texto(valor, maximo):
     return (isinstance(valor, str) and 0 < len(valor) <= maximo and valor.strip()
-            and "\x00" not in valor and not _PRIVADO.search(valor))
+            and "\x00" not in valor and not resguardo.reservado(valor))
 
 
 def _contexto(respuesta, supuestos, referencias):
@@ -113,6 +101,8 @@ def leer(db, *, usuario, obra, ensayo, version, hilo, ultimos_supuestos=None):
                                 WHERE {_AMBITO} ORDER BY id DESC LIMIT ?""", (*clave, TURNOS_HILO))
         for pregunta, respuesta, supuestos, referencias in filas:
             contenido = _contexto(respuesta, json.loads(supuestos), json.loads(referencias))
+            if resguardo.reservado((pregunta, contenido)):
+                continue
             libre -= len(pregunta) + len(contenido)
             if libre < 0:
                 break
