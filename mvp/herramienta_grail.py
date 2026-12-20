@@ -1,6 +1,7 @@
 """Catálogo común. El modelo solo elige filtros y, en cartera, un alias del informe."""
 import consulta_grail
 import fuentes_demo
+import observabilidad
 from harness import Herramienta
 
 
@@ -17,6 +18,7 @@ def herramienta(leer, revisar, *, alias=()):
         parametros["fuente"] = dict(type="string", enum=list(alias),
                                     description="Alias de obra de consultar_evidencia en este informe.")
 
+    @observabilidad.consulta
     def buscar(**filtros):
         if not contrato.validar(filtros):
             raise ValueError("Filtros de memoria fuera del catálogo.")

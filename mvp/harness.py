@@ -13,6 +13,7 @@ import contrato_escenario
 import fidelidad
 import afirmaciones
 import suficiencia
+import observabilidad
 
 
 @dataclass(frozen=True)
@@ -117,6 +118,7 @@ class _FinDePresupuesto(Exception):
     pass
 
 
+@observabilidad.registrar
 def investigar(pregunta, historial, catalogo, vigente, **opciones):
     try:
         yield from _investigar(pregunta, historial, catalogo, vigente, **opciones)

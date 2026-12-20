@@ -12,6 +12,7 @@ import uuid
 
 import consulta_grail
 import indice_grail
+import observabilidad
 import instalacion
 from verificacion_grail import registrar
 
@@ -169,6 +170,7 @@ def _recuperar(ruta, refs, version, entidad, consulta, limite, explorar):
                     json.dumps(f, ensure_ascii=False) for _,f in seleccion[:6]),
                 truncado=len(seleccion)>6)))
     candidatos.sort(key=lambda x: -x[0])
+    observabilidad.linea_base(candidatos)
     return [x[1] for x in candidatos[:limite]]
 
 
