@@ -9,9 +9,9 @@ from contextlib import closing, contextmanager
 from itertools import groupby
 from unittest.mock import patch
 
+import escenario
 import gateway
 import harness
-import escenario
 
 
 class Pausa(Exception):
@@ -43,7 +43,9 @@ def abrir(carpeta, manifiesto, reanudar):
                 raise Pausa("La versión, el perfil, los casos o las fuentes del lote no coinciden.")
             elif not reanudar:
                 raise Pausa("El lote ya existe. Usa --reanudar o elige otro directorio.")
-            db.execute("UPDATE intentos SET estado='pendiente', causa='interrumpido' WHERE estado='en_curso'")
+            db.execute(
+                "UPDATE intentos SET estado='pendiente', causa='interrumpido' WHERE estado='en_curso'"
+            )
             yield db
 
 
@@ -60,11 +62,24 @@ def informe(carpeta):
     resueltos = [f for f in ultimos.values() if f["estado"] not in ("en_curso", "pendiente")]
     tiempos = sorted(f["ms"] for f in resueltos if f["llamadas"] and f["ms"] is not None)
     pendiente = manifiesto["cantidad"] - len(resueltos)
-    return dict(**manifiesto, pendientes=pendiente, intentos=filas,
-                llamadas=sum(f["llamadas"] for f in filas),
-                espera_ms=sum(f["espera_ms"] for f in filas),
-                mediana_ms=statistics.median(tiempos) if tiempos else None,
-                p95_ms=tiempos[math.ceil(.95 * len(tiempos)) - 1] if tiempos else None)
+    proveedor = "sin_comprobar"
+    for fila in filas:
+        if fila["comprobaciones"]:
+            proveedor = fila["comprobaciones"][-1]
+        if fila["estado"] == "pendiente" and fila["causa"] != "presupuesto":
+            proveedor = fila["causa"]
+        elif fila["llamadas"] and fila["estado"] not in ("pendiente", "en_curso"):
+            proveedor = "respondio"
+    return dict(
+        **manifiesto,
+        pendientes=pendiente,
+        ultimo_estado_proveedor=proveedor,
+        intentos=filas,
+        llamadas=sum(f["llamadas"] for f in filas),
+        espera_ms=sum(f["espera_ms"] for f in filas),
+        mediana_ms=statistics.median(tiempos) if tiempos else None,
+        p95_ms=tiempos[math.ceil(0.95 * len(tiempos)) - 1] if tiempos else None,
+    )
 
 
 def causa(exc):
@@ -92,14 +107,17 @@ class Serie:
         for c in casos:
             fila = self.db.execute(
                 "SELECT intento,estado FROM intentos WHERE id=? AND fase=? ORDER BY intento DESC LIMIT 1",
-                (c.id, c.fase)).fetchone()
+                (c.id, c.fase),
+            ).fetchone()
             if not fila or fila[1] == "pendiente":
                 yield c, fila[0] + 1 if fila else 1
 
     def ejecutar(self, casos, datos):
         pendientes = list(self.pendientes(casos))
-        with (patch.object(gateway, "_perfil", return_value=(self.perfil, self.clave)),
-              patch.object(gateway, "opciones", return_value=[{"id": "deepseek"}])):
+        with (
+            patch.object(gateway, "_perfil", return_value=(self.perfil, self.clave)),
+            patch.object(gateway, "opciones", return_value=[{"id": "deepseek"}]),
+        ):
             for k, grupo in groupby(pendientes, key=lambda par: (par[0].obra, par[0].fase)):
                 if not self.restantes:
                     raise Pausa("Presupuesto alcanzado.")
@@ -110,8 +128,10 @@ class Serie:
                         self.intento(caso, numero, consultar)
 
     def actualizar(self, asignacion, *valores):
-        self.db.execute(f"UPDATE intentos SET {asignacion} WHERE id=? AND fase=? AND intento=?",
-                        (*valores, *self.actual))
+        self.db.execute(
+            f"UPDATE intentos SET {asignacion} WHERE id=? AND fase=? AND intento=?",
+            (*valores, *self.actual),
+        )
 
     def avisar(self, estado):
         codigo, fase, intento = self.actual
@@ -157,6 +177,9 @@ class Serie:
         self.actualizar("llamadas=llamadas+1")
         try:
             respuesta = self.enviar(*args)
+        except (ValueError, TypeError, AttributeError, RecursionError):
+            self.fallo = "respuesta_invalida"
+            raise gateway.NoDisponible("Respuesta del proveedor ilegible.") from None
         except gateway.NoDisponible as exc:
             self.fallo = causa(exc)
             self.rechazos += 1
@@ -176,6 +199,8 @@ class Serie:
         with patch.object(gateway, "_enviar", self.solicitar):
             estado, motivo = medir(consultar, caso.pregunta)
         ms = round(1000 * (time.monotonic() - inicio))
+        if estado == "pendiente" and not self.fallo:
+            self.fallo = motivo
         if self.fallo:
             estado, motivo = "pendiente", self.fallo
         self.actualizar("estado=?, causa=?, ms=?", estado, motivo, ms)
@@ -205,6 +230,10 @@ def medir(consultar, pregunta):
             resultado = consultar(pregunta)
         except gateway.NoDisponible as exc:
             return "pendiente", causa(exc)
+        except PermissionError:
+            # El aislamiento tras una lectura documental puede rechazar una acción del modelo.
+            # No repetir ni cambiar el alcance. El siguiente caso tiene un contexto independiente.
+            return "error", "fuera_de_alcance"
         except ValueError:
             return "error", fase
     motivo = resultado.get("parcial")

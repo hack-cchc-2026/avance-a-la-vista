@@ -4,9 +4,9 @@ import argparse
 import hashlib
 import json
 import os
-from pathlib import Path
 import sqlite3
 import sys
+from pathlib import Path
 
 RAIZ = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(RAIZ / "mvp"))
@@ -24,8 +24,11 @@ def main(argv=None):
     p.add_argument("--lote", required=True, type=Path, help="Directorio privado de este ensayo.")
     modo = p.add_mutually_exclusive_group(required=True)
     modo.add_argument("--estado", action="store_true", help="Consultar el registro local sin llamadas.")
-    modo.add_argument("--proveedor-real", action="store_true",
-                      help="Autoriza el envío de preguntas y fragmentos sintéticos al modelo configurado.")
+    modo.add_argument(
+        "--proveedor-real",
+        action="store_true",
+        help="Autoriza el envío de preguntas y fragmentos sintéticos al modelo configurado.",
+    )
     p.add_argument("--max-llamadas", type=int, help="Tope de POST para esta invocación, incluidos fallos.")
     p.add_argument("--entrega", type=Path, help="Carpeta sintética con obras y evaluacion.")
     p.add_argument("--id", action="append", help="ID de control, se puede repetir con otros ID.")
@@ -38,12 +41,22 @@ def main(argv=None):
             os.environ.setdefault("OBRA_DB", str(RAIZ / ".local" / "ensayos.sqlite3"))
             perfil, clave = gateway._perfil("deepseek")
             modelo = perfil["modelo"]
-            if not consistencia.modelo_publico(modelo) or (clave and clave in modelo) or not despliegue.COMMIT:
+            if (
+                not consistencia.modelo_publico(modelo)
+                or (clave and clave in modelo)
+                or not despliegue.COMMIT
+            ):
                 raise ValueError
             casos, datos, huella = escenario.leer(a.entrega, a.id)
             destino = hashlib.sha256(perfil["base"].encode()).hexdigest()
-            manifiesto = dict(commit=despliegue.COMMIT, modelo=modelo, destino=destino,
-                              huella=huella, cantidad=len(casos), concurrencia=1)
+            manifiesto = {
+                "commit": despliegue.COMMIT,
+                "modelo": modelo,
+                "destino": destino,
+                "huella": huella,
+                "cantidad": len(casos),
+                "concurrencia": 1,
+            }
             print(f"Proveedor real · {modelo} · {len(casos)} preguntas en serie", file=sys.stderr)
             with lote.abrir(a.lote, manifiesto, a.reanudar) as db:
                 serie = lote.Serie(db, perfil, clave, a.max_llamadas, lambda s: print(s, file=sys.stderr))
