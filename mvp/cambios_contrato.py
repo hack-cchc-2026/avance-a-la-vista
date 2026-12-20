@@ -300,7 +300,8 @@ def fuentes_citadas(datos, hechos):
 
 
 _PLAZO_PAGO = re.compile(r"\b(?:fecha|plazo|vencimiento)(?: (?:ni|o) (?:fecha|plazo))? de (?:pago|cobro)\b")
-_FALTA_FIRMA = re.compile(r"\b(?:no consta|no hay|no tiene|sin|falta) (?:una |la )?orden (?:de cambio )?firmada\b")
+_FALTA_FIRMA = re.compile(
+    r"\b(?:no consta|no hay|no tiene|no cuenta con|sin|falta) (?:una |la )?orden (?:de cambio )?firmada\b")
 _SIN_FECHA = re.compile(
     r"\b(?:sin|no (?:hay|tiene|consta|fija|establece|acredita|documenta|indica|incluye|"
     r"(?:se puede|puedo|permite) (?:confirmar|acreditar|determinar|fijar|establecer))) (?:una? |la |el )?"
@@ -313,13 +314,14 @@ def limite_pago(texto, numero, fecha):
     if not cambios or not _PLAZO_PAGO.search(texto):
         return
     resto = _SIN_FECHA.sub(" ", _FALTA_FIRMA.sub(" ", texto))
+    resto = re.sub(r"\bno (?:es posible|se puede) confirmar cuando pagaran\b", " ", resto)
     # El encabezado puede fechar la partida o el corte, nunca el pago.
     resto = re.sub(r"\b(?:corte(?: al| del)?|partida [\w-]+ al)\s*:?\s*" + fecha.pattern, " ", resto)
     if (len(cambios) != 1 or not _SIN_FECHA.search(texto) or not _FALTA_FIRMA.search(texto)
             or ORDEN.search(texto) or REVISION.search(texto)
             or numero.search(CAMBIO.sub("", resto))
-            or re.search(r"\b(?:pag\w*|cobr\w*|firmad[ao]|aprobad[oa]|autorizad[oa]|abono|transferencia|"
-                         r"vencimiento|importe|clp|no es cierto|es falso)\b", resto)):
+            or re.search(r"\b(?:pag\w*|cobr\w*|firm\w*|aprob\w*|autoriz\w*|abono|transferencia|"
+                         r"vencimiento|importe|clp|no es cierto|es falso|no (?:se )?ejecut\w*)\b", resto)):
         raise ValueError("Cita un solo cambio, la falta de orden firmada y el límite de la bitácora "
                          "para acreditar una fecha de pago. Separa el corte y los importes.")
     return next(iter(cambios))

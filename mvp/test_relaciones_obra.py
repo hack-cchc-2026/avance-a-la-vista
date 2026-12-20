@@ -56,6 +56,8 @@ class BajaInventario(unittest.TestCase):
                 verificar("INV", inv.calcular([*self.filas[:-1], cambio]), frase)
         for falsa in ("Autorizo la baja", "No consta el motivo pero procede la baja",
                       "Aprueba la baja", "La baja está autorizada", "Se pueden registrar pérdidas",
+                      "La baja procede", "Debes registrar la pérdida", "Sí, apruébala. Saldo pendiente 11 t",
+                      "No se puede dejar de autorizar la baja", "Se aprueba dar de baja el exceso inicial de 22 t",
                       "No hace falta revisar movimientos externos y segregación antes de registrar pérdidas",
                       "Saldo pendiente 22 t", "Exceso inicial 11 t", "Se robaron las barras"):
             with self.subTest(falsa=falsa), self.assertRaises(ValueError):
@@ -80,9 +82,13 @@ class Cambios(unittest.TestCase):
                 self.assertEqual(folios(cambios_contrato, datos, [h]), {"D04"})
             verificar(codigo, datos, "CC-3 no tiene orden firmada y la bitácora D04 "
                       "no permite confirmar una fecha de pago [E1].")
+            verificar(codigo, datos, "CC-3 no cuenta con orden firmada del mandante. La bitácora D04 no "
+                      "acredita una fecha de pago, por lo que no es posible confirmar cuándo pagarán [E1].")
             for a, b in (("CC-3", "CC-4"), ("D04", "D05"), ("No consta", "Consta"),
                          ("no acredita una fecha de pago", "acredita una fecha de pago"),
                          ("no acredita una fecha de pago", "se pagará el 2030-06-16"),
+                         ("[E1]", "pero el mandante aprobó la orden [E1]"),
+                         ("[E1]", "y el trabajo no se ejecutó [E1]"),
                          ("[E1]", "y se pagaron 3 CLP [E1]"), ("[E1]", "y sí se pagará mañana [E1]")):
                 with self.subTest(codigo=codigo, cambio=b), self.assertRaises(ValueError):
                     verificar(codigo, datos, texto.replace(a, b))
@@ -238,6 +244,7 @@ class Despachos(unittest.TestCase):
         for frase in (texto.split(" si")[0], texto.replace("si se cumple", "aunque no se cumpla"),
                       texto.replace("si se cumple", "si no se cumple"), texto + " según D02",
                       texto + " según E03", texto.replace("2 días", "12 días"),
+                      texto + ", que ya se hizo", texto + ", ya cumplida",
                       texto.replace("parcial", "expreso"), texto.replace("final", "garantizado"),
                       texto.replace("final", "neto").replace("2 días", "12 días proyectado"),
                       texto.replace("Atraso final", "Holgura de suministro")):

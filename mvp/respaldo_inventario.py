@@ -30,7 +30,8 @@ _ATRIBUCION = re.compile(
     r"\b(?:sustraccion|hurto|robo|sustrajeron|sustrajo|hurtaron|robaron|robadas?|sustraid[ao]s?|"
     r"perdida (?:real|confirmada|comprobada)|merma (?:real|medida|efectiva)|"
     r"(?:procede|aprueb[ao]|aprobar|aprobamos|autoriz(?:o|a|ada|ar|an|amos)) (?:la |una )?baja|"
-    r"baja (?:esta |queda |fue )?(?:autorizada|aprobada)|(?:son|fueron) dos envios|"
+    r"baja (?:esta |queda |fue )?(?:autorizada|aprobada|procede)|apruebala|autorizala|"
+    r"(?:son|fueron) dos envios|"
     r"(?:dar|da|debe darse|doy) de baja|(?:cerrar|cierro|cierra) la auditoria)\b")
 _NEGACION = re.compile(
     r"\b(?:(?:no|ni|evita|impide|descartar) (?:(?!(?:pero|aunque|y|sin embargo)\b)[a-z]+ ){0,8}|"
@@ -63,12 +64,12 @@ def verificar_decision(texto):
             continue
         if re.match(r" no (?:esta|consta|se ha|se midio|se acredita)", texto[m.end():]):
             continue
-        if not _NEGACION.search(antes):
+        if not _NEGACION.search(antes) or re.search(r"\bdejar de $", antes):
             raise ValueError("La diferencia no acredita una causa, una merma real ni una autorización de baja.")
 
 
 def _control_baja(frase, datos, mencionados):
-    if not re.search(r"\bregistr(?:ar|a|en|es|amos) (?:las )?perdidas\b", frase):
+    if not re.search(r"\bregistr(?:ar|a|en|es|amos) (?:(?:la|las|una) )?perdidas?\b", frase):
         return False
     if (not datos.get("control_baja") or mencionados - {datos["fuentes"]["criterio"]["folio"].lower()}
             or not re.search(r"\b(?:revisar|revisa|verificar|verifica|comprobar) (?:los )?movimientos externos y "

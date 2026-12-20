@@ -585,7 +585,7 @@ def asociar(texto, evidencias, cifras):
             partida = evidencias[refs[0]]["datos"].get("partida", "").upper()
             if set(re.findall(r"(?i:partida)\s+([A-Z][A-Z0-9-]+)\b", bloque)) - {partida}:
                 raise ValueError("La partida indicada no corresponde a la conciliación.")
-        if len(refs) == 1 and codigo == "GRAIL":
+        if len(refs) == 1 and evidencias[refs[0]].get("codigo") == "GRAIL":
             # Antes de buscar cantidades, resolver el identificador en el
             # encabezado y el alcance de la misma bitácora de Terreno.
             cambio = cambios_contrato.limite_pago(normalizar(bloque), NUMERO, FECHA)

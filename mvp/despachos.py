@@ -353,7 +353,8 @@ def validar(texto, datos):
                         or not re.search(r"\bparcial\b", texto)
                         or not CONDICION_PARCIAL.search(texto)
                         or re.search(r"\b(?:no|sin|holgura|desfase|expreso|espera|sustitucion|reemplazo|"
-                                     r"confirmad[ao]|asegurad[ao])\b", texto)
+                                     r"confirmad[ao]|asegurad[ao]|cumplid[ao]|recibid[ao]|"
+                                     r"se (?:hizo|cumplio|recibio|realizo))\b", texto)
                         or len(re.findall(patron, texto)) != 1):
                     raise ValueError("Cita solo el atraso del parcial en días, condicionado a la segunda entrega.")
                 campo = "atraso_parcial_dias"
