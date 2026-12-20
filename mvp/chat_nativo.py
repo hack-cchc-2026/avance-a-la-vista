@@ -226,6 +226,11 @@ def capacidades(db, panel, recuerdos, anterior, vigente=lambda: None, *, pregunt
                              {}, (), cierre, "C01"),
         "buscar_grail": herramienta_grail.demo(db, panel, vigente),
         "simular_dotacion": Herramienta("Simula una cuadrilla en P165, la partida con ofertas en esta demo. "
+            "Al comparar dotaciones, si se pide el costo de cada opción sin especificar concepto, "
+            "desglosa refuerzo y extensión sin pedir aclaración. Planifica una sola meta por indicador "
+            "común a todas las dotaciones, incluidos refuerzo y extension. Cita los importes por "
+            "alternativa, incluso si valen cero. "
+            "Respeta un concepto explícito. El costo total de la obra corresponde a costo. "
             "Repite para cada alternativa. El alza porcentual se aplica a materiales pendientes de la obra "
             "salvo que se especifique P165. Una simulación no confirma disponibilidad ni suministro. "
             "El plan define el alza y el alcance. Para retirar el alza, declara cero en el plan. "

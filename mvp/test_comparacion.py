@@ -1,4 +1,5 @@
 """Regresiones de CPM, cotizaciones, supuestos y cobertura de las alternativas."""
+import json
 import unittest
 from unittest.mock import patch
 from uuid import uuid4
@@ -25,6 +26,36 @@ class Comparacion(unittest.TestCase):
         self.assertEqual((a["sobrecosto"],a["utilidad"],b["utilidad"]),(31147465,12778961,13578961))
         self.assertEqual((b["neto"],b["entrega"]),(800000,"2030-08-31"))
         self.assertEqual(antes,self.app.req("estado"))
+
+    def test_costo_por_opcion_desglosa_refuerzo_y_extension_sin_aclaracion(self):
+        self.app.accion("dotacion", personas=12)
+        pregunta = "Compara 6, 8 y 12 personas en P165: utilidad, entrega y costo de cada opcion"
+        personas = [6, 8, 12]
+        metas = [dict(objetivo=campo, partida="P165", herramientas=["simular_dotacion"], indicador=campo)
+                 for campo in ("utilidad", "entrega", "refuerzo", "extension")]
+        plan = llamadas(peticion("p", "delimitar_escenarios", personas=personas, metas=metas))
+        acciones = llamadas(*(peticion(str(n), "simular_dotacion", personas=n) for n in personas))
+        texto = (
+            "6 personas, utilidad CLP 43046426, entrega 2030-09-08, refuerzo CLP 0, costo de extensión CLP 3600000 [E1].\n"
+            "8 personas, utilidad CLP 43926426, entrega 2030-09-04, refuerzo CLP 920000, costo de extensión CLP 1800000 [E2].\n"
+            "12 personas, utilidad CLP 44726426, entrega 2030-08-31, refuerzo CLP 1920000, costo de extensión CLP 0 [E3]."
+        )
+        with patch.object(gateway, "turno", side_effect=[plan, conforme(4), acciones, fin(texto)]) as modelo:
+            r = enviar(self.app, pregunta)
+        # La misma definición debe llegar a planificación, auditoría independiente y ejecución.
+        guia = modelo.call_args_list[0].args[1][0]["content"]
+        auditor = json.loads(modelo.call_args_list[1].args[1][-1]["content"])
+        herramientas = modelo.call_args_list[2].args[2]
+        simulador = next(h["function"] for h in herramientas if h["function"]["name"] == "simular_dotacion")
+        for instrucciones in (guia, auditor["fuentes"]["simular_dotacion"], simulador["description"]):
+            self.assertIn("refuerzo y extensión", instrucciones)
+        self.assertFalse(r.get("parcial"))
+        self.assertFalse(r["aclaracion"])
+        self.assertEqual(r["cobertura"], personas)
+        self.assertEqual(r["texto"], texto)
+        self.assertEqual([m["estado"] for m in r["suficiencia"]], ["confirmada"] * 4)
+        for meta in r["suficiencia"]:
+            self.assertEqual(meta["referencias"], ["E1", "E2", "E3"])
 
     def test_sin_clasificacion_por_texto(self):
         for respuesta in (fin("[8,12]"),fin('{"consultar":["S05"]}'),alcance(True),alcance(8.1),
