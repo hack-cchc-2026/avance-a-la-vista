@@ -78,6 +78,14 @@ class Chat(unittest.TestCase):
                 self.assertIn(f"${datos[campo]:,}".replace(",", "."), linea)
         self.assertNotIn("99999", r["texto"])
 
+    def test_proveedor_falla_al_corregir_una_cita(self):
+        with patch.object(gateway, "turno", side_effect=[
+                alcance(6), conforme(), simulacion(6), fin("6 personas [E8]"), gateway.NoDisponible()]):
+            r = enviar(self.app, "¿Qué pasa con 6 personas?")
+        self.assertEqual(r["parcial"], "proveedor")
+        self.assertIn("6 personas", r["texto"])
+        self.assertEqual(r["referencias"], ["E1"])
+
     def test_plan_agregado_con_fuente_inexistente(self):
         with patch.object(gateway, "turno", return_value=alcance(fuente="fuera_del_catalogo")) as modelo:
             r = enviar(self.app, "¿Cuáles son las 3 partidas con mayor sobrecosto?")

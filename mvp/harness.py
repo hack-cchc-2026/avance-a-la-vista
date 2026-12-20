@@ -595,7 +595,9 @@ def _investigar(pregunta, historial, catalogo, vigente, *, proveedor="deepseek",
                                        registro=registro, timeout=min(25, control()))
         except gateway.NoDisponible as exc:
             yield proveedor_interrumpido(exc)
-            if metas and pasos and isinstance(exc, gateway.InterrupcionProveedor):
+            if metas and pasos and (isinstance(exc, gateway.InterrupcionProveedor)
+                                    or (objetivos and "leer_adjunto" not in catalogo
+                                        and suficiencia.simulaciones(pasos, objetivos))):
                 yield parcial("proveedor")
                 return
             raise ValueError("El proveedor no completó el turno con herramientas. No se emitió un análisis.") from None
