@@ -106,6 +106,31 @@ def reutilizable(turno):
     )
 
 
+def _identificar_hechos(resultado):
+    """Fijar la procedencia en el servidor antes de retirar las páginas de la traza."""
+    for paso in resultado.get("pasos", []):
+        doc = paso["datos"].get("DOC", {})
+        grail = paso["datos"].get("GRAIL", {})
+        for hecho in paso.get("hechos", []):
+            ruta = hecho.get("ruta", "")
+            if doc:
+                origen = doc.get("origen", "adjunto temporal")
+                if m := re.match(r"^/fragmentos/(F\d+)/", ruta):
+                    fila = doc["fragmentos"].get(m[1])
+                    if fila:
+                        origen = f"{m[1]} · {fila['origen']}"
+                hecho.update(origen=origen, confianza=doc.get("confianza", "declaración sin contrastar"))
+            elif grail and (m := re.match(r"^/evidencias/(\d+)/", ruta)):
+                filas = grail.get("evidencias", [])
+                i = int(m[1])
+                if i < len(filas):
+                    fila = filas[i]
+                    origen = fila.get("fuente") or fila.get("id") or paso["solicitud"]["referencia"]
+                    hecho.update(origen=origen, confianza="antecedente documental")
+                    if fila.get("vigencia"):
+                        hecho["vigencia"] = fila["vigencia"]
+
+
 def aislar(investigar):
     """La lectura del documento no concede herramientas adicionales al plan auditado."""
 
@@ -148,6 +173,8 @@ def aislar(investigar):
             if e["tipo"] == "consulta" and leido:
                 # Todas las llamadas del lote inicial se decidieron antes de conocer el adjunto.
                 restringir = True
+            if e["tipo"] == "resultado":
+                _identificar_hechos(e)
             exigir_publico(e)
             yield e
 

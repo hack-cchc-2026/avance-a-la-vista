@@ -111,6 +111,9 @@ class Resguardo(unittest.TestCase):
         paso = eventos[-1]["pasos"][0]["datos"]["DOC"]
         self.assertEqual(paso["confianza"], "declaración sin contrastar")
         self.assertNotIn("fragmentos", paso)
+        hecho = eventos[-1]["pasos"][0]["hechos"][0]
+        self.assertEqual(hecho["origen"], "F1 · línea 1")
+        self.assertEqual(hecho["confianza"], "declaración sin contrastar")
         self.assertFalse(memoria_chat.leer(servicio.DB, usuario=1, obra=0, ensayo=1, version=1, hilo=hilo))
         app.accion("archivar", code=422, token=token, corte=CORTE)
         self.assertFalse(app.req("archivo")["documentos"])
@@ -130,6 +133,20 @@ class Resguardo(unittest.TestCase):
             enviar(app, "Contrastar con cierre", code=403, documento=token, compartir_texto=True)
             consultar.assert_not_called()
         self.assertEqual(app.req("estado")["version"], 1)
+
+    def test_documento_no_amplia_una_partida_ya_delimitada(self):
+        app = self.preparar(test_mvp.Pruebas)
+        token = app.req("chat/documentos", archivo=archivo("P165. Revisar el terreno."))["token"]
+        meta = dict(objetivo="Terreno", herramientas=["consultar_terreno"], partida="P165")
+        plan = [
+            llamadas(peticion("plan", "delimitar_escenarios", personas=[], metas=[meta])),
+            conforme(),
+            llamadas(peticion("a", "leer_adjunto")),
+            llamadas(peticion("b", "consultar_terreno", partida="P123")),
+        ]
+        with patch("gateway.turno", side_effect=plan), patch("chat_nativo.ficha_gemelo") as consultar:
+            enviar(app, "Contrasta P165 en terreno.", code=403, documento=token, compartir_texto=True)
+            consultar.assert_not_called()
 
     def test_indices_y_permisos_no_proceden_de_la_extraccion(self):
         app = self.preparar(test_mvp.Pruebas)
@@ -197,6 +214,17 @@ class Resguardo(unittest.TestCase):
         self.assertEqual(r["estado"], "parcial")
         self.assertTrue(r["filtrado"])
         self.assertEqual(r["evidencias"], [dict(id="X", personas=8, confianza="antecedente documental")])
+
+    def test_campo_grail_conserva_procedencia_y_vigencia(self):
+        dato = dict(id="A1", fuente="eventos:123", personas=8, vigencia="revision_actual")
+        h = herramienta_grail.herramienta(lambda: dict(estado="verificada", evidencias=[dato]), lambda: None)
+        respuestas = [llamadas(peticion("g", "buscar_grail")), fin("8 personas [E1].")]
+        with patch("gateway.turno", side_effect=respuestas):
+            eventos = list(harness.investigar("Revisa el personal.", [], {"buscar_grail": h}, lambda: None))
+        hecho = eventos[-1]["pasos"][0]["hechos"][0]
+        self.assertEqual(hecho["origen"], "eventos:123")
+        self.assertEqual(hecho["confianza"], "antecedente documental")
+        self.assertEqual(hecho["vigencia"], "revision_actual")
 
     def test_repetir_la_proyeccion_conserva_la_limitacion_por_privacidad(self):
         h = herramienta_grail.herramienta(
