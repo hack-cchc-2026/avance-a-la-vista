@@ -243,6 +243,15 @@ def extraer(dato, ruta="", partida="", corte="", u="", historico=False, campo=""
             return
         if dato.get("tipo") == "conciliacion_pago":
             if dato.get("estado") == "conciliado":
+                if 0 < dato["pagado_clp"] < dato["aceptado_clp"]:
+                    yield Hecho(ruta + "/pagado_clp", dato["partida"], "pago_parcial", "parcial",
+                                "", dato["corte"], "conciliado", False, orden=dato["solicitud"],
+                                relacion="pago_parcial", folio=dato["fuentes"]["abono"]["folio"])
+                if dato.get("sin_transferencia"):
+                    origen = dato["fuentes"]["sin_transferencia"]
+                    yield Hecho(ruta + "/sin_transferencia", dato["partida"], "sin_transferencia",
+                                "sin_transferencia", "", origen["corte"], "vigente", False,
+                                orden=dato["solicitud"], relacion="sin_transferencia", folio=origen["folio"])
                 for indicador, rol in estado_pago.INDICADORES.items():
                     fuente = dato["fuentes"][rol]
                     u = "clp/" + unidad(dato["unidad"]) if indicador == "precio_unitario_clp" else medida(indicador, dato["unidad"])
@@ -268,6 +277,9 @@ def extraer(dato, ruta="", partida="", corte="", u="", historico=False, campo=""
             situacion = dato["estado"]
         acta = dato.get("tipo") == "acta" and str(fuente).startswith("memoria_obra:")
         if acta:
+            if cantidad := avance_obra.en_taller(dato):
+                yield Hecho(ruta + "/contenido", partida, "en_taller", str(cantidad), "punto",
+                            dato["fecha_hecho"], "vigente", False, relacion="en_taller", folio=dato["folio"])
             if cambio := cambios_contrato.bitacora_sin_orden(dato):
                 yield Hecho(ruta + "/contenido", partida, "sin_orden_firmada", dato["folio"], "",
                             dato["fecha_hecho"], "sin_firma", False, orden=cambio,
@@ -472,7 +484,8 @@ def _texto_con_revision(texto, revision):
     def comprobar(m):
         if type(revision) is not int or m[1] != str(revision):
             raise ValueError("La revisión debe coincidir con la de la fuente citada.")
-        if not re.match(r"[ \t]*(?:$|\n|[.:;,](?!\d)|[)·]|(?:de la (?:obra|partida)|del (?:acta|corte))\b)",
+        if not re.match(r"[ \t]*(?:$|\n|[.:;,](?!\d)|[)·]|al (?=\d{4}-\d{2}-\d{2}\b)|"
+                        r"(?:de la (?:obra|partida)|del (?:acta|corte))\b)",
                         texto[m.end():], re.I):
             raise ValueError("Separa la revisión de la cifra y de su unidad.")
         return "revision"
@@ -719,6 +732,9 @@ def asociar(texto, evidencias, cifras):
                                and not evidencias[k]["datos"].get("filtrado")
                                and evidencias[k]["datos"].get("estado") == "verificada"]
                 normal = respaldo_laboratorio.comprobar(normal, autorizadas, vincular)
+                # El modelo puede escribir «Folio …» como segunda oración del mismo bloque citado.
+                folios = {s.upper() for s in _FOLIO_ACTA.findall(bloque)}
+                normal = avance_obra.comprobar_taller(normal, autorizadas, folios, vincular)
             if ordenes and len(ordenes_acta) == 1 and not NUMERO.search(normal):
                 k, h = ordenes_acta[0]
                 vincular([(k, replace(h, indicador="localizador_acta", valor=h.orden, unidad=""))],
@@ -813,7 +829,7 @@ def asociar(texto, evidencias, cifras):
                         or (concepto == "validado" and h.corte in cortes
                             and avance_corte.unidad_citada(normal[m.end():], h.unidad)))
                     and not FECHA.fullmatch(h.valor)
-                    and h.indicador not in ("registro_documental", "muestras_ensayadas", "sin_orden_firmada")
+                    and h.indicador not in ("registro_documental", "muestras_ensayadas", "sin_orden_firmada", "en_taller")
                     and (h.indicador != "subcontrato_clp" or campo == h.indicador)
                     and (
                         respaldo_bodega.cantidad_exacta(m[0], h.valor)

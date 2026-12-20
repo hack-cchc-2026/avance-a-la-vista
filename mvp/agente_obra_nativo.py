@@ -178,7 +178,8 @@ def capacidades(sid, oid, revision, *, texto_partida=None):
             "Consulta GRAIL y concilia el cobro vigente de una partida. Calcula cuánto presentar a jefatura "
             "(respaldado_clp) y el adelanto si se desembolsa todo (expuesto_clp) con aceptación acumulada ITO "
             "firmada, protocolo, contrato, abonos previos, solicitud y mandato. Distingue aceptación y transferencia. "
-            "Solo lectura. Indicadores: " + ", ".join(estado_pago.INDICADORES) + ".",
+            "Compara valorización aceptada, pagos efectivos y saldo en CLP. sin_transferencia solo consta "
+            "si lo acredita Tesorería. Solo lectura. Indicadores: " + ", ".join(estado_pago.INDICADORES) + ".",
             codigo, ("partida",), con_actas(estado_pago.conciliar), "EP")
         catalogo["comparar_despachos"] = Herramienta(
             despachos.DESCRIPCION, codigo, ("partida",), con_actas(despachos.comparar), "DS")
@@ -240,7 +241,8 @@ def capacidades(sid, oid, revision, *, texto_partida=None):
             grail, descripcion=grail.descripcion +
             " En modo document hay acceso a los fragmentos autorizados de la partida elegida. "
             "Indicador: subcontrato_clp, importe contratado en CLP. El verificador lo extrae del "
-            "contrato vigente si identifica el código, folio y monto en el mismo documento.")
+            "contrato vigente si identifica el código, folio y monto en el mismo documento. "
+            "Indicador en_taller en puntos si Terreno identifica el tramo sin montaje confirmado.")
     return catalogo, vigente
 
 

@@ -29,6 +29,7 @@ INDICADORES = {
     "entregas_observadas": "historial",
     "desfase_dias": "taller",
     "atraso_neto_dias": "ventana",
+    "atraso_expreso_dias": "expreso",
     "atraso_parcial_dias": "parcial",
     "holgura_suministro_dias": "ventana",
     "holgura_programa_dias": "programa",
@@ -43,7 +44,8 @@ DESCRIPCION = (
     "Compara despachos documentados y el hito de la orden de compra con la holgura de programa. "
     "Costos incrementales totales en CLP. Ahorro de sustituir frente a esperar y del parcial frente "
     "a sustituir. Incluye requisitos de reemplazo y confirmación escrita de la segunda entrega "
-    "en dos viajes, historial y atraso del plan parcial condicionado a la segunda entrega. Indicadores: "
+    "en dos viajes, historial y atrasos proyectados por alternativa. menor_costo compara las opciones "
+    "cotizadas al corte sin autorizar la compra. Indicadores: menor_costo, "
     + ", ".join(INDICADORES)
 )
 
@@ -103,7 +105,8 @@ def _leer(f):
         and precio
     ):
         yield "diario", precio
-    if rol == "transporte" and "recargo" in texto and precio is not None:
+    if (rol == "transporte" and "expreso" in asunto and "recargo" in texto and precio is not None
+            and re.search(r"\bsujet[oa] a disponibilidad de fabrica\b", texto)):
         for dias in medidas["atraso"]:
             yield "expreso", (precio, dias)
     if (
@@ -211,6 +214,8 @@ def comparar(p, actas):
         r["supuestos"]["sustitucion"] = "Sin atraso ni costo de cancelación."
         if "requisitos_sustitucion" in r:
             r["supuestos"]["sustitucion"] += " Verificar homologación, compatibilidad y cupo."
+    if "expreso" in datos:
+        r["atraso_expreso_dias"] = datos["expreso"][1]
     # El plazo técnico se puede verificar aunque falte la tarifa de extensión.
     if ({"oferta_parcial", "parcial"} <= datos.keys()
             and fuentes["parcial"]["corte"] >= fuentes["oferta_parcial"]["corte"]):
@@ -256,15 +261,26 @@ def comparar(p, actas):
         if (datos.get("vigencia", (None, False))[1] and "parcial_clp" in r
                 and fuentes["vigencia"]["corte"] >= fuentes["parcial"]["corte"]):
             r["pendiente"] = "Confirmación escrita de la segunda entrega."
+    # Comparar importes homogéneos. Una oferta sin evaluar o un empate
+    # impiden certificar una única alternativa de menor costo.
+    alternativas = ["espera", "expreso", "sustitucion"]
+    if "oferta_parcial" in datos:
+        alternativas.append("parcial")
+    if "requisitos_sustitucion" in r and all(k + "_clp" in r for k in alternativas):
+        alternativas.sort(key=lambda k: r[k + "_clp"])
+        if r[alternativas[0] + "_clp"] < r[alternativas[1] + "_clp"]:
+            r["menor_costo"] = alternativas[0]
     return r
 
 
-CONDICIONES = {"pendiente": ("vigencia",), "requisitos_sustitucion": ("homologacion", "controles")}
+CONDICIONES = {"pendiente": ("vigencia",), "requisitos_sustitucion": ("homologacion", "controles"),
+               "menor_costo": ("ventana", "diario", "compromiso", "taller", "expreso", "sustitucion", "cancelacion")}
 ORIGENES = {
     **CONDICIONES,
     "entregas_tardias": ("historial",), "entregas_observadas": ("historial",),
     "desfase_dias": ("compromiso", "taller"),
     "atraso_neto_dias": ("compromiso", "ventana", "taller"),
+    "atraso_expreso_dias": ("expreso",),
     "atraso_parcial_dias": ("parcial",),
     "holgura_suministro_dias": ("ventana",),
     "holgura_programa_dias": (),
@@ -280,7 +296,17 @@ ORIGENES = {
 def fuentes_citadas(datos, hechos):
     fuentes = datos.get("fuentes", {})
     claves = {clave for h in hechos or () for clave in ORIGENES.get(h["indicador"], ())}
+    if "parcial_clp" in datos and any(h["indicador"] == "menor_costo" for h in hechos or ()):
+        claves.update(ORIGENES["parcial_clp"])
     return [f for clave, f in fuentes.items() if clave in claves]
+
+
+_OPCIONES = {
+    "espera": r"\b(?:espera|esperar)\b",
+    "expreso": r"\bexpres[oa]\b",
+    "sustitucion": r"\b(?:sustitu\w*|reemplaz\w*)\b",
+    "parcial": r"\bparcial\b",
+}
 
 
 def validar(texto, datos):
@@ -289,7 +315,7 @@ def validar(texto, datos):
     if datos.get("estado") != "conciliado":
         raise ValueError("Falta la comparación de despachos vigente.")
     if re.search(
-        r"\b(?:garantizad[oa]|autoriza(?:d[oa])?|aprobad[oa]|homologad[oa]|"
+        r"\b(?:garantiza(?:n|d[oa])?|autoriza(?:d[oa])?|aprobad[oa]|homologad[oa]|"
         r"segunda entrega (?:ya |esta |fue )*confirmada|se confirmo|confirmacion escrita recibida|"
         r"(?:emite|emitan|puedes emitir|procede emitir|emitir ya) (?:la |una )?(?:nueva )?orden)\b",
         texto,
@@ -305,6 +331,12 @@ def validar(texto, datos):
     if set(fecha.findall(texto)) - {datos.get("corte")}:
         raise ValueError("Indica la fecha de corte del despacho.")
     texto = ORDEN.sub("suministro", fecha.sub("", texto))
+    opciones = {k for k, patron in _OPCIONES.items() if re.search(patron, texto)}
+    if re.search(r"\b(?:menor cost[oe]|mas (?:barat[oa]|economic[oa])|cost[oe] (?:minimo|mas bajo))\b", texto):
+        if (opciones != {datos.get("menor_costo")} or re.search(r"\b(?:no|sin comparar)\b", texto)
+                or ("parcial" in opciones and not CONDICION_PARCIAL.search(texto))):
+            raise ValueError("Cita una única alternativa de menor costo y revisa todas las ofertas vigentes.")
+        yield "menor_costo"
     if "segunda entrega" in texto and re.search(r"\b(?:escrita|por escrito)\b", texto):
         if "pendiente" not in datos:
             raise ValueError("No se ha documentado el estado de confirmación escrita.")
@@ -317,7 +349,8 @@ def validar(texto, datos):
         yield "pendiente"
     if all(p in texto for p in ("homologacion", "compatibilidad", "cupo")):
         if ("requisitos_sustitucion" not in datos
-                or not re.search(r"\b(?:previa|antes|requiere|verifica|verificar|exige|comprueba|comprobar)\b", texto)
+                or not re.search(r"\b(?:previa|antes|requiere|verifica\w*|exige|comprueba|comprobar|"
+                                 r"sujet[oa]|condicionad[oa]|validar)\b", texto)
                 or re.search(r"\b(?:no (?:se )?requiere|sin verificar|ya tiene|ya cuenta|confirmad[oa]s?|"
                              r"cumplid[oa]s?|verificad[oa]s?)\b", texto)):
             raise ValueError("Verifica los requisitos de la sustitución en la oferta y en el contrato.")
@@ -340,14 +373,15 @@ def validar(texto, datos):
             "Expresa el costo en CLP, el atraso o la holgura en días, una cifra por cita."
         )
     for valor in re.finditer(patron, texto):
-        opciones = {
-            "espera": "espera_clp",
-            "expres": "expreso_clp",
-            "sustitu": "sustitucion_clp",
-            "reemplazo": "sustitucion_clp",
-            "parcial": "parcial_clp",
-        }
         if valor[2] != "clp":
+            if "expreso" in opciones:
+                if (opciones != {"expreso"} or not re.search(r"\b(?:atraso|retraso|demora)\b", texto)
+                        or not re.search(r"\b(?:proyect\w*|estim\w*|preve|seria|sujet[oa]|condicional)\b", texto)
+                        or re.search(r"\b(?:sin|no|holgura|desfase|confirmad[oa]|efectivo|segunda entrega)\b", texto)
+                        or len(re.findall(patron, texto)) != 1 or datos.get("atraso_expreso_dias") != int(valor[1])):
+                    raise ValueError("Separa el atraso proyectado del expreso en días, sujeto a disponibilidad de fábrica.")
+                yield "atraso_expreso_dias"
+                continue
             if "parcial" in texto or "segunda entrega" in texto:
                 if (not re.search(r"\b(?:atraso|retraso|demora)\b", texto)
                         or not re.search(r"\bparcial\b", texto)
@@ -381,7 +415,7 @@ def validar(texto, datos):
                 )
             campo = "holgura_programa_dias" if programa else "holgura_suministro_dias"
         else:
-            campos = {v for k, v in opciones.items() if k in texto}
+            campos = {k + "_clp" for k in opciones}
             if not campos:
                 raise ValueError("Indica la alternativa del costo en CLP.")
             if "ahorr" in texto:

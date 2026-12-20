@@ -126,12 +126,12 @@ def verificar(texto, evidencias, vinculados=None):
         raise ValueError("Usa solo fechas ISO presentes en las fuentes citadas.")
     valores = set(cifras(origen))
     hechos = None
-    if re.search(r"\b\d+ muestras?\b", texto, re.I):
-        # Una cantidad en palabras solo sirve tras el cotejo del párrafo,
-        # folio y lote. No convertir en números todos los textos del índice.
+    if re.search(r"\b\d+ (?:muestras?|puntos?)\b", texto, re.I):
+        # Un recuento escrito en palabras o derivado de un intervalo solo
+        # sirve tras vincularlo con el párrafo concreto que lo acredita.
         hechos = afirmaciones.asociar(texto, evidencias, cifras)
         valores.update(Decimal(h["valor"]) for fila in hechos.values() for h in fila
-                       if h["indicador"] == "muestras_ensayadas")
+                       if h["indicador"] in ("muestras_ensayadas", "en_taller"))
     for token in CIFRA.findall(CITA.sub("", texto)):
         if not valores.intersection(cifras(token)):
             posibles = ["[E"+k+"]" for k, v in evidencias.items()
@@ -290,6 +290,9 @@ def _investigar(pregunta, historial, catalogo, vigente, *, proveedor="deepseek",
             "No confundas dotación del cálculo con disponibilidad confirmada. No autorices la decisión. "
             "No necesitas buscar actas para explicar los requisitos de aprobación. En esa evaluación usa hasta "
             "130 palabras, sin títulos ni costos accesorios. Incluye el recuento de respaldos confirmados y el estado de la promesa.")
+    # El planificador ve el catálogo completo. Durante la ejecución conservar
+    # las instrucciones de cita del plan y de cada herramienta adicional usada.
+    guias = {}
     if "simular_programa" in catalogo:
         mensajes[0]["content"] += (
             " Para un subcontrato consulta el contrato vía buscar_grail en modo document. "
@@ -298,11 +301,15 @@ def _investigar(pregunta, historial, catalogo, vigente, *, proveedor="deepseek",
             "concepto y un límite pequeño. Lee el contenido antes de concluir. Si solo recibes un título "
             "busca por folio o usa recuperar_con. Relee solo si falta un dato esencial en el resumen. "
             "Cita el folio literal junto a la referencia para abrir el párrafo. Separa documentos. "
+            "Para contrastar declaración e instalación, cita primero al emisor que explica la diferencia. "
+            "Si Terreno documenta un tramo en taller, cita juntos Terreno, puntos del tramo, taller, "
+            "falta de montaje confirmado y folio. Separa lo declarado y lo instalado con su cantidad y folio, "
+            "cada uno con una sola referencia de la herramienta del objetivo. "
             "Distingue lo que dice el registro, lo que falta y las hipótesis que propones revisar. "
             "No equipares el presupuesto al valor contratado. Usa solo los parámetros del programa "
             "del plan auditado. Si una hipótesis no está modelada pide los supuestos que faltan.")
     if "conciliar_inventario" in catalogo:
-        mensajes[0]["content"] += (
+        guias["conciliar_inventario"] = (
             " Para un balance de materiales utiliza conciliar_inventario. El desglose y los folios ya se muestran. "
             "Cita el dato solicitado con un concepto y una cifra por frase, con la unidad de partida o CLP. "
             "Distingue salida del patio, exceso inicial y saldo pendiente. Para decidir sobre traslados "
@@ -318,7 +325,7 @@ def _investigar(pregunta, historial, catalogo, vigente, *, proveedor="deepseek",
             "Para una baja separa la recomendación sin cifras, el exceso inicial, los ajustes y el saldo pendiente. "
             "Cita cada cantidad por separado. Si existe control_baja, cita también la revisión previa que exige.")
     if "conciliar_cambios" in catalogo:
-        mensajes[0]["content"] += (
+        guias["conciliar_cambios"] = (
             " Para cambios contractuales usa conciliar_cambios. Cita un importe en CLP por frase "
             "con uno de estos conceptos exactos: contrato original, costo inicial, utilidad inicial, "
             "costo de los cambios, ingreso adicional reconocido, sin cobertura, ingreso total, "
@@ -339,7 +346,7 @@ def _investigar(pregunta, historial, catalogo, vigente, *, proveedor="deepseek",
             "del documento para confirmar fecha de pago, sin añadir fechas ni importes. "
             "Si falta información, pídela sin estimar importes.")
     if "conciliar_retrabajo" in catalogo:
-        mensajes[0]["content"] += (
+        guias["conciliar_retrabajo"] = (
             " Cita por separado la superficie pendiente en m², la tarifa de reparación en CLP/m² "
             "y el costo previsto en CLP según lo solicitado. El presupuesto no acredita gasto incurrido.")
     if any(t in catalogo for t in ("conciliar_retrabajo", "conciliar_cambios", "comparar_despachos", "conciliar_estado_pago")):
@@ -347,8 +354,12 @@ def _investigar(pregunta, historial, catalogo, vigente, *, proveedor="deepseek",
             " Identifica la partida y el corte ISO de la conciliación. Incluye una cifra con su unidad "
             "solo para resultados cuantitativos. Para condiciones y relaciones evita cifras accesorias.")
     if "comparar_despachos" in catalogo:
-        mensajes[0]["content"] += (
+        guias["comparar_despachos"] = (
             " Para comparar despachos, cita cada alternativa con una sola cifra en CLP por frase [E1]. "
+            "Al priorizar por costo indica primero la alternativa de menor costo con sus condiciones. "
+            "Después cita los costos totales de las opciones cotizadas al corte en líneas separadas. "
+            "El atraso_expreso_dias es una proyección del expreso sujeta a disponibilidad de fábrica. "
+            "Cítala aparte del costo total expreso_clp, que incluye la extensión. "
             "Expresa ahorro_parcial_clp como ahorro del parcial frente a la sustitución si se cumple "
             "la segunda entrega. No lo confundas con recargos. "
             "Al preguntar por condiciones de varios viajes basta con el requisito documentado en pendiente. "
@@ -362,7 +373,7 @@ def _investigar(pregunta, historial, catalogo, vigente, *, proveedor="deepseek",
             "Explicita la condición de segunda entrega para el parcial y homologación para sustituir. "
             "El historial no acredita una probabilidad exacta. Aclara si la holgura es de suministro o programa.")
     if "conciliar_estado_pago" in catalogo:
-        mensajes[0]["content"] += (
+        guias["conciliar_estado_pago"] = (
             " Para estados de pago ejecuta conciliar_estado_pago. La conciliación ya muestra operaciones "
             "y folios en pantalla. Prioriza el dato pedido, sin repetir todo el cuadro. Explica qué se "
             "descuenta. Atribuye las cantidades aceptadas al acta ITO firmada y cita el protocolo "
@@ -370,6 +381,10 @@ def _investigar(pregunta, historial, catalogo, vigente, *, proveedor="deepseek",
             "según corresponda. Separa cada importe en su propia frase con un único concepto explícito "
             "(respaldado, expuesto, cobro, aceptado o pagado) e importe en CLP. Sin cálculos adicionales. "
             "Para el precio unitario usa CLP por unidad física de la partida. "
+            "Al contrastar aceptación y pago, responde si se cubrió el total y compara en CLP el aceptado, "
+            "el pagado y el saldo sin recomendar un desembolso. "
+            "Para indicar que no se ha transferido el nuevo monto, cita en una frase propia a Tesorería "
+            "solo si sin_transferencia es verdadero. Un saldo por sí solo no prueba un giro. "
             "Distingue protocolo de acta ITO firmada y respaldo de pago efectivo. Si falta un insumo, "
             "indica cuál, sin estimar. Recomienda qué elevar a revisión. Nunca apruebes ni ordenes un pago.")
     if "leer_adjunto" in catalogo:
@@ -456,6 +471,10 @@ def _investigar(pregunta, historial, catalogo, vigente, *, proveedor="deepseek",
                 "por cada opción admitida según sus supuestos. Identifica en dígitos cada cantidad "
                 "de personas y cita cada simulación al comparar. Si alguna no está admitida, "
                 "responde solo con una pregunta entre ¿ y ? sin citas ni afirmaciones.")
+    previstas = {t for meta in metas for t in meta["herramientas"]} if metas else catalogo
+    for nombre in list(guias):
+        if nombre in previstas:
+            mensajes[0]["content"] += guias.pop(nombre)
     borrador = ""
     obra_propia = bool(metas and "simular_dotacion" not in catalogo and "leer_adjunto" not in catalogo)
     cierre_orientado = False
@@ -733,6 +752,8 @@ def _investigar(pregunta, historial, catalogo, vigente, *, proveedor="deepseek",
                 mensajes.append(dict(role="tool", tool_call_id=llamada["id"],
                                      content=serializar(dict(bloqueo=aviso))))
                 continue
+            if nombre in guias:
+                mensajes[0] = dict(mensajes[0], content=mensajes[0]["content"] + guias.pop(nombre))
             if condiciones:
                 datos = condiciones.comprobar(datos, args["personas"])
             if not isinstance(datos, dict) or len(serializar(datos)) > 24000:

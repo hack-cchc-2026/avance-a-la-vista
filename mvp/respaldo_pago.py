@@ -19,8 +19,20 @@ _CONCEPTOS = {
 _ACCION = re.compile(r"\b(?:autorizo|autorizamos|apruebo|aprobo|aprobamos|aprueba|autoriza|paga|pague|desembolsa|"
                      r"transfiere|aprobad[oa]s?|autorizad[oa]s?|procede a pagar|puedes pagar|debes pagar)\b")
 _TRANSFERENCIA = re.compile(
-    r"\b(?:se transfirio|se ha transferido|(?:hubo|hay|se hizo|se registro) (?:un )?(?:nuevo abono|transferencia)"
-    r"|se pago todo|se pago el total|se ha pagado todo)\b")
+    r"\b(?:se (?:ha transferido|transfirio|ha abonado|abono)|(?:hubo|hay|se hizo|se registro) "
+    r"(?:un |una )?(?:nuevo abono|transferencia)|se (?:ha pagado|pago) (?:todo|el total|integramente)"
+    r"|(?:el |lo )?aceptado (?:ya )?(?:esta|fue|quedo) (?:totalmente )?pagado)\b")
+_SIN_GIRO = re.compile(
+    r"\b(?:no se (?:ha transferido|transfirio|ha abonado|abono) (?:el )?(?:nuevo )?(?:importe|monto|saldo|cobro)"
+    r"|no (?:hubo|hay|se registro|se ha (?:efectuado|realizado)) (?:un |una |la )?(?:nuevo abono|(?:nueva )?transferencia)"
+    r"|(?:importe|monto|saldo|cobro|giro)(?: (?:nuevo|recien respaldado))? (?:aun )?"
+    r"(?:no (?:se ha transferido|se transfirio|fue transferido)|sigue sin (?:efectuarse|transferirse))"
+    r"|sin (?:nueva )?transferencia)\b")
+_SALDO = re.compile(
+    r"\bsaldo (?:aceptado )?pendiente(?: de pago)?(?: de lo aceptado| del (?:monto|importe) aceptado)?\b")
+_PAGO_PARCIAL = re.compile(
+    r"\b(?:no se (?:ha pagado|pago) (?:todo|integramente) lo aceptado"
+    r"|lo aceptado (?:se ha pagado|esta pagado|esta cubierto) (?:solo )?parcialmente)\b")
 _FOLIO = re.compile(r"\b[a-z]{1,4}\d{2,}\b")
 _PAGO_COMPLETO = re.compile(
     r"\b(?:si (?:se )?(?:paga|desembolsa)|al (?:pagar|desembolsar))(?: integramente)? "
@@ -62,11 +74,20 @@ def indicadores(texto, datos, patron_numero, patron_fecha):
     texto = ACTA.sub("acta", texto)
     if "jefatura financiera" in texto and "jefatura_financiera" not in datos["fuentes"]:
         raise ValueError("Falta el mandato de jefatura financiera.")
-    for transferencia in _TRANSFERENCIA.finditer(texto):
-        if "sin_transferencia" not in datos["fuentes"] or not re.search(r"\bno $", texto[:transferencia.start()]):
-            raise ValueError("El respaldo no acredita una transferencia.")
     for frase in re.split(r"[;\n]|(?<=\.)\s+", texto):
         mencionados = set(_FOLIO.findall(frase)) & folios
+        if _PAGO_PARCIAL.search(frase):
+            if not 0 < datos["pagado_clp"] < datos["aceptado_clp"] or "no es cierto" in frase:
+                raise ValueError("Contrasta la cobertura con el acumulado aceptado y los pagos.")
+            frase = _PAGO_PARCIAL.sub(" ", frase)
+            yield "pago_parcial"
+        if _TRANSFERENCIA.search(_SIN_GIRO.sub(" ", frase)):
+            raise ValueError("El respaldo no acredita una transferencia. Separa el acumulado de un nuevo giro.")
+        if _SIN_GIRO.search(frase):
+            if (not datos.get("sin_transferencia") or re.search(r"\b(?:ito|contratista|no es cierto)\b", frase)
+                    or mencionados - {datos["fuentes"]["sin_transferencia"]["folio"].lower()}):
+                raise ValueError("Verifica la falta de transferencia en el último comprobante de Tesorería.")
+            yield "sin_transferencia"
         fechas = {f["corte"] for f in datos["fuentes"].values() if f["folio"].lower() in mencionados}
         if set(patron_fecha.findall(frase)) - (fechas or {datos["corte"]}):
             raise ValueError("Usa el corte de la conciliación o la fecha del folio citado.")
@@ -80,6 +101,7 @@ def indicadores(texto, datos, patron_numero, patron_fecha):
         if not re.fullmatch(rf"[−-]?\$?{ENTERO}", n):
             raise ValueError("Usa enteros sin decimales.")
         valor = int(n.replace(".", "").replace("$", "").replace("−", "-"))
+        frase = _SALDO.sub("saldo", frase)
         frase = _DESCUENTO.sub("", _PAGO_COMPLETO.sub("", frase.replace("sin respaldo", "expuesto")))
         campos = {k for k, patron in _CONCEPTOS.items() if re.search(rf"\b(?:{patron})\b", frase)}
         if not ("$" in n or re.search(r"\bclp\b", frase)):
@@ -91,6 +113,8 @@ def indicadores(texto, datos, patron_numero, patron_fecha):
                 or re.search(r"\bno (?:se pago|se ha pagado|esta[n]? respaldad[ao]s?|se aceptaron)\b", frase)):
             raise ValueError("Indica solo un concepto por importe, sin abreviar ni negar la cifra.")
         campo = campos.pop()
+        if campo == "pagado_clp" and re.search(r"\b(?:sin pagar|no se ha pagado|no pagad[ao]|no transferid[ao])\b", frase):
+            raise ValueError("Separa el acumulado pagado del importe pendiente.")
         if campo == "precio_unitario_clp" and not re.search(
                 rf"(?:/\s*|\bpor (?:cada )?){re.escape(normalizar(datos['unidad']))}\b", frase):
             raise ValueError("Indica el precio unitario en CLP por unidad física de la partida.")
