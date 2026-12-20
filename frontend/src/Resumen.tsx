@@ -10,6 +10,7 @@ import { respectoAlPlazo } from './Comparador'
 import { mensajeController, nombreDotacion, revision, sinRefuerzo } from './propuesta'
 
 type Props = {
+  panelVisible: string | undefined
   situarChat: React.RefCallback<HTMLDivElement>
   p: Panel
   comparar?: () => void
@@ -20,7 +21,7 @@ type Props = {
   ocupado: boolean
   ficha: () => void
 }
-function Indicadores({ p }: { p: Panel }) {
+function Indicadores({ p, panelVisible }: Pick<Props, 'p' | 'panelVisible'>) {
   const base = cierreVigente(p)
   const a = p.activo
   const conserva = Number.isFinite(a.conservada) && a.conservada >= 0 && a.conservada <= 100
@@ -35,7 +36,13 @@ function Indicadores({ p }: { p: Panel }) {
         <div>
           <span>{base ? 'Escenario por respaldar · ' + a.personas + ' personas' : 'Utilidad prevista'}</span>
           <strong className="importe51">
-            <Cifra texto={pesos(a.utilidad)} escenario={a.personas} />
+            <Cifra
+              texto={pesos(a.utilidad)}
+              escenario={a.personas}
+              panel={panelVisible}
+              cierre={p.version}
+              respaldado={!base}
+            />
           </strong>
           <p>
             Margen{' '}
@@ -310,7 +317,18 @@ function EstadoRespaldos({ p, revisar, lector }: Pick<Props, 'p' | 'revisar' | '
     </button>
   )
 }
-export function Resumen({ p, situarChat, ir, accion, ocupado, ficha, revisar, comparar, lector }: Props) {
+export function Resumen({
+  p,
+  panelVisible,
+  situarChat,
+  ir,
+  accion,
+  ocupado,
+  ficha,
+  revisar,
+  comparar,
+  lector,
+}: Props) {
   const [fuentes, verFuentes] = useState(false)
   const a = p.activo
   const m = p.partidas.find((t) => t.id === 'P165')!
@@ -326,7 +344,7 @@ export function Resumen({ p, situarChat, ir, accion, ocupado, ficha, revisar, co
           </button>
         </div>
         <div className="proyeccion51">
-          <Indicadores p={p} />
+          <Indicadores p={p} panelVisible={panelVisible} />
         </div>
         <Controller p={p} ir={ir} revisar={revisar} comparar={comparar} lector={lector} />
         <div className="ancla55" ref={situarChat} />

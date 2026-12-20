@@ -99,7 +99,7 @@ dialog.ic-dialog {
   color: var(--positivo-oscuro);
 }
 .ic-dialog .ic-conclusion > p {
-  color: var(--surface);
+  color: var(--sobre-color);
   font-size: 1.1rem;
   font-weight: 480;
   line-height: 1.4;

@@ -147,6 +147,7 @@ async function ensayo() {
   const navegador = await chromium.launch({ executablePath: process.env.CHROME || undefined })
   try {
     const contexto = await navegador.newContext({
+      colorScheme: process.env.PANEL_TEMA,
       serviceWorkers: 'block',
       locale: 'es-CL',
       viewport: { width: 1366, height: 768 },

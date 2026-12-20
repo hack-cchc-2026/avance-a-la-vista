@@ -17,7 +17,9 @@
   src: url(./assets/GeistMono.woff2) format('woff2');
 }
 /* Amber Slate. Los tonos de acción mantienen contraste en las superficies claras y oscuras. */
+/* Los tokens de texto y los de relleno no se mezclan: oscuro.css cambia unos y conserva otros. */
 :root {
+  color-scheme: light;
   --cifras: Outfit, system-ui, sans-serif;
   --mono: 'Geist Mono', ui-monospace, monospace;
   --texto-nota: 0.8125rem;
@@ -26,10 +28,15 @@
   --texto-cuerpo: 1rem;
   --paso-plano: 24px;
   --fondo-plano: linear-gradient(120deg, #203657, #2f507e);
-  --paper: #f4f6f8;
+  --paper: #e5ebf2;
   --surface: #fff;
+  --sobre-color: #fff;
+  --relleno-marino: #2f4b79;
+  --relleno-profundo: #263f68;
+  --fondo-chat: #eff3f9;
+  --texto-chat: #244164;
   --light: #f7f9fc;
-  --edge: #e0e5eb;
+  --edge: #c3cedb;
   --field-edge: #d7dee7;
   --edge-hover: #aebed0;
   --wash: #edf3fa;
@@ -63,7 +70,7 @@
   --warning-bg: #fff4ea;
   --warning-edge: #aa6619;
   --warning-on-dark: #ffdc92;
-  --control-edge: #78879b;
+  --control-edge: #6b7a90;
   --focus: #1677b9;
   --track: #e8edf4;
   --stripe: #dce4ee;
@@ -77,12 +84,16 @@
   --plan-end: #ffede3;
   --earned-fill: #5a86b5;
   --radius: 14px;
-  --shade: 0 2px 4px #172c5005, 0 1px 2px #172c5004;
+  --shade: 0 1px 2px rgb(23 44 80 / 0.06), 0 6px 18px -8px rgb(23 44 80 / 0.14);
   --ease: cubic-bezier(0.23, 1, 0.32, 1);
-  --shadow: 0 3px 6px rgb(30 55 86 / 0.025), 0 1px 2px rgb(30 55 86 / 0.04);
+  --shadow: 0 1px 2px rgb(23 44 80 / 0.08), 0 14px 30px -14px rgb(23 44 80 / 0.22);
   --subtle: #dbe3ec;
   --slate-dark: #1e3355;
   --slate-high: #365a89;
+  --borde-comparar: var(--contour);
+  --riel-opaco: #1e324d;
+  --barra-vidrio: rgb(255 255 255 / 0.74);
+  --saturacion-riel: 190%;
   --shine: #ffb68f;
   --line-inverse: rgb(234 245 255 / 0.19);
   --model-shadow: #22335439;
@@ -287,7 +298,7 @@ p {
   height: 10px;
   position: absolute;
   transform: translate(-50%, -50%);
-  border: 2px solid white;
+  border: 2px solid var(--surface);
   border-radius: 50%;
   pointer-events: none;
 }
@@ -669,11 +680,11 @@ nav i {
 }
 .dark,
 .primary {
-  color: var(--surface);
+  color: var(--sobre-color);
 }
 .vbtn.dark {
-  background: var(--navy);
-  border-color: var(--deep);
+  background: var(--relleno-marino);
+  border-color: var(--relleno-profundo);
 }
 .vbtn.primary {
   background: var(--cta);
@@ -804,7 +815,7 @@ footer.marco {
   font-size: var(--texto-secundario);
   z-index: 15;
   padding: 16px 21px;
-  color: var(--surface);
+  color: var(--sobre-color);
 }
 .flotante .ico {
   color: #aaf1de;
@@ -813,14 +824,14 @@ footer.marco {
   background: #8e2934;
 }
 .error .ico {
-  color: var(--surface);
+  color: var(--sobre-color);
 }
 .plano-azul {
   position: relative;
   isolation: isolate;
   background: var(--fondo-plano);
   overflow: hidden;
-  color: var(--surface);
+  color: var(--sobre-color);
   border: 0;
 }
 .plano-azul .plano {
@@ -982,12 +993,12 @@ footer.marco {
   background: var(--light);
 }
 .estados button[aria-pressed='true'] {
-  background: var(--deep);
-  color: var(--surface);
+  background: var(--relleno-profundo);
+  color: var(--sobre-color);
 }
 .estados button[aria-pressed='true'] span {
   background: #ffffff25;
-  color: var(--surface);
+  color: var(--sobre-color);
 }
 .lista,
 .comparar {
@@ -1083,8 +1094,8 @@ footer.marco {
   font-weight: 600;
 }
 .selected td button strong {
-  background: var(--navy);
-  color: var(--surface);
+  background: var(--relleno-marino);
+  color: var(--sobre-color);
 }
 .selected td:last-child {
   color: var(--navy);
@@ -1159,7 +1170,7 @@ footer.marco {
 .p-code {
   background: #ffffff1e;
   border: 1px solid #ffffff3b;
-  color: var(--surface);
+  color: var(--sobre-color);
 }
 .f-state {
   display: flex;
@@ -1463,7 +1474,7 @@ footer.marco {
   display: block;
   font-size: clamp(27px, 2.6vw, 39px);
   margin-top: 4px;
-  color: var(--surface);
+  color: var(--sobre-color);
   letter-spacing: -0.035em;
   line-height: 1.15;
 }

@@ -1,6 +1,8 @@
+:root { --superficie-gestion: #fff; }
+header, .card, .acceso, .dialogo, #vista .barraGuardar { background: var(--superficie-gestion); }
 #vista{padding:14px 0 60px;overflow-wrap:anywhere}
 #mensaje:not(:empty){position:sticky;top:8px;z-index:8;margin:10px 0;padding:15px;border-radius:10px;background:var(--amber);color:#803011;box-shadow:0 5px 25px #13344612}
-.acceso{max-width:900px;display:grid;grid-template-columns:1fr 1fr;margin:6vh auto;background:white;border:1px solid var(--line);border-radius:20px;overflow:hidden}
+.acceso{max-width:900px;display:grid;grid-template-columns:1fr 1fr;margin:6vh auto;border:1px solid var(--line);border-radius:20px;overflow:hidden}
 .portada{padding:42px;background:linear-gradient(150deg,#103647,#0c4651);color:white;display:flex;flex-direction:column;justify-content:space-between;gap:30px}
 .portada p,.portada .over{color:#b4dedb}
 .portada h1{font-size:36px;margin:12px 0}
@@ -25,7 +27,7 @@
 .partida summary b{flex:1}
 .campos{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:16px 0}
 .ancho{grid-column:span 2}
-#vista .barraGuardar{position:sticky;bottom:0;background:white;padding:14px;border:1px solid var(--line);border-radius:12px;box-shadow:0 -5px 24px #1134460e;z-index:3}
+#vista .barraGuardar{position:sticky;bottom:0;padding:14px;border:1px solid var(--line);border-radius:12px;box-shadow:0 -5px 24px #1134460e;z-index:3}
 #vista .usuarios{max-width:780px;margin:auto}
 #vista button,#cuenta button{white-space:normal}
 #vista .ledger{overflow-wrap:anywhere}
@@ -65,7 +67,6 @@
 .senalCorte small{margin-top:5px}
 .causaCorte{margin-top:12px}
 .causaCorte button[hidden]{display:none}
-.causaCorte .card{background:white}
 .causaCorte .ledger small{margin-top:9px}
 .impactoDueno,.accionDueno{border:1px solid var(--line);border-radius:12px;padding:16px;min-width:0}
 .impactoDueno{background:#f2f7f7}
@@ -75,3 +76,23 @@
 .accionDueno small,.impactoDueno small{display:block;margin-top:5px}
 .simularFrente{padding-top:14px;border-top:1px solid var(--line)}
 .resultadoImpacto:empty{display:none}
+
+/* Modo oscuro: los mismos tonos que frontend/src/oscuro.css. */
+@media screen and (prefers-color-scheme: dark) {
+  :root { color-scheme: dark; --ink: #ebf1f9; --green: #7ee0c6; --dim: #b3c1d5; --line: #324562; --lite: #1f314b; --mint: #143a3b; --red: #ff97a3; --amber: #3b2f22; }
+  body { background: #0b1322; }
+  :root { --superficie-gestion: #182438; }
+  button, a.btn, input, textarea, select { background: #1d2b41; border-color: #7f92ae; }
+  nav button { background: none; border-color: transparent; }
+  .primary, a.primary, button.active:not(nav *) { color: #f6f9fe; background: #1c6f66; border-color: #1c6f66; }
+  .primary:hover { color: #f6f9fe; background: #165c55; }
+  .warn { color: #f4cc86 !important; border-color: #c58a3f !important; }
+  #mensaje:not(:empty) { color: #f4cc86; }
+  .notice { color: #cdeee5; border-color: #2b6660; }
+  .demo { background: #14303a; border-color: #2b6660; }
+  #vista .prioritaria { background: linear-gradient(105deg, #14303a, #182438 75%); }
+  #vista .partida, th, .serieObra td:first-child, .serieObra th:first-child { background: #1d2b41; }
+  th, td { border-bottom-color: #324562; }
+  .impactoDueno, .drop { background: #1d2b41; }
+  .senalCorte.deterioro { background: #3b2f22; }
+}

@@ -9,6 +9,7 @@ async function probar() {
   const navegador = await chromium.launch({ executablePath: process.env.CHROME || undefined })
   try {
     const contexto = await navegador.newContext({
+      colorScheme: process.env.PANEL_TEMA,
       viewport: { width: 1440, height: 900 },
       locale: 'es-CL',
       reducedMotion: 'reduce',

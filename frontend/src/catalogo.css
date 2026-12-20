@@ -50,8 +50,8 @@
   transform-origin: left center;
 }
 .ficha-top {
-  color: var(--surface);
-  background: var(--navy);
+  color: var(--sobre-color);
+  background: var(--relleno-marino);
 }
 .ficha-top h2 {
   max-width: none;

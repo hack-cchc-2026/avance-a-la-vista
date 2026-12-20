@@ -35,8 +35,23 @@
   flex: 0 1 auto;
 }
 .espacio51 .rail51 .pie51 {
+  position: relative;
   padding: 12px 0 8px;
   flex: none;
+}
+/* El aviso ocupa el espacio del pie, sin tapar opciones ni desplazar el foco. */
+.rail51 nav[data-mas-abajo] ~ .pie51::before {
+  content: '';
+  position: absolute;
+  box-sizing: border-box;
+  top: -2px;
+  left: 50%;
+  width: 10px;
+  height: 10px;
+  border: solid currentColor;
+  border-width: 0 2px 2px 0;
+  transform: translateX(-50%) rotate(45deg);
+  pointer-events: none;
 }
 #root .espacio51 .rail51 .pie51 a {
   min-height: 44px;
@@ -53,7 +68,7 @@
     line-height: 16px;
   }
   .espacio51 .rail51 .pie51 {
-    padding-block: 6px;
+    padding-bottom: 6px;
   }
 }
 

@@ -5,7 +5,7 @@
   --margen: clamp(26px, 3vw, 52px);
   min-height: 100dvh;
   color: var(--ink);
-  background: #f6f8fb;
+  background: var(--paper);
   padding-inline-start: var(--riel);
 }
 .espacio51:is(.compacta, .acoplado) {
@@ -183,7 +183,7 @@
   position: fixed;
   inset: var(--barra) 0 0 auto;
   width: var(--chat);
-  background: white;
+  background: var(--surface);
   height: calc(100dvh - var(--barra));
   z-index: 10;
 }
@@ -199,7 +199,7 @@
   top: 0;
   padding: 0 var(--margen);
   height: var(--barra);
-  background: #fff;
+  background: var(--surface);
   border-bottom: 1px solid var(--edge);
 }
 .espacio51.acoplado .superior51 {
@@ -275,12 +275,12 @@
   }
 }
 .superior51 .acciones51 .conversar51 {
-  background: #eff3f9;
-  color: #244164;
+  background: var(--fondo-chat);
+  color: var(--texto-chat);
   padding: 0 16px;
 }
 .superior51 .acciones51 .conversar51[aria-expanded='true'] {
-  background: var(--deep);
+  background: var(--relleno-profundo);
   color: white;
 }
 .superior51 :is(.lupa51, .plegar51, .secciones51, .conversar51, .nuevo51):hover {
@@ -473,15 +473,6 @@
 }
 .siguiente51 .paso51 .primary:hover {
   background: #ffc39f;
-}
-.siguiente51 .paso51 .alternativa51 {
-  background: transparent;
-  border-color: transparent;
-  box-shadow: none;
-  color: white;
-}
-.siguiente51 .paso51 .alternativa51:hover {
-  background: #ffffff11;
 }
 .detalles51 summary {
   padding: 20px 28px;

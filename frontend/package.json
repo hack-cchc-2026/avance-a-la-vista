@@ -8,7 +8,8 @@
     "check": "tsc --noEmit",
     "dev": "vite",
     "pruebas": "node scripts/pruebas.cjs",
-    "test": "npm run build && node pruebas/contraste.cjs && npm run pruebas"
+    "test": "npm run build && node pruebas/contraste.cjs && npm run pruebas",
+    "test:temas": "npm test && npm run pruebas -- --oscuro"
   },
   "dependencies": {
     "lucide": "1.8.0",

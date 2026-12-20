@@ -25,9 +25,9 @@
 }
 .abrir-chat[aria-current],
 .abrir-chat:hover {
-  background: var(--deep);
-  color: white;
-  border-color: var(--deep);
+  background: var(--relleno-profundo);
+  color: var(--sobre-color);
+  border-color: var(--relleno-profundo);
 }
 @media (min-width: 961px) and (max-width: 1380px) {
   .acciones-barra button.buscar-global :is(kbd, span) {
@@ -109,7 +109,7 @@ main.marco-chat {
 .ch-dialogo {
   border: 1px solid var(--edge);
   border-radius: 16px;
-  background: white;
+  background: var(--surface);
   overflow: hidden;
 }
 .ch-lateral {
@@ -183,7 +183,7 @@ main.marco-chat {
 .ch-nuevo {
   margin: 0 5px 23px;
   border: 1px solid var(--field-edge);
-  background: white;
+  background: var(--surface);
   flex: none;
 }
 .ch-archivo .ch-rotulo {
@@ -826,7 +826,7 @@ main.marco-chat {
   height: 7px;
   border-radius: 50%;
   background: var(--navy);
-  outline: 3px solid white;
+  outline: 3px solid var(--surface);
 }
 .ch-traza li details {
   flex: 1;
@@ -1210,7 +1210,7 @@ main.marco-chat {
 }
 .ch-referencia[aria-expanded=true], .ch-referencia:hover {
   color:white;
-  background:var(--navy);
+  background:var(--relleno-marino);
 }
 .ch-detalle {
   margin-block:14px;

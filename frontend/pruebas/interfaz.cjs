@@ -3,14 +3,14 @@ const { chromium } = require('playwright')
 const assert = require('node:assert/strict')
 const fs = require('node:fs')
 const url = 'http://127.0.0.1:18885'
-const carpeta = '../.local/pruebas/interacciones'
+const carpeta = (process.env.EVIDENCIA_PANEL || '../.local/pruebas') + '/interacciones'
 if (process.env.ENSAYO_TEMPORAL !== 'SI' || process.env.PANEL_TEST !== url)
   throw new Error('Se necesita un ensayo temporal en el puerto local de P165.')
 fs.mkdirSync(carpeta, {recursive: true})
 
 async function probar() {
   const navegador = await chromium.launch({executablePath: process.env.CHROME})
-  const pagina = await navegador.newPage({hasTouch:true, reducedMotion:'reduce', locale:'es-CL'})
+  const pagina = await navegador.newPage({colorScheme: process.env.PANEL_TEMA,hasTouch:true, reducedMotion:'reduce', locale:'es-CL'})
   const errores = []
   pagina.on('pageerror', e => errores.push(e.message))
   await pagina.route('**/*', ruta => {

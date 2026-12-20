@@ -208,6 +208,11 @@
 .ct-sello > div:empty {
   display: none;
 }
+@media print {
+  .ct-sello > div {
+    display: none;
+  }
+}
 @media (max-width: 540px), (max-height: 680px) {
   .ct-acceso {
     padding: 24px 20px;
@@ -444,7 +449,7 @@
   padding: 8px 12px;
   border: 1px solid var(--control-edge);
   border-radius: 8px;
-  background: white;
+  background: var(--surface);
   font-weight: 400;
   font-size: var(--texto-cuerpo);
   color: var(--ink);
@@ -458,6 +463,16 @@
   font-size: var(--texto-control);
   font-weight: 400;
   color: var(--muted);
+}
+.ct-campo .ct-aviso-precio {
+  color: var(--warning);
+  font-weight: 600;
+}
+.ct-campo .ct-atraso {
+  color: var(--error);
+}
+#root .ct-campo input[aria-invalid="true"] {
+  border-color: var(--error);
 }
 .ct-campo input[type='number'],
 .ct-campo .ct-importe {
@@ -773,12 +788,4 @@
   .ct-titulo h1 {
     font-size: 1.6rem;
   }
-}
-
-.ct-aviso-precio {
-  color: #884407;
-  font-weight: 600;
-}
-.ct-campo input[aria-invalid="true"] {
-  border-color: var(--danger, #ab293a);
 }

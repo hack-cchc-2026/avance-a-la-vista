@@ -37,6 +37,9 @@ import { solicitarApi } from './motor'
 import './v5.css'
 import './espacio51.css'
 import './consulta55.css'
+import './vida.css'
+import './oscuro.css'
+import './vida'
 type Vista = keyof typeof vistas | 'Chat'
 const grupos: [string, Vista[]][] = [
   ['Obra', ['Resumen', 'Chat', 'Análisis', 'Partidas', 'Importar']],
@@ -63,6 +66,19 @@ function Navegacion({
   cerrarMenu?: () => void
 }) {
   const [ayuda, mostrar] = useState<{ nombre: string; x: number; y: number } | null>(null)
+  const secciones = useRef<HTMLElement>(null)
+  const enDialogo = !!cerrarMenu
+  useEffect(() => {
+    const nav = secciones.current
+    const ultima = nav?.lastElementChild?.lastElementChild
+    if (enDialogo || !nav || !ultima) return
+    const visibilidad = new IntersectionObserver(
+      ([entrada]) => nav.toggleAttribute('data-mas-abajo', entrada.intersectionRatio < 1),
+      { root: nav, threshold: 1 },
+    )
+    visibilidad.observe(ultima)
+    return () => visibilidad.disconnect()
+  }, [enDialogo])
   const visible = !!ayuda
   useEffect(() => {
     if (!visible) return
@@ -90,7 +106,7 @@ function Navegacion({
   }
   const destinos = (
     <>
-      <nav aria-label="Secciones">
+      <nav aria-label="Secciones" ref={secciones}>
         {grupos.map(([grupo, items]) => (
           <div key={grupo} className="grupo51" role="group" aria-label={grupo}>
             <span className="nombre51">{grupo}</span>
@@ -289,6 +305,8 @@ function PanelObra({
   fichaInicio,
 }: { inicial: Panel; fichaInicio: FichaDemo } & Acceso) {
   const clave = 'odinia-05-' + cuenta.id + '-seleccion'
+  // En /demo la obra tiene id 0, incluso si cambia el nombre de la ficha.
+  const panelHoy = `${cuenta.id}-0-hoy`
   const [ficha, actualizarFicha] = useState(fichaInicio)
   const [configuracion, configurar] = useState(false)
   const [preguntaExterna, preguntar] = useState<{ texto: string; id: number; ronda: number }>()
@@ -820,6 +838,7 @@ function PanelObra({
               )}
               {pagina === 'Resumen' && (
                 <Resumen
+                  panelVisible={vista === 'Resumen' ? panelHoy : undefined}
                   situarChat={situarChat}
                   lector={lector}
                   comparar={() => ir('Decisión', 'comparador')}

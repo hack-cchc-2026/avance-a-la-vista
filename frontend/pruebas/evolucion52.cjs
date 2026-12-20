@@ -49,6 +49,7 @@ async function prueba() {
   const navegador = await chromium.launch({ executablePath: process.env.CHROME })
   try {
     const contexto = await navegador.newContext({
+      colorScheme: process.env.PANEL_TEMA,
       locale: 'es-CL',
       viewport: { width: 1440, height: 900 },
       hasTouch: true,

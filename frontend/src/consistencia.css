@@ -74,7 +74,7 @@
   min-height: 44px;
   font-weight: 550;
 }
-.ia-eval-filtros button[aria-pressed=true] { color: white; background: var(--deep) }
+.ia-eval-filtros button[aria-pressed=true] { color: white; background: var(--relleno-profundo) }
 .ia-eval table {
   width: 100%;
   table-layout: fixed;

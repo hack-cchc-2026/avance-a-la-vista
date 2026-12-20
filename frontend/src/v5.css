@@ -42,7 +42,7 @@
     600 13px Outfit,
     sans-serif;
   letter-spacing: 0.02em;
-  background: linear-gradient(145deg, var(--navy), var(--ink));
+  background: linear-gradient(145deg, var(--relleno-marino), var(--ink));
   color: white;
   box-shadow:
     inset 0 1px 1px #ffffff4f,

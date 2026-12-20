@@ -107,8 +107,8 @@ dialog.bo-dialog {
   font-size: 0.83rem;
 }
 .bo-lista [aria-selected='true'] .bo-id {
-  color: var(--surface);
-  background: var(--navy);
+  color: var(--sobre-color);
+  background: var(--relleno-marino);
 }
 .bo-texto {
   flex: 1;

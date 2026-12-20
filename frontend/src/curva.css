@@ -162,8 +162,23 @@
 .chart .point {
   box-shadow: none;
 }
+/* El punto del plan, el cuadrado del valor ganado y el aro de costo comparten el
+   centro cuando los importes coinciden. Ninguna marca desplaza la medición. */
+.chart .point.plan {
+  width: 6px;
+  height: 6px;
+  border-width: 1px;
+  z-index: 1;
+}
 .chart .point.ganado {
+  border-width: 1px;
   border-radius: 1px;
+}
+.chart .point.sample.selected {
+  width: 14px;
+  height: 14px;
+  background: transparent;
+  box-shadow: inset 0 0 0 1px var(--surface), 0 0 0 1px var(--surface);
 }
 .chart .negative {
   color: var(--warning);

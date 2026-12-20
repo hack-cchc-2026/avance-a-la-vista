@@ -259,8 +259,8 @@
   padding: 10px 0 0;
 }
 .ao .ao-acciones [aria-pressed='true'] {
-  background: var(--navy);
-  color: var(--surface);
+  background: var(--relleno-marino);
+  color: var(--sobre-color);
 }
 .ao .ao-acciones .linkbtn,
 .ao .ao-propuesta .linkbtn,

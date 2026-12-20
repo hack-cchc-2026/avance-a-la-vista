@@ -43,7 +43,7 @@
   --inv-senal: var(--warning-on-dark);
   padding: var(--inv-pad);
   border: 0;
-  background: var(--deep);
+  background: var(--relleno-profundo);
 }
 .inv-informe[data-tono='listo'] {
   --inv-senal: var(--ok-on-dark);

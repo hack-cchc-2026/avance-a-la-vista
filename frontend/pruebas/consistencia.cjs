@@ -47,7 +47,7 @@ function muestra(simulado) {
 async function probar() {
   const browser = await chromium.launch({ executablePath: process.env.CHROME })
   try {
-    const p = await browser.newPage({ locale: 'es-CL', viewport: { width: 1350, height: 880 } })
+    const p = await browser.newPage({ colorScheme: process.env.PANEL_TEMA, locale: 'es-CL', viewport: { width: 1350, height: 880 } })
     const errores = []
     p.setDefaultTimeout(6000)
     p.on('pageerror', e => errores.push(e.message))

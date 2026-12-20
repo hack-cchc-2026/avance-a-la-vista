@@ -63,6 +63,7 @@ async function prueba() {
   const browser = await chromium.launch({ executablePath: process.env.CHROME })
   try {
     const ctx = await browser.newContext({
+      colorScheme: process.env.PANEL_TEMA,
       locale: 'es-CL',
       viewport: { width: 1440, height: 900 },
       reducedMotion: 'reduce',
@@ -101,7 +102,7 @@ async function prueba() {
       await ventana(ancho)
       await p.mouse.move(1, 1)
       await p.screenshot({
-        path: '../.local/pruebas/' + nombre + '.png',
+        path: (process.env.EVIDENCIA_PANEL || '../.local/pruebas') + '/' + nombre + '.png',
         animations: 'disabled',
         style: '.flotante:not(.error){display:none!important}',
       })
@@ -369,6 +370,8 @@ async function prueba() {
       assert.match(informe.hipotesis, /secuencia de ejecución/)
       const panel = cambio.locator('.resultadoCausa')
       await panel.getByText('Hechos comprobados en los cortes').waitFor()
+      for (const sel of ['.over', 'h3', 'p', 'small'])
+        await require('./legibilidad.cjs').legible(panel.locator(sel).first())
       const texto = await panel.textContent()
       assert(texto.includes('Obra #' + ruta + ' · Ensayo · Cambio de ruta crítica · ELE'))
       assert(texto.includes('Hipótesis por verificar'))

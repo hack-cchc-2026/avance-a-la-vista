@@ -23,7 +23,7 @@
 .b54-importar > .b54 {
   border: 1px solid var(--edge);
   border-radius: var(--radius);
-  background: white;
+  background: var(--surface);
   padding: clamp(16px, 2.3vw, 30px);
   box-shadow: 0 5px 18px #16233a06;
 }
@@ -177,7 +177,7 @@
 }
 .b54-tarea blockquote {
   margin: 0;
-  background: white;
+  background: var(--surface);
   border-radius: 8px;
 }
 .b54-aprobar {
@@ -189,7 +189,7 @@
   padding: 9px 12px;
   border-radius: 8px;
   border: 1px solid var(--divider);
-  background: white;
+  background: var(--surface);
   display: block;
 }
 .b54-aprobar .ct-check {
@@ -245,7 +245,7 @@
   padding: 0;
 }
 .b54-tarea .ao-contraste blockquote {
-  background: white;
+  background: var(--surface);
   margin: 0;
 }
 .b54 details > summary {
