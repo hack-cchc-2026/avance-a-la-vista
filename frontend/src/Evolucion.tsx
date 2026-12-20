@@ -3,7 +3,6 @@ import { type CarteraActiva, type Obra, gestionar, ErrorGestion } from './carter
 import { type Corte, type Serie, porcentaje } from './cortes'
 import { fecha, pesos, retraso } from './formato'
 import { I } from './ui'
-import { Plano } from './Modelo'
 import { GraficoCortes } from './GraficoCortes'
 import { AlertasCorte } from './AlertasCorte'
 import { EstadoServidor } from './EstadoServidor'
@@ -37,7 +36,7 @@ function Historial({
     <section className="ev-historial" aria-label="Cortes confirmados">
       <div className="ev-h-cab">
         <h2>Historial de cortes</h2>
-        <span>{actual.origen} · CLP sin IVA</span>
+        <span>{actual.origen} (CLP sin IVA)</span>
       </div>
       <div className="ev-tabla" tabIndex={0} role="region" aria-label="Comparación por fecha">
         <table>
@@ -71,7 +70,7 @@ function Historial({
                     aria-label={'Ver corte del ' + fecha(c.fecha, true)}
                   >
                     {fecha(c.fecha, true)}
-                    <span>v{c.revision}</span>
+                    <span>Revisión {c.revision}</span>
                   </button>
                 </th>
                 <td>{porcentaje(c.avance)}</td>
@@ -84,7 +83,7 @@ function Historial({
                   {fecha(c.entrega, true)}
                   <small>{retraso(c.atraso)}</small>
                 </td>
-                <td>{c.criticas.join(' · ') || '—'}</td>
+                <td>{c.criticas.join(', ') || '—'}</td>
               </tr>
             ))}
           </tbody>
@@ -97,17 +96,16 @@ function Historial({
       )}
       <details key={actual.revision} className="ev-fuentes">
         <summary>
-          <I name="FileStack" size={16} /> Fuentes del {fecha(actual.fecha)} ·{' '}
-          {actual.fuentes.length} <I name="ChevronDown" size={16} />
+          <I name="FileStack" size={16} /> Fuentes del {fecha(actual.fecha)} ({actual.fuentes.length}) <I name="ChevronDown" size={16} />
         </summary>
         {actual.fuentes.length ? (
           <ul>
             {actual.fuentes.map((f) => (
               <li key={f.id}>
                 <span>
-                  {f.partida || 'Programa'} · Entrada #{f.id}
+                  {f.partida || 'Programa'}, registro {f.id}
                 </span>
-                <span>{f.grail ? 'Registrada en GRAIL' : 'Registro local'}</span>
+                <span>{f.grail ? 'En la memoria de obra' : 'Solo en este equipo'}</span>
               </li>
             ))}
           </ul>
@@ -240,8 +238,8 @@ function Lectura({
           <div className="ev-sobretitulo">
             <I name={obra.semanal ? 'FlaskConical' : 'Building2'} size={16} />
             {obra.semanal
-              ? 'Ensayo semanal · Datos simulados'
-              : 'Obra ' + obra.id + ' · Revisión ' + obra.revision + (obra.sintetico ? ' · Datos sintéticos' : '')}
+              ? 'Ensayo semanal con datos simulados'
+              : 'Obra ' + obra.id + (obra.sintetico ? ' (Datos sintéticos)' : '')}
           </div>
           <div className="ev-cambiar">
             <h1>{nombre(obra)}</h1>
@@ -255,13 +253,13 @@ function Lectura({
                 .filter((o) => !o.archivada)
                 .map((o) => (
                   <option value={o.id} key={o.id}>
-                    {o.nombre} · #{o.id}
+                    {o.nombre} (#{o.id})
                   </option>
                 ))}
             </select>
           </div>
           <p>
-            {obra.ubicacion && <>{obra.ubicacion} · </>}
+            {obra.ubicacion && <>{obra.ubicacion}, </>}
             {cortes.length === 1 ? '1 corte' : cortes.length + ' cortes'}
             {obra.semanal ? ' de 4' : ''}
           </p>
@@ -321,19 +319,14 @@ function Lectura({
         </>
       ) : (
         <section className="ev-inicio">
-          <div className="ev-plano">
-            <Plano />
-          </div>
-          <div>
-            <h2>Aún no hay cortes</h2>
-            <p>
-              {siguiente
-                ? 'Carga el primer CSV para establecer el punto de partida. Desde el segundo corte podrás investigar cada cambio.'
-                : editor
-                  ? 'En Editar obra agrega una partida e indica la fecha de corte antes de guardar.'
-                  : 'La evolución se mostrará al registrar el primer corte de esta obra.'}
-            </p>
-          </div>
+          <h2>Aún no hay cortes</h2>
+          <p>
+            {siguiente
+              ? 'Carga el primer CSV como referencia. Desde el segundo corte podrás investigar cada cambio.'
+              : editor
+                ? 'En «Editar obra», agrega una partida e indica la fecha de corte antes de guardar.'
+                : 'La evolución se mostrará al registrar el primer corte de esta obra.'}
+          </p>
         </section>
       )}
       {!actual && intervencion}
@@ -376,31 +369,18 @@ export function Evolucion({ id, datos, abrir, ficha, investigar, actualizado }: 
       ) : (
         <section className="ev-bienvenida">
           <div>
-            <span className="ev-sobretitulo">
-              <I name="Layers" size={17} />
-              Seguimiento de obras
-            </span>
             <h1>Evolución por corte</h1>
-            <p>
-              Compara utilidad, margen y entrega entre dos fechas. Abre una alerta para revisar qué
-              cambió en terreno y qué queda por verificar.
-            </p>
             {admin ? (
-              <>
-                <button className="vbtn primary" onClick={() => mostrar(true)}>
-                  Nuevo ensayo <I name="ArrowRight" />
-                </button>
-                <small>
-                  Cuatro semanas de prueba con datos simulados. DEMO-01 conserva su propio cierre.
-                </small>
-              </>
+              <small>Compara cuatro semanas de datos simulados sin cambiar el cierre de DEMO-01.</small>
             ) : (
               <p>Necesitas una obra activa asignada a tu cuenta.</p>
             )}
           </div>
-          <div className="ev-plano ct-pliego">
-            <Plano />
-          </div>
+          {admin && (
+            <button className="vbtn primary" onClick={() => mostrar(true)}>
+              Nuevo ensayo
+            </button>
+          )}
         </section>
       )}
       {pendiente && admin && obra && obra.id === pendiente.obra.id && (

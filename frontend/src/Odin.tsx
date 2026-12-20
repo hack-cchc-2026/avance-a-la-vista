@@ -30,7 +30,7 @@ export function Memoria({ p }: { p: Panel }) {
         const r = await solicitarApi<MemoriaLocal>('/api/memoria')
         if (!vigente) return
         if (r.version !== p.version || r.ensayo !== p.estado.ronda)
-          throw new Error('La versión cambió. Actualiza la página para revisar el nuevo cierre.')
+          throw new Error('El cierre cambió. Recarga la página para ver la versión actual.')
         if (!r.pendientes) {
           const ultima = r.antecedentes[0]
           if (
@@ -46,7 +46,7 @@ export function Memoria({ p }: { p: Panel }) {
                   [p.calculo.obra, 'ensayo-' + r.ensayo, p.calculo.corte, 'v' + a.version].join('/'),
             )
           )
-            throw new Error('Los antecedentes de GRAIL no coinciden con este cierre.')
+            throw new Error('Los antecedentes no coinciden con este cierre. Vuelve a consultar la memoria.')
         }
         leer(r)
         if (r.pendientes && ++consultas < 24) temporizador = window.setTimeout(actualizar, 1600)
@@ -65,7 +65,7 @@ export function Memoria({ p }: { p: Panel }) {
     <section className="sheet memoria-obra">
       <div className="juntos">
         <h2>
-          Memoria GRAIL <small>Ensayo {p.estado.ronda}</small>
+          Memoria de la obra
         </h2>
         <span
           role="status"
@@ -75,35 +75,34 @@ export function Memoria({ p }: { p: Panel }) {
             ? 'Sin verificar'
             : actual
               ? actual.pendientes
-                ? 'Pendiente · ' + actual.pendientes
+                ? actual.pendientes + ' por verificar'
                 : 'Verificada'
               : 'Consultando…'}
         </span>
       </div>
       {actual && !actual.pendientes && !error ? (
         <details>
-          <summary>Ver antecedentes del ensayo ({actual.antecedentes.length})</summary>
+          <summary>Ver antecedentes ({actual.antecedentes.length})</summary>
           {actual.antecedentes.map((a) => (
             <article key={a.version}>
               <b>
-                v{a.version} · {a.evento}
+                {a.evento} <small>Cierre {a.version} del ensayo {p.estado.ronda}</small>
               </b>
               <p>
-                {a.escenario} · <span className="numero">{pesos(a.utilidad)}</span> ·{' '}
+                Escenario {a.escenario} con utilidad de <span className="numero">{pesos(a.utilidad)}</span> y entrega el{' '}
                 {fecha(a.entrega, true)}
               </p>
               <p>
-                Críticas · {a.criticas.join(', ') || 'Ninguna'}
-                {a.partidas.length ? ' · Rectificadas · ' + a.partidas.join(', ') : ''}
+                <b>Partidas críticas</b> {a.criticas.join(', ') || 'Ninguna'}
+                {a.partidas.length > 0 && <><br /><b>Rectificadas</b> {a.partidas.join(', ')}</>}
               </p>
             </article>
           ))}
         </details>
       ) : (
         <div className="juntos">
-          <p>
-            {error ||
-              'Registro en SQLite. La memoria opcional debe verificar los eventos de este ensayo.'}
+          <p role={error ? 'alert' : undefined}>
+            {error || (actual && 'Cambios guardados en este equipo.')}
           </p>
           <button className="linkbtn" onClick={() => reintentar((x) => x + 1)}>
             Actualizar

@@ -148,17 +148,14 @@
 .gm-form {
   padding: var(--gm-pad);
 }
-.gm-evidencia .gm-tarea .plano {
-  opacity: 0.25;
-}
-.gm-tarea h2 {
-  display: flex;
-  align-items: center;
-  gap: 10px;
+.gm-tarea {
+  background: var(--wash);
+  color: var(--ink);
 }
 .gm-tarea p {
-  margin-top: 7px;
-  max-width: min(86%, 68ch);
+  margin-top: 8px;
+  max-width: 68ch;
+  color: var(--mid);
 }
 .gm-datos {
   container-type: inline-size;
@@ -177,7 +174,7 @@
 }
 .gm-datos dd,
 .gm-inventario td {
-  font: 500 0.9rem/1.45 var(--mono);
+  font: 500 0.9rem/1.45 var(--cifras);
   font-variant-numeric: tabular-nums;
   letter-spacing: -0.02em;
   text-align: right;
@@ -253,11 +250,11 @@
   font-size: 1.05rem;
   padding-bottom: 12px;
 }
-#gm-regla {
-  margin-top: 10px;
-  color: var(--mid);
+#gm-consecuencia:not(:empty) {
+  margin-top: 8px;
+  color: var(--warning);
+  font-weight: 500;
 }
-#gm-consecuencia { color: var(--warning); font-weight: 520 }
 .gm-referencia {
   display: block;
   margin-top: 16px;
@@ -367,9 +364,6 @@
   }
   .gm-datos dd {
     font-size: 0.83rem;
-  }
-  .gm-tarea p {
-    max-width: 100%;
   }
   .gm-pie .vbtn {
     width: 100%;

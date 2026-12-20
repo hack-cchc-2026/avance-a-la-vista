@@ -260,7 +260,7 @@
 }
 .miniatura b {
   font-size: 15px;
-  font-family: var(--mono);
+  font-family: var(--cifras);
   font-variant-numeric: tabular-nums;
   font-weight: 500;
   color: var(--mid);

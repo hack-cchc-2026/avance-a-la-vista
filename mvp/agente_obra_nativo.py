@@ -8,6 +8,7 @@ import avance_obra
 import consulta_grail
 import estado_pago
 import cambios_contrato
+import despachos
 import herramienta_grail
 import gestion
 import corte_economico
@@ -16,6 +17,8 @@ import muestras_obra
 import memoria_temporal
 import paginacion_grail as paginas
 import observabilidad
+import retrabajo
+from archivo import normalizar
 from obras import cadena, exigir, numero, validar
 
 ROLES = {"direccion":"P02", "terreno":"R04", "bodega":"B03", "administracion":"T06"}
@@ -83,19 +86,14 @@ def capacidades(sid, oid, revision, *, texto_partida=None):
         return dict(fuente=fuente, partida=p["codigo"], unidad=p["unidad"], moneda="CLP", **medidas,
                     rol=rol, datos=fichas[rol], alertas=[a["detalle"] for a in alertas if a["rol"] == rol][:8])
 
-    def cambios(partida):
-        _, p, _ = contexto(partida)
-        actas = consulta_grail.actas_calculo(sid, oid, revision, partida)
-        resultado = cambios_contrato.conciliar(p, actas)
-        vigente()
-        return dict(resultado, fuente=fuente)
-
-    def conciliar(partida):
-        _, p, _ = contexto(partida)
-        actas = consulta_grail.actas_calculo(sid, oid, revision, partida)
-        resultado = estado_pago.conciliar(p, actas)
-        vigente()
-        return dict(resultado, fuente=fuente)
+    def con_actas(calcular):
+        def ejecutar(partida):
+            _, p, _ = contexto(partida)
+            actas = consulta_grail.actas_calculo(sid, oid, revision, partida)
+            resultado = calcular(p, actas)
+            vigente()
+            return dict(resultado, fuente=fuente)
+        return ejecutar
 
     @observabilidad.consulta
     def reconstruir(partida, **filtros):
@@ -150,13 +148,18 @@ def capacidades(sid, oid, revision, *, texto_partida=None):
     if obra["partidas"]:
         codigo = dict(partida=dict(type="string", maxLength=20))
         catalogo["conciliar_cambios"] = Herramienta(
-            cambios_contrato.DESCRIPCION, codigo, ("partida",), cambios, "CC")
+            cambios_contrato.DESCRIPCION, codigo, ("partida",), con_actas(cambios_contrato.conciliar), "CC")
         catalogo["conciliar_estado_pago"] = Herramienta(
             "Consulta GRAIL y concilia el cobro vigente de una partida. Calcula cuánto presentar a jefatura "
             "(respaldado_clp) y el adelanto si se desembolsa todo (expuesto_clp) con aceptación acumulada ITO "
             "firmada, protocolo, contrato, abonos previos, solicitud y mandato. Distingue aceptación y transferencia. "
             "Solo lectura. Indicadores: " + ", ".join(estado_pago.INDICADORES) + ".",
-            codigo, ("partida",), conciliar, "EP")
+            codigo, ("partida",), con_actas(estado_pago.conciliar), "EP")
+        catalogo["comparar_despachos"] = Herramienta(
+            despachos.DESCRIPCION, codigo, ("partida",), con_actas(despachos.comparar), "DS")
+        if any(normalizar(p["unidad"]) == "m2" for p in obra["partidas"]):
+            catalogo["conciliar_retrabajo"] = Herramienta(
+                retrabajo.DESCRIPCION, codigo, ("partida",), con_actas(retrabajo.conciliar), "RT")
         for rol, clave in ROLES.items():
             descripcion = agentes_obra.ROLES[rol]+" de una partida del cierre."
             if rol == "terreno":

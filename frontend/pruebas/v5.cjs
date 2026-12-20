@@ -69,9 +69,57 @@ async function probar() {
       (await p.locator('h1').first().innerText()) + ' · ' + ancho + ' vs ' + width
     )
   }
+  const comprobarControles = async (ancho, cantidad) => {
+    const cajas = await query('.ct-ingreso :is(input, button):visible').evaluateAll((controles) =>
+      controles.map((el) => {
+        const { left, right, top, bottom } = el.getBoundingClientRect()
+        // El botón de visibilidad puede ocupar el relleno derecho, nunca la zona de escritura.
+        const reserva = el.name === 'clave' ? parseFloat(getComputedStyle(el).paddingRight) : 0
+        const nombre = el.name || el.getAttribute('aria-label') || el.textContent
+        return { nombre, left, right, top, bottom, reserva }
+      })
+    )
+    assert.equal(cajas.length, cantidad, 'Controles de acceso a ' + ancho + ' px')
+    for (const [i, a] of cajas.entries()) {
+      assert(
+        a.left >= 0 && a.right <= ancho && a.right - a.reserva > a.left,
+        a.nombre + ' fuera de la pantalla o sin espacio a ' + ancho + ' px'
+      )
+      for (const b of cajas.slice(i + 1)) {
+        assert(
+          a.bottom <= b.top ||
+            b.bottom <= a.top ||
+            a.right - a.reserva <= b.left ||
+            b.right - b.reserva <= a.left,
+          a.nombre + ' se cruza con ' + b.nombre + ' a ' + ancho + ' px'
+        )
+      }
+    }
+  }
+  const comprobarClave = async () => {
+    const clave = query('.ct-ingreso [name=clave]')
+    const mostrar = btn('Mostrar contraseña').and(query(':focus'))
+    assert.equal(await clave.getAttribute('type'), 'password')
+    await clave.press('Tab')
+    await mostrar.waitFor()
+    await p.keyboard.press('Enter')
+    await btn('Ocultar contraseña').and(query(':focus')).waitFor()
+    assert.equal(await clave.getAttribute('type'), 'text')
+    await p.keyboard.press('Space')
+    await mostrar.waitFor()
+    assert.equal(await clave.getAttribute('type'), 'password')
+  }
   const captura = async (nombre, anchos = [320, 390, 768, 1080, 1280, 1440]) => {
     for (const w of anchos) {
       await ajustar(w)
+      if (nombre === '01-Ingreso') await comprobarControles(w, 5)
+      if (nombre === '01-Sesion') await comprobarControles(w, 4)
+      if (nombre === '05-GRAIL') {
+        const margen = await btn('Adjuntar en el chat').evaluate((boton) =>
+          boton.querySelector('svg').getBoundingClientRect().left - boton.getBoundingClientRect().left
+        )
+        assert(margen >= 8, 'El icono de adjuntar queda pegado al borde a ' + w + ' px')
+      }
       if (w === 390 || w === 1440)
         await p.screenshot({
           path: '../.local/pruebas/' + nombre + '-' + w + '.png',
@@ -90,9 +138,42 @@ async function probar() {
     await texto('Crear administrador')
     await captura('01-Ingreso')
     await p.locator('.ct-vidrio').waitFor()
+    await clic('Crear cuenta y entrar')
+    await query('[name=nombre][aria-invalid=true]:focus').waitFor()
+    const secreto = query('[name=clave]')
+    await secreto.pressSequentially('ejemplo', { delay: 24 })
+    assert.equal(await secreto.inputValue(), 'ejemplo')
+    assert.equal(await query('[name=nombre]').inputValue(), '')
+    assert.equal(await query('[name=usuario]').inputValue(), '')
+    await campos({ ...admin, usuario: 'direccion demo' })
+    await comprobarClave()
+    let usuarioEnviado = null
+    await p.route(
+      url + '/api/gestion/registro',
+      (ruta) => {
+        usuarioEnviado = ruta.request().postDataJSON().usuario
+        return ruta.fulfill({ status: 503, body: '' })
+      },
+      { times: 1 }
+    )
+    await clic('Crear cuenta y entrar')
+    await query('.ct-ingreso [name=usuario][aria-invalid=true]:focus').waitFor()
+    assert.equal(usuarioEnviado, null, 'El usuario con espacios se envió al servidor')
+    await campos({ usuario: admin.usuario })
+    await clic('Crear cuenta y entrar')
+    const aviso = query('.ct-ingreso [role=alert]:focus')
+    await aviso.waitFor()
+    assert.equal(usuarioEnviado, admin.usuario)
+    const mensaje = (await aviso.innerText()).trim()
+    assert.match(mensaje, /servidor|servicio|conexión|respuesta|no se pudo|int[eé]nt|vuelve a/i)
+    assert.doesNotMatch(
+      mensaje,
+      /unexpected|failed|syntaxerror|json|response|fetch|unavailable|server error|networkerror/i
+    )
     await campos(admin)
     await peticion('gestion/registro', 'Crear cuenta y entrar')
     await btn('Nueva obra').waitFor()
+    console.log('✓ Acceso adaptable, contraseña por teclado, validación local y reintento tras 503 vacío')
     await captura('02-Cartera')
     await clic('Nueva obra')
     await campos({
@@ -199,7 +280,7 @@ async function probar() {
     assert.equal(base.calculo.utilidad, 43926426)
     assert.equal(base.calculo.entrega, '2030-09-04')
     assert.equal(base.calculo.partidas.length, 200)
-    await clic('Configurar obra')
+    await p.getByRole('button',{ name: /^Configurar obra, / }).click()
     await p.getByLabel('Nombre de la obra').fill('Centro de servicios · Norte')
     await p.route('**/api/gestion', (r) => r.abort(), { times: 1 })
     await p.evaluate(() => window.dispatchEvent(new Event('focus')))
@@ -211,7 +292,7 @@ async function probar() {
     )
     await peticion('ficha', 'Guardar ficha')
     await p.reload()
-    await texto('Centro de servicios · Norte')
+    await texto('Simulación de Centro de servicios · Norte')
     await captura(
       '04-Hoy',
       [
@@ -248,6 +329,15 @@ async function probar() {
     await clic('Archivo')
     await btn('Adjuntar en el chat').waitFor()
     const explorador = p.getByRole('region', { name: 'Explorar GRAIL' })
+    if (process.env.GRAIL !== 'SI') {
+      const inactiva = explorador.getByText(/Sincronización inactiva/)
+      await inactiva.waitFor()
+      await p.route('**/api/version', (r) => r.fulfill({ status: 503, json: {} }), { times: 1 })
+      await p.evaluate(() => window.dispatchEvent(new Event('online')))
+      await explorador.getByText(/No se pudo verificar el estado de GRAIL/).waitFor()
+      await clic('Actualizar')
+      await inactiva.waitFor()
+    }
     await explorador.getByRole('combobox', { name: 'Partida', exact: true }).selectOption('P040')
     await explorador.getByText(/Fuentes de origen/).click()
     await explorador.getByText('Programación original', { exact: true }).waitFor()
@@ -278,7 +368,7 @@ async function probar() {
     assert.doesNotMatch(await pagina.innerText(), /pendiente|sincronización/i)
     await explorador.getByRole('button', { name: 'Siguiente' }).click()
     await pagina.getByText(/Límite de caracteres/).waitFor()
-    await pagina.getByText(/Versión consultada v3 · Última versión verificada v2/).waitFor()
+    await pagina.getByText(/Cierre consultado 3 · Último cierre verificado 2/).waitFor()
     await pagina.getByText('1 evento pendiente').waitFor()
     await captura('05-GRAIL-paginacion', [390, 1280])
     await explorador.getByRole('button', { name: 'Anterior' }).click()
@@ -291,7 +381,7 @@ async function probar() {
       await clic('Revisar acta')
       assert.equal(await p.getByLabel('Fecha de referencia').inputValue(), '2030-04-15')
       if (i === 2) {
-        await texto('Posibles contradicciones · 2')
+        await texto('Posibles contradicciones (2)')
         await captura('06-Lectura')
       }
       await clic('Archivar evidencia')
@@ -366,7 +456,13 @@ async function probar() {
     await texto('Revisión local')
     await clic('Salir')
     await texto('Iniciar sesión')
+    await captura('01-Sesion')
+    await campos({ usuario: lector.usuario, clave: randomUUID() })
+    await clic('Entrar')
+    await query('.ct-ingreso [role=alert]:focus').waitFor()
+    await texto('Credenciales inválidas.')
     await campos({ usuario: lector.usuario, clave: lector.clave })
+    await comprobarClave()
     await clic('Entrar')
     await btn('Abrir demo').waitFor()
     assert.equal(await btn('Nueva obra').count(), 0)
@@ -392,6 +488,7 @@ async function probar() {
     await clic('Cuenta de usuario')
     await clic('Cerrar sesión')
     await texto('Iniciar sesión')
+    await captura('01-Sesion')
     assert.equal((await p.request.get(url + '/api/estado')).status(), 401)
     assert.deepEqual(errores, [])
     console.log(

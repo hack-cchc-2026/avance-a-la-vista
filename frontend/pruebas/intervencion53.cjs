@@ -148,7 +148,7 @@ async function prueba() {
     assert.equal(await recorte.inputValue(), '6')
     assert.equal(await efecto.getByText('−$300.000', { exact: true }).count(), 0)
     await dialogo.locator('summary').filter({ hasText: 'Evidencia' }).click()
-    await dialogo.getByText(/Motor Python · Reglas locales/).waitFor()
+    await dialogo.getByText(/Verificación/).waitFor()
     await boton('Investigar ELE').click()
     const partida = p.getByRole('combobox', { name: 'Partida', exact: true })
     await partida.waitFor()
@@ -178,7 +178,7 @@ async function prueba() {
     await enviar('Simular impacto', 'simular', 409)
     await boton('Actualizar plan').click()
     await boton('Cargar semana 4').waitFor()
-    await entrada.getByText(/Plan vigente v4/).waitFor()
+    await p.locator('section.iv[data-revision="4"]').waitFor()
     assert.equal((await informe()).revision, 4)
     const obra = {
       nombre: 'Prueba de edición sin corte',
@@ -211,7 +211,8 @@ async function prueba() {
     })
     assert.equal(edicion.status(), 200)
     await p.goto(base + '/?vista=evolucion&obra=' + oid)
-    await entrada.getByText(/Hay cambios posteriores al corte v1.*vigente v2/).waitFor()
+    await entrada.getByText(/Hay cambios posteriores al corte/).waitFor()
+    await p.locator('section.iv[data-revision="2"]').waitFor()
     assert.equal(await boton('Comparar alternativas').count(), 0)
     assert.deepEqual(errores, [])
     console.log(

@@ -93,7 +93,7 @@
 }
 
 .ic-panel .monto-en-texto {
-  font: 525 0.9em var(--mono);
+  font: 525 0.9em var(--cifras);
   font-variant-numeric: tabular-nums;
   color: var(--deep);
   letter-spacing: -0.03em;
@@ -162,11 +162,12 @@
 .ic-matriz thead strong {
   display: block;
   color: var(--navy);
-  font-family: var(--mono);
+  font-family: var(--cifras);
+  font-variant-numeric: tabular-nums;
 }
 
 .ic-matriz td {
-  font-family: var(--mono);
+  font-family: var(--cifras);
   letter-spacing: -0.03em;
   font-variant-numeric: tabular-nums;
   color: var(--mid);
@@ -349,7 +350,7 @@
   }
 
   .ic-panel .monto-en-texto {
-    font: 525 0.9em var(--mono);
+    font: 525 0.9em var(--cifras);
     font-variant-numeric: tabular-nums;
     color: var(--deep);
     letter-spacing: -0.03em;

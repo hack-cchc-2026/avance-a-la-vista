@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react'
-import { fecha, pesos } from './formato'
+import { fecha, pesos, pesosConSigno } from './formato'
 import type { Costos } from './motor'
 import { I, Selector } from './ui'
 
@@ -15,18 +15,26 @@ const series = [
   { label: 'Costo real', corto: 'Real', key: 'ac_clp', sigla: 'AC', color: 'var(--actual)' },
 ] as const
 const mes = new Intl.DateTimeFormat('es-CL', { month: 'short', timeZone: 'UTC' })
-const monto = (valor: number | null) => (valor === null ? 'Sin cierre' : pesos(valor))
+const monto = (valor: number | null) => (valor === null ? 'Sin dato' : pesos(valor))
+const desvio = (valor: number | null) => (valor === null ? 'Sin dato' : pesosConSigno(valor))
 type Punto = Costos['datos']['curva_s'][number]
 const brechas = [
   { clave: 'cv_clp', sigla: 'CV', nombre: 'Desvío de costo', corto: 'Ganado − Real' },
   { clave: 'sv_clp', sigla: 'SV', nombre: 'Desvío de plazo', corto: 'Ganado − Plan' },
 ] as const
 
-// Se reciben brechas valorizadas por fecha. Los cierres futuros no equivalen a cero.
-function desvio(punto: Punto, valor: number | null) {
-  if (valor === null) return punto.ev_clp === null ? 'Sin cierre' : 'Sin dato'
-  return (valor > 0 ? '+' : '') + pesos(valor)
+// Las fechas ISO posteriores al corte solo se agrupan si no hay ninguna medición.
+function soloPlan(punto: Punto, corte: string) {
+  return (
+    punto.fecha > corte &&
+    punto.ev_clp === null &&
+    punto.ac_clp === null &&
+    punto.cv_clp === null &&
+    punto.sv_clp === null
+  )
 }
+
+const seriesDeFecha = (futuro: boolean) => (futuro ? series.slice(0, 1) : series)
 
 function Brechas({ punto }: { punto: Punto }) {
   return (
@@ -36,11 +44,11 @@ function Brechas({ punto }: { punto: Punto }) {
         return (
           <div key={clave}>
             <span>
-              <span className="sr-only">{nombre} · </span>
-              {sigla} · {corto}
+              <span className="sr-only">{nombre}, </span>
+              {sigla} = {corto}
             </span>
             <b className={v === null ? 'sin-dato' : v < 0 ? 'negative' : v > 0 ? 'favorable' : ''}>
-              {desvio(punto, v)}
+              {desvio(v)}
             </b>
           </div>
         )
@@ -49,7 +57,15 @@ function Brechas({ punto }: { punto: Punto }) {
   )
 }
 
-function LecturaFlotante({ punto, posicion }: { punto: Punto; posicion: number }) {
+function LecturaFlotante({
+  punto,
+  posicion,
+  futuro,
+}: {
+  punto: Punto
+  posicion: number
+  futuro: boolean
+}) {
   return (
     <div
       className={'chart-tooltip' + (posicion > 50 ? ' izquierda' : '')}
@@ -60,7 +76,7 @@ function LecturaFlotante({ punto, posicion }: { punto: Punto; posicion: number }
         <time dateTime={punto.fecha}>{fecha(punto.fecha, true)}</time>
         <span>CLP sin IVA</span>
       </div>
-      {series.map((s) => (
+      {seriesDeFecha(futuro).map((s) => (
         <div key={s.key} className="chart-tip-row">
           <span>
             <i style={{ '--line': s.color } as React.CSSProperties} />
@@ -69,7 +85,7 @@ function LecturaFlotante({ punto, posicion }: { punto: Punto; posicion: number }
           <b className={punto[s.key] === null ? 'sin-dato' : ''}>{monto(punto[s.key])}</b>
         </div>
       ))}
-      <Brechas punto={punto} />
+      {!futuro && <Brechas punto={punto} />}
     </div>
   )
 }
@@ -123,7 +139,7 @@ function trazo(xs: number[], vals: (number | null)[], altura: (v: number) => num
 }
 
 // Interacción inspirada en Metric Card (Kokonut) e Interactive Line Chart (Pace UI).
-export function Curva({ details, costos }: { details: () => void; costos: Costos }) {
+export function Curva({ details, costos }: { details: (consulta: string) => void; costos: Costos }) {
   const { datos, puntos: programa, corte } = serie(costos)
   const [hastaCorte, acotar] = useState(false)
   const puntos = hastaCorte && corte >= 0 ? programa.slice(0, corte + 1) : programa
@@ -157,10 +173,13 @@ export function Curva({ details, costos }: { details: () => void; costos: Costos
   const toggle = (index: number) => setShow((s) => s.map((v, n) => (index === n ? !v : v)))
   const lectura = (indice: number) => {
     const valor = puntos[indice]
+    if (soloPlan(valor, costos.corte)) {
+      return [fecha(valor.fecha, true), 'Planificado ' + monto(valor.pv_clp), 'Sin cierre'].join(', ')
+    }
     return [
       fecha(valor.fecha, true),
       ...series.map((s) => s.label + ' ' + monto(valor[s.key])),
-      ...brechas.map((b) => b.nombre + ' ' + desvio(valor, valor[b.clave])),
+      ...brechas.map((b) => b.nombre + ' ' + desvio(valor[b.clave])),
     ].join(', ')
   }
   const indiceEn = (e: React.PointerEvent<HTMLDivElement>) => {
@@ -196,6 +215,13 @@ export function Curva({ details, costos }: { details: () => void; costos: Costos
       </section>
     )
   }
+  const futuro = soloPlan(punto, costos.corte)
+  function verDatos() {
+    // Al abrir el diálogo conservamos la fecha fijada, sin tomar el paso del ratón por la curva.
+    explorar(null)
+    inspeccionar(false)
+    details(puntos[seleccion ?? corte]?.fecha ?? costos.corte)
+  }
   return (
     <section className="surface chart curva-analisis">
       <div className="curva-encabezado">
@@ -215,7 +241,7 @@ export function Curva({ details, costos }: { details: () => void; costos: Costos
             anunciar('')
           }}
         />
-        <button onClick={details} className="linkbtn" aria-haspopup="dialog">
+        <button onClick={verDatos} className="linkbtn" aria-haspopup="dialog">
           <I name="Table2" size={16} />
           Ver datos
         </button>
@@ -224,7 +250,7 @@ export function Curva({ details, costos }: { details: () => void; costos: Costos
         <span>
           Millones de CLP{' '}
           <span className="chart-hint">
-            · {fecha(puntos[0].fecha)} – {fecha(puntos[puntos.length - 1].fecha, true)}
+            del {fecha(puntos[0].fecha)} al {fecha(puntos[puntos.length - 1].fecha, true)}
           </span>
         </span>
         <div className="legend" role="group" aria-label="Series visibles en el gráfico">
@@ -359,7 +385,7 @@ export function Curva({ details, costos }: { details: () => void; costos: Costos
           className={'marker' + (xs[corte] === 100 ? ' extremo' : '')}
           style={{ left: xs[corte] + '%' }}
         >
-          <span>Corte · {fecha(costos.corte)}</span>
+          <span>Corte del {fecha(costos.corte)}</span>
         </div>
         {(i !== corte || abierta) && (
           <div aria-hidden="true" className="chart-cursor" style={{ left: xs[i] + '%' }} />
@@ -388,7 +414,7 @@ export function Curva({ details, costos }: { details: () => void; costos: Costos
               />
             ),
         )}
-        {abierta && <LecturaFlotante punto={punto} posicion={xs[i]} />}
+        {abierta && <LecturaFlotante punto={punto} posicion={xs[i]} futuro={futuro} />}
       </div>
       <div
         className={'chart-readout' + (abierta ? ' inspeccion' : '')}
@@ -408,10 +434,11 @@ export function Curva({ details, costos }: { details: () => void; costos: Costos
           </button>
           <button
             type="button"
-            aria-label={'Volver al corte · Fecha seleccionada ' + fecha(punto.fecha, true)}
+            aria-label={(i === corte ? 'Corte del ' : 'Consulta ') + fecha(punto.fecha, true) + '. Volver al corte'}
             title="Volver al corte"
             onClick={() => elegir(corte, true)}
           >
+            {i !== corte && <span className="chart-consulta">Consulta</span>}
             <time dateTime={punto.fecha}>{fecha(punto.fecha, true)}</time>
           </button>
           <button
@@ -424,7 +451,7 @@ export function Curva({ details, costos }: { details: () => void; costos: Costos
           </button>
         </div>
         <dl>
-          {series.map((s) => (
+          {seriesDeFecha(futuro).map((s) => (
             <div key={s.key}>
               <dt>
                 <span aria-hidden="true">{s.corto}</span>
@@ -433,8 +460,14 @@ export function Curva({ details, costos }: { details: () => void; costos: Costos
               <dd>{monto(punto[s.key])}</dd>
             </div>
           ))}
+          {futuro && (
+            <div>
+              <dt>Estado</dt>
+              <dd className="sin-dato">Sin cierre</dd>
+            </div>
+          )}
         </dl>
-        <Brechas punto={punto} />
+        {!futuro && <Brechas punto={punto} />}
         <span role="status" className="sr-only">
           {anuncio}
         </span>
@@ -447,7 +480,7 @@ export function Curva({ details, costos }: { details: () => void; costos: Costos
         <span className="cut-key" aria-hidden="true">
           Indicadores al {fecha(costos.corte)}
         </span>
-        <button onClick={details}>
+        <button onClick={verDatos} aria-haspopup="dialog">
           <span>
             Desvío de costo <small>CV</small>
           </span>
@@ -455,13 +488,13 @@ export function Curva({ details, costos }: { details: () => void; costos: Costos
             {datos.obra.cv_clp === null ? 'Sin dato' : pesos(datos.obra.cv_clp)}
           </strong>
         </button>
-        <button onClick={details}>
+        <button onClick={verDatos} aria-haspopup="dialog">
           <span>
             Índice de plazo <small>SPI</small>
           </span>
           <strong>{datos.spi?.toFixed(3).replace('.', ',') ?? 'Sin dato'}</strong>
         </button>
-        <button onClick={details}>
+        <button onClick={verDatos} aria-haspopup="dialog">
           <span>
             Índice de costo <small>CPI</small>
           </span>
@@ -472,65 +505,78 @@ export function Curva({ details, costos }: { details: () => void; costos: Costos
   )
 }
 
-export function DetalleCurva({ costos }: { costos: Costos }) {
+const columnas = [
+  ...series.map((s) => ({ clave: s.key, nombre: s.label, sigla: s.sigla, formato: monto })),
+  ...brechas.map((b) => ({ ...b, formato: desvio })),
+]
+
+export function DetalleCurva({ costos, consulta }: { costos: Costos; consulta: string }) {
   const { datos, puntos, corte } = serie(costos)
+  // Solo se combinan las celdas vacías del tramo final. Cada fecha conserva su plan.
+  let inicioPlan = puntos.length
+  while (inicioPlan > 0 && soloPlan(puntos[inicioPlan - 1], costos.corte)) inicioPlan--
   return (
     <div className="stack chart-detalle">
       <p>
-        Costos directos acumulados en pesos chilenos sin IVA. Al {fecha(costos.corte)} se
-        conciliaron {datos.partidas_conciliadas} partidas. Solo el plan se extiende más allá del
-        corte.
+        {consulta !== costos.corte && (
+          <strong>Consulta del <time dateTime={consulta}>{fecha(consulta, true)}</time>. </strong>
+        )}
+        Costos directos acumulados en CLP sin IVA para {datos.partidas_conciliadas} partidas conciliadas.
       </p>
-      <div
-        className="scrollTable"
-        tabIndex={0}
-        role="region"
-        aria-label="Tabla desplazable de costos por cierre"
-      >
-        <table>
-          <thead>
-            <tr>
-              <th scope="col">Fecha</th>
-              {series.map((s) => (
-                <th key={s.key} scope="col">
-                  {s.label} · {s.sigla}
-                </th>
-              ))}
-              {brechas.map((b) => (
-                <th key={b.clave} scope="col">
-                  {b.nombre} · {b.sigla}
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {puntos.map((p, i) => (
-              <tr key={p.fecha} className={i === corte ? 'chosen' : ''}>
-                <th scope="row">{fecha(p.fecha)}</th>
-                {series.map((s) => (
-                  <td key={s.key}>{monto(p[s.key])}</td>
-                ))}
-                {brechas.map((b) => (
-                  <td key={b.clave}>{desvio(p, p[b.clave])}</td>
-                ))}
-              </tr>
+      <table role="table" aria-label="Costos y desvíos por fecha">
+        <thead role="rowgroup">
+          <tr role="row">
+            <th scope="col" role="columnheader">Fecha</th>
+            {columnas.map((c) => (
+              <th key={c.clave} scope="col" role="columnheader">
+                {c.nombre} ({c.sigla})
+              </th>
             ))}
-          </tbody>
-        </table>
-      </div>
-      <h3>Obra completa · {fecha(costos.corte, true)}</h3>
+          </tr>
+        </thead>
+        <tbody role="rowgroup">
+          {puntos.map((p, i) => (
+            <tr
+              key={p.fecha}
+              role="row"
+              aria-current={p.fecha === consulta ? 'true' : undefined}
+              className={i === corte ? 'chosen' : i >= inicioPlan ? 'chart-pendiente' : ''}
+            >
+              <th scope="row" role="rowheader">
+                <time dateTime={p.fecha}>{fecha(p.fecha, true)}</time>
+                {i === corte ? (
+                  <small>Corte oficial</small>
+                ) : p.fecha === consulta && <small className="chart-consulta">Consulta</small>}
+              </th>
+              {(i < inicioPlan ? columnas : columnas.slice(0, 1)).map((c) => (
+                <td role="cell" key={c.clave}>
+                  <span className="chart-etiqueta" aria-hidden="true">{c.nombre}</span>
+                  <span className="chart-valor">{c.formato(p[c.clave])}</span>
+                </td>
+              ))}
+              {i === inicioPlan && (
+                <td role="cell" rowSpan={puntos.length - inicioPlan} colSpan={columnas.length - 1}>
+                  Sin cierre
+                  <span className="chart-etiqueta" aria-hidden="true">Planificado</span>
+                </td>
+              )}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <h3>Obra al {fecha(costos.corte, true)}</h3>
       <dl className="pairs">
         {[
           [
-            'Desvío de plazo · EV − PV',
+            'Desvío de plazo (EV − PV)',
             datos.obra.sv_clp === null ? 'Sin dato' : pesos(datos.obra.sv_clp),
           ],
           [
-            'Desvío de costo · EV − AC',
+            'Desvío de costo (EV − AC)',
             datos.obra.cv_clp === null ? 'Sin dato' : pesos(datos.obra.cv_clp),
           ],
-          ['Índice de plazo · EV / PV', datos.spi?.toFixed(3).replace('.', ',') ?? 'Sin dato'],
-          ['Índice de costo · EV / AC', datos.cpi?.toFixed(3).replace('.', ',') ?? 'Sin dato'],
+          ['Índice de plazo (EV / PV)', datos.spi?.toFixed(3).replace('.', ',') ?? 'Sin dato'],
+          ['Índice de costo (EV / AC)', datos.cpi?.toFixed(3).replace('.', ',') ?? 'Sin dato'],
         ].map(([a, b]) => (
           <div key={a}>
             <dt>{a}</dt>
@@ -538,10 +584,6 @@ export function DetalleCurva({ costos }: { costos: Costos }) {
           </div>
         ))}
       </dl>
-      <p className="note">
-        Los puntos futuros solo tienen planificación. Las brechas corresponden a cada fecha
-        disponible.
-      </p>
     </div>
   )
 }

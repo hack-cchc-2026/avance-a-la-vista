@@ -1,6 +1,6 @@
 import React, { useState } from 'react'
 import { codificar, previsualizar, type Impacto, type Incidencia, type Previa } from './carga'
-import { fecha, numero, pesos } from './formato'
+import { fecha, numero, pesos, pesosConSigno } from './formato'
 import { campos, solicitarApi, type Panel } from './motor'
 import { I } from './ui'
 import { RevisionActa } from './RevisionActa'
@@ -44,6 +44,26 @@ export type Adjunto = {
   error?: string
 }
 
+// Misma proyección que documentos.preparar. Solo se usa para contrastar las citas en memoria.
+export function originalesAdjunto(a: Adjunto | null) {
+  if (!a) return
+  if (a.lectura) return { tipo: a.tipo, fragmentos: a.lectura.fragmentos }
+  if (!a.lote) return
+  const fragmentos: Fragmentos = {}
+  const archivos = new Map<string, number>()
+  const valor = (n: number | null) => n ?? 'automático'
+  a.lote.previa.filas.forEach(({ archivo, fila, id, cambios }, i) => {
+    if (!archivos.has(archivo)) archivos.set(archivo, archivos.size + 1)
+    const detalle = cambios.map(({ campo, antes, despues }) =>
+      `${campos[campo]} ${valor(antes)} → ${valor(despues)}`).join(', ')
+    fragmentos['F' + (i + 1)] = {
+      origen: `planilla ${archivos.get(archivo)}, fila ${fila}`,
+      texto: `${id} · ${detalle}`,
+    }
+  })
+  return { tipo: a.tipo, fragmentos }
+}
+
 export async function prepararAdjunto(
   p: Panel,
   archivos: File[],
@@ -52,7 +72,7 @@ export async function prepararAdjunto(
   const tabla = archivos.length > 0 && archivos.every((f) => /\.(csv|xlsx)$/i.test(f.name))
   const base: Adjunto = {
     tipo: tabla ? 'planilla' : 'texto',
-    nombre: archivos.map((f) => f.name).join(' · '),
+    nombre: archivos.map((f) => f.name).join(', '),
     version: p.version,
     vence: Date.now() + 15 * 60_000,
   }
@@ -87,7 +107,7 @@ export async function prepararAdjunto(
       corte,
       version: p.version,
     })
-    if (doc.version !== p.version) throw new Error('409 · El cierre cambió. Adjunta de nuevo.')
+    if (doc.version !== p.version) throw new Error('409. El cierre cambió. Vuelve a adjuntar el archivo.')
     const citas = Object.entries(doc.fragmentos ?? {})
     if (
       doc.tipo !== 'texto' ||
@@ -128,8 +148,6 @@ type Props = {
   archivada: () => void
 }
 
-const importe = (n: number) => (n > 0 ? '+' : '') + pesos(n)
-
 function Cambios({ previa, unidades }: Lote) {
   const { impacto: d, filas, leidas, avisos } = previa
   if (!d) return null
@@ -138,7 +156,7 @@ function Cambios({ previa, unidades }: Lote) {
     ['Utilidad', pesos(antes.utilidad), pesos(despues.utilidad)],
     ['Costo final', pesos(antes.costo), pesos(despues.costo)],
     ['Entrega', fecha(antes.entrega, true), fecha(despues.entrega, true)],
-    ['Partidas críticas', antes.criticas.join(' · ') || '—', despues.criticas.join(' · ') || '—'],
+    ['Partidas críticas', antes.criticas.join(', ') || '—', despues.criticas.join(', ') || '—'],
     ['Alternativa activa', antes.id, despues.id],
     ['Alternativa sugerida', antes.optima, despues.optima],
     ['Valor ganado', pesos(antes.ev), pesos(despues.ev)],
@@ -149,7 +167,7 @@ function Cambios({ previa, unidades }: Lote) {
     <details>
       <summary>
         <span>
-          Revisar cambios · Utilidad <b>{importe(d.utilidad)} CLP</b> · Plazo{' '}
+          Revisar cambios<br />Utilidad <b>{pesosConSigno(d.utilidad)} CLP</b>, plazo{' '}
           <b>
             {dias > 0 ? '+' : ''}
             {numero(dias)} {Math.abs(dias) === 1 ? 'día' : 'días'}
@@ -157,14 +175,14 @@ function Cambios({ previa, unidades }: Lote) {
           {avisos.length > 0 && (
             <span className="adjunto-aviso">
               {' '}
-              · {avisos.length} {avisos.length === 1 ? 'aviso' : 'avisos'}
+              ({avisos.length} {avisos.length === 1 ? 'aviso' : 'avisos'})
             </span>
           )}
         </span>
         <I name="ChevronDown" size={16} />
       </summary>
       <div className="adjunto-fila">
-        {leidas} {leidas === 1 ? 'fila' : 'filas'} · {filas.length}{' '}
+        {leidas} {leidas === 1 ? 'fila leída' : 'filas leídas'}, {filas.length}{' '}
         {filas.length === 1 ? 'partida modificada' : 'partidas modificadas'}
         {avisos.map((x, i) => (
           <div key={i} className="adjunto-aviso">
@@ -173,7 +191,7 @@ function Cambios({ previa, unidades }: Lote) {
         ))}
       </div>
       <div className="adjunto-fila">
-        <b>Antes → Después · CLP sin IVA</b>
+        <b>Antes y después (CLP sin IVA)</b>
         {indicadores.map(([nombre, a, b]) => (
           <div className="adjunto-par" key={nombre}>
             <span>{nombre}</span>
@@ -183,16 +201,16 @@ function Cambios({ previa, unidades }: Lote) {
           </div>
         ))}
         <div>
-          Variación de costos · Directos {importe(d.directo)} · Refuerzo {importe(d.refuerzo)} ·
-          Extensión {importe(d.extension)}
+          Costos directos {pesosConSigno(d.directo)}, refuerzo {pesosConSigno(d.refuerzo)} y extensión{' '}
+          {pesosConSigno(d.extension)}
         </div>
       </div>
       {filas.map((f, i) => (
         <div className="adjunto-fila" key={f.id}>
           <b>
-            F{i + 1} · {f.id}
+            [F{i + 1}] {f.id}
           </b>{' '}
-          · {f.archivo} · fila {f.fila}
+          en {f.archivo}, fila {f.fila}
           {f.cambios.map(({ campo, antes, despues }) => {
             const unidad = campo === 'avance' ? unidades[f.id] : 'd'
             const valor = (v: number | null) =>
@@ -210,7 +228,7 @@ function Cambios({ previa, unidades }: Lote) {
               </div>
             )
           })}
-          <div>Respaldo · {f.respaldo}</div>
+          <div><strong>Respaldo</strong> {f.respaldo}</div>
         </div>
       ))}
     </details>
@@ -224,11 +242,11 @@ function Contenido(props: Props) {
   if (a.error)
     return (
       <div role="alert" className="adjunto-error">
-        <b>{a.error}</b>
+        <b>{a.error.replace(/^409[. ]+/, '')}</b>
         {a.incidencias?.map((e, i) => (
           <div key={i}>
             {e.archivo}
-            {e.fila > 0 && ' · fila ' + e.fila} · {e.detalle}
+            {e.fila > 0 && ', fila ' + e.fila}<br />{e.detalle}
           </div>
         ))}
         {a.avisos?.map((x, i) => (
@@ -266,7 +284,7 @@ function Contenido(props: Props) {
             <I name="ClipboardCheck" size={17} /> Revisar acta <I name="ArrowRight" size={16} />
           </button>
           <span>
-            {cantidad(lectura.propuesta.hechos.length, 'hecho')} ·{' '}
+            {cantidad(lectura.propuesta.hechos.length, 'hecho')} y{' '}
             {cantidad(lectura.propuesta.contrastes.length, 'diferencia')}
           </span>
         </div>
@@ -329,12 +347,11 @@ export function VistaAdjunto(props: Props) {
         <I name={texto ? 'FileStack' : 'FileSpreadsheet'} size={20} />
         <div>
           <b title={a.nombre}>{a.nombre}</b>
-          {texto ? 'Acta' : 'Planilla'} · v{a.version} ·{' '}
           {texto ? (
             a.lectura ? (
-              fecha(a.lectura.propuesta.corte, true)
+              'Acta del ' + fecha(a.lectura.propuesta.corte, true)
             ) : (
-              'Vista previa'
+              'Vista previa del acta'
             )
           ) : (
             <strong className="adjunto-aviso">Sin aplicar</strong>

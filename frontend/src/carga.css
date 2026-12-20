@@ -12,6 +12,37 @@
   outline-offset: -3px;
   border-radius: 6px;
 }
+.paquete .total-archivos {
+  color: var(--muted);
+  font-size: var(--texto-control);
+  font-variant-numeric: tabular-nums;
+}
+.paquete .reglas {
+  display: grid;
+  gap: 4px;
+}
+.paquete .reglas p {
+  font-size: inherit;
+}
+.paquete .guia .costos dt {
+  font-family: var(--mono);
+  color: var(--ink);
+}
+.carga-layout .paquete .guia .costos dd {
+  font-weight: 400;
+  color: var(--mid);
+}
+.carga-layout .ejemplos button > span {
+  background: none;
+  color: var(--muted);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  justify-content: start;
+}
+.carga-layout .ejemplos button {
+  gap: 8px;
+  padding-block: 12px;
+}
 .carga-layout .filas-cambio details {
   padding: 0;
 }
@@ -78,8 +109,27 @@
   }
 }
 @media (max-width: 640px) {
+  .paquete .guia .costos > div {
+    display: grid;
+    gap: 4px;
+  }
+  .paquete .guia .costos dd {
+    text-align: left;
+  }
+  .carga-layout .ejemplos button {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 4px 12px;
+  }
+  .carga-layout .ejemplos button > span {
+    height: auto;
+    width: auto;
+  }
+  .carga-layout .ejemplos button .ico {
+    grid-area: 1 / 2 / 3;
+  }
   .paquete:has(.con-archivos) {
-    gap: 10px;
+    gap: 12px;
   }
   .paquete .archivo {
     min-height: 56px;
@@ -103,11 +153,11 @@
   background: var(--light);
   border: 1px dashed var(--edge-hover);
   border-radius: 12px;
-  gap: 7px;
+  gap: 8px;
 }
 .paquete .dropzone:not(.con-archivos) {
-  min-height: clamp(226px, 30vh, 298px);
-  padding-block: 22px;
+  min-height: clamp(224px, 30vh, 296px);
+  padding-block: 24px;
 }
 .paquete .dropzone strong {
   font-size: clamp(1.1rem, 1.5vw, 1.28rem);
@@ -116,14 +166,9 @@
 .paquete .dropzone .carga-icono {
   display: grid;
   place-items: center;
-  width: 56px;
-  height: 56px;
-  margin-bottom: 7px;
-  border: 1px dashed var(--divider);
-  border-radius: 12px;
-  background: var(--surface);
+  width: 40px;
+  height: 40px;
   color: var(--navy);
-  transition: transform 180ms var(--ease);
 }
 .paquete .dropzone .carga-icono svg {
   stroke-width: 1.5;
@@ -132,20 +177,18 @@
   vector-effect: non-scaling-stroke;
 }
 .paquete .dropzone .vbtn {
-  margin-top: 9px;
+  margin-top: 8px;
   min-height: 44px;
   padding-inline: 20px;
   font-size: 0.92rem;
 }
 .paquete .dropzone.con-archivos {
-  padding: 7px 12px;
-  gap: 10px;
+  padding: 8px 12px;
+  gap: 8px;
 }
 .paquete .dropzone.con-archivos .carga-icono {
   width: 32px;
   height: 32px;
-  border-radius: 8px;
-  margin-bottom: 0;
 }
 .dropzone.con-archivos .carga-icono svg {
   width: 18px;
@@ -155,9 +198,6 @@
   .paquete .dropzone:hover:not(:disabled) {
     border-color: var(--navy);
     background-color: var(--wash);
-  }
-  .paquete .dropzone:hover .carga-icono {
-    border-color: var(--navy);
   }
 }
 .paquete .dropzone:focus-visible {
@@ -171,31 +211,36 @@
 }
 .paquete .dropzone:is(.drag, :active):not(:disabled) .carga-icono {
   color: var(--accent-text);
-  border-color: var(--cta);
-}
-@media (prefers-reduced-motion: no-preference) {
-  .paquete .dropzone:is(.drag, :focus-visible):not(:disabled) .carga-icono {
-    transform: translateY(-2px);
-  }
 }
 @media (max-width: 625px) {
   .paquete .dropzone:not(.con-archivos) {
-    min-height: 218px;
-    padding-block: 18px;
-  }
-  .paquete .dropzone .carga-icono {
-    width: 48px;
-    height: 48px;
-    margin-bottom: 5px;
+    min-height: 216px;
+    padding-block: 16px;
   }
 }
 
-/* El monoespaciado se limita a cantidades en CLP. */
 .carga-layout .importe-carga,
 .carga-layout .desglose b {
-  font-family: var(--mono);
+  font-family: var(--cifras);
   font-variant-numeric: tabular-nums;
-  letter-spacing: -0.03em;
+  letter-spacing: normal;
+}
+.cierre-carga {
+  padding: var(--pad);
+}
+.cierre-carga dl {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 8px 12px;
+  margin-top: 16px;
+  font-size: var(--texto-secundario);
+}
+.cierre-carga dt {
+  color: var(--muted);
+}
+.cierre-carga dd {
+  text-align: right;
+  font-weight: 500;
 }
 @media (max-width: 625px) {
   .carga-layout .comparar tr > :last-child {
@@ -214,7 +259,7 @@
 }
 .carga-layout .duo,
 .carga-layout .comparar td,
-.carga-layout .azulficha strong,
+.carga-layout .cierre-carga dd,
 .carga-layout .paquete .alerta {
   overflow-wrap: anywhere;
   white-space: normal;

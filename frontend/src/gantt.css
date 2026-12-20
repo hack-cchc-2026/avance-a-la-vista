@@ -107,6 +107,12 @@
   border-radius: 3px;
   overflow: hidden;
 }
+@media (prefers-reduced-motion: no-preference) {
+  .gt-track > b,
+  .gt-track > b > i {
+    transition: left 180ms var(--ease), width 180ms var(--ease);
+  }
+}
 .gt-track > b.gt-end {
   background: var(--ok);
 }

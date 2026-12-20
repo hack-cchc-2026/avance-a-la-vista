@@ -1,5 +1,5 @@
 import type { Escenario, Panel } from './motor'
-import { fecha, pesos, retraso } from './formato'
+import { fecha, pesos, pesosConSigno, retraso } from './formato'
 import { I } from './ui'
 import './comparador.css'
 
@@ -16,8 +16,6 @@ export const respectoAlPlazo = (dias: number) =>
       (Math.abs(dias) === 1 ? ' día' : ' días') +
       (dias < 0 ? ' antes' : ' después')
 
-const firmado = (n: number) => (n > 0 ? '+' : '') + pesos(n)
-
 export function Comparador({ panel, vista, ver }: Consulta) {
   const { activo, escenarios, optima } = panel
   const cambio = vista.id !== activo.id && vista.impacto
@@ -25,9 +23,9 @@ export function Comparador({ panel, vista, ver }: Consulta) {
     <>
       <div className="dc-flex cp-head">
         <h2 id="titulo-comparador">Utilidad proyectada al cierre</h2>
-        <span className="dc-note">Meta · {fecha(panel.calculo.objetivo, true)}</span>
+        <span className="dc-note">Meta de entrega {fecha(panel.calculo.objetivo, true)}</span>
       </div>
-      <p className="dc-note cp-note">Consulta una ruta sin cambiar la dotación ni los respaldos.</p>
+      <p className="dc-note cp-note">Comparar conserva la dotación y los respaldos actuales.</p>
       <div className="cp-options" role="group" aria-label="Comparar escenarios de P165">
         {escenarios.map((e) => {
           const actual = e.id === activo.id
@@ -44,7 +42,6 @@ export function Comparador({ panel, vista, ver }: Consulta) {
             >
               <span className="cp-title">
                 <b>{e.personas} personas</b>
-                <span className="cp-code">{e.id}</span>
               </span>
               <span
                 className={'cp-state ' + (actual ? 'cp-active' : !e.disponible ? 'cp-wait' : '')}
@@ -61,7 +58,7 @@ export function Comparador({ panel, vista, ver }: Consulta) {
                   ? 'Referencia'
                   : ganancia == null
                     ? 'Sin comparativa'
-                    : firmado(ganancia) + ' frente a ' + activo.id}
+                    : pesosConSigno(ganancia) + ' frente a ' + activo.personas}
               </span>
               <span className="cp-meta">
                 <span>
@@ -87,23 +84,25 @@ export function Comparador({ panel, vista, ver }: Consulta) {
         })}
       </div>
       <div className="cp-readout" role="status">
-        <span>
-          <b>
-            {vista.id} · {vista.personas} personas
-          </b>{' '}
-          · Costo final {pesos(vista.costo)}
-          {vista.margen != null && ' · Margen ' + vista.margen.toFixed(2).replace('.', ',') + ' %'}
+        <span className="cp-costes">
+          <b>{vista.personas} personas</b>
+          <span>Costo final <bdi className="numero">{pesos(vista.costo)}</bdi></span>
+          {vista.margen != null && (
+            <span>Margen <bdi className="numero">{vista.margen.toFixed(2).replace('.', ',')} %</bdi></span>
+          )}
         </span>
         {cambio && (
           <div className="cp-efecto" data-costo={cambio.utilidad < 0}>
             <I name={cambio.dias === 0 ? 'Route' : 'GitFork'} size={20} />
             <div>
               <b>
-                {activo.personas} → {vista.personas} personas · {firmado(cambio.utilidad)} de
-                utilidad · {respectoAlPlazo(cambio.dias).toLowerCase()}
+                De {activo.personas} a {vista.personas} personas,{' '}
+                <bdi className="numero">{pesosConSigno(cambio.utilidad)}</bdi> de utilidad y{' '}
+                {respectoAlPlazo(cambio.dias).toLowerCase()}
               </b>
-              <span>
-                Refuerzo {firmado(cambio.refuerzo)} · Extensión {firmado(cambio.extension)}
+              <span className="cp-costes">
+                <span>Refuerzo <bdi className="numero">{pesosConSigno(cambio.refuerzo)}</bdi></span>
+                <span>Extensión <bdi className="numero">{pesosConSigno(cambio.extension)}</bdi></span>
               </span>
               {cambio.dias === 0 &&
                 panel.investigacion.fase === 'Cambio de ruta' &&

@@ -1,9 +1,18 @@
 .cifra-cat,
 .editor-partida .edit-grid input {
-  font-family: var(--mono);
+  font-family: var(--cifras);
   font-variant-numeric: tabular-nums;
-  letter-spacing: -0.03em;
+  letter-spacing: normal;
   white-space: nowrap;
+}
+.editor-partida .entero-invalido {
+  display: block;
+  color: var(--warning);
+}
+.editor-partida .importe-editado {
+  display: block;
+  color: var(--navy);
+  font-weight: 550;
 }
 
 .lista td.cifra-cat {
@@ -40,9 +49,15 @@
 .ficha .micro i {
   transform-origin: left center;
 }
+.ficha-top {
+  color: var(--surface);
+  background: var(--navy);
+}
+.ficha-top h2 {
+  max-width: none;
+}
 .ficha-desktop .ficha-top h2 {
   min-height: 2lh;
-  max-width: 85%;
   display: flex;
   align-items: center;
   margin-block: 12px 8px;
@@ -98,7 +113,6 @@
   }
   .ficha-mobile .ficha-top h2 {
     margin-block: 12px 6px;
-    max-width: 90%;
     font-size: 1.2rem;
   }
   .ficha-mobile .ficha-top,

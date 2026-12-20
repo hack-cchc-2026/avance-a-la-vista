@@ -30,8 +30,8 @@
 .ad-revision small {
   color: var(--muted);
   display: block;
-  font-size: 0.835rem;
-  font-weight: 435;
+  font-size: var(--texto-nota);
+  font-weight: 400;
   line-height: 1.5;
 }
 .ad-archivo h2 {
@@ -41,36 +41,23 @@
 .ad-archivo h3,
 .ad-revision h3 {
   font-size: 1.08rem;
-  font-weight: 575;
+  font-weight: 600;
   letter-spacing: -0.01em;
   color: var(--ink);
 }
 .ad-resumen {
-  padding: clamp(18px, 2vw, 31px);
-  gap: 16px;
-  border-radius: var(--radius);
-}
-.ad-resumen .plano {
-  right: 4%;
-  width: 215px;
-}
-.ad-resumen h2 {
-  font-size: clamp(1.35rem, 2vw, 1.8rem);
+  gap: 12px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--edge);
 }
 .ad-resumen p {
   margin-top: 5px;
-  text-wrap: pretty;
+  color: var(--mid);
 }
 .ad-resumen span {
-  background: var(--slate-dark);
-  border: 1px solid var(--glass-edge);
-  font-size: 0.93rem;
-  font-weight: 510;
-  border-radius: 9px;
-  padding: 9px 14px;
-}
-.ad-resumen span .ico {
-  color: var(--glow);
+  color: var(--navy);
+  font-size: var(--texto-control);
+  font-weight: 500;
 }
 .ad-columnas {
   display: grid;
@@ -118,12 +105,12 @@
 }
 .ad-doc > summary b {
   width: 100%;
-  font-size: 1rem;
-  font-weight: 560;
+  font-size: var(--texto-cuerpo);
+  font-weight: 600;
 }
 .ad-doc > summary .ad-estado {
   color: var(--warning);
-  font-weight: 515;
+  font-weight: 500;
 }
 .ad-doc > summary .ad-estado[data-verificado='true'] {
   color: var(--ok);
@@ -132,27 +119,32 @@
 .ad-guia[open] {
   padding-bottom: 12px;
 }
-.ad-guia p,
-.ad-vacio p {
+.ad-guia p {
   color: var(--mid);
   margin-bottom: 6px;
 }
 .ad-vacio {
-  padding-block: 24px;
+  padding-block: 16px;
 }
 .ad-vacio p {
-  margin-top: 4px;
+  color: var(--mid);
+  margin: 0;
 }
 .ad-discrepancias {
   display: grid;
-  gap: 14px;
+  gap: 16px;
+}
+.ad-verificacion {
+  color: var(--mid);
+  font-size: var(--texto-control);
+  line-height: 1.5;
 }
 .ad-discrepancias > h2 .ico {
   color: var(--accent-text);
 }
 .ad-diferencia {
   display: grid;
-  gap: 10px;
+  gap: 12px;
   color: var(--mid);
 }
 .ad-diferencia > .ad-linea small,
@@ -180,7 +172,10 @@
 }
 .ad-fuentes strong {
   display: block;
-  margin-block: 5px;
+  margin-block: 6px;
+  padding-inline-start: 10px;
+  border-inline-start: 3px solid var(--cta);
+  overflow-wrap: anywhere;
   font-size: 1.24rem;
   color: var(--ink);
   font-variant-numeric: tabular-nums;
@@ -193,7 +188,7 @@
 }
 .ad-informe > div {
   padding-block: 6px;
-  font-size: 0.92rem;
+  font-size: var(--texto-secundario);
   color: var(--ink);
 }
 .ad-diferencia > .linkbtn {
@@ -209,11 +204,11 @@
   padding: 13px 15px;
   background: var(--light);
   color: var(--mid);
-  font-size: 0.94rem;
+  font-size: var(--texto-secundario);
 }
 .ad-hechos .ad-linea {
   color: var(--ink);
-  font-weight: 550;
+  font-weight: 600;
   gap: 4px 10px;
 }
 .ad-hechos strong {
@@ -238,7 +233,7 @@
 .ad-referencias .adjunto-fila {
   padding: 10px 0;
   border-top: 1px solid var(--edge);
-  font-size: 0.92rem;
+  font-size: var(--texto-secundario);
 }
 .ad-referencias .adjunto-fila b {
   color: var(--navy);
@@ -262,7 +257,7 @@
 .ad-contenido > .ad-linea > label {
   flex-wrap: wrap;
   color: var(--mid);
-  font-size: 0.9rem;
+  font-size: var(--texto-control);
 }
 .ad-contenido input[type='date'] {
   border: 1px solid var(--control-edge);
@@ -270,7 +265,7 @@
   padding: 7px;
   border-radius: 8px;
   color: var(--ink);
-  font-size: 1rem;
+  font-size: var(--texto-cuerpo);
   max-width: 100%;
 }
 .ad-contenido .ad-externa label,
@@ -326,10 +321,6 @@
   .ad-lista {
     padding-inline: 15px;
   }
-  .ad-resumen .plano {
-    width: 144px;
-    opacity: 0.34;
-  }
   .ad-archivo > header {
     gap: 14px;
   }
@@ -340,7 +331,10 @@
   .ad-acciones .vbtn {
     padding-inline: 11px;
     flex: 1;
-    font-size: 0.88rem;
+    font-size: var(--texto-control);
+  }
+  .ad-archivo > header .vbtn {
+    flex-basis: max-content;
   }
   .ad-contenido .ad-acciones .vbtn {
     min-width: max-content;

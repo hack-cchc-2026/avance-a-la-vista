@@ -43,7 +43,7 @@ function Cita({ acta, referencia }: { acta: Acta; referencia: string }) {
   return (
     <blockquote>
       <small>
-        #{acta.id} · {acta.nombre} · {referencia} · {fuente?.origen}
+        #{acta.id}, {acta.nombre}, {referencia}, {fuente?.origen}
       </small>
       <p>{fuente?.texto || 'Cita no disponible'}</p>
     </blockquote>
@@ -68,21 +68,21 @@ function Lectura({ acta }: { acta: Acta }) {
   return (
     <details>
       <summary>
-        Lectura documental · {acta.lectura.length}
+        Lectura documental ({acta.lectura.length})
         <I name="ChevronDown" size={16} />
       </summary>
       {acta.lectura.map((r, i) => (
         <div key={i}>
-          <small>{[r.folio, r.ref, r.partida, r.sector].filter(Boolean).join(' · ')}</small>
+          <small>{[r.folio, r.ref, r.partida, r.sector].filter(Boolean).join(', ')}</small>
           {r.valor !== undefined && (
-            <b>{r.concepto} · {r.unidad === 'fecha' ? fecha(String(r.valor), true)
-              : r.valor.toLocaleString('es-CL') + ' ' + r.unidad}</b>
+            <b>{r.concepto} ({r.unidad === 'fecha' ? fecha(String(r.valor), true)
+              : r.valor.toLocaleString('es-CL') + ' ' + r.unidad})</b>
           )}
           <small>
-            {estadosLectura[r.estado]} · {firmas[r.firma]}
-            {r.sector && ' · Solo este sector'}
-            {r.vigencia === 'sustituida' && ' · Versión sustituida'}
-            {r.vigencia === 'anulada' && ' · Acta anulada'}
+            {estadosLectura[r.estado]}. {firmas[r.firma]}
+            {r.sector && '. Solo este sector'}
+            {r.vigencia === 'sustituida' && '. Versión sustituida'}
+            {r.vigencia === 'anulada' && '. Acta anulada'}
           </small>
         </div>
       ))}
@@ -95,7 +95,7 @@ function Documento({ acta }: { acta: Acta }) {
   return (
     <>
       <b>
-        {acta.nombre} · {fecha(corte, true)}
+        {acta.nombre}, {fecha(corte, true)}
       </b>
       {diferencias.length > 0 && (
         <small>
@@ -152,18 +152,18 @@ function Historial({ v, panel }: { v: Vista; panel: Panel }) {
       {registros.map((r) => (
         <article key={r.id}>
           <small>
-            #{r.id} · Revisión {r.revision} · {r.autor} ·{' '}
-            {r.verificada ? 'GRAIL verificada' : 'Local · verificación pendiente'}
+            #{r.id}, revisión {r.revision}, {r.autor},{' '}
+            {r.verificada ? 'Memoria verificada' : 'Verificación pendiente'}
           </small>
           {r.tipo === 'acta' && v.reemplazos[r.id] && (
             <b>
               {v.registros.some((x) => x.id === v.reemplazos[r.id] && x.tipo === 'anulacion')
                 ? 'Acta anulada por'
-                : 'Versión anterior · sustituida por'} #{v.reemplazos[r.id]}
+                : 'Versión anterior sustituida por'} #{v.reemplazos[r.id]}
             </b>
           )}
           {r.tipo === 'anulacion' && (
-            <b>Acta #{r.datos.sustituye} anulada · {r.datos.corte}</b>
+            <b>Acta #{r.datos.sustituye} anulada el {r.datos.corte}</b>
           )}
           {r.tipo === 'acta' && r.datos.sustituye && (
             <small>Sustituye al documento #{r.datos.sustituye}</small>
@@ -181,61 +181,61 @@ function Historial({ v, panel }: { v: Vista; panel: Panel }) {
                   resolucion: 'Resolución humana',
                 }[r.tipo]
               }{' '}
-              · {r.datos.estado} {r.motivo}
+              {r.datos.estado} {r.motivo}
             </b>
           )}
           {r.tipo === 'acta' && <Documento acta={r} />}
           {r.tipo === 'investigacion' && (
             <>
               <b>
-                Investigación #{r.datos.caso} · {r.datos.estado}
+                Investigación #{r.datos.caso}, {r.datos.estado}
               </b>
               {r.evidencia && <p>{r.evidencia}</p>}
             </>
           )}
           {r.tipo === 'programa' && (
             <b>
-              Programa · {r.datos.partidas} partidas ·{' '}
+              Programa con {r.datos.partidas} partidas,{' '}
               {r.datos.entrega ? 'Entrega ' + fecha(r.datos.entrega, true) : 'Sin entrega'}
             </b>
           )}
           {r.tipo === 'promesa' && (
             <>
               <b>
-                {r.responsable} · Meta {fecha(r.datos.meta, true)}
+                {r.responsable}. Meta {fecha(r.datos.meta, true)}
               </b>
               <p>{r.evidencia}</p>
               {r.datos.costo && (
                 <p>
-                  Presupuesto {pesos(r.datos.costo.presupuesto)} · Proyección{' '}
-                  {pesos(r.datos.costo.previsto)} · Cumplimiento estimado al emitir{' '}
+                  Presupuesto {pesos(r.datos.costo.presupuesto)}. Proyección{' '}
+                  {pesos(r.datos.costo.previsto)}. Cumplimiento estimado al emitir{' '}
                   {r.datos.costo.indice == null ? 'sin estimación' : r.datos.costo.indice + ' %'}
                 </p>
               )}
               {r.humano_plazo != null && (
-                <small>Pronóstico humano al emitir · {r.humano_plazo} %</small>
+                <small>Pronóstico humano al emitir, {r.humano_plazo} %</small>
               )}
             </>
           )}
-          {r.tipo === 'suministro' && <p>Promesa #{r.datos.promesa} · {r.datos.estado} · {r.datos.fecha} · {r.evidencia}</p>}
+          {r.tipo === 'suministro' && <p>Promesa #{r.datos.promesa}, {r.datos.estado}, {r.datos.fecha}, {r.evidencia}</p>}
           {r.tipo === 'productividad' && (
             <>
               <b>
-                Productividad · Promesa #{r.datos.promesa} · {r.datos.estado}
+                Productividad de la promesa #{r.datos.promesa}, {r.datos.estado}
               </b>
               <p>
                 {r.datos.real.toLocaleString('es-CL', { maximumFractionDigits: 4 })}{' '}
-                {r.datos.unidad}/HH · Meta {r.datos.meta} · {fecha(r.datos.corte, true)}
+                {r.datos.unidad}/HH. Meta {r.datos.meta}, {fecha(r.datos.corte, true)}
               </p>
             </>
           )}
           {r.tipo === 'costo_final' && (
             <>
               <b>
-                Costo final · Promesa #{r.datos.promesa} · {r.datos.estado}
+                Costo final de la promesa #{r.datos.promesa}, {r.datos.estado}
               </b>
               <p>
-                {pesos(r.datos.real)} · Diferencia {pesos(r.datos.desvio)} ·{' '}
+                {pesos(r.datos.real)}. Diferencia {pesos(r.datos.desvio)},{' '}
                 {fecha(r.datos.corte, true)}
               </p>
               <small>{r.evidencia}</small>
@@ -244,7 +244,7 @@ function Historial({ v, panel }: { v: Vista; panel: Panel }) {
           {r.tipo === 'resultado' && (
             <>
               <b>
-                Promesa #{r.datos.promesa} · {r.datos.estado} · {fecha(r.datos.fecha, true)}
+                Promesa #{r.datos.promesa}, {r.datos.estado}, {fecha(r.datos.fecha, true)}
               </b>
               <p>{r.evidencia}</p>
             </>
@@ -261,11 +261,11 @@ function Dialogo({ v, corregir }: { v: Vista; corregir?: (turno: number) => void
       {[...v.chat].reverse().map((t) => (
         <article key={t.id}>
           <small>
-            {t.proveedor === 'reglas' ? 'Reglas locales' : 'Consulta asistida'} · Revisión {t.revision} ·
+            {t.proveedor === 'reglas' ? 'Reglas locales' : 'Consulta asistida'}, revisión {t.revision},
             Memoria #{t.cursor}
-            {(v.cursor !== t.cursor || v.revision !== t.revision) && ' · Antecedentes anteriores'}
+            {(v.cursor !== t.cursor || v.revision !== t.revision) && '. Antecedentes anteriores'}
           </small>
-          {t.parcial && <b>Investigación parcial · {motivosParciales[t.parcial]}</b>}
+          {t.parcial && <b>Investigación parcial, {motivosParciales[t.parcial]}</b>}
           <h3>{t.pregunta}</h3>
           <p style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{textoLocal(t.conclusion)}</p>
           {t.pasos.map((x, j) => x.rol === 'conciliar_estado_pago' && x.referencia &&
@@ -276,7 +276,7 @@ function Dialogo({ v, corregir }: { v: Vista; corregir?: (turno: number) => void
             c.estado !== 'rechazada' && c.estado !== 'revocada') && (
             <small>Tu corrección excluye esta respuesta del contexto de próximas consultas.</small>
           )}
-          {t.siguiente && <p><b>Siguiente paso</b> · {t.siguiente}</p>}
+          {t.siguiente && <p><b>Siguiente paso</b> {t.siguiente}</p>}
           <details>
             <summary>
               Fuentes y ejecución
@@ -290,7 +290,7 @@ function Dialogo({ v, corregir }: { v: Vista; corregir?: (turno: number) => void
             ))}
             {t.llamadas.map((x, k) => (
               <p key={k}>
-                {x.modelo || "Consulta asistida"} · {x.tokens} tokens
+                {x.modelo || "Consulta asistida"}, {x.tokens} tokens
               </p>
             ))}
           </details>
@@ -300,7 +300,7 @@ function Dialogo({ v, corregir }: { v: Vista; corregir?: (turno: number) => void
             return (
               <details key={c.cita + '-' + c.acta + '-' + c.ref}>
                 <summary>
-                  [{c.cita}] Ver {c.folio || 'acta #' + c.acta} · {c.ref} · {fecha(acta.datos.corte, true)}
+                  [{c.cita}] Ver {c.folio || 'acta #' + c.acta}, {c.ref} del {fecha(acta.datos.corte, true)}
                 </summary>
                 {v.reemplazos[c.acta] && <small>Acta fuera de vigencia.</small>}
                 <Cita acta={acta} referencia={c.ref} />
@@ -370,7 +370,7 @@ function Promesas({ v, partida }: { v: Vista; partida: Obra['partidas'][number] 
     <>
       <h3>
         {a
-          ? 'Verificar promesa #' + a.id + ' · ' + a.responsable + ' · ' + fecha(a.datos.meta, true)
+          ? 'Verificar promesa #' + a.id + ', ' + a.responsable + ', ' + fecha(a.datos.meta, true)
           : 'Nueva promesa de término'}
       </h3>
       <div className="ao-par">
@@ -412,7 +412,7 @@ function Promesas({ v, partida }: { v: Vista; partida: Obra['partidas'][number] 
             min="0"
             max="100"
             step="1"
-            placeholder="Opcional · 0 a 100"
+            placeholder="0 a 100 (opcional)"
           />
           <small>
             Tu estimación quedará fija al emitir la promesa, antes de consultar el índice.
@@ -639,9 +639,8 @@ export function AgentesObra({
       <div className="ao-linea">
         <div>
           <small>
-            Controller · Revisión {obra.revision}
-            {obra.sintetico && ' · Datos sintéticos'}
-            {lector ? ' · Solo lectura' : ''}
+            Controller{obra.sintetico && ' (Datos sintéticos)'}
+            {lector ? ' (solo lectura)' : ''}
           </small>
           <h1>{obra.nombre}</h1>
         </div>
@@ -654,7 +653,7 @@ export function AgentesObra({
           >
             {obra.partidas.map((p) => (
               <option key={p.codigo} value={p.codigo}>
-                {p.codigo} · {p.actividad}
+                {p.codigo} {p.actividad}
               </option>
             ))}
           </select>
@@ -698,7 +697,7 @@ export function AgentesObra({
             </div>
             {panel === 'Consultar' && v.tareas.length > 0 && (
               <button className="linkbtn" onClick={() => navegar('Actas')}>
-                Ver tareas y actas de control · {v.tareas.length}
+                Ver tareas y actas de control ({v.tareas.length})
               </button>
             )}
             {panel === 'Memoria' && (
@@ -713,9 +712,9 @@ export function AgentesObra({
             {panel === 'Promesas' && <Mediciones v={v} lector={lector} enviar={enviar} editar={() => editar(true)} />}
             {panel === 'Promesas' && v.costo_pendiente && (
               <section className="b54 b54-tarea">
-                <h3>Verificación financiera · Promesa #{v.costo_pendiente.id}</h3>
+                <h3>Verificación financiera de la promesa #{v.costo_pendiente.id}</h3>
                 <small>
-                  Confiabilidad de costo experimental · {v.costo_pendiente.datos.costo?.aviso}
+                  Confiabilidad de costo experimental, {v.costo_pendiente.datos.costo?.aviso}
                 </small>
                 {!lector &&
                 v.corte &&
@@ -730,7 +729,7 @@ export function AgentesObra({
                     data-accion="costo_final"
                   >
                     <p>
-                      Costo real en ficha al {fecha(v.corte, true)} · {pesos(partida.real)}
+                      Costo real en ficha al {fecha(v.corte, true)}, {pesos(partida.real)}
                     </p>
                     <label className="ct-campo">
                       Total del comprobante (CLP)
@@ -764,7 +763,7 @@ export function AgentesObra({
                         </summary>
                         {v.alertas.slice(1).map((a, i) => (
                           <p key={i}>
-                            <b>{v.roles[a.rol]}</b> · {textoLocal(a.detalle)} {a.paso}
+                            <b>{v.roles[a.rol]}</b> {textoLocal(a.detalle)} {a.paso}
                           </p>
                         ))}
                       </details>
@@ -788,12 +787,12 @@ export function AgentesObra({
             {panel === 'Promesas' && (
               <article>
                 <b>
-                  Plazo · {v.indice.cumplidas} de {v.indice.verificadas} promesas verificadas
+                  {v.indice.cumplidas} de {v.indice.verificadas} promesas verificadas
                   cumplidas en esta obra
                 </b>
                 {v.indice.emision?.indice != null && (
                   <p>
-                    Estimación experimental al emitir la promesa ·{' '}
+                    Estimación experimental al emitir la promesa,{' '}
                     {v.indice.emision.indice.toLocaleString('es-CL')}/100
                   </p>
                 )}
@@ -818,7 +817,7 @@ export function AgentesObra({
                             !v.reemplazos[r.id] &&
                             r.datos.dotacion_plan == null ? (
                               <option key={r.id} value={r.id}>
-                                Sustituir #{r.id} · {r.nombre} · {r.datos.corte}
+                                Sustituir #{r.id}, {r.nombre}, {r.datos.corte}
                               </option>
                             ) : null
                           )}
@@ -831,7 +830,7 @@ export function AgentesObra({
                         <input name="corte" type="date" required />
                       </label>
                       <label className="ct-campo">
-                        Documento · TXT, DOCX o PDF
+                        Documento (TXT, DOCX o PDF)
                         <input name="archivo" type="file" required accept=".txt,.docx,.pdf" />
                       </label>
                     </div>
@@ -877,8 +876,8 @@ export function AgentesObra({
             {v &&
               'Memoria #' +
                 v.cursor +
-                ' · ' +
-                (v.pendientes ? 'GRAIL pendiente (' + v.pendientes + ')' : 'GRAIL verificada')}
+                ', ' +
+                (v.pendientes ? 'Verificación pendiente (' + v.pendientes + ')' : 'Memoria verificada')}
           </small>
           <button
             className="linkbtn"

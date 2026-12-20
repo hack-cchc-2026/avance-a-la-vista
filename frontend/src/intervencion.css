@@ -28,8 +28,7 @@
 .iv-entrada {
   gap: 24px;
   color: white;
-  background: linear-gradient(108deg, var(--slate-dark), var(--deep) 80%, var(--navy));
-  box-shadow: inset 0 1px 0 var(--line-inverse);
+  background: var(--deep);
 }
 .iv-entrada .plano {
   width: 78px;
@@ -47,7 +46,7 @@
   color: var(--glow);
 }
 .iv-entrada h2 {
-  margin: 2px 0 3px;
+  margin: 4px 0;
   line-height: 1.24;
 }
 .iv-entrada p {
@@ -194,7 +193,8 @@
   padding-inline: 14px;
   gap: 7px;
   color: var(--muted);
-  font: 500 0.9rem var(--mono);
+  font: 500 0.9rem var(--cifras);
+  font-variant-numeric: tabular-nums;
 }
 .iv-reducir:focus-within,
 .iv-monto:focus-within {
@@ -225,7 +225,8 @@
   outline: 0;
   padding: 0;
   border: 0;
-  font: 580 1rem var(--mono);
+  font: 580 1rem var(--cifras);
+  font-variant-numeric: tabular-nums;
   letter-spacing: -0.02em;
   min-height: 44px;
   width: 100%;
@@ -279,7 +280,7 @@
   overflow-wrap: anywhere;
 }
 .iv-impacto div + div strong {
-  font-family: var(--mono);
+  font-family: var(--cifras);
   font-size: 1.38rem;
   font-weight: 540;
   font-variant-numeric: tabular-nums;
@@ -340,7 +341,7 @@
 .iv-cambio td,
 .origen53 b,
 .fuentes53 dd {
-  font: 520 0.91rem var(--mono);
+  font: 520 0.91rem var(--cifras);
   letter-spacing: -0.035em;
   font-variant-numeric: tabular-nums;
   color: var(--ink);

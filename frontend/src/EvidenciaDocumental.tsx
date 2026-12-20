@@ -112,13 +112,13 @@ export function Referencias({
   return (
     <details className="ad-referencias">
       <summary>
-        {titulo} · {cantidad(citas.length, 'referencia')}
+        {titulo}, {cantidad(citas.length, 'referencia')}
         <I name="ChevronDown" size={16} />
       </summary>
       {citas.map(([id, f]) => (
         <div key={id} className="adjunto-fila">
           <b>
-            {id} · {f.origen}
+            {id}, {f.origen}
           </b>
           <div dir="auto">{f.texto}</div>
         </div>
@@ -156,7 +156,7 @@ export function Hechos({
           <span>
             <span className="ad-linea">
               <span>
-                {h.partida} · {magnitudes[h.campo]}
+                {magnitudes[h.campo]} en {h.partida}
               </span>
               <strong>{medida(p, h, h.valor)}</strong>
             </span>
@@ -164,10 +164,10 @@ export function Hechos({
               {indice >= 0
                 ? seleccion
                   ? 'Propuesta del servicio externo'
-                  : 'Servicio externo · Aceptada'
+                  : 'Lectura externa aceptada'
                 : 'Lectura local'}
-              {' · '}
-              {h.ref} · {cita.origen}
+              {', '}
+              {h.ref}, {cita.origen}
             </small>
             <span className="ad-cita" dir="auto">
               «{cita.texto}»
@@ -206,13 +206,13 @@ function Informe({ informe: i }: { informe: Investigacion }) {
         <I name="ChevronDown" size={16} />
       </summary>
       <small>
-        Cierre v{i.version} · {fecha(i.corte, true)} · GRAIL al investigar · {i.memoria}
+        Cierre v{i.version}, {fecha(i.corte, true)}. Estado de la memoria al investigar, {i.memoria}
       </small>
       {i.evidencias.map((e) => (
         <div key={e.rol}>
-          <b>{e.nombre}</b> · {e.indicador} · {textoLocal(String(e.valor))}
+          <b>{e.nombre}</b>, {e.indicador}, {textoLocal(String(e.valor))}
           <small>
-            {e.fuente} · {e.estado}
+            {e.fuente}, {e.estado}
           </small>
         </div>
       ))}
@@ -235,7 +235,7 @@ function Fuente({
   return (
     <div>
       <small>
-        v{version} · {refId} · {doc?.nombre ?? 'Documento anterior'}
+        v{version}, {refId}, {doc?.nombre ?? 'Documento anterior'}
       </small>
       <strong>{valor}</strong>
       {cita && <p dir="auto">«{cita.texto}»</p>}
@@ -269,10 +269,10 @@ export function Diferencias({
         <article className="ad-diferencia" key={indice}>
           <div className="ad-linea">
             <h3>
-              {x.partida} · {magnitudes[x.campo]}
+              {magnitudes[x.campo]} en {x.partida}
             </h3>
             <small>
-              {informe?.prioritario && <b>Prioridad del servicio externo · </b>}
+              {informe?.prioritario && <b>Prioridad sugerida por la IA. </b>}
               {fecha(doc.corte, true)}
             </small>
           </div>
@@ -293,14 +293,14 @@ export function Diferencias({
             </div>
           ) : (
             <p>
-              v{x.anterior} {x.ref_anterior} · <b>{medida(p, x, x.antes)}</b> frente a {x.ref} del
-              adjunto · <b>{medida(p, x, x.despues)}</b>
+              v{x.anterior} {x.ref_anterior} <b>{medida(p, x, x.antes)}</b> frente a {x.ref} del
+              adjunto <b>{medida(p, x, x.despues)}</b>
             </p>
           )}
           {informe && (
             <>
               <p>
-                <b>Para jefatura</b> · {informe.siguiente}
+                <b>Para jefatura</b> {informe.siguiente}
               </p>
               <Informe informe={informe} />
             </>
@@ -310,15 +310,11 @@ export function Diferencias({
               className="linkbtn"
               data-contraste={x.partida}
               disabled={!verificada}
+              aria-describedby={verificada ? undefined : 'ad-verificacion'}
+              aria-label={'Investigar en el chat ' + magnitudes[x.campo].toLowerCase() + ' en ' + x.partida}
               onClick={() => investigar(x.partida)}
             >
-              {verificada ? (
-                <>
-                  Investigar en el chat <I name="ArrowRight" size={16} />
-                </>
-              ) : (
-                'Esperando verificación de GRAIL'
-              )}
+              Investigar en el chat <I name="MessageSquareText" size={16} />
             </button>
           )}
         </article>

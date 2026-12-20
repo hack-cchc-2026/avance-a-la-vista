@@ -2,8 +2,7 @@ import React, { useState, useEffect } from 'react'
 import type { Partida } from './tipos'
 import { I, Modal } from './ui'
 import { campos, csv } from './motor'
-import { numero, pesos } from './formato'
-import { Plano } from './Modelo'
+import { numero, pesos, pesosConSigno } from './formato'
 export type Descarga = (id: string) => void
 export type Filtros = { busca: string; estado: string; zona: string; pagina: number; orden: number }
 export const filtrosInicio: Filtros = {
@@ -21,6 +20,20 @@ const coincide = (s: string) =>
 function edicionInicial(p: Partida) {
   return { avance: p.avance, ac_clp: p.ac, etc_clp: p.etc, dias_restantes: p.manual }
 }
+const patronEntero = '[0-9]{1,12}'
+const entero = new RegExp('^' + patronEntero + '$')
+
+function ImporteEditado({ texto, actual }: { texto: string; actual: number }) {
+  if (!entero.test(texto) || Number(texto) === actual) return null
+  const nuevo = Number(texto)
+  return (
+    <span className="importe-editado">
+      Nuevo <span className="cifra-cat">{pesos(nuevo)}</span>{' '}
+      <span className="cifra-cat">({pesosConSigno(nuevo - actual)})</span>
+    </span>
+  )
+}
+
 type Edita = {
   desactualizada: boolean
   p: Partida
@@ -29,18 +42,20 @@ type Edita = {
   ocupado: boolean
 }
 function Editor({ p, cerrar, enviar, ocupado, desactualizada }: Edita) {
+  const id = React.useId()
   const actual = edicionInicial(p)
   const [datos, cambiar] = useState<Record<string, string>>({})
   const entradas = Object.entries(datos).filter(
     ([k, v]) => v !== '' && Number(v) !== actual[k as keyof typeof campos],
   )
+  const formatoInvalido = Object.values(datos).some(v => v !== '' && !entero.test(v))
   return (
-    <Modal title={p.actividad} sub={p.id + '  /  Simular cambio'} close={cerrar}>
+    <Modal title={p.actividad} sub={'Simular cambio en ' + p.id} close={cerrar}>
       <form
         className="stack editor-partida"
         onSubmit={(e) => {
           e.preventDefault()
-          if (desactualizada || !entradas.length || ocupado) return
+          if (desactualizada || formatoInvalido || !entradas.length || ocupado) return
           enviar([
             csv(
               p.id + '_manual.csv',
@@ -61,28 +76,32 @@ function Editor({ p, cerrar, enviar, ocupado, desactualizada }: Edita) {
           </p>
         ) : (
           <p>
-            Escribe solo los valores nuevos. Los campos vacíos conservan el cierre actual.{' '}
+            Los campos vacíos conservan su valor.{' '}
             {p.id === 'P165'
-              ? 'El motor programa P165 por dotación.'
-              : 'Usa 0 en días para restaurar la duración automática.'}
+              ? 'La duración de P165 depende de la dotación.'
+              : 'Usa 0 para calcular la duración automáticamente.'}
           </p>
         )}
         <div className="edit-grid">
           {(Object.keys(campos) as (keyof typeof campos)[]).map((k) => (
             <label key={k}>
-              {campos[k]} {k === 'avance' ? '(' + p.unidad + ')' : k.endsWith('clp') ? '(CLP)' : ''}
+              <span id={id + k}>
+                {campos[k]} {k === 'avance' ? '(' + p.unidad + ')' : k.endsWith('clp') ? '(CLP)' : ''}
+              </span>
               <input
+                aria-labelledby={id + k}
+                aria-describedby={id + k + '-detalle'}
+                aria-invalid={!!datos[k] && !entero.test(datos[k])}
                 inputMode="numeric"
-                pattern="[0-9]+"
-                title="Ingresa un entero sin puntos ni comas"
-                maxLength={12}
+                pattern={patronEntero}
+                title="Ingresa hasta 12 dígitos sin puntos ni comas"
                 disabled={k === 'dias_restantes' && p.id === 'P165'}
                 placeholder={actual[k]?.toString() ?? (p.id === 'P165' ? 'Por dotación' : 'Automático')}
                 value={datos[k] ?? ''}
                 onChange={(e) => cambiar({ ...datos, [k]: e.target.value })}
               />
-              <small>
-                Actual ·{' '}
+              <small id={id + k + '-detalle'}>
+                Actual{' '}
                 <span className="cifra-cat">
                   {actual[k] === null
                     ? p.dias_restantes + ' días'
@@ -90,12 +109,21 @@ function Editor({ p, cerrar, enviar, ocupado, desactualizada }: Edita) {
                       ? pesos(actual[k]!)
                       : numero(actual[k]!)}
                 </span>
+                {datos[k] && !entero.test(datos[k]) ? (
+                  <span className="entero-invalido">Usa hasta 12 dígitos sin separadores.</span>
+                ) : (k === 'ac_clp' || k === 'etc_clp') && (
+                  <ImporteEditado texto={datos[k] ?? ''} actual={actual[k]} />
+                )}
               </small>
             </label>
           ))}
         </div>
         {p.id === 'P019' && p.etc === 1255239 && (
-          <button type="button" className="linkbtn" onClick={() => cambiar({ etc_clp: '1755239' })}>
+          <button
+            type="button"
+            className="linkbtn"
+            onClick={() => cambiar((anteriores) => ({ ...anteriores, etc_clp: '1755239' }))}
+          >
             <I name="FlaskConical" />
             <span>
               Probar con <span className="cifra-cat">$1.755.239</span> pendientes
@@ -106,7 +134,7 @@ function Editor({ p, cerrar, enviar, ocupado, desactualizada }: Edita) {
           <button type="button" className="vbtn" onClick={cerrar}>
             Cancelar
           </button>
-          <button disabled={ocupado || desactualizada || !entradas.length} className="vbtn primary">
+          <button disabled={ocupado || desactualizada || formatoInvalido || !entradas.length} className="vbtn primary">
             Ver impacto <I name="ArrowRight" />
           </button>
         </div>
@@ -138,8 +166,7 @@ function Ficha({
 }) {
   return (
     <section className="sheet ficha" aria-label={'Ficha ' + p.id}>
-      <div className="ficha-top plano-azul">
-        <Plano />
+      <div className="ficha-top">
         <div className="texto-ficha" key={p.id}>
           <div className="renglon">
             <strong className="p-code">{p.id}</strong>
@@ -180,7 +207,7 @@ function Ficha({
           <div>
             <dt>Holgura</dt>
             <dd>
-              {p.holgura === null ? 'Sin dato' : p.critica ? '0 días · Crítica' : p.holgura + ' días'}
+              {p.holgura === null ? 'Sin dato' : p.critica ? '0 días (crítica)' : p.holgura + ' días'}
             </dd>
           </div>
         </dl>
@@ -284,10 +311,7 @@ export function Catalogo({
   return (
     <>
       <div className="cabecera">
-        <div>
-          <h1>Catálogo de partidas</h1>
-          <p>Revisa el avance y los costos de cada frente de obra.</p>
-        </div>
+        <h1>Catálogo de partidas</h1>
         <div className="renglon">
           <button className="vbtn" onClick={() => descargar('todas')}>
             <I name="Download" />
@@ -388,7 +412,7 @@ export function Catalogo({
                       <span>
                         {x.actividad}
                         <small>
-                          {x.zona} · {x.unidad}
+                          {x.zona} ({x.unidad})
                         </small>
                       </span>
                     </button>
@@ -457,7 +481,7 @@ export function Catalogo({
         </div>
       </div>
       {modo === 'ficha' && (
-        <Modal title="Ficha de partida" sub="Catálogo" close={() => ver(null)} kind="ficha-mobile">
+        <Modal title="Ficha de partida" sub="" close={() => ver(null)} kind="ficha-mobile">
           {ficha}
         </Modal>
       )}

@@ -25,11 +25,17 @@ con dias y texto_dias, cita literal de la duración total en días. Si cambia el
 incluye pendiente_clp y texto_pendiente con el importe literal. Nunca deduzcas una duración
 de una fecha, una urgencia o el momento de ejecución. Si el supuesto no se puede representar
 con las fuentes disponibles pide aclaración. No sustituyas un escenario económico por uno de plazo.
+Para conciliar calidad en m² usa conciliar_retrabajo si está disponible. El saldo de
+observaciones abiertas es retrabajo_pendiente y la previsión de reparación es costo_retrabajo_clp.
+Distingue corrección declarada y recepción de inspección. No atribuyas causa a lotes o procedimientos.
 La holgura del programa y el margen entre dos fechas de suministro son medidas distintas.
 Si ambas medidas son posibles, pregunta a cuál se refiere antes de medir.
 Para conciliar cambios de alcance, adicionales, órdenes y minutas usa conciliar_cambios.
 Su escenario incluye ejecutar todos los cambios previstos hoy, sin condicion ni programa.
 Usa descubierto_clp para costos sin cobertura y utilidad_proyectada_clp para el cierre.
+Para comparar despachos, ventanas y condiciones de suministro usa comparar_despachos.
+Los costos de esperar, expreso, sustitución y parcial son escenarios documentados, no
+requieren condicion ni programa. Para preguntas por confirmación de entrega omite indicador.
 En estados de pago usa conciliar_estado_pago con la partida. El motor ya consulta las actas,
 el protocolo, el mandato y los pagos. El monto nuevo respaldado o a elevar a jefatura es
 respaldado_clp. El adelanto frente al cobro completo es expuesto_clp, incluso al actualizar
@@ -103,6 +109,9 @@ def hipotesis(meta):
     objetivo = normalizar(meta["objetivo"])
     if meta.get("herramientas") == ["conciliar_cambios"]:
         return bool(CAMBIO_PAGO.search(objetivo))
+    if meta.get("herramientas") == ["comparar_despachos"]:
+        # Las alternativas y sus supuestos ya están documentados. No variar sus parámetros.
+        return bool(re.search(r"\b(?:cambi|modific|aument|redu|vari)\w* (?:el |la )?(?:recargo|precio|tarifa|atraso)", objetivo))
     if meta.get("herramientas") == ["conciliar_estado_pago"]:
         # El cobro íntegro ya tiene exposición calculada. «Si» también introduce
         # preguntas indirectas por hechos y decisiones, sin alterar la operación.

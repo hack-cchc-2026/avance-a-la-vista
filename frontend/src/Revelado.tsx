@@ -27,12 +27,12 @@ export function Revelado() {
       try {
         efecto = window.GlassReveal.mount(root, {
           logo: simbolo,
-          background: '#FFFFFF',
+          background: getComputedStyle(root).getPropertyValue('--surface').trim(),
           originalColors: true,
           look: 'light',
           loop: false,
           interactive: false,
-          tileSize: 440,
+          speed: 1.6,
           logoScale: 0.8,
           finalScale: 1.08,
           tuning: { startZoom: 2.3, shadow: 2.4 },
@@ -49,11 +49,11 @@ export function Revelado() {
     }
   }, [])
   return (
-    <aside aria-hidden="true" className="ct-vidrio">
+    <div aria-hidden="true" className="ct-vidrio">
       <div className="ct-sello">
         <img src={simbolo} alt="" />
         <div ref={host} />
       </div>
-    </aside>
+    </div>
   )
 }

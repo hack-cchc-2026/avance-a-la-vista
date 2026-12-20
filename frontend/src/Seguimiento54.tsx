@@ -61,10 +61,10 @@ export function ValidacionPlazo({ v }: { v: Validacion }) {
   }
   return (
     <details className="b54-origen">
-      <summary>Validación de plazo · {v.comunes} cierres comparables</summary>
+      <summary>Validación de plazo con {v.comunes} cierres comparables</summary>
       <div className="b54">
         <small>
-          Experimental · {v.origen}
+          Estimación experimental con {v.origen}
         </small>
         <dl className="b54-montos">
           {(Object.keys(titulos) as Fuente[]).map((k) => (
@@ -85,12 +85,12 @@ export function ValidacionPlazo({ v }: { v: Validacion }) {
               return (
                 <details key={k}>
                   <summary>
-                    {titulos[k]} · Brier{' '}
+                    {titulos[k]}, Brier{' '}
                     {r.brier.toLocaleString('es-CL', { maximumFractionDigits: 5 })}
                   </summary>
                   {r.bandas.map((b) => (
                     <p key={b.desde}>
-                      {b.desde}–{b.desde + 20} % · {b.casos} casos · previsto {b.prevista} % ·
+                      {b.desde}–{b.desde + 20} %, {b.casos} casos, previsto {b.prevista} %,
                       observado {b.observada} %
                     </p>
                   ))}
@@ -113,10 +113,10 @@ type Acciones = {
 function origen(e: Evento) {
   return (
     e.autor +
-    ' · ' +
+    ', ' +
     e.fecha +
-    ' UTC · ' +
-    (e.verificada ? 'GRAIL verificada' : 'Verificación pendiente')
+    ' UTC, ' +
+    (e.verificada ? 'Memoria verificada' : 'Verificación pendiente')
   )
 }
 export function ControlTareas({ v, lector, enviar, editar }: Acciones) {
@@ -129,14 +129,14 @@ export function ControlTareas({ v, lector, enviar, editar }: Acciones) {
           <section className="b54 b54-tarea" data-estado={c?.datos.estado} key={d.id}>
             <div className="ao-linea">
               <h3>
-                Tarea #{d.id} · {x.partida}
+                Tarea #{d.id} en {x.partida}
               </h3>
               <strong>
                 {c ? c.datos.estado : t.actas.length ? 'Validación pendiente' : 'Acta pendiente'}
               </strong>
             </div>
             <p>
-              {d.responsable} · Meta de {x.meta} {x.unidad} al {fecha(x.fecha, true)} · Tope{' '}
+              {d.responsable}. Meta de {x.meta} {x.unidad} al {fecha(x.fecha, true)}. Tope{' '}
               {pesos(x.tope)}
             </p>
             <small>Aprobó {origen(d)}</small>
@@ -144,8 +144,8 @@ export function ControlTareas({ v, lector, enviar, editar }: Acciones) {
             {c ? (
               <>
                 <p>
-                  Acta #{c.datos.acta} · {fecha(c.datos.fecha, true)} · {c.datos.avance} {x.unidad}{' '}
-                  · {pesos(c.datos.real)} reales
+                  Acta #{c.datos.acta}, {fecha(c.datos.fecha, true)}, {c.datos.avance} {x.unidad}{' '}
+                 , {pesos(c.datos.real)} reales
                 </p>
                 <small>Validó {origen(c)}</small>
               </>
@@ -167,7 +167,7 @@ export function ControlTareas({ v, lector, enviar, editar }: Acciones) {
                       </option>
                       {t.actas.map((a) => (
                         <option key={a.acta} value={a.acta}>
-                          #{a.acta} · {fecha(a.fecha, true)} · {a.avance} {x.unidad} ·{' '}
+                          #{a.acta}, {fecha(a.fecha, true)}, {a.avance} {x.unidad},{' '}
                           {pesos(a.real)}
                         </option>
                       ))}
@@ -193,7 +193,7 @@ export function Diferencias({ v, lector, enviar, editar }: Acciones) {
     return (
       <blockquote>
         <small>
-          #{id} · {acta?.nombre} · {ref} · {f?.origen}
+          #{id}, {acta?.nombre}, {ref}, {f?.origen}
         </small>
         <p>{f?.texto || 'Fuente no disponible'}</p>
       </blockquote>
@@ -206,12 +206,12 @@ export function Diferencias({ v, lector, enviar, editar }: Acciones) {
       <section key={c.clave + c.estado} className="b54 b54-tarea" data-estado={c.estado}>
         <div className="ao-linea">
           <h3>
-            {x.campo} · {x.antes} frente a {x.valor}
+            {x.campo}, {x.antes} frente a {x.valor}
           </h3>
           <strong>{c.estado}</strong>
         </div>
         <small>
-          {fecha(c.corte, true)} · {v.partida}
+          {fecha(c.corte, true)}, {v.partida}
         </small>
         <div className="ao-par ao-contraste">
           {cita(x.anterior, x.ref_anterior)}
@@ -221,9 +221,9 @@ export function Diferencias({ v, lector, enviar, editar }: Acciones) {
           <div key={r.id}>
             <b>{r.destinatario ? 'Solicitud para ' + r.destinatario : 'Resolución humana'}</b>
             <p>{r.motivo}</p>
-            {r.respaldo && <p>Respaldo · {r.respaldo}</p>}
+            {r.respaldo && <p>Respaldo {r.respaldo}</p>}
             <small>
-              #{r.id} · {origen(r)}
+              #{r.id}, {origen(r)}
             </small>
           </div>
         ))}
@@ -268,7 +268,7 @@ export function Diferencias({ v, lector, enviar, editar }: Acciones) {
       {pendientes.map(ficha)}
       {otras.length > 0 && (
         <details className="b54-origen">
-          <summary>Historial de diferencias · {otras.length}</summary>
+          <summary>Historial de diferencias ({otras.length})</summary>
           {otras.map(ficha)}
         </details>
       )}

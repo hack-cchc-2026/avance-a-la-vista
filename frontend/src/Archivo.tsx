@@ -2,8 +2,8 @@ import React, { useEffect, useRef, useState } from 'react'
 import { type Panel, solicitarApi } from './motor'
 import { cuentaId } from './sesion'
 import { fecha } from './formato'
+import { actualizarEstadoServidor } from './EstadoServidor'
 import { Explorador, type Inventario } from './Grail'
-import { Plano } from './Modelo'
 import { I } from './ui'
 import {
   cantidad,
@@ -80,9 +80,12 @@ function ArchivoActual({ p, irChat, actualizar, lector }: Props) {
     }
   }, [p.version, ensayo, intento])
   const docs = documentos ?? []
-  const pendientes = inventario?.pendientes ?? 0
+  const pendientes = docs.filter((d) => !d.verificado).length
   const diferencias = docs.reduce((suma, d) => suma + d.contrastes.length, 0)
   const originales = new Map(docs.map((d) => [d.version, d]))
+  const faltaVerificar = !lector && docs.some((doc) =>
+    doc.contrastes.some((par) => !doc.verificado || !originales.get(par.anterior)?.verificado)
+  )
   function investigar(partida: string) {
     if (lector || !/^P\d{3}$/.test(partida)) return
     irChat(
@@ -94,14 +97,16 @@ function ArchivoActual({ p, irChat, actualizar, lector }: Props) {
   return (
     <section className="ad-archivo stack" aria-label="Archivo del ensayo">
       <header className="ad-linea">
-        <div>
-          <div className="eyebrow">
-            Archivo del ensayo {ensayo} · v{p.version}
-          </div>
-          <h1>Memoria documental</h1>
-        </div>
+        <h1>Memoria documental</h1>
         <div className="ad-acciones">
-          <button className="vbtn" onClick={() => recargar((i) => i + 1)} disabled={leyendo}>
+          <button
+            className="vbtn"
+            onClick={() => {
+              void actualizarEstadoServidor()
+              recargar((i) => i + 1)
+            }}
+            disabled={leyendo}
+          >
             <I name="RotateCcw" size={16} /> Actualizar
           </button>
           {!lector && (
@@ -116,25 +121,23 @@ function ArchivoActual({ p, irChat, actualizar, lector }: Props) {
           {error}
         </p>
       )}
-      {!documentos && leyendo && <p role="status">Consultando el archivo del ensayo…</p>}
+      {!documentos && leyendo && <p role="status">Consultando el archivo…</p>}
       {documentos && (
         <>
-          <div className="ad-resumen plano-azul">
-            <Plano />
-            <div>
-              <h2>
-                {cantidad(inventario?.fuentes.length ?? 0, 'fuente de origen', 'fuentes de origen')} · {cantidad(docs.length, 'documento archivado', 'documentos archivados')}
-              </h2>
-              <p>
-                {cantidad(diferencias, 'diferencia')} entre actas y planillas de la misma partida y fecha.
-              </p>
+          {docs.length > 0 && (
+            <div className="ad-resumen">
+              <div>
+                <h2>
+                  {cantidad(docs.length, 'documento')}, {cantidad(diferencias, 'diferencia')}
+                </h2>
+                {diferencias > 0 && <p>Jefatura debe revisar las diferencias por partida y fecha.</p>}
+              </div>
+              <span role="status">
+                <I name={pendientes ? 'Clock3' : 'ShieldCheck'} />
+                {pendientes ? cantidad(pendientes, 'documento pendiente', 'documentos pendientes') : 'Documentos verificados'}
+              </span>
             </div>
-            <span role="status">
-              <I name={pendientes ? 'Clock3' : 'ShieldCheck'} />
-              GRAIL ·{' '}
-              {pendientes ? cantidad(pendientes, 'evento pendiente', 'eventos pendientes') : 'Eventos verificados'}
-            </span>
-          </div>
+          )}
           {inventario && <Explorador key={intento} inventario={inventario} version={p.version} ensayo={ensayo} />}
           <div className="ad-columnas" data-diferencias={!!diferencias}>
             {!!diferencias && (
@@ -142,6 +145,12 @@ function ArchivoActual({ p, irChat, actualizar, lector }: Props) {
                 <h2>
                   <I name="TriangleAlert" size={20} /> Posibles contradicciones
                 </h2>
+                {faltaVerificar && (
+                  <p id="ad-verificacion" className="ad-verificacion">
+                    Para investigar una diferencia, ambas fuentes deben estar verificadas.
+                    Usa «Actualizar» para revisar el estado.
+                  </p>
+                )}
                 {docs.map((doc) => (
                   <Diferencias
                     key={doc.version}
@@ -154,15 +163,13 @@ function ArchivoActual({ p, irChat, actualizar, lector }: Props) {
               </section>
             )}
             <section className="ad-lista" aria-label="Documentos archivados">
-              <h2>
-                <I name="FolderOpen" size={20} /> Actas y planillas
-              </h2>
+              <h2>Actas y planillas</h2>
               {!docs.length && (
                 <div className="ad-vacio">
-                  <h3>Aún no hay actas ni planillas archivadas</h3>
                   <p>
-                    El archivo reúne las actas guardadas desde el chat y las planillas aplicadas al
-                    cierre.
+                    {lector
+                      ? 'Aún no hay documentos archivados en este ensayo.'
+                      : 'Sin documentos. Archiva un acta desde el chat o aplica una planilla al cierre.'}
                   </p>
                 </div>
               )}
@@ -172,32 +179,33 @@ function ArchivoActual({ p, irChat, actualizar, lector }: Props) {
                     <I name={d.tipo === 'acta' ? 'FileText' : 'FileSpreadsheet'} size={21} />
                     <span>
                       <b>
-                        v{d.version} · {d.nombre}
+                        {d.nombre}
                       </b>
                       <small>
-                        {fecha(d.corte, true)} · {cantidad(d.hechos.length, 'hecho')}
+                        {fecha(d.corte, true)}, {cantidad(d.hechos.length, 'hecho')}
                       </small>
                       <small className="ad-estado" data-verificado={d.verificado}>
-                        GRAIL · {d.verificado ? 'Verificada' : 'Pendiente'}
+                        {d.verificado ? 'Verificación completa' : 'Verificación pendiente'}
                       </small>
                     </span>
                     <I name="ChevronDown" size={18} />
                   </summary>
+                  <p>Archivado en el cierre {d.version} del ensayo {ensayo}</p>
                   <Hechos p={p} doc={d} fragmentos={d.fragmentos} />
                   <Referencias fragmentos={d.fragmentos} />
                 </details>
               ))}
               <details className="ad-guia">
                 <summary>
-                  Cómo redactar un acta comparable <I name="ChevronDown" size={17} />
+                  Cómo redactar el acta <I name="ChevronDown" size={17} />
                 </summary>
                 <p>
-                  Indica el código de partida y la medida en cada línea. Por ejemplo, «P165 ·
+                  Indica el código de partida y la medida en cada línea. Por ejemplo, «P165.
                   Terreno confirma 8 personas».
                 </p>
                 <p>
-                  Para texto libre, revisa el acta en el chat y autoriza la lectura con asistencia externa solo
-                  si deseas usarla.
+                  Para texto libre, revisa el acta en el chat. La lectura con asistencia externa
+                  requiere tu autorización.
                 </p>
               </details>
             </section>

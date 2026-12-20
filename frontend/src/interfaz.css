@@ -1,11 +1,9 @@
-/* Valores comparables y códigos. Los KPI conservan la métrica proporcional de Outfit. */
+/* La puntuación mantiene su ancho natural entre cifras tabulares. */
 .numero,
-.zoom-box output,
-.model-info .track-caption strong,
 .actual b,
 .obra strong,
 table td:not(:first-child) {
-  font-family: var(--mono);
+  font-family: var(--cifras);
   letter-spacing: -0.025em;
   font-variant-numeric: tabular-nums lining-nums;
 }
@@ -247,7 +245,7 @@ main.marco { margin-top: 16px }
     color: var(--mid);
     font-size: 14px;
   }
-  .contexto-movil strong { color: var(--navy); font: 600 13px var(--mono) }
+  .contexto-movil strong { color: var(--navy); font-size: var(--texto-control); font-weight: 500 }
   .contexto-movil .estado-plazo { gap: 5px; padding: 4px 6px; font-size: 13px }
   .contexto-movil:focus-visible { outline-offset: -3px }
   .pie-movil {
@@ -325,7 +323,7 @@ main.marco { margin-top: 16px }
   .otras-vistas [aria-current] { font-weight: 650; background: var(--wash) }
   .otras-vistas .ico:last-child:not(:first-child), .detalle-cierre dd { margin-left: auto }
   .detalle-cierre dt { color: var(--mid) }
-  .detalle-cierre dd { font: 500 14px var(--mono) }
+  .detalle-cierre dd { font: 500 14px var(--cifras); font-variant-numeric: tabular-nums }
   .detalle-cierre + p { margin-top: 8px }
 }
 @media (width < 360px) {

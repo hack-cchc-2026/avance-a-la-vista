@@ -106,8 +106,8 @@ function Comparacion({ informes }: { informes: Informe[] }) {
           return <tr key={indice}>
             <th scope="row">
               <b>{i.modelo}</b>
-              <small><span className={'ia-eval-' + i.modo}>{i.modo === 'real' ? 'Proveedor real' : 'Simulación'}</span> · {i.estrategia}</small>
-              <small>{i.version} · <time dateTime={i.fecha}>{fecha.format(new Date(i.fecha))}</time></small>
+              <small><span className={'ia-eval-' + i.modo}>{i.modo === 'real' ? 'Proveedor real' : 'Simulación'}</span> ({i.estrategia})</small>
+              <small>{i.version}, <time dateTime={i.fecha}>{fecha.format(new Date(i.fecha))}</time></small>
             </th>
             {f ? columnas.map(([titulo, valor]) =>
               <td key={titulo}><span aria-hidden="true">{titulo}</span>{valor(f)}</td>)

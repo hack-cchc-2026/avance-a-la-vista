@@ -2,6 +2,18 @@
   --inv-pad: clamp(16px, 1.8vw, 24px);
   overflow-wrap: anywhere;
 }
+.investigacion .cabecera .acciones-controller {
+  display: flex;
+  align-items: center;
+  gap: 8px 20px;
+}
+.acciones-controller .linkbtn {
+  min-height: 44px;
+  white-space: normal;
+}
+.acciones-controller .linkbtn:disabled {
+  color: var(--muted);
+}
 .inv-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -16,7 +28,7 @@
 .inv-grid small {
   display: block;
   font-size: 0.875rem;
-  font-weight: 425;
+  font-weight: 400;
   color: var(--muted);
 }
 .investigacion .vbtn,
@@ -31,8 +43,7 @@
   --inv-senal: var(--warning-on-dark);
   padding: var(--inv-pad);
   border: 0;
-  border-top: 3px solid var(--inv-senal);
-  background: var(--fondo-controller);
+  background: var(--deep);
 }
 .inv-informe[data-tono='listo'] {
   --inv-senal: var(--ok-on-dark);
@@ -41,7 +52,7 @@
   --inv-senal: var(--error-on-dark);
 }
 .inv-grid .inv-informe .plano {
-  opacity: 0.36;
+  opacity: 0.15;
 }
 .inv-contexto,
 .inv-senal,
@@ -54,7 +65,7 @@
 }
 .inv-contexto {
   flex-wrap: wrap;
-  gap: 6px 16px;
+  gap: 8px 16px;
 }
 .inv-senal {
   color: var(--inv-senal);
@@ -62,9 +73,9 @@
   font-weight: 600;
 }
 .inv-informe .microtitle {
-  font-family: var(--mono);
-  text-transform: uppercase;
-  letter-spacing: 0.035em;
+  text-transform: none;
+  font-size: 0.875rem;
+  letter-spacing: normal;
 }
 .inv-informe h2 {
   margin: 12px 0 8px;
@@ -72,7 +83,7 @@
   line-height: 1.15;
 }
 .inv-informe p {
-  font-size: 1.045rem;
+  font-size: 1rem;
   line-height: 1.45;
   max-width: 62ch;
 }
@@ -95,11 +106,37 @@
 }
 .inv-informe dd {
   font-size: clamp(1.3rem, 2vw, 1.85rem);
-  font-weight: 555;
+  font-weight: 600;
   letter-spacing: -0.03em;
   line-height: 1.25;
-  font-variant-numeric: proportional-nums;
+  font-variant-numeric: tabular-nums;
   margin-top: 4px;
+}
+.inv-informe .inv-plazos {
+  display: grid;
+  gap: 12px;
+  margin-block: 16px;
+}
+.inv-plazos > div {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+.inv-informe .inv-plazos dt {
+  font-size: 1rem;
+}
+.inv-informe .inv-plazos dd {
+  margin: 0;
+  text-align: right;
+  font-size: clamp(1.125rem, 1.6vw, 1.5rem);
+  letter-spacing: normal;
+}
+.inv-plazos + p {
+  text-wrap: pretty;
+}
+.inv-plazos + p bdi {
+  font-variant-numeric: tabular-nums;
 }
 
 /* Una sola superficie para la respuesta vigente o la revisión de jefatura. */
@@ -120,7 +157,8 @@
   margin-top: 4px;
 }
 .inv-tareas > footer {
-  padding-block: 12px;
+  justify-content: flex-end;
+  padding-block: 8px;
 }
 .inv-solicitud,
 .inv-respaldos li,
@@ -192,17 +230,14 @@
 }
 .inv-solicitud form > p {
   color: var(--ink);
-  font-size: 1.06rem;
+  font-size: 1.0625rem;
   line-height: 1.4;
-  font-weight: 485;
-}
-.inv-solicitud form > label,
-.inv-solicitud legend {
-  color: var(--mid);
-  font-size: 0.92rem;
-  font-weight: 530;
+  font-weight: 500;
 }
 .inv-solicitud form > label {
+  color: var(--mid);
+  font-size: 0.92rem;
+  font-weight: 500;
   display: grid;
   gap: 6px;
   min-width: 0;
@@ -216,13 +251,16 @@
   min-height: 44px;
   font-size: 1rem;
   color: var(--ink);
-  font-weight: 425;
-}
-.inv-solicitud form > label input::placeholder {
-  color: var(--muted);
+  font-weight: 400;
 }
 .inv-solicitud fieldset {
   min-width: 0;
+}
+.inv-solicitud .opciones-respuesta {
+  margin-top: 0;
+}
+.inv-solicitud .inv-ayuda {
+  margin-top: -8px;
 }
 .inv-nota {
   align-items: flex-start;
@@ -249,7 +287,7 @@
 .inv-cifras dd {
   flex-shrink: 0;
   max-width: 56%;
-  font-family: var(--mono);
+  font-family: var(--cifras);
   font-variant-numeric: tabular-nums;
   font-weight: 550;
   font-size: 0.96rem;
@@ -314,11 +352,15 @@
   }
 }
 @media (max-width: 767px) {
-  .investigacion .cabecera {
-    gap: 10px;
+  .investigacion .cabecera .acciones-controller {
+    width: 100%;
+    gap: 8px;
   }
-  .investigacion .cabecera > div:first-child {
-    display: block;
+  .cabecera .acciones-controller > button {
+    flex: 1 1 0;
+  }
+  .acciones-controller .inv-extra {
+    display: none;
   }
   .inv-informe dl {
     margin-top: 12px;
@@ -330,6 +372,9 @@
   }
   .inv-informe dd {
     font-size: clamp(1.06rem, 4.8vw, 1.35rem);
+  }
+  .inv-informe .inv-plazos dt {
+    font-size: 0.9rem;
   }
 }
 @media (max-width: 490px) {

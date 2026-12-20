@@ -33,12 +33,16 @@ export function revision(p: Panel) {
           : ''
   return { cantidad, siguiente, completa, habilitada, pendiente, proyectada, sugerida, motivoBloqueo }
 }
+export function nombreDotacion(p: Panel, id: string) {
+  const escenario = p.escenarios.find((e) => e.id === id)
+  return escenario ? escenario.personas + ' personas' : id
+}
 export function resultado(e: Escenario) {
   return [
-    e.id + ' · ' + e.personas + ' personas',
+    e.personas + ' personas',
     e.utilidad === null ? 'Utilidad pendiente' : pesos(e.utilidad),
     e.entrega ? fecha(e.entrega, true) : 'Fecha pendiente',
-  ].join(' · ')
+  ].join(', ')
 }
 export function mensajeController(p: Panel) {
   const r = revision(p)
@@ -46,7 +50,7 @@ export function mensajeController(p: Panel) {
   const caso = p.investigacion
   if (p.estado.control)
     return {
-      titulo: 'Acta registrada · ' + p.estado.control.avance + ' m²',
+      titulo: 'Acta registrada por ' + p.estado.control.avance + ' m²',
       detalle: textoLocal(caso.recomendacion),
       accion: 'Revisar seguimiento',
     }
@@ -76,7 +80,7 @@ export function mensajeController(p: Panel) {
     }
   if (!r.pendiente)
     return {
-      titulo: p.decision === 'aprobada' ? 'Acción aprobada · ADM-01' : 'Propuesta rechazada',
+      titulo: p.decision === 'aprobada' ? 'Acción aprobada' : 'Propuesta rechazada',
       detalle: p.motivo,
       accion: p.decision === 'aprobada' ? 'Revisar seguimiento' : 'Ver motivo del rechazo',
     }
@@ -95,7 +99,7 @@ export function mensajeController(p: Panel) {
   if (!r.sugerida) {
     const sugerida = p.escenarios.find((e) => e.id === p.optima)!
     return {
-      titulo: 'Revisar la alternativa ' + p.optima,
+      titulo: 'Evaluar una cuadrilla de ' + sugerida.personas + ' personas',
       detalle:
         sugerida.entrega === p.activo.entrega
           ? 'Con ' +
@@ -103,7 +107,7 @@ export function mensajeController(p: Panel) {
             ' personas se mantiene el plazo. Revisa ' +
             (p.criticas.join(' y ') || 'la ruta crítica') +
             '.'
-          : 'El motor sugiere ' + sugerida.personas + ' personas para reducir el costo.',
+          : 'Compara el costo y la fecha de entrega antes de cambiar la dotación.',
       accion: 'Comparar escenarios',
     }
   }
@@ -116,7 +120,7 @@ export function mensajeController(p: Panel) {
   if (r.cantidad && r.siguiente)
     return {
       titulo: r.cantidad === 3 ? 'Falta un respaldo' : 'Faltan ' + (4 - r.cantidad) + ' respaldos',
-      detalle: r.siguiente.origen + ' · ' + r.siguiente.titulo,
+      detalle: r.siguiente.titulo + ' (' + r.siguiente.origen + ')',
       accion: 'Revisar con el Controller',
     }
   if (medida === 12)
@@ -133,9 +137,9 @@ export function mensajeController(p: Panel) {
     }
   if (p.impacto?.antes.id === p.impacto?.despues.id && p.impacto) {
     return {
-      titulo: 'Cierre actualizado · ' + p.activo.id,
+      titulo: 'Cierre actualizado',
       detalle:
-        'Partidas críticas · ' +
+        'En la ruta crítica, ' +
         (p.criticas.join(' y ') || 'Ninguna') +
         '. ' +
         (atraso ? 'Revisa la nueva fecha de entrega.' : 'En fecha.'),
@@ -144,7 +148,7 @@ export function mensajeController(p: Panel) {
   }
   return {
     titulo: atraso ? 'Evaluar el refuerzo de P165' : 'Revisar la dotación disponible',
-    detalle: 'Partidas críticas · ' + (p.criticas.join(' y ') || 'Ninguna') + '.',
+    detalle: 'En la ruta crítica, ' + (p.criticas.join(' y ') || 'Ninguna') + '.',
     accion: caso.tareas.length ? 'Revisar con el Controller' : 'Comparar escenarios',
   }
 }
