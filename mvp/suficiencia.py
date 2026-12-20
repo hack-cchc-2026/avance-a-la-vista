@@ -77,6 +77,12 @@ def revisar(meta, pasos, citas, vinculados):
         if nombre not in meta["herramientas"]:
             continue
         datos = next(iter(paso["datos"].values()))
+        if nombre == "consultar_corte_economico":
+            # Ni una partida ni un corte distinto quedan respaldados por el total de la ficha.
+            clave = meta.get("identificador")
+            if meta.get("partida") or (clave and clave not in (datos.get("corte"), str(datos.get("numero_corte")))):
+                estados["sin_resultados"].append(ref)
+                continue
         estado = normalizar(datos.get("estado", ""))
         grail = nombre in ("buscar_grail","reconstruir_actas")
         if estado in (

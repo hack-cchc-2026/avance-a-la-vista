@@ -10,7 +10,11 @@ from obras import exigir, numero, validar
 DESCRIPCION = (
     "Motor de ficha económica de la obra completa por fecha o número de corte. "
     "Elige fecha (AAAA-MM-DD) o numero (ordinal desde 1), nunca ambos. "
-    "Para un corte específico usa una meta historica=true sin partida. "
+    "En la ficha, los totales económicos por corte corresponden a la obra completa. "
+    "La partida seleccionada en la interfaz es contexto, no restringe una suma global. "
+    "Si el usuario o el hilo piden solo una partida no uses los totales de obra. "
+    "Declara expresamente el alcance de obra en el resultado. Para un corte específico "
+    "usa una meta historica=true sin partida y como identificador la fecha ISO o el ordinal en dígitos. "
     "Indicadores CLP: costo_registrado_clp, costo_pendiente_clp, costo_directo_clp "
     "(suma registrado y pendiente, sin gastos generales), gastos_generales_clp, "
     "costo_total_clp, contrato_clp, utilidad_clp (contrato menos costo total con gastos generales). "
@@ -47,6 +51,7 @@ def calcular(con, fuente, *, fecha=None, numero_corte=None):
     pendiente = sum(p["pendiente"] for p in ficha["partidas"])
     return {
         "fuente": dict(fuente, tipo=corte["origen"], revision=revision, evento=fila[1]),
+        "alcance": "obra completa",
         "corte": corte["fecha"],
         "numero_corte": ordinal,
         "vigencia": "historica" if revision < fuente["revision"] else "revision_actual",

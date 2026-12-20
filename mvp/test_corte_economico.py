@@ -6,6 +6,7 @@ from unittest.mock import patch
 
 import agente_obra_nativo
 import gestion
+import suficiencia
 import test_gestion
 from test_harness import conforme, fin, llamadas, peticion
 from test_suficiencia import plan
@@ -55,6 +56,23 @@ class Costos(unittest.TestCase):
         self.actualizar(2)
         with self.assertRaises(gestion.Acceso):
             self.tool.ejecutar(numero=1)
+
+    def test_un_total_no_respalda_una_partida_ni_otro_corte(self):
+        nombre = "consultar_corte_economico"
+        meta = dict(id="O1", objetivo="Costo directo", herramientas=[nombre],
+                    historica=True, indicador="costo_directo_clp")
+        datos = self.tool.ejecutar(numero=1)
+        self.assertEqual(datos["alcance"], "obra completa")
+        paso = dict(solicitud=dict(herramienta=nombre, argumentos={"numero": 1}, referencia="E1"),
+                    datos={"C02": datos})
+        def estado(**campos):
+            return suficiencia.revisar(dict(meta, **campos), [paso], None, {})["estado"]
+        self.assertEqual(estado(identificador="1"), "recuperada")
+        self.assertEqual(estado(identificador="2030-01-10"), "recuperada")
+        self.assertEqual(estado(identificador="2030-01-11"), "sin_resultados")
+        self.assertEqual(estado(identificador="2"), "sin_resultados")
+        self.assertEqual(estado(partida="A"), "sin_resultados")
+        self.assertEqual(estado(historica=False), "historica")
 
     def test_chat_verifica_ambas_operaciones(self):
         for indicador, args, texto in [
