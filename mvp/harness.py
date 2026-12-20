@@ -576,6 +576,13 @@ def _investigar(pregunta, historial, catalogo, vigente, *, proveedor="deepseek",
             vigente_promesa = suficiencia.promesa_vigente(pasos)
             if vigente_promesa:
                 ref, resumen = vigente_promesa
+                fuente = evidencias[ref[1:]]
+                if fuente["datos"].get("contraste_partida"):
+                    resumen = promesa_partida.parcial(fuente["datos"], ref)
+                    comprobados = {}
+                    verificar(resumen, {ref[1:]: fuente}, comprobados)
+                    suficiencia.validar_vigencia(resumen, comprobados)
+                    pasos[int(ref[1:])-1]["hechos"] = comprobados[ref[1:]]
                 if ref not in refs:
                     refs.append(ref)
                 informe = resumen + ("\n" + informe if informe and any(

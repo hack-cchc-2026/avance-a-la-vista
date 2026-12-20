@@ -32,14 +32,16 @@ def candidato(pregunta, calculo):
                 origen_fin="Proyección de la partida en el cierre vigente")
 
 
-GUIA = """ Para contrastar una fecha de término de una partida llama a evaluar_promesa con la
-partida si está habilitada. Para la entrega global omite ese parámetro. El estado promesa
+GUIA = """ Para contrastar una fecha de término llama una sola vez a evaluar_promesa con la
+partida si está habilitada. Incluye todo el cierre y sus respaldos. Para consultas exclusivas
+sobre la entrega global omite ese parámetro. El estado promesa
 corresponde a la obra. Si hay contraste de partida, responde en tres párrafos breves, sin lista:
 1. Abre con una conclusión directa de credibilidad. Compara la fecha indicada por el usuario
 para esa partida con su fin proyectado, dotación y diferencia en días. No atribuyas la fecha
 indicada al motor ni a un acta.
-2. Para la obra escribe «Para la obra, entrega proyectada para AAAA-MM-DD» con su atraso y cuántos
-respaldos están confirmados del total. El objetivo contractual es otro indicador.
+2. Para la obra escribe «Para la obra, entrega proyectada para AAAA-MM-DD» con su atraso y cita.
+En otra oración del mismo párrafo indica «Hay N de M respaldos confirmados» con su cita.
+No juntes el recuento con el atraso. El objetivo contractual es otro indicador.
 3. Antes de decidir, reúne las condiciones que faltan con sus responsables en una frase.
 Usa fechas ISO, cita cada párrafo y no confirmes una promesa si faltan respaldos o la fecha
 proyectada es posterior. Omite la versión, el corte, los costos, títulos y la lista de partidas críticas."""
@@ -73,3 +75,23 @@ def revisar(texto, evidencias, vinculados, metas):
             if re.search(r"(?<!no )\b(?:está|queda|se da por|ha sido|promesa|compromiso) "
                          r"(?:confirmad[ao]|respaldad[ao]|garantizad[ao])\b|^sí\b", limpio.strip()):
                 raise ValueError("No confirmes el compromiso. Distingue la proyección de los respaldos que faltan.")
+
+
+def parcial(datos, ref):
+    """Mostrar solo los campos del contraste si se descartó la redacción del agente."""
+    c = datos["contraste_partida"]
+    diferencia = c["diferencia_dias"]
+    unidad = "día" if diferencia == 1 else "días"
+    distancia = f"{diferencia} {unidad} {c['relacion']} de la fecha consultada" if diferencia else "la fecha consultada"
+    atraso = "1 día" if datos["atraso"] == 1 else f"{datos['atraso']} días"
+    lineas = [
+        f"Con {datos['personas']} personas, el término proyectado de {c['partida']} es el {c['fin']}, "
+        f"{distancia} ({c['fecha_indicada']}) [{ref}].",
+        f"Para la obra, entrega proyectada para {datos['entrega']}, con {atraso} de atraso [{ref}]. "
+        f"Hay {datos['confirmados']} de {datos['total_respaldos']} respaldos confirmados [{ref}].",
+    ]
+    pendientes = datos["responsables_pendientes"]
+    if pendientes:
+        tareas = ", ".join(f"{tema} ({rol})" for tema, rol in pendientes.items())
+        lineas.append(f"Falta confirmar {tareas} [{ref}].")
+    return "\n\n".join(lineas)

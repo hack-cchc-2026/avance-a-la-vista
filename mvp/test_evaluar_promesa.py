@@ -75,6 +75,20 @@ class Promesa(unittest.TestCase):
         c = h.ejecutar(partida="P165")["contraste_partida"]
         self.assertEqual((c["fecha_indicada"], c["diferencia_dias"], c["relacion"]), ("2030-04-29", 2, "antes"))
 
+    def test_parcial_no_confunde_el_dictamen_global_con_el_de_la_partida(self):
+        meta = dict(objetivo="Evaluar el término de P165", herramientas=["evaluar_promesa"], indicador="fin")
+        turnos = [plan(meta), conforme(), llamadas(peticion("p", "evaluar_promesa", partida="P165")),
+                  *[fin("P165 termina el 2030-04-19 [E1].")] * 6]
+        with patch("gateway.turno", side_effect=turnos):
+            r = enviar(self.app, "¿Es creíble que P165 termine el 18 de abril?")
+        self.assertEqual(r["parcial"], "cita_invalida")
+        self.assertFalse(r["guardado"])
+        self.assertNotIn("2030-04-19", r["texto"])
+        self.assertNotIn("contradicha", r["texto"])
+        for s in ("2030-04-18", "2030-04-27", "9 días después", "2030-09-04", "Bodega", "[E1]"):
+            self.assertIn(s, r["texto"])
+        self.assertIn("/contraste_partida/fin", [h["ruta"] for h in r["pasos"][0]["hechos"]])
+
     def test_dotacion_no_confirma_respaldos(self):
         inicial = self.datos()
         self.assertEqual((inicial["promesa"], inicial["entrega"], inicial["atraso"]),
