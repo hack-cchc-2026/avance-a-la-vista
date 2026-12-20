@@ -220,3 +220,18 @@ class Suficiencia(unittest.TestCase):
                 self.assertEqual(res["suficiencia"][1]["estado"], "sin_cotizacion")
                 self.assertEqual(res["suficiencia"][1]["referencias"], ["E2"])
                 self.assertIn("10 personas, atraso 2 días", res["texto"])
+
+    def test_informe_mixto_conserva_frases_sin_duplicar_el_mismo_cierre(self):
+        import suficiencia
+
+        balance = [
+            {"id": "O1", "estado": "confirmada", "referencias": ["E1"], "detalle": "Con respaldo"},
+            {"id": "O2", "estado": "confirmada", "referencias": ["E1"], "detalle": "Con respaldo"},
+            {"id": "O3", "estado": "sin_resultados", "referencias": ["E2"], "detalle": "Sin coincidencias"},
+        ]
+        hechos = {"1": [{"indicador": "entrega", "valor": "2030-09-02"}]}
+        for texto in ["Entrega 2030-09-02 [E1]. Sin fundamento [E2].", "Revisar alternativas [E1][E2]."]:
+            salida = suficiencia.informe(balance, hechos, texto)
+            self.assertEqual(salida.count("2030-09-02"), 1)
+            self.assertNotIn("Sin fundamento", salida)
+            self.assertIn("Sin coincidencias", salida)

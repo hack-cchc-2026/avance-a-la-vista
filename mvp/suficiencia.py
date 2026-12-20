@@ -243,8 +243,8 @@ def orientar(balance, disponibles):
 
 def informe(balance, hechos, texto=""):
     """Registro de comprobaciones para el caso en que no se puede publicar una conclusión."""
-    # Preservar líneas completas del agente solo si citan exclusivamente
-    # las fuentes respaldadas. Nunca reutilizar texto de una respuesta rechazada.
+    # Preservar las frases del agente con fuentes respaldadas aunque
+    # comparta una línea con otra comparación. No cortar a mitad de frase.
     validas = {r for m in balance if m["estado"] == "confirmada" for r in m["referencias"]}
     validas -= {
         r for m in balance if m["estado"] not in ("confirmada", "sin_cotizacion") for r in m["referencias"]
@@ -252,10 +252,15 @@ def informe(balance, hechos, texto=""):
     lineas = []
     publicadas = set()
     for linea in texto.splitlines():
-        citas = set(re.findall(r"\[(E[0-9]+)\]", linea))
-        if citas and citas <= validas:
-            lineas.append(linea)
-            publicadas.update(citas)
+        partes = re.split(r"(?<=\]\.)\s+|(?<=\.\])\s+", linea)
+        seguras = []
+        for parte in partes:
+            citas = set(re.findall(r"\[(E[0-9]+)\]", parte))
+            if citas and citas <= validas:
+                seguras.append(parte)
+                publicadas.update(citas)
+        if seguras:
+            lineas.append(" ".join(seguras))
     if not lineas:
         lineas.append("Investigación parcial. Revisa los resultados por objetivo.")
     for item in balance:
@@ -265,14 +270,15 @@ def informe(balance, hechos, texto=""):
         lineas.append(item["id"] + " · " + item["detalle"] + " " + " ".join("[" + r + "]" for r in refs))
         if item["estado"] == "confirmada":
             for ref in refs:
-                if ref not in validas:
+                if ref not in validas or ref in publicadas:
                     continue
-                for h in hechos.get(ref[1:], [])[:5]:
+                publicadas.add(ref)
+                for h in hechos.get(ref[1:], [])[:8]:
                     lineas.append(
                         " · ".join(
                             str(h[k])
-                            for k in ("partida", "indicador", "valor", "unidad", "corte")
-                            if h.get(k)
+                            for k in ("partida", "indicador", "valor", "unidad")
+                            if h.get(k) and not (k == "unidad" and h[k] == h["indicador"])
                         )
                         + " ["
                         + ref
