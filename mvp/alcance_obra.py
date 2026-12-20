@@ -26,7 +26,14 @@ incluye pendiente_clp y texto_pendiente con el importe literal. Nunca deduzcas u
 de una fecha, una urgencia o el momento de ejecución. Si el supuesto no se puede representar
 con las fuentes disponibles pide aclaración. No sustituyas un escenario económico por uno de plazo.
 La holgura del programa y el margen entre dos fechas de suministro son medidas distintas.
-Si ambas medidas son posibles, pregunta a cuál se refiere antes de medir."""
+Si ambas medidas son posibles, pregunta a cuál se refiere antes de medir.
+En estados de pago usa conciliar_estado_pago con la partida. El motor ya consulta las actas,
+el protocolo, el mandato y los pagos. El monto nuevo respaldado o a elevar a jefatura es
+respaldado_clp. El adelanto frente al cobro completo es expuesto_clp, incluso al actualizar
+un acta. Es un resultado incorporado en el motor, omite condicion y programa. Para decidir
+sobre un desembolso verifica respaldado_clp. Para abonos efectivos usa pagado_clp.
+No hace falta conocer el número de acta para consultar la vigente. El número del acta ITO
+pertenece al objetivo, no equivale al folio del documento."""
 
 AUDITORIA = """Distingue importe contractual, presupuesto de partida, costo y pago. Un importe
 de subcontrato solo se acredita con su documento. Si la fuente anuncia subcontrato_clp,
@@ -38,7 +45,13 @@ Solicita aclaración si falta el referente y comprueba que se use la fuente adec
 Comprueba que la meta preserve todo supuesto
 del usuario. El cierre observado no responde a una hipótesis. Una simulación necesita duración
 total explícita, misma partida y mismos costos. No interpretes una fecha como una duración.
-Si no existe un modelo para lo solicitado, aclara qué escenario o respaldo falta."""
+Si no existe un modelo para lo solicitado, aclara qué escenario o respaldo falta.
+La conciliación del estado de pago incluye los documentos de GRAIL, sus operaciones y
+la autoridad de decisión. Resuelve el monto respaldado, el adelanto si se paga todo,
+los protocolos y los abonos vigentes con la partida. El adelanto económico expuesto_clp
+está calculado por el motor para el cobro completo, sin requerir programa ni condicion.
+Si se plantea cambiar el precio, la aceptación o los abonos, o simular un desembolso
+parcial, pide aclaración. El motor solo usa valores documentados."""
 
 LITERAL = {"type": "string", "minLength": 1, "maxLength": 180}
 PROGRAMA = {
@@ -61,6 +74,12 @@ SUPUESTO = re.compile(
     r"\b(?:si (?:se |el |la |los |las |hoy )?\w+|suponiendo|hipotetic[oa]|simulad[ao]|"
     r"simulacion|ejecutando|cerrariamos|quedaria|resultaria|bajo el supuesto|de ejecutarse)\b"
 )
+CAMBIO_PAGO = re.compile(
+    r"\b(?:suponiendo|hipotetic[oa]|simulad[ao]|simulacion|bajo el supuesto|"
+    r"(?:si |al )(?:se )?(?:cambi|aument|disminu|redu|modific|reemplaz|vari)\w*|"
+    r"(?:otro|nuevo|distinto) precio|(?:pagar|desembolsar|abonar|paga|desembolsa) "
+    r"(?:parcialmente|solo|la mitad|una parte|un porcentaje))\b|\d\s*%"
+)
 
 
 def subcontrato(meta):
@@ -69,16 +88,21 @@ def subcontrato(meta):
     return meta.get("indicador") == "subcontrato_clp" or (
         bool(re.search(r"\bsubcontratos?\b", texto) or SC.search(texto))
         and bool(VALOR.search(texto))
-        and not re.search(r"\b(?:abono|pagado|pago|facturado|por pagar|saldo)\b", texto)
+        and not re.search(r"\b(?:abonos?|pagado|pago|facturado|por pagar|saldo|respaldado|expuesto)\b", texto)
     )
 
 
 def hipotesis(meta):
     if meta.get("programa") or meta.get("condicion"):
         return True
+    objetivo = normalizar(meta["objetivo"])
+    if meta.get("herramientas") == ["conciliar_estado_pago"]:
+        # El cobro íntegro ya tiene exposición calculada. «Si» también introduce
+        # preguntas indirectas por hechos y decisiones, sin alterar la operación.
+        return bool(CAMBIO_PAGO.search(objetivo))
     # Defensa sobre la descripción de la meta incluso si se omite el supuesto estructurado.
     return (meta.get("indicador", "").endswith("_clp")
-            and bool(SUPUESTO.search(normalizar(meta["objetivo"]))))
+            and bool(SUPUESTO.search(objetivo)))
 
 
 def sintaxis(programa, publico):

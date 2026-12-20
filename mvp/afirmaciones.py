@@ -13,6 +13,8 @@ import alcance_obra
 import avance_obra
 import respaldo_contrato
 import respaldo_bodega
+import estado_pago
+import respaldo_pago
 
 
 def normalizar(texto):
@@ -132,6 +134,14 @@ def extraer(dato, ruta="", partida="", corte="", u="", historico=False, campo=""
             yield from extraer(fila, f"{ruta}/{i}", partida, corte, u, historico, campo, situacion)
         return
     if isinstance(dato, dict):
+        if dato.get("tipo") == "conciliacion_pago":
+            if dato.get("estado") == "conciliado":
+                for indicador, rol in estado_pago.INDICADORES.items():
+                    fuente = dato["fuentes"][rol]
+                    yield Hecho(f"{ruta}/{indicador}", dato["partida"], indicador, str(dato[indicador]),
+                                medida(indicador, dato["unidad"]), dato["corte"], "conciliado", False,
+                                orden=dato["solicitud"], folio=fuente["folio"])
+            return
         ubicacion = dato.get("ubicacion") or dato.get("contexto")
         if isinstance(ubicacion, dict):
             corte = ubicacion.get("corte") or corte
@@ -337,6 +347,9 @@ def referencias_documentales(normal, entidad, disponibles, vincular):
 def asociar(texto, evidencias, cifras):
     """Devuelve por cita las rutas de hechos que sustentan el texto precedente."""
     hechos = {k: list(extraer(v["datos"], partida=v.get("partida", ""))) for k, v in evidencias.items()}
+    pagos = {k for k, v in evidencias.items() if v.get("codigo") == "EP"}
+    if pagos:
+        respaldo_pago.verificar_decision(normalizar(texto))
     vinculados = {}
     obra_propia = any(
         "mediciones" in v["datos"]
@@ -383,6 +396,13 @@ def asociar(texto, evidencias, cifras):
             if registro not in fila:
                 fila.append(registro)
 
+        if pagos.intersection(refs):
+            if len(refs) != 1:
+                raise ValueError("Cita la conciliación por separado.")
+            datos = evidencias[refs[0]]["datos"]
+            for campo in respaldo_pago.indicadores(normalizar(bloque), datos, NUMERO, FECHA):
+                vincular([(k, h) for k, h in disponibles if h.indicador == campo], campo)
+            continue
         cita_bodega = bool(bodega.intersection(refs))
         frases = (
             (parte, entidad)
