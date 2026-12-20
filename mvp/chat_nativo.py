@@ -7,6 +7,7 @@ import re
 
 import gemelos
 import costos_partida
+import clasificacion_partidas
 from agente_obra_nativo import indice
 import herramienta_grail
 import controller
@@ -187,6 +188,10 @@ def capacidades(db, panel, recuerdos, anterior, vigente=lambda: None):
                                              emision=p.get("version_emision"), version=panel["version"]))
 
     catalogo = {
+        "ranking_partidas": clasificacion_partidas.ranking(
+            [dict(partida=p["id"], zona=p["zona"], desvio_clp=p["desvio"], etc_clp=p["etc"],
+                  holgura=p["holgura"]) for p in c["partidas"]], c["corte"],
+            dict(obra=c["obra"], version=panel["version"], sintetico=True), zonas=True),
         "evaluar_promesa": Herramienta(
             "Fuente integral del cierre para credibilidad de la fecha prometida, riesgos, ruta crítica, "
             "confirmaciones por responsable y condiciones para aprobar. No requiere actas. "

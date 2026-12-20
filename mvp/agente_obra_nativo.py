@@ -10,6 +10,7 @@ import avance_corte
 import parte_personal
 import consulta_grail
 import costos_partida
+import clasificacion_partidas
 import estado_pago
 import cambios_contrato
 import despachos
@@ -161,6 +162,10 @@ def capacidades(sid, oid, revision, *, texto_partida=None):
                     codigos=[p["codigo"] for p in obra["partidas"][desde:desde+50]])
 
     catalogo = {
+        "ranking_partidas": clasificacion_partidas.ranking(
+            [dict(partida=p["codigo"], holgura=p["holgura"],
+                  **costos_partida.campos(p["precio"]*p["cantidad"], p["real"], p["pendiente"]))
+             for p in obra["partidas"]], corte or f"revisión {revision}", fuente),
         "consultar_corte_economico": Herramienta(
             corte_economico.DESCRIPCION,
             dict(fecha=dict(type="string", maxLength=10), numero=dict(type="integer", minimum=1, maximum=100000)),
