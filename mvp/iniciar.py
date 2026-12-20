@@ -3,7 +3,8 @@ import argparse,webbrowser,threading
 import importlib.util
 import os
 from pathlib import Path
-from http.server import BaseHTTPRequestHandler,ThreadingHTTPServer
+from http.server import BaseHTTPRequestHandler
+from servidor_http import Servidor
 from instalacion import MAX
 from gestion import preparar,atender
 class Local(BaseHTTPRequestHandler):
@@ -85,7 +86,7 @@ if __name__=='__main__':
     bd = seleccionar_base(args)
     bd.parent.mkdir(parents=True, exist_ok=True)
     os.environ["OBRA_DB"] = str(bd)
-    serv=ThreadingHTTPServer(('127.0.0.1',op.puerto),Local)
+    serv=Servidor(('127.0.0.1',op.puerto),Local)
     url=f'http://127.0.0.1:{serv.server_port}/'
     print('OdinIA | '+url+' | Ctrl+C para salir.',flush=True)
     if not op.sin_navegador:threading.Timer(.4,webbrowser.open,args=(url,)).start()
@@ -96,7 +97,7 @@ if __name__=='__main__':
         import seguimiento
         seguimiento.iniciar()
         supervisor.abrir('grail_obras.py')
-        serv.serve_forever()
+        serv.servir()
     except KeyboardInterrupt:pass
     finally:
         serv.server_close()

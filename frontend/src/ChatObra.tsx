@@ -1,6 +1,6 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { Panel } from './motor'
-import { useEstadoServidor } from './EstadoServidor'
+import { cambioDeVersion, useEstadoServidor } from './EstadoServidor'
 import { type Previa, ejemplo } from './carga'
 import { createPortal } from 'react-dom'
 import { I, Modal } from './ui'
@@ -12,7 +12,9 @@ import {
   conversar,
   exportarHilo,
   filtroHistorial,
+  actualizacionChat,
   avisoChat,
+  corteChat,
   leerHilos,
   prefijoChat,
   claveHilo,
@@ -347,10 +349,14 @@ function ChatActual({
           ? 'La consulta superó el tiempo de espera.'
           : 'El cierre cambió. Vuelve a consultar.'
         : e instanceof SyntaxError || e instanceof TypeError
-          ? 'La conexión terminó sin una respuesta verificada.'
+          ? corteChat
           : e instanceof Error
             ? avisoChat(e.message)
             : 'No se pudo recibir la respuesta.'
+      if (registro.error === corteChat) {
+        clearTimeout(pausa)
+        if (await cambioDeVersion(servicios.commit)) registro.error = actualizacionChat
+      }
     } finally {
       clearTimeout(pausa)
       proceso.current = null
@@ -361,6 +367,10 @@ function ChatActual({
       return
     }
     if (cuenta !== cuentaId()) return
+    if (!control.signal.aborted && (registro.error === corteChat || registro.error === actualizacionChat)) {
+      // Restaurar solo en el hilo vigente, sin pisar un mensaje escrito durante la espera.
+      escribir((actual) => actual || (borrador.trim() ? borrador : pregunta))
+    }
     const nuevo = { ...actual, turnos: [...actual.turnos, registro], actualizado: Date.now() }
     guardar((prev) => [nuevo, ...prev.filter((h) => h.id !== nuevo.id)])
     activar(nuevo.id)
