@@ -7,6 +7,7 @@ from collections import defaultdict
 import alcance_obra
 import avance_obra
 import cambios_contrato
+import costos_partida
 import estado_pago
 import inventario
 import respaldo_contrato
@@ -102,6 +103,10 @@ def indicador(meta, campo):
 
 def pertinente(meta, h, nombre):
     """Contrastar los calificadores sobre un solo hecho, sin combinar filas de la cita."""
+    if nombre == "consultar_administracion":
+        solicitado = normalizar(meta.get("indicador", "")).replace(" ", "_")
+        if solicitado in costos_partida.ALIAS:
+            meta = dict(meta, indicador=costos_partida.ALIAS[solicitado])
     if not indicador(meta, h.indicador) or (h.historico and not meta.get("historica")):
         return False
     if h.ruta.startswith("/original/"):

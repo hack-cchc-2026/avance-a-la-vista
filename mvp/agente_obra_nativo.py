@@ -9,6 +9,7 @@ import avance_obra
 import avance_corte
 import parte_personal
 import consulta_grail
+import costos_partida
 import estado_pago
 import cambios_contrato
 import despachos
@@ -84,6 +85,11 @@ def capacidades(sid, oid, revision, *, texto_partida=None):
         o, p, registros = contexto(partida)
         fichas, alertas = agentes_obra.investigar(o, p, registros)
         medidas = {}
+        if rol == "administracion":
+            medidas = costos_partida.campos(p["precio"] * p["cantidad"], p["real"], p["pendiente"])
+            medidas.update(corte=corte, utilidad_clp=o["utilidad"])
+            # La ficha de la interfaz concatena importes. Para el agente conservar cada clave.
+            fichas[rol] = "Costos directos de partida y utilidad de obra en CLP."
         if rol == "terreno":
             otras = {q["codigo"] for q in o["partidas"] if q["codigo"] != partida}
             medidas = avance_obra.proyectar(p, registros, revision, corte, otras)
@@ -194,6 +200,8 @@ def capacidades(sid, oid, revision, *, texto_partida=None):
             ("partida", "fecha"), partial(consultar_ficha, avance_corte.contrastar), "AC")
         for rol, clave in ROLES.items():
             descripcion = agentes_obra.ROLES[rol]+" de una partida del cierre."
+            if rol == "administracion":
+                descripcion += costos_partida.DESCRIPCION
             if rol == "terreno":
                 descripcion += (
                     " Consulta mediciones por concepto, partida, corte, unidad y fuente. Indicadores: "
