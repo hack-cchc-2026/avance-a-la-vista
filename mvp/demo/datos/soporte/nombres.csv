@@ -1,0 +1,11 @@
+codigo,tipo,nombre,en_frase
+Z1,sector,Bloque A,del Bloque A
+Z2,sector,Bloque B,del Bloque B
+Z3,sector,Bloque C,del Bloque C
+Z4,sector,Bloque D,del Bloque D
+Z5,sector,Servicios comunes,de servicios comunes
+Z6,sector,Urbanización,de urbanización
+H05,hito,Entrega final de la obra,la entrega final de la obra
+FAB123,hito,Fabricación,la fabricación
+PRU123,hito,Pruebas,las pruebas
+RECEP,hito,Recepción,la recepción

@@ -110,7 +110,7 @@ export function Comparador({ panel, vista, ver }: Consulta) {
                 panel.investigacion.fase === 'Cambio de ruta' &&
                 panel.investigacion.partida && (
                   <span>
-                    <Nombre>{panel.investigacion.partida}</Nombre> fija la entrega. Reforzar <Nombre>P165</Nombre> no recupera días.
+                    La entrega depende de <Nombre>{panel.investigacion.partida}</Nombre>. Reforzar <Nombre>P165</Nombre> no recupera días.
                   </span>
                 )}
             </div>

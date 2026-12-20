@@ -161,12 +161,12 @@ async function prueba() {
       assert(nav.height > 0 && nav.y + nav.height <= pie.y + 1, 'Secciones antes del pie a ' + ancho)
     }
     await foto('movil', 390)
-    assert.match(await p.locator('.siguiente51').innerText(), /Pasar de 8 a 12 personas en la estructura metálica/)
+    assert.match(await p.locator('.siguiente51').innerText(), /Pasar de 8 a 12 personas en Pavimento de terciado estructural del Bloque D/)
     await click('Preguntas del corte')
     const menu = p.getByRole('dialog', { name: 'Preguntas del corte' })
     const consulta = menu.getByRole('group', { name: 'Preguntas del corte' }).getByRole('button').first()
     const sugerida = await consulta.getAttribute('title')
-    assert.match(sugerida, /Estructura metálica del Bloque D/)
+    assert.match(sugerida, /Pavimento de terciado estructural del Bloque D/)
     await consulta.click()
     await menu.waitFor({ state: 'hidden' })
     const borradorMovil = p.getByRole('textbox', { name: 'Mensaje para OdinIA' })
@@ -241,7 +241,7 @@ async function prueba() {
     )
     await click('Revisar en Importar')
     await btn('Aplicar al cierre').waitFor()
-    assert.match(await p.locator('.filas-cambio').innerText(), /Pavimentos de servicios comunes/)
+    assert.match(await p.locator('.filas-cambio').innerText(), /Espejos y cristales de servicios comunes/)
     const [r] = await Promise.all([
       p.waitForResponse(base + '/api/aplicar'),
       click('Aplicar al cierre'),
@@ -251,7 +251,7 @@ async function prueba() {
     assert.equal(actualizado.calculo.entrega, '2026-09-16')
     assert.equal(actualizado.calculo.utilidad, 38526426)
     await p
-      .getByText(/Pavimentos de servicios comunes fija la entrega/)
+      .getByText(/La entrega depende de Espejos y cristales de servicios comunes/)
       .first()
       .waitFor()
     await click('Chat')
@@ -262,7 +262,7 @@ async function prueba() {
     assert.match(vigentes.sugerencias[0], /P040/)
     const preguntas = p.getByRole('group',{name:'Preguntas del corte'}).getByRole('button')
     const titulos = await preguntas.evaluateAll(nodos => nodos.map(n => n.title))
-    assert.match(titulos[0], /Pavimentos de servicios comunes/)
+    assert.match(titulos[0], /Espejos y cristales de servicios comunes/)
     assert(!titulos.some(t => /\b(?:P\d{3}|H05)\b/.test(t)))
     assert(!vigentes.sugerencias.join(' ').includes('P165'))
     await campo.fill('Compara las alternativas de dotación de P165 y la ruta crítica')
@@ -270,11 +270,11 @@ async function prueba() {
     assert.equal(await p.locator('.b54-respuesta').count(), 0)
     assert.equal(vigentes.calculo.escenarios.find(e => e.personas === 12).utilidad, 37526426)
     await click('Volver al resumen')
-    assert.match(await p.locator('.siguiente51').innerText(), /Pavimentos de servicios comunes fija la entrega/)
+    assert.match(await p.locator('.siguiente51').innerText(), /La entrega depende de Espejos y cristales de servicios comunes/)
     assert.equal(await p.locator('.proyeccion51 .maqueta51').count(), 0)
     await p.keyboard.press('Control+k')
     const primera = p.getByRole('listbox', { name: 'Destinos' }).getByRole('option').first()
-    assert.match(await primera.innerText(), /Pavimentos de servicios comunes/)
+    assert.match(await primera.innerText(), /Espejos y cristales de servicios comunes/)
     await p.keyboard.press('Escape')
     await foto('Hoy-P040')
     await detalle.locator('summary').click()
@@ -288,7 +288,7 @@ async function prueba() {
     await p.locator('.cp-option').filter({ hasText: '12 personas' }).click()
     await p
       .locator('.cp-efecto')
-      .getByText(/Pavimentos de servicios comunes fija la entrega/)
+      .getByText(/La entrega depende de Espejos y cristales de servicios comunes/)
       .waitFor()
     assert.match(
       await p.locator('.cp-option').filter({ hasText: '12 personas' }).innerText(),

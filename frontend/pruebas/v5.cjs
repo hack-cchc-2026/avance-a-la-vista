@@ -351,7 +351,7 @@ async function probar() {
     assert.match(await alternativa(6).innerText(), /880\.000/)
     await alternativa(12).click()
     assert.match(await alternativa(12).innerText(), /44\.726\.426/)
-    await query('#ruta-consultada').getByText(/Estructura metálica/).first().waitFor()
+    await query('#ruta-consultada').getByText(/Pavimento de terciado estructural/).first().waitFor()
     await captura('05-Comparacion')
     const sinCambios = await original()
     assert.equal(sinCambios.version, base.version)
@@ -506,7 +506,7 @@ async function probar() {
     if (grail) {
       await contrastes.first().click()
       await p.waitForFunction(() =>
-        document.querySelector('.ch-pie textarea')?.value.includes('Estructura metálica')
+        document.querySelector('.ch-pie textarea')?.value.includes('Pavimento de terciado estructural')
       )
       console.log(
         '✓ Dos actas con dos diferencias, GRAIL verificada, pregunta precargada sin envío'
@@ -532,7 +532,7 @@ async function probar() {
     await alternativa(12).click()
     assert.match(await alternativa(12).innerText(), /1\.000\.000/)
     await query('.cp-efecto')
-      .getByText(/Pavimentos de servicios comunes fija la entrega/)
+      .getByText(/La entrega depende de Espejos y cristales de servicios comunes/)
       .waitFor()
     assert.equal(await btn('Simular con 12 personas').count(), 0)
     await captura('08-P040')

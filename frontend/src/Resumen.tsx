@@ -158,7 +158,7 @@ function Controller({
     <section className="siguiente51" aria-label="Nota del Controller">
       <div className="etiqueta51">
         {capacidad
-          ? `Pasar de ${p.activo.personas} a ${alternativa.personas} personas en ${partida === 'P165' ? 'la estructura metálica' : nombres(partida)}`
+          ? `Pasar de ${p.activo.personas} a ${alternativa.personas} personas en ${nombres(partida)}`
           : responsable}
       </div>
       <h2>
@@ -309,7 +309,7 @@ function EstadoRespaldos({ p, revisar, lector }: Pick<Props, 'p' | 'revisar' | '
       <span>
         <b>
           {otroFrente
-            ? p.investigacion.partida ? <>Entrega de <Nombre>{p.investigacion.partida}</Nombre></> : 'Entrega final de la obra'
+            ? p.investigacion.partida ? <>Entrega de <Nombre>{p.investigacion.partida}</Nombre></> : <Nombre>H05</Nombre>
             : r.pendiente
               ? 'Respaldos de la propuesta'
               : 'Seguimiento de la propuesta'}
@@ -355,13 +355,13 @@ export function Resumen({
         <Alerta p={p} ir={ir} />
         <details className="detalles51">
           <summary>
-            <span><b>Cuadrilla y respaldos · Estructura metálica</b></span>
+            <span><b>Cuadrilla y respaldos · {m.actividad}</b></span>
             <span className="dotacion-actual">{a.personas} personas</span>
             <I name="ChevronDown" size={19} />
           </summary>
           <div className="config51">
             <div className="avance51">
-              <small>Estructura metálica del bloque D</small>
+              <small>{nombres('P165')}</small>
               <button className="linkbtn" onClick={ficha}>
                 Ver partida <I name="ArrowUpRight" size={15} />
               </button>

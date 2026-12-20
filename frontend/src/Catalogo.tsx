@@ -1,4 +1,4 @@
-import { Nombre, useNombres, nombreDemo } from './Nombres'
+import { Nombre, useNombres, nombrePartida } from './Nombres'
 import React, { useState, useEffect } from 'react'
 import type { Partida } from './tipos'
 import { I, Modal } from './ui'
@@ -52,7 +52,7 @@ function Editor({ p, cerrar, enviar, ocupado, desactualizada }: Edita) {
   )
   const formatoInvalido = Object.values(datos).some(v => v !== '' && !entero.test(v))
   return (
-    <Modal title={nombreDemo(p)} sub={nombres('Simular cambio en ' + p.id)} close={cerrar}>
+    <Modal title={nombrePartida(p)} sub={nombres('Simular cambio en ' + p.id)} close={cerrar}>
       <form
         className="stack editor-partida"
         onSubmit={(e) => {
@@ -174,7 +174,7 @@ function Ficha({
             <strong className="p-code">{p.id}</strong>
             <span className="f-state">{p.estado}</span>
           </div>
-          <h2>{nombreDemo(p)}</h2>
+          <h2>{nombrePartida(p)}</h2>
           <div className="renglon">
             <I name="MapPin" size={15} />
             {p.zona}
@@ -273,7 +273,7 @@ export function Catalogo({
   const porZona = partidas.filter(
     (x) =>
       (f.zona === 'Todas' || x.zona === f.zona) &&
-      coincide([x.id, x.actividad, x.zona, nombreDemo(x)].join(' ')).includes(consulta),
+      coincide([x.id, x.actividad, x.zona, nombrePartida(x)].join(' ')).includes(consulta),
   )
   const lista = porZona.filter((x) => f.estado === 'Todas' || x.estado === f.estado)
   if (f.orden) lista.sort((a, b) => f.orden * (a.etc - b.etc))
@@ -412,7 +412,7 @@ export function Catalogo({
                     >
                       <strong>{x.id}</strong>
                       <span>
-                        {nombreDemo(x)}
+                        {nombrePartida(x)}
                         <small>
                           {x.zona} ({x.unidad})
                         </small>

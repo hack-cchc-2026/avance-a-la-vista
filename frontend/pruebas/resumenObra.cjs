@@ -102,7 +102,7 @@ async function probar() {
       /\$15\.000\.000/, /15,38\s*%/, /Estructuras · \$300\.000/])
       assert.match(texto, valor)
     const criticas = resumen.getByRole('region', { name: 'Partidas críticas abiertas' })
-    assert.deepEqual(await criticas.locator('li b').allTextContents(), ['P01', 'P02'])
+    assert.deepEqual(await criticas.locator('li > span:first-child').allTextContents(), ['Fundaciones', 'Estructuras'])
     for (const ancho of [320, 390, 768, 1360]) await foto('resumen-obra', ancho)
     await consultar('Consultar Estructuras', 'P02')
     await p.unroute(gestion)

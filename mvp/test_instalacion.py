@@ -42,6 +42,6 @@ class Instalacion(TestCase):
 
     def test_archivos(self):
         import hashlib
-        self.assertEqual(len(app.ARCHIVOS),29)
+        self.assertEqual(len(app.ARCHIVOS),30)
         for nombre,huella in app.ARCHIVOS.items():
             self.assertEqual(hashlib.sha256((app.raiz()/nombre).read_bytes()).hexdigest(),huella)

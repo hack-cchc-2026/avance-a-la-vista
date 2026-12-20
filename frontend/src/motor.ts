@@ -73,6 +73,7 @@ type Frente = {
   fuentes?: Record<string, { archivo: string; fila: number; respaldo: string }>
 }
 type Calculo = Escenario & {
+  nombres: NombresObra
   escenarios: Escenario[]
   venta: number
   presupuesto: number
@@ -196,15 +197,8 @@ export const campos = {
 }
 export const csv = (nombre: string, contenido: string) =>
   new File([contenido], nombre, { type: 'text/csv' })
-const sectores: Record<string, string> = {
-  Z1: 'Bloque A',
-  Z2: 'Bloque B',
-  Z3: 'Bloque C',
-  Z4: 'Bloque D',
-  Z5: 'Servicios comunes',
-  Z6: 'Urbanización',
-}
-function ficha(r: Frente): Partida {
+export type NombresObra = Record<string, { tipo: 'sector' | 'hito'; nombre: string; en_frase: string }>
+function ficha(r: Frente, nombres: NombresObra): Partida {
   const fuentes = ['Partida ' + r.id, 'Cierre ' + r.cierre]
   if (r.evidencia) fuentes.push('Medición original ' + r.evidencia)
   for (const [k, v] of Object.entries(r.fuentes || {})) {
@@ -220,7 +214,8 @@ function ficha(r: Frente): Partida {
   return {
     id: r.id,
     actividad: r.nombre,
-    zona: sectores[r.zona] ? r.zona + ' (' + sectores[r.zona] + ')' : r.zona,
+    zona: nombres[r.zona] ? r.zona + ' (' + nombres[r.zona].nombre + ')' : r.zona,
+    ubicacion: nombres[r.zona]?.en_frase,
     unidad: r.unidad.replace('m2', 'm²').replace('m3', 'm³'),
     avance: r.avance,
     total: r.total,
@@ -327,6 +322,7 @@ function adaptar(r: Respuesta): Panel {
     c?.obra !== 'DEMO-01' ||
     c?.partidas?.length !== 200 ||
     !c.partidas.some((x) => x.id === 'P165') ||
+    !c.nombres?.H05 ||
     !Array.isArray(c.curva) ||
     !c.curva.some((x) => x.fecha === c.corte) ||
     !Array.isArray(historial) ||
@@ -356,7 +352,7 @@ function adaptar(r: Respuesta): Panel {
     activo,
     escenarios: c.escenarios,
     impacto,
-    partidas: c.partidas.map(ficha),
+    partidas: c.partidas.map(f => ficha(f, c.nombres)),
     optima: c.optima,
     criticas: c.criticas,
     ruta: c.ruta.map((t) => t.id),

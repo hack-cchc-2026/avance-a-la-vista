@@ -10,6 +10,8 @@ db = Datos()
 CUT = db.corte
 OBRA = db.obra['obra_id']
 META = db.meta
+# Los nombres visibles son datos de la obra. La interfaz no los redefine.
+NOMBRES = {r['codigo']:dict(tipo=r['tipo'],nombre=r['nombre'],en_frase=r['en_frase']) for r in db.leer('soporte/nombres')}
 BASE_COST = db.costos('P165')[0]
 VENTA = sum(int(v['total_contrato_neto_clp']) for v in db.partidas.values())
 PRES = int(db.obra['costo_con_gg_clp'])
@@ -144,7 +146,7 @@ def calcular(state):
     return dict(**selected,pv=pv,ev=ev,ac=ac,etc=etc,gg=GG,cv=ev-ac,sv=ev-pv,
         spi=round(ev/pv,4) if pv else None,cpi=round(ev/ac,4) if ac else None,
         venta=VENTA,presupuesto=PRES,base=eac,utilidad_inicial=VENTA-PRES,
-        obra=OBRA,corte=str(CUT),objetivo=str(META),partidas=list(filas.values()),escenarios=escenarios,
+        nombres=NOMBRES,obra=OBRA,corte=str(CUT),objetivo=str(META),partidas=list(filas.values()),escenarios=escenarios,
         curva=curva,criticas=[p for p,r in filas.items() if r['critica']],optima=best['id'],
         hh=HH,obs=obs,revision=revision,placa=FALTA,promesa=promesa)
 

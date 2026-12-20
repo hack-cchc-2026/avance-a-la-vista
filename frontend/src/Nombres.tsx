@@ -1,33 +1,20 @@
 import { createContext, useContext, useMemo, type ReactNode } from 'react'
 import { I } from './ui'
 import type { Partida } from './tipos'
+import type { NombresObra } from './motor'
 
-type Ficha = Pick<Partida, 'id' | 'actividad' | 'zona'> | { codigo: string; actividad: string }
-const hitos = new Map([
-  ['FAB123', 'Fabricación'], ['PRU123', 'Pruebas'], ['RECEP', 'Recepción'],
-])
+type Ficha = Pick<Partida, 'id' | 'actividad' | 'ubicacion'> | { codigo: string; actividad: string }
 const mayuscula = (s: string) => s.charAt(0).toUpperCase() + s.slice(1)
 
-const demoPartidas = new Map([
-  ['P165', 'Estructura metálica del Bloque D'],
-  ['P123', 'Montaje de equipos del Bloque D'],
-  ['P063', 'Fachada del Bloque D'],
-  ['P033', 'Moldajes del Bloque D'],
-  ['P008', 'Estructura metálica del Bloque C'],
-  ['P019', 'Instalación sanitaria del Bloque B'],
-  ['P040', 'Pavimentos de servicios comunes'],
-])
-
-export function nombreDemo(f: Pick<Partida, 'id' | 'actividad' | 'zona'>) {
-  const sector = f.zona?.replace(/^Z\d+ \((.+)\)$/, '$1')
-  const ubicacion = !sector ? '' : sector.startsWith('Bloque ') ? ' del ' + sector : ' de ' + sector
-  return demoPartidas.get(f.id) ?? f.actividad + ubicacion
+// Nombre y ubicación vienen de los datos de la obra. No definirlos aquí.
+export function nombrePartida(f: Pick<Partida, 'actividad' | 'ubicacion'>) {
+  return f.actividad + (f.ubicacion ? ' ' + f.ubicacion : '')
 }
 
-function crearNombres(partidas: readonly Ficha[], demo: boolean) {
+function crearNombres(partidas: readonly Ficha[], datos?: NombresObra) {
   const catalogo = new Map(partidas.map(f => {
     const id = 'codigo' in f ? f.codigo : f.id
-    const nombre = 'codigo' in f ? f.actividad : nombreDemo(f)
+    const nombre = 'codigo' in f ? f.actividad : nombrePartida(f)
     return [id, { nombre, actividad: f.actividad }] as const
   }))
   // No dividir identificadores compuestos ni sustituir las referencias de evidencia.
@@ -46,25 +33,20 @@ function crearNombres(partidas: readonly Ficha[], demo: boolean) {
       }
     }
     return texto.replace(patron, (id, pos) => {
-      if (demo && id.endsWith(' H05')) return 'Entrega final de la obra'
+      const hito = datos?.[id.replace(/^(?:Recepción|Entrega) /, '')]
+      if (hito && id.includes(' ')) return hito.nombre
       if (texto[pos - 1] === '[' && texto[pos + id.length] === ']') return id
       const antes = texto.slice(0, pos).replace(/\*\*/g, '')
       const inicio = /(?:^|[.!?\n])\s*(?:[-•] )?$/.test(antes)
-      if (demo && id === 'H05') {
-        if (texto === id) return 'Entrega final de la obra'
-        const entrega = texto.slice(pos + 3).startsWith(' se proyecta') ? 'la entrega final' : 'la entrega final de la obra'
-        return inicio ? mayuscula(entrega) : entrega
+      if (hito?.tipo === 'hito') {
+        if (id !== 'H05' || texto === id) return hito.nombre
+        return inicio ? mayuscula(hito.en_frase) : hito.en_frase
       }
-      if (demo && hitos.has(id)) return hitos.get(id)!
       const f = catalogo.get(id)
       if (!f) return id
-      if (demo && breve && demoPartidas.has(id)) return f.nombre.replace(/ del Bloque [A-D]$| de servicios comunes$/, '')
       const repetida = vistas.has(id)
       vistas.add(id)
-      if (demo && (id === 'P165' || id === 'P123') && (repetida || /(?:reforzar|pasar de \d+ a \d+ personas en) $/i.test(antes))) {
-        const corto = id === 'P165' ? 'la estructura metálica' : 'el montaje de equipos'
-        return inicio ? mayuscula(corto) : corto
-      }
+      if (datos && (breve || repetida)) return f.actividad
       return f.nombre
     })
   }
@@ -73,10 +55,10 @@ function crearNombres(partidas: readonly Ficha[], demo: boolean) {
 const Contexto = createContext<ReturnType<typeof crearNombres>>(texto => texto)
 export const useNombres = () => useContext(Contexto)
 
-export function Nombres({ partidas, demo = false, children }: {
-  partidas: readonly Ficha[]; demo?: boolean; children: ReactNode
+export function Nombres({ partidas, datos, children }: {
+  partidas: readonly Ficha[]; datos?: NombresObra; children: ReactNode
 }) {
-  const formato = useMemo(() => crearNombres(partidas, demo), [partidas, demo])
+  const formato = useMemo(() => crearNombres(partidas, datos), [partidas, datos])
   return <Contexto.Provider value={formato}>{children}</Contexto.Provider>
 }
 

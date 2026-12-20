@@ -855,7 +855,7 @@ function ChatActual({
                       </strong>
                     </div>
                     <div>
-                      Entrega final de la obra
+                      <Nombre>H05</Nombre>
                       <strong>
                         {fecha(impacto.antes.entrega)} → {fecha(impacto.despues.entrega)}
                       </strong>

@@ -2,6 +2,7 @@ export interface Partida {
   id: string
   actividad: string
   zona: string
+  ubicacion?: string
   unidad: string
   avance: number
   total: number

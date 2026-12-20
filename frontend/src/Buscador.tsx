@@ -1,4 +1,4 @@
-import { nombreDemo } from './Nombres'
+import { nombrePartida } from './Nombres'
 import React, { useEffect, useId, useMemo, useRef, useState } from 'react'
 import type { Panel, Respaldo } from './motor'
 import { requisitos, revision } from './propuesta'
@@ -136,11 +136,10 @@ function opciones(panel: Panel) {
       p.id,
       p.id.slice(1), p.actividad, p.zona,
       'frente',
-      p.id === 'P165' ? 'estructura metalica' : '',
     ].join(' ')
     agregar(
       { tipo: 'partida', id: p.id },
-      nombreDemo(p),
+      nombrePartida(p),
       p.estado + critica,
       'Layers',
       alias,

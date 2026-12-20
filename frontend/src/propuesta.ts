@@ -56,7 +56,7 @@ export function mensajeController(p: Panel) {
     }
   if (caso.fase === 'Cambio de ruta' || caso.fase === 'Sin refuerzo')
     return {
-      titulo: caso.partida ? caso.partida + ' fija la entrega' : 'Sin mejora de plazo',
+      titulo: caso.partida ? 'La entrega depende de ' + caso.partida : 'Sin mejora de plazo',
       detalle: textoLocal(caso.recomendacion),
       accion: 'Revisar la ruta con el Controller',
     }

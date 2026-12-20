@@ -665,7 +665,7 @@ function PanelObra({
     })
   }
   return (
-    <Nombres partidas={p.partidas} demo>
+    <Nombres partidas={p.partidas} datos={p.calculo.nombres}>
     <ErrorDeAccion.Provider value={error}>
       <div
         className={'espacio51' + (compacta ? ' compacta' : '') + (lateral ? ' acoplado' : '')}

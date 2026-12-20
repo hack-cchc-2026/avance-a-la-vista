@@ -215,8 +215,8 @@ async function ensayo() {
     const ultimo = p.locator('.ch-turno').last()
     const abrirDetalles = (turno = ultimo) => turno.getByRole('button', { name: 'Ver detalles', exact: true }).click()
     const sinCitas = texto => texto.replace(/ \[E\d+\]/g, '')
-    const costoVisible = sinCitas(respuestaCosto).replace('P019', 'Instalación sanitaria del Bloque B')
-    const rutaVisible = sinCitas(respuestaRuta).replace('P040', 'Pavimentos de servicios comunes')
+    const costoVisible = sinCitas(respuestaCosto).replace('P019', 'Proyecto sanitario y aguas lluvias del Bloque B')
+    const rutaVisible = sinCitas(respuestaRuta).replace('P040', 'Espejos y cristales de servicios comunes')
     const cerrarAvisoHistorial = async () => {
       const aviso = p.getByRole('alert').filter({ hasText: 'Hay conversaciones que este navegador no pudo recuperar.' })
       if (await aviso.isVisible()) await aviso.getByRole('button', { name: 'Cerrar' }).click()
@@ -388,13 +388,13 @@ async function ensayo() {
     await bandeja.getByText('Sin aplicar').waitFor()
     await bandeja.locator('summary').filter({ hasText: 'Revisar cambios' }).click()
     assert.match(await bandeja.innerText(), /−\$5\.400\.000/)
-    assert.match(await bandeja.innerText(), /Pavimentos de servicios comunes/)
+    assert.match(await bandeja.innerText(), /Espejos y cristales de servicios comunes/)
     assert.equal(consultas.length, 0)
     assert.deepEqual(await estado(), inicio)
     const primera = '¿Qué cambia en la ruta con esta planilla?'
     await enviar('progresivo', primera, lote)
     await ver('Ejecución en vivo')
-    await p.locator('.ch-traza summary').filter({ hasText: 'Dirección (P02) para Pavimentos de servicios comunes' }).click()
+    await p.locator('.ch-traza summary').filter({ hasText: 'Dirección (P02) para Espejos y cristales de servicios comunes' }).click()
     await p
       .locator('dd')
       .filter({ hasText: /^Dirección$/ })
@@ -749,7 +749,7 @@ async function ensayo() {
     await ver('Objetivos con respaldo (1 de 1)')
     await evidenciaIndice.click()
     await ver('Muestra sintética')
-    await p.getByText('Estructura metálica del Bloque D indice 76').click()
+    await p.getByText('Pavimento de terciado estructural del Bloque D indice 76').click()
     await ver('/indice')
     await click('Volver a la respuesta')
     await p.setViewportSize({ width: 360, height: 800 })
@@ -758,7 +758,7 @@ async function ensayo() {
     await ver('Objetivos con respaldo (1 de 1)')
     await evidenciaIndice.click()
     await ver('Muestra sintética')
-    await p.getByText('Estructura metálica del Bloque D indice 76').click()
+    await p.getByText('Pavimento de terciado estructural del Bloque D indice 76').click()
     await ver('/indice')
     assert.equal(await p.getByText('contenido privado simulado').count(), 0)
     assert(await p.locator('.ch-detalle').evaluate(el => el.scrollWidth <= el.clientWidth))
@@ -934,7 +934,7 @@ async function ensayo() {
     await campo.fill('Compara 6, 8 y 12 personas en P165')
     siguiente = { caso: 'nativo', flujo: [flujo[0], rescate] }
     await click('Enviar')
-    const proyecciones = ultimo.getByRole('region', { name: 'Simulación parcial de Estructura metálica del Bloque D' })
+    const proyecciones = ultimo.getByRole('region', { name: 'Simulación parcial de Pavimento de terciado estructural del Bloque D' })
     for (const width of [1366, 768, 320]) {
       await p.setViewportSize({ width, height: 800 })
       if (width === 320) await p.reload()
@@ -1050,8 +1050,8 @@ async function ensayo() {
     await ultimo.getByRole('button', { name: 'Consultar evidencia E1' }).click()
     await detalle.getByText('Sobrecosto proyectado', { exact: true }).waitFor()
     assert.deepEqual(await detalle.locator('dt:visible').allTextContents(), [
-      'Fachada del Bloque D',
-      'Estructura metálica del Bloque C',
+      'Aislación térmica del Bloque D',
+      'Barandas y pasamanos del Bloque C',
       'Moldajes del Bloque D',
     ])
     assert.deepEqual(await detalle.locator('dd:visible').allTextContents(),
@@ -1332,7 +1332,7 @@ async function ensayo() {
     const originalPregunta = '¿Qué pasa con P165 y H05?'
     const respuestaNombres = eventos(nuevo, 'cierre')
     respuestaNombres.at(-1).texto = 'H05 se proyecta 4 días tarde. **P165** y P123. Reforzar P165 no adelanta H05. ' +
-      'Envolvente 03 (P063), EINS-P165-104, AP165 y P165_X. FAB123, PRU123 y RECEP. Revisar (P019). $100.000 el 15/04/2026 [E1].'
+      'Aislación térmica (P063), EINS-P165-104, AP165 y P165_X. FAB123, PRU123 y RECEP. Revisar (P019). $100.000 el 15/04/2026 [E1].'
     siguiente = { caso: 'cierre', flujo: respuestaNombres }
     await campo.fill(originalPregunta)
     await click('Enviar')
@@ -1340,14 +1340,14 @@ async function ensayo() {
       if (vista === 'completa') await click('Ampliar chat')
       const respuesta = ultimo.locator('.ch-texto')
       await respuesta.locator('strong').first().waitFor()
-      assert.equal(await ultimo.locator('.ch-yo').innerText(), '¿Qué pasa con Estructura metálica del Bloque D y la entrega final de la obra?')
+      assert.equal(await ultimo.locator('.ch-yo').innerText(), '¿Qué pasa con Pavimento de terciado estructural del Bloque D y la entrega final de la obra?')
       assert.equal(consultas.at(-1).pregunta, originalPregunta)
-      assert.equal(await respuesta.locator('strong').first().innerText(), 'Estructura metálica del Bloque D')
+      assert.equal(await respuesta.locator('strong').first().innerText(), 'Pavimento de terciado estructural del Bloque D')
       const visible = await respuesta.innerText()
-      assert.match(visible, /^La entrega final se proyecta 4 días tarde/)
-      assert.match(visible, /Montaje de equipos del Bloque D. Reforzar la estructura metálica no adelanta la entrega final de la obra/)
-      assert.match(visible, /Fachada del Bloque D, EINS-P165-104, AP165 y P165_X. Fabricación, Pruebas y Recepción/)
-      assert.match(visible, /Revisar Instalación sanitaria del Bloque B/)
+      assert.match(visible, /^La entrega final de la obra se proyecta 4 días tarde/)
+      assert.match(visible, /Accesorios y grifería del Bloque D. Reforzar Pavimento de terciado estructural no adelanta la entrega final de la obra/)
+      assert.match(visible, /Aislación térmica del Bloque D, EINS-P165-104, AP165 y P165_X. Fabricación, Pruebas y Recepción/)
+      assert.match(visible, /Revisar Proyecto sanitario y aguas lluvias del Bloque B/)
       assert.match(visible, /\$100\.000 el 15\/04\/2026/)
     }
     assert.deepEqual(errores, [])
