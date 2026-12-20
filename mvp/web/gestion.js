@@ -1,5 +1,19 @@
 'use strict';
 const $=q=>document.querySelector(q),vista=$('#vista');
+const tema = window.temaOdinia;
+const cambiarTema = $('#cambiar-tema');
+function mostrarTema() {
+ const accion = tema.actual() === 'dark' ? 'Activar modo claro' : 'Activar modo oscuro';
+ cambiarTema.title = accion;
+ cambiarTema.setAttribute('aria-label', accion);
+ const preferencia = $('#preferencia-tema');
+ if (preferencia) preferencia.value = tema.preferencia();
+}
+if (tema) {
+ mostrarTema();
+ tema.suscribir(mostrarTema);
+ cambiarTema.addEventListener('click', tema.alternar);
+} else cambiarTema.remove();
 const esc=s=>String(s??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'",'&#39;');
 const moneda=v=>'$'+Number(v).toLocaleString('es-CL');
 const boton=(accion,titulo,clase='')=>`<button type="button" class="${clase}" data-accion="${accion}">${titulo}</button>`;
@@ -157,9 +171,16 @@ async function accion(a,el){
   $('#estado').textContent='';
  }
  if(k==='salir'){await api('/salir',{});sessionStorage.removeItem('odinia.demo.chat.'+datos.yo.id);location.replace('/')}
- if(k==='perfil')pantalla(`<form id="clave" class="usuarios card stack"><h1>Mi cuenta</h1><p>${esc(datos.yo.usuario)} · ${datos.yo.rol}</p>
+ if(k==='perfil'){
+ pantalla(`<form id="clave" class="usuarios card stack"><h1>Mi cuenta</h1><p>${esc(datos.yo.usuario)} · ${datos.yo.rol}</p>
+ <label>Apariencia en este navegador<select id="preferencia-tema"><option value="system">Seguir al sistema</option><option value="light">Claro</option><option value="dark">Oscuro</option></select></label>
  ${campo('actual','Contraseña actual','','password')}${clave('Contraseña nueva · mínimo 12 caracteres')}
  <button class="primary">Cambiar contraseña y cerrar sesiones</button></form>`,'perfil');
+ if (tema) {
+  mostrarTema();
+  $('#preferencia-tema').addEventListener('change', e => tema.elegir(e.target.value));
+ } else $('#preferencia-tema').closest('label').remove();
+ }
  if(k==='cchc')importarCChC();
  if(k==='obras')await cargar();
  if(k==='retomar')retomarConsulta(id,el.dataset.obra);

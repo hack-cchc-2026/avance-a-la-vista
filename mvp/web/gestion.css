@@ -1,4 +1,8 @@
-:root { --superficie-gestion: #fff; }
+:root { color-scheme: light; --superficie-gestion: #fff; }
+#cambiar-tema { display: grid; place-items: center; width: 44px; height: 44px; border: 0; padding: 0; background: transparent; color: var(--ink); margin-left: auto; }
+#cambiar-tema:hover { background: var(--lite); }
+[data-tema="dark"] .luna, [data-tema="light"] .sol { display: none; }
+@media print { #cambiar-tema { display: none; } }
 header, .card, .acceso, .dialogo, #vista .barraGuardar { background: var(--superficie-gestion); }
 #vista{padding:14px 0 60px;overflow-wrap:anywhere}
 #mensaje:not(:empty){position:sticky;top:8px;z-index:8;margin:10px 0;padding:15px;border-radius:10px;background:var(--amber);color:#803011;box-shadow:0 5px 25px #13344612}
@@ -78,21 +82,23 @@ header, .card, .acceso, .dialogo, #vista .barraGuardar { background: var(--super
 .resultadoImpacto:empty{display:none}
 
 /* Modo oscuro: los mismos tonos que frontend/src/oscuro.css. */
-@media screen and (prefers-color-scheme: dark) {
-  :root { color-scheme: dark; --ink: #ebf1f9; --green: #7ee0c6; --dim: #b3c1d5; --line: #324562; --lite: #1f314b; --mint: #143a3b; --red: #ff97a3; --amber: #3b2f22; }
-  body { background: #0b1322; }
-  :root { --superficie-gestion: #182438; }
-  button, a.btn, input, textarea, select { background: #1d2b41; border-color: #7f92ae; }
-  nav button { background: none; border-color: transparent; }
-  .primary, a.primary, button.active:not(nav *) { color: #f6f9fe; background: #1c6f66; border-color: #1c6f66; }
-  .primary:hover { color: #f6f9fe; background: #165c55; }
-  .warn { color: #f4cc86 !important; border-color: #c58a3f !important; }
-  #mensaje:not(:empty) { color: #f4cc86; }
-  .notice { color: #cdeee5; border-color: #2b6660; }
-  .demo { background: #14303a; border-color: #2b6660; }
-  #vista .prioritaria { background: linear-gradient(105deg, #14303a, #182438 75%); }
-  #vista .partida, th, .serieObra td:first-child, .serieObra th:first-child { background: #1d2b41; }
-  th, td { border-bottom-color: #324562; }
-  .impactoDueno, .drop { background: #1d2b41; }
-  .senalCorte.deterioro { background: #3b2f22; }
+@media screen {
+  :where([data-tema="dark"]) {
+    &:root { color-scheme: dark; --ink: #ebf1f9; --green: #7ee0c6; --dim: #b3c1d5; --line: #324562; --lite: #1f314b; --mint: #143a3b; --red: #ff97a3; --amber: #3b2f22; }
+    body { background: #0b1322; }
+    &:root { --superficie-gestion: #182438; }
+    button, a.btn, input, textarea, select { background: #1d2b41; border-color: #7f92ae; }
+    nav button { background: none; border-color: transparent; }
+    .primary, a.primary, button.active:not(nav *) { color: #f6f9fe; background: #1c6f66; border-color: #1c6f66; }
+    .primary:hover { color: #f6f9fe; background: #165c55; }
+    .warn { color: #f4cc86 !important; border-color: #c58a3f !important; }
+    #mensaje:not(:empty) { color: #f4cc86; }
+    .notice { color: #cdeee5; border-color: #2b6660; }
+    .demo { background: #14303a; border-color: #2b6660; }
+    #vista .prioritaria { background: linear-gradient(105deg, #14303a, #182438 75%); }
+    #vista .partida, th, .serieObra td:first-child, .serieObra th:first-child { background: #1d2b41; }
+    th, td { border-bottom-color: #324562; }
+    .impactoDueno, .drop { background: #1d2b41; }
+    .senalCorte.deterioro { background: #3b2f22; }
+  }
 }

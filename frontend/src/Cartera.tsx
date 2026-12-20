@@ -4,6 +4,7 @@ import { I } from './ui'
 import { fetchPanel } from './sesion'
 import logo from './assets/simbolo.svg'
 import { Revelado } from './Revelado'
+import { BotonTema, PreferenciaTema } from './Tema'
 import { ImportarCChC } from './ImportarCChC'
 import { fecha, pesos, retraso } from './formato'
 import {
@@ -226,6 +227,7 @@ function Acceso({
 
   return (
     <main className="ct ct-acceso">
+      <BotonTema />
       <section className="ct-ingreso" aria-labelledby="ct-titulo-acceso">
         <div className="ct-marca">
           <Revelado />
@@ -630,6 +632,7 @@ function Perfil({ yo, cambiar }: { yo: Cuenta; cambiar: (datos: object) => void 
           <span className="ct-rol">{yo.rol}</span>
         </p>
       </div>
+      <PreferenciaTema />
       <input name="usuario" autoComplete="username" readOnly hidden value={yo.usuario} />
       <Clave titulo="Contraseña actual" actual />
       <Clave titulo="Contraseña nueva" />
@@ -858,6 +861,7 @@ function Espacio({
             )}
           </nav>
           <div className="ct-perfil">
+            <BotonTema />
             <div>
               <b>{datos.yo.nombre}</b>
               <span className="ct-rol">{datos.yo.rol}</span>
