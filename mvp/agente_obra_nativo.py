@@ -8,6 +8,7 @@ import avance_obra
 import consulta_grail
 import estado_pago
 import cambios_contrato
+import despachos
 import herramienta_grail
 import inventario
 import gestion
@@ -16,6 +17,8 @@ from harness import Herramienta, investigar
 import muestras_obra
 import memoria_temporal
 import observabilidad
+import retrabajo
+from archivo import normalizar
 from obras import cadena, exigir, numero, validar
 
 ROLES = {"direccion":"P02", "terreno":"R04", "bodega":"B03", "administracion":"T06"}
@@ -152,6 +155,11 @@ def capacidades(sid, oid, revision, *, texto_partida=None):
             "firmada, protocolo, contrato, abonos previos, solicitud y mandato. Distingue aceptación y transferencia. "
             "Solo lectura. Indicadores: " + ", ".join(estado_pago.INDICADORES) + ".",
             codigo, ("partida",), con_actas(estado_pago.conciliar), "EP")
+        catalogo["comparar_despachos"] = Herramienta(
+            despachos.DESCRIPCION, codigo, ("partida",), con_actas(despachos.comparar), "DS")
+        if any(normalizar(p["unidad"]) == "m2" for p in obra["partidas"]):
+            catalogo["conciliar_retrabajo"] = Herramienta(
+                retrabajo.DESCRIPCION, codigo, ("partida",), con_actas(retrabajo.conciliar), "RT")
         catalogo["conciliar_inventario"] = Herramienta(
             "Balance de materiales de la partida en GRAIL. Calcula salidas de patio, cubicación con merma "
             "admisible, exceso inicial sobre lo previsto, adicionales y segregación. Distingue reserva, "

@@ -258,6 +258,11 @@ def _investigar(pregunta, historial, catalogo, vigente, *, proveedor="deepseek",
             "costo de los cambios, ingreso adicional reconocido, sin cobertura, ingreso total, "
             "costo total, utilidad proyectada. Las órdenes no acreditan cobros. Los operandos y folios "
             "se muestran aparte. Si falta información, pídela sin estimar importes.")
+    if "comparar_despachos" in catalogo:
+        mensajes[0]["content"] += (
+            " Para comparar despachos, cita cada alternativa con una sola cifra en CLP por frase [E1]. "
+            "Explicita la condición de segunda entrega para el parcial y homologación para sustituir. "
+            "El historial no acredita una probabilidad exacta. Aclara si la holgura es de suministro o programa.")
     if "conciliar_estado_pago" in catalogo:
         mensajes[0]["content"] += (
             " Para estados de pago ejecuta conciliar_estado_pago. La conciliación ya muestra operaciones "
