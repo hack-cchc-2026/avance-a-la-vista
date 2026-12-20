@@ -77,6 +77,8 @@ class _Turno:
         self.alias = {}
         self.correcciones = 0
         self.proveedor_ms = []
+        self.presupuestos = []
+        self.relecturas = 0
         self.consulta_ms = 0
         self.verificaciones = 0
         self.fase = "planificacion"
@@ -102,6 +104,8 @@ class _Turno:
         tipo = evento["tipo"]
         if tipo == "herramienta" and evento.get("codigo") == "GRAIL" and self.consultas:
             self.consultas[-1]["referencia"] = evento["referencia"]
+        if tipo == "relectura":
+            self.relecturas += 1
         if tipo == "plan":
             self.fase = "recuperacion" if "buscar_grail" in evento["herramientas"] else "ejecucion"
         if tipo == "consulta":
@@ -143,7 +147,23 @@ class _Turno:
                                 if (m := re.match(r"^/evidencias/(\d+)/", h.get("ruta", "")))
                             }
                         )
+        recuperacion = (resultado or {}).get("recuperacion", {})
         return {
+            "presupuestos": self.presupuestos,
+            "relecturas": self.relecturas,
+            "recuperacion": {
+                k: recuperacion[k]
+                for k in (
+                    "intentos",
+                    "reintentos",
+                    "recuperaciones",
+                    "duplicadas_evitadas",
+                    "espera_ms",
+                    "duracion_ms",
+                    "bloqueos",
+                )
+                if type(recuperacion.get(k)) is int and 0 <= recuperacion[k] < 2**31
+            },
             "ms": _milisegundos(self.inicio),
             "estado": estado,
             "citas": citas,
@@ -155,6 +175,25 @@ class _Turno:
             "proveedor_ms": self.proveedor_ms,
             "consultas": self.consultas,
         }
+
+
+def presupuesto(medidas, uso):
+    """Las estimaciones internas y los tokens medidos por la API se registran por separado."""
+    turno = _ACTIVA.get()
+    if turno is None:
+        return
+    ficha = {
+        k: medidas[k]
+        for k in ("entrada", "antes", "ventana", "reserva", "abreviadas", "pares_omitidos")
+        if type(medidas.get(k)) is int and 0 <= medidas[k] < 2**31
+    }
+    if medidas.get("fase") in ("plan", "auditoria", "investigacion", "respuesta"):
+        ficha["fase"] = medidas["fase"]
+    if isinstance(uso, dict):
+        for k in ("prompt_tokens", "completion_tokens", "total_tokens"):
+            if type(uso.get(k)) is int and 0 <= uso[k] < 2**31:
+                ficha[k] = uso[k]
+    turno.presupuestos.append(ficha)
 
 
 def registrar(investigar):
