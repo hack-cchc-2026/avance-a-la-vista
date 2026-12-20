@@ -219,6 +219,14 @@ async function ensayo() {
       if (await aviso.isVisible()) await aviso.getByRole('button', { name: 'Cerrar' }).click()
     }
     const campo = p.getByRole('textbox', { name: 'Mensaje para OdinIA' })
+    async function editarFallida(pregunta) {
+      const antes = consultas.length
+      await campo.fill('Borrador de prueba')
+      await ultimo.getByRole('button', { name: 'Editar y reenviar' }).press('Enter')
+      assert.equal(await campo.inputValue(), pregunta)
+      assert(await campo.evaluate(el => document.activeElement === el))
+      assert.equal(consultas.length, antes)
+    }
     const bandeja = p.getByRole('region', { name: 'Adjunto de la consulta' })
     const permiso = bandeja.getByRole('checkbox')
     const quitar = () => bandeja.getByRole('button', { name: /^Quitar( adjunto)?$/ }).click()
@@ -561,6 +569,7 @@ async function ensayo() {
     await enviar('corte', 'Simular corte de conexión')
     await ver('La conexión terminó sin una respuesta verificada.')
     assert.equal(await campo.inputValue(), 'Simular corte de conexión')
+    await editarFallida('Simular corte de conexión')
     version = { ...version, commit: 'de'.repeat(20) }
     await enviar('corte', 'Consulta durante el despliegue')
     await ver('OdinIA se actualizó. Vuelve a enviar la pregunta.')
@@ -1092,6 +1101,9 @@ async function ensayo() {
     await abrirDetalles()
     await ultimo.getByText('Objetivos con respaldo (1 de 2)').waitFor()
     assert.deepEqual(errores, [])
+    await enviar('corte', 'Corte desde el panel lateral')
+    await ver('La conexión terminó sin una respuesta verificada.')
+    await editarFallida('Corte desde el panel lateral')
     console.log('✓ El panel lateral conserva la salvedad y cierra solo el detalle con Escape')
 
   } finally {

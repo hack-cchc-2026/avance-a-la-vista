@@ -493,7 +493,7 @@ export function Intercambio({
           </span>
           {repetir && (
             <button type="button" onClick={() => repetir(t.pregunta)}>
-              Reintentar
+              Editar y reenviar
             </button>
           )}
         </div>
