@@ -2,6 +2,7 @@
 const assert = require('node:assert/strict')
 const { chromium } = require('playwright')
 const { randomUUID } = require('node:crypto')
+const { legible } = require('./legibilidad.cjs')
 const url = process.env.PANEL_TEST
 if (!/^http:\/\/127\.0\.0\.1:18\d{3}$/.test(url) || process.env.ENSAYO_TEMPORAL !== 'SI')
   throw new Error('Se requiere una base de pruebas en un puerto 18xxx.')
@@ -193,12 +194,22 @@ async function probar() {
     await clic('Agregar partida')
     assert.equal(await query('[name=codigo]').inputValue(), 'P01')
     await texto('Precio $0. Esta partida no suma al presupuesto.')
+    const avisoPrecio = query('.ct-aviso-precio')
+    await legible(avisoPrecio)
+    assert.equal(await avisoPrecio.evaluate(n => getComputedStyle(n).fontWeight), '600')
     const errorCampo = async (nombre, mensaje) => {
       await clic('Guardar obra')
       const campo = query('[name=' + nombre + ']:focus')
       assert.equal(await campo.getAttribute('aria-invalid'), 'true')
       assert.equal(await campo.getAttribute('aria-describedby'), 'error-ficha')
-      assert.match(await query('#error-ficha').innerText(), mensaje)
+      const alerta = query('#error-ficha')
+      assert.match(await alerta.innerText(), mensaje)
+      await legible(alerta)
+      assert.equal(
+        await campo.evaluate(n => getComputedStyle(n).borderTopColor),
+        await alerta.evaluate(n => getComputedStyle(n).color),
+        'El borde debe identificar el campo que corresponde al mensaje de error'
+      )
       assert.equal(guardados.length, 0)
     }
     await campos({ actividad: 'Prueba', termino: '2030-03-31' })

@@ -464,6 +464,16 @@
   font-weight: 400;
   color: var(--muted);
 }
+.ct-campo .ct-aviso-precio {
+  color: var(--warning);
+  font-weight: 600;
+}
+.ct-campo .ct-atraso {
+  color: var(--error);
+}
+#root .ct-campo input[aria-invalid="true"] {
+  border-color: var(--error);
+}
 .ct-campo input[type='number'],
 .ct-campo .ct-importe {
   font-family: var(--cifras);
@@ -778,12 +788,4 @@
   .ct-titulo h1 {
     font-size: 1.6rem;
   }
-}
-
-.ct-aviso-precio {
-  color: #884407;
-  font-weight: 600;
-}
-.ct-campo input[aria-invalid="true"] {
-  border-color: var(--danger, #ab293a);
 }

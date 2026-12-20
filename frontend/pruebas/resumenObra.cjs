@@ -22,7 +22,11 @@ const obra = {
 async function probar() {
   const browser = await chromium.launch({ executablePath: process.env.CHROME })
   try {
-    const p = await browser.newPage({ locale: 'es-CL', reducedMotion: 'reduce' })
+    const p = await browser.newPage({
+      colorScheme: process.env.PANEL_TEMA,
+      locale: 'es-CL',
+      reducedMotion: 'reduce',
+    })
     p.setDefaultTimeout(7500)
     const errores = []
     p.on('pageerror', e => errores.push(e.message))
