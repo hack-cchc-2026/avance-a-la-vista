@@ -254,7 +254,8 @@ def indicadores(texto, datos, numero, fecha):
                 raise ValueError("Identifica el costo pendiente de reparación.")
         elif re.search(r"\bm2\b", frase):
             campos = [k for k, pat in (("correccion_declarada", r"declar\w*|informad\w*"),
-                       ("recibido_adicional", r"adicional\w*|correccion(?:es)? recibid[ao]s?(?: y firmad[ao]s?)? por (?:la )?inspeccion"),
+                       ("recibido_adicional", r"adicional\w*|correccion(?:es)? recibid[ao]s?(?: y firmad[ao]s?)? "
+                                              r"(?:por (?:la )?inspeccion|en (?:la )?reinspeccion)"),
                        ("instalado", r"instalad[oa]s?|instalaron"),
                        ("aceptado", r"aceptad\w*"),
                        ("observado", r"observad\w*"), ("retrabajo_pendiente", r"pendientes?|abiert\w*|por reparar"))

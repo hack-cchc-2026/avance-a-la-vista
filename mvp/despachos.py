@@ -439,8 +439,9 @@ def validar(texto, datos):
                     else {"sustitucion_clp", "espera_clp"}
                 )
                 if "parcial_clp" in campos:
-                    condicion = re.search(
-                        r"\b(?:si se cumple|si se concreta|si llega|sujet[oa]|condicionad[oa]|depende de)\b", texto)
+                    condicion = CONDICION_PARCIAL.search(texto) or re.search(
+                        r"\b(?:si llega|depende de(?: que se cumpla)?|(?:sujet[oa]|condicionad[oa]) "
+                        r"a que se cumpla) la segunda entrega\b", texto)
                     alternativas = re.findall(r"\b(?:parcial|sustitu\w*|reemplazo)\b", texto)
                     if campos != comparacion or not condicion or not alternativas or alternativas[0] != "parcial":
                         raise ValueError("Compara parcial con sustitución si se cumple la segunda entrega.")

@@ -211,6 +211,8 @@ def _referencias_conciliadas(metas, balance, evidencias):
             for h in afirmaciones.extraer(e["datos"]):
                 if suficiencia.pertinente(meta, h, nombre):
                     campo = dict(objetivo=item["id"], referencia=ref, indicador=h.indicador)
+                    if FECHA.fullmatch(h.corte or ""):
+                        campo["corte"] = h.corte
                     if re.fullmatch(r"[a-z]{1,16}[23]?(?:/[a-z]{1,8}[23]?)?", h.unidad):
                         campo["unidad"] = h.unidad
                     if campo not in referencias:
@@ -334,6 +336,8 @@ def _investigar(pregunta, historial, catalogo, vigente, *, proveedor="deepseek",
             "costo total, utilidad proyectada. Las órdenes no acreditan cobros. Los operandos y folios "
             "se muestran aparte. Para el saldo de un cambio cita su código y su importe sin cobertura "
             "de regularizar_clp. La utilidad inicial es de la obra y usa el corte de fuentes.base. "
+            "Para el saldo global con una orden incluida cita el total sin cobertura al corte. "
+            "Separa el importe reconocido de cada orden en otra línea. "
             "Al listar pendientes cita cada clave de regularizar_clp en una línea con el código "
             "y el saldo sin cobertura en CLP, sin mezclar totales ni calificar ejecución. "
             "Para relaciones documentales cita solo la relación, sin importes. En adicional_a, "
@@ -642,7 +646,8 @@ def _investigar(pregunta, historial, catalogo, vigente, *, proveedor="deepseek",
                     if referencias:
                         indicacion += (
                             " Corrige la redacción con los resultados del turno. Cita una medida por frase "
-                            "con su unidad y la referencia inmediata. Omite metadatos y cálculos accesorios. "
+                            "con su unidad y la referencia inmediata. Conserva la fecha de corte y las "
+                            "condiciones del resultado. Omite metadatos internos y cálculos accesorios. "
                             "Estos campos localizados identifican dónde comprobar cada medida: "
                             + serializar(referencias))
                 if ronda == rondas+1:

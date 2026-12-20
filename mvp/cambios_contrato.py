@@ -27,6 +27,9 @@ DESCRIPCION = (
 MONTO = re.compile(rf"(?<![\w.,−-])({ENTERO}) clp\b")
 CAMBIO = re.compile(r"\bcc-[a-z0-9]+(?:-[a-z0-9]+)*\b")
 ORDEN = re.compile(r"\boc-[a-z0-9]+(?:-[a-z0-9]+)*\b")
+_INCLUSION = re.compile(
+    rf"\b(?:con|considerando|incluyendo|incluida|incorporando|tras)(?: el (?:alcance|efecto)(?: vigente)? de)?"
+    rf"(?: la)?(?: orden(?: de cambio)?)? ({ORDEN.pattern})")
 REVISION = re.compile(r"\br[0-9]+\b")
 CONTEO = re.compile(r"ejecutar (?:los )?(\d+|dos|tres|cuatro|cinco|seis) cambios completos")
 NUMEROS = dict(dos=2, tres=3, cuatro=4, cinco=5, seis=6)
@@ -327,6 +330,20 @@ def limite_pago(texto, numero, fecha):
     return next(iter(cambios))
 
 
+def orden_incluida(texto):
+    """Una orden incorporada al cierre es contexto del saldo global, nunca un cambio individual."""
+    if CAMBIO.search(texto) or re.search(
+            r"\b(?:solo|solamente|unicamente|exclusivamente|no|exclu\w*|sin (?:la )?oc-|antes de|"
+            r"reconoc\w*|anulad\w*|rechazad\w*)\b", texto):
+        return None
+    m = _INCLUSION.search(texto)
+    return m[1] if m else None
+
+
+def orden_vigente(datos, codigo):
+    return codigo in datos.get("ordenes", {}) and bool(datos.get("fuentes", {}).get("orden:" + codigo))
+
+
 def ruta_citada(texto, datos, numero, fecha):
     """Solo admitir una cifra por cita, con su concepto y su moneda."""
     if datos.get("estado") != "conciliado":
@@ -364,6 +381,10 @@ def ruta_citada(texto, datos, numero, fecha):
                     and not re.search(r"\b(?:sustitu\w*|reemplaz\w*|se acumulan|se suman|es falso)\b", resto)):
                 return "/sustituye/" + clave
         raise ValueError("Cita qué revisión sustituye a cuál según el plano vigente.")
+    # El saldo con una orden debe pasar por el control del total y conservar
+    # todas sus fuentes. El ingreso de la orden tiene una ruta y un valor propios.
+    incluida = orden_incluida(texto) if len(ordenes) == 1 and "sin cobertura" in texto else None
+    total_con_orden = incluida in ordenes and orden_vigente(datos, incluida)
     texto = ORDEN.sub("", texto)
     ejecutado = re.search(r"\b(?:ejecutad[ao]s?|se ejecuto|se ejecutaron|ejecutado_sin_cobertura_clp)\b", texto)
     if ejecutado:
@@ -388,7 +409,7 @@ def ruta_citada(texto, datos, numero, fecha):
                 and not fechas - {datos["corte"]}):
             return "/requisito_ingreso"
         return None
-    if ordenes:
+    if ordenes and not total_con_orden:
         oc = next(iter(ordenes))
         orden = datos["ordenes"][oc]
         if (cambios - {orden["cambio"]} or fechas - {datos["corte"]}

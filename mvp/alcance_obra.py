@@ -83,6 +83,9 @@ Para un listado de pendientes contractuales
 usa regularizar_clp en CLP sin identificador. Es un desglose de todos los saldos abiertos.
 Su escenario incluye ejecutar todos los cambios previstos hoy, sin condicion ni programa.
 Usa descubierto_clp para costos sin cobertura y utilidad_proyectada_clp para el cierre.
+Si se pregunta por el total sin cobertura con una orden incorporada al corte, usa
+descubierto_clp sin identificador. Conserva la orden en el objetivo. Solo un cambio CC-
+restringe ese saldo a un cambio individual. El ingreso de una orden es ingreso_orden_clp.
 Para priorizar la formalización de trabajos ya ejecutados usa conciliar_cambios con
 ejecutado_sin_cobertura_clp en CLP. El saldo proyectado incluye también presupuestos.
 Si no se conoce el código, omite identificador. El folio de ejecución permite ampliar en GRAIL.

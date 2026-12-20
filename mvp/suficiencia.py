@@ -78,6 +78,11 @@ def coincide(meta, fila, solicitud):
         return inventario.corresponde(meta, fila)
     if solicitud["herramienta"] == "conciliar_estado_pago":
         return estado_pago.corresponde(meta, fila)
+    if solicitud["herramienta"] == "conciliar_cambios" and meta.get("indicador") == "descubierto_clp":
+        # Comprobar la orden entre los operandos del cierre, no por coincidencia textual.
+        ordenes = cambios_contrato.ORDEN.findall(normalizar(meta["objetivo"]))
+        if not all(cambios_contrato.orden_vigente(fila, oc) for oc in ordenes):
+            return False
     if (
         partida
         and not directa
@@ -120,7 +125,9 @@ def pertinente(meta, h, nombre):
             "descubierto_clp", cambios_contrato.EJECUTADO, "sin_orden_firmada"):
         pedidos = set(cambios_contrato.CAMBIO.findall(normalizar(meta["objetivo"])))
         if meta.get("identificador"):
-            pedidos.add(normalizar(meta["identificador"]))
+            codigo = normalizar(meta["identificador"])
+            if h.indicador != "descubierto_clp" or codigo != cambios_contrato.orden_incluida(normalizar(meta["objetivo"])):
+                pedidos.add(codigo)
         if (pedidos or h.indicador == "descubierto_clp") and pedidos != ({h.orden.lower()} if h.orden else set()):
             return False
     unidades = {h.unidad}

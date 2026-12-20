@@ -4,9 +4,12 @@ import unittest
 from unittest.mock import patch
 
 import cierre_respuesta
+import cambios_contrato
 import despachos
 import harness
+import suficiencia
 import test_actas_grail
+import test_cambios_contrato as cc
 import test_despachos as ds
 import test_retrabajo as rt
 from test_harness import conforme, fin, llamadas, peticion
@@ -27,6 +30,50 @@ def pendiente(pregunta, codigo, datos, frase):
     texto = frase + " [E1]."
     refs = harness.verificar(texto, evidencia, hechos)
     return cierre_respuesta.pendiente(pregunta, [], texto, evidencia, refs, hechos)
+
+
+class SaldoConOrden(unittest.TestCase):
+    def setUp(self):
+        self.filas = cc.expediente()[:12]
+        self.datos = cc.calcular(self.filas)
+
+    def test_incluir_una_orden_no_convierte_el_total_en_ingreso_de_la_orden(self):
+        meta = dict(id="O1", herramientas=["conciliar_cambios"], partida="CAM", unidad="CLP",
+                    indicador="descubierto_clp", identificador="OC-02",
+                    objetivo="Determinar el costo sin cobertura considerando el alcance vigente de OC-02.")
+        paso = dict(solicitud=dict(herramienta="conciliar_cambios", argumentos={}, referencia="E1"),
+                    datos={"CC": self.datos})
+        def balance(hechos, pedido=meta, datos=self.datos):
+            return suficiencia.evaluar([pedido], [dict(paso, datos={"CC": datos})], ["1"], {"1": hechos})[0]["estado"]
+
+        total = verificar("CC", self.datos, "CAM con OC-02 al 2030-06-18 queda sin cobertura por 97000000 CLP [E1].")
+        self.assertEqual([h["ruta"] for h in total], ["/descubierto_clp"])
+        self.assertTrue({"E02", "D02", "D08"} <= folios(cambios_contrato, self.datos, total))
+        self.assertEqual(balance(total), "confirmada")
+        for texto in ("OC-02 reconoce 40000000 CLP", "Saldo de CC-2 sin cobertura 22000000 CLP"):
+            self.assertNotEqual(balance(verificar("CC", self.datos, texto+" [E1].")), "confirmada")
+        for cambio in (dict(identificador="OC-77"), dict(objetivo="Saldo de OC-02"),
+                       dict(objetivo="Saldo de CC-2 con OC-02")):
+            self.assertNotEqual(balance(total, dict(meta, **cambio)), "confirmada")
+        # Un nombre en el texto libre no sustituye a la orden vigente.
+        sin_orden = dict(self.datos, ordenes={}, nota="OC-02")
+        self.assertNotEqual(balance(total, datos=sin_orden), "confirmada")
+        self.assertNotEqual(balance(total, datos=dict(self.datos, fuentes={})), "confirmada")
+
+    def test_la_orden_debe_estar_conciliada_y_la_cifra_corresponder_al_total(self):
+        texto = "Con OC-02 quedarían 97000000 CLP sin cobertura [E1]."
+        for a, b in (("Con", "Sin"), ("Con", "Solo con"), ("Con", "Saldo de"), ("OC-02", "OC-52"),
+                     ("97000000", "40000000"), ("97000000", "22000000"), ("CLP", "EUR"),
+                     ("quedarían", "se reconocen"), ("quedarían", "quedarían para CC-2")):
+            with self.subTest(b=b), self.assertRaises(ValueError):
+                verificar("CC", self.datos, texto.replace(a, b))
+        with self.assertRaises(ValueError):
+            verificar("CC", cc.calcular(self.filas[:-1]), texto.replace("97000000", "137000000"))
+        for fila in self.filas:
+            for campo in ("asunto", "texto"):
+                fila[campo] = fila[campo].replace("OC-02", "OC-52").replace("40.000.000", "41.000.000")
+        h, = verificar("CC", cc.calcular(self.filas), texto.replace("OC-02", "OC-52").replace("97000000", "96000000"))
+        self.assertEqual((h["ruta"], h["valor"]), ("/descubierto_clp", "96000000"))
 
 
 class TarifaDiaria(unittest.TestCase):
@@ -67,6 +114,16 @@ class TarifaDiaria(unittest.TestCase):
         with self.assertRaises(ValueError):
             verificar("DS", self.datos, "Llegaron tarde 4 de 6 entregas anteriores [E1].")
 
+    def test_ahorro_condicionado_conserva_el_corte(self):
+        datos = ds.calcular(list(ds.fuentes())[:12])
+        texto = ("TAB al 2030-06-18. El plan parcial ofrece un ahorro proyectado de 8000000 CLP "
+                 "frente al reemplazo, siempre que se cumpla la segunda entrega [E1].")
+        h, = verificar("DS", datos, texto)
+        self.assertEqual((h["indicador"], h["corte"]), ("ahorro_parcial_clp", "2030-06-18"))
+        for a, b in (("siempre que se cumpla", "aunque falle"), ("18", "16"), ("parcial", "expreso")):
+            with self.subTest(b=b), self.assertRaises(ValueError):
+                verificar("DS", datos, texto.replace(a, b))
+
     def test_el_total_de_una_oferta_no_resuelve_una_pregunta_por_dia(self):
         nombre = "comparar_despachos"
         herramienta = harness.Herramienta("Despachos", {"partida": {"type": "string"}}, ("partida",),
@@ -99,8 +156,11 @@ class SaldoReparacion(unittest.TestCase):
         h, = verificar("RT", datos, texto)
         self.assertEqual((h["indicador"], h["folio"], h.get("unidad", "")), ("costo_por_conciliar", "E03", ""))
         self.assertTrue(pendiente("¿Cuánto costaron las reparaciones?", "RT", datos, "Falta liquidar el costo ya incurrido"))
-        recibida, = verificar("RT", datos, "Correcciones recibidas y firmadas por inspección 200 m² (E03) [E1].")
-        self.assertEqual(recibida["indicador"], "recibido_adicional")
+        for origen in ("y firmadas por inspección", "en reinspección"):
+            recibida, = verificar("RT", datos, f"Correcciones recibidas {origen} 200 m² (E03) [E1].")
+            self.assertEqual(recibida["indicador"], "recibido_adicional")
+        with self.assertRaises(ValueError):
+            verificar("RT", datos, "Correcciones recibidas en reinspección 200 m² (D06) [E1].")
         for falso in (texto.replace("E03", "D04"), texto.replace("Falta liquidar", "Ya se liquidó"),
                       texto.replace("Falta liquidar", "No falta liquidar")):
             with self.subTest(falso=falso), self.assertRaises(ValueError):
