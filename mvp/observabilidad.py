@@ -94,8 +94,9 @@ class _Turno:
             "fuente": self.etiqueta("F", candidato.get("fuente")),
             "fragmento": self.etiqueta(
                 "B",
-                candidato.get("fragmento")
-                or candidato.get("recuperar_con")
+                # F4 puede repetirse en varias actas. El ranking usa observación#F4.
+                candidato.get("recuperar_con")
+                or candidato.get("fragmento")
                 or candidato.get("id")
                 or candidato.get("observacion"),
             ),
