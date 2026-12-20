@@ -146,7 +146,10 @@ def extraer(dato, ruta="", partida="", corte="", u="", historico=False, campo=""
             if dato.get("estado") == "conciliado":
                 for indicador in cambios_contrato.INDICADORES:
                     yield Hecho(f"{ruta}/{indicador}", dato["partida"], indicador, str(dato[indicador]),
-                                "clp", dato["corte"], "conciliado", False)
+                                "clp", cambios_contrato.corte(dato, indicador), "conciliado", False)
+                for cambio, importe in dato["regularizar_clp"].items():
+                    yield Hecho(f"{ruta}/regularizar_clp/{cambio}", dato["partida"], "descubierto_clp",
+                                str(importe), "clp", dato["corte"], "conciliado", False, orden=cambio.upper())
             return
         if dato.get("tipo") == "conciliacion_inventario":
             if dato.get("estado") == "conciliado":
@@ -169,19 +172,22 @@ def extraer(dato, ruta="", partida="", corte="", u="", historico=False, campo=""
                                     orden=dato["orden"], folio=fuente.get("folio", ""))
             return
         if dato.get("tipo") == "retrabajo":
-            if dato.get("estado") == "conciliado":
-                for indicador, rol in retrabajo.INDICADORES.items():
-                    fuente = dato["fuentes"][rol]
-                    yield Hecho(f"{ruta}/{indicador}", dato["partida"], indicador, str(dato[indicador]),
-                                medida(indicador, dato["unidad"]), dato["corte"], "conciliado", False,
-                                folio=fuente["folio"])
+            for indicador, rol in retrabajo.INDICADORES.items():
+                if not retrabajo.acreditado(dato, indicador):
+                    continue
+                fuente = dato["fuentes"][rol]
+                u = "clp/" + unidad(dato["unidad"]) if indicador == "tarifa_clp" else medida(indicador, dato["unidad"])
+                yield Hecho(f"{ruta}/{indicador}", dato["partida"], indicador, str(dato[indicador]),
+                            u, dato["corte"], "conciliado", False,
+                            folio=fuente["folio"])
             return
         if dato.get("tipo") == "conciliacion_pago":
             if dato.get("estado") == "conciliado":
                 for indicador, rol in estado_pago.INDICADORES.items():
                     fuente = dato["fuentes"][rol]
+                    u = "clp/" + unidad(dato["unidad"]) if indicador == "precio_unitario_clp" else medida(indicador, dato["unidad"])
                     yield Hecho(f"{ruta}/{indicador}", dato["partida"], indicador, str(dato[indicador]),
-                                medida(indicador, dato["unidad"]), dato["corte"], "conciliado", False,
+                                u, dato["corte"], "conciliado", False,
                                 orden=dato["solicitud"], folio=fuente["folio"])
             return
         ubicacion = dato.get("ubicacion") or dato.get("contexto")
@@ -441,12 +447,16 @@ def asociar(texto, evidencias, cifras):
             if registro not in fila:
                 fila.append(registro)
 
+        if len(refs) == 1 and evidencias[refs[0]].get("codigo") in ("CC", "EP", "RT", "DS"):
+            partida = evidencias[refs[0]]["datos"].get("partida", "").upper()
+            if set(re.findall(r"(?i:partida)\s+([A-Z][A-Z0-9-]+)\b", bloque)) - {partida}:
+                raise ValueError("La partida indicada no corresponde a la conciliación.")
         if any(evidencias[k].get("codigo") == "CC" for k in refs):
             if len(refs) != 1:
                 raise ValueError("Cita la conciliación contractual por separado.")
-            campo = cambios_contrato.indicador_citado(normalizar(bloque), evidencias[refs[0]]["datos"], NUMERO)
-            if campo:
-                vincular([(k, h) for k, h in disponibles if h.indicador == campo], campo)
+            ruta = cambios_contrato.ruta_citada(normalizar(bloque), evidencias[refs[0]]["datos"], NUMERO, FECHA)
+            if ruta:
+                vincular([(k, h) for k, h in disponibles if h.ruta == ruta], ruta)
             continue
         if any(evidencias[k].get("codigo") == "DS" for k in refs):
             if len(refs) != 1:

@@ -2,6 +2,7 @@
 import re
 
 from alcance_obra import SC, PARTIDA_W
+from archivo import normalizar
 from estado_pago import ACTA, EP, INDICADORES
 from lectura_acta import ENTERO
 
@@ -90,6 +91,9 @@ def indicadores(texto, datos, patron_numero, patron_fecha):
                 or re.search(r"\bno (?:se pago|se ha pagado|esta[n]? respaldad[ao]s?|se aceptaron)\b", frase)):
             raise ValueError("Indica solo un concepto por importe, sin abreviar ni negar la cifra.")
         campo = campos.pop()
+        if campo == "precio_unitario_clp" and not re.search(
+                rf"(?:/\s*|\bpor (?:cada )?){re.escape(normalizar(datos['unidad']))}\b", frase):
+            raise ValueError("Indica el precio unitario en CLP por unidad física de la partida.")
         if campo not in ("respaldado_clp", "expuesto_clp", "saldo_clp") and mencionados:
             origen = datos["fuentes"][INDICADORES[campo]]["folio"].lower()
             if origen not in mencionados:
