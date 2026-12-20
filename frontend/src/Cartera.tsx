@@ -51,11 +51,15 @@ function Clave({
   actual = false,
   opcional = false,
   acceso = false,
+  entrada = false,
+  fallo,
 }: {
   titulo: string
   actual?: boolean
   opcional?: boolean
   acceso?: boolean
+  entrada?: boolean
+  fallo?: string
 }) {
   const [visible, ver] = useState(false)
   const nombre = actual ? 'actual' : 'clave'
@@ -66,7 +70,8 @@ function Clave({
       <div className="ct-secreto">
         <input
           id={'ct-' + nombre}
-          aria-describedby={mostrarRequisitos ? 'ct-requisitos-clave' : undefined}
+          aria-invalid={fallo ? true : undefined}
+          aria-describedby={fallo || mostrarRequisitos ? 'ct-requisitos-clave' : undefined}
           name={nombre}
           required={!opcional}
           type={visible ? 'text' : 'password'}
@@ -84,38 +89,66 @@ function Clave({
             (visible ? 'Ocultar ' : 'Mostrar ') + (opcional ? 'contraseña nueva' : titulo.toLowerCase())
           }
         >
-          {visible ? 'Ocultar' : 'Mostrar'}
+          {entrada ? <I name={visible ? 'EyeOff' : 'Eye'} size={20} /> : visible ? 'Ocultar' : 'Mostrar'}
         </button>
       </div>
-      {mostrarRequisitos && (
-        <small id="ct-requisitos-clave">
-          {opcional ? 'Déjala en blanco para conservar la actual. ' : ''}Usa entre 12 y 128
-          caracteres.
+      {(fallo || mostrarRequisitos) && (
+        <small id="ct-requisitos-clave" className={fallo ? 'ct-invalido' : undefined}>
+          {entrada ? fallo || 'Entre 12 y 128 caracteres' : (
+            <>{opcional ? 'Déjala en blanco para conservar la actual. ' : ''}Usa entre 12 y 128 caracteres.</>
+          )}
         </small>
       )}
     </div>
   )
 }
 
-function Identidad({ registro, cuenta }: { registro: boolean; cuenta?: Cuenta }) {
+type FalloEntrada = { campo: 'nombre' | 'usuario' | 'clave'; mensaje: string }
+
+function validarEntrada(datos: FormData, inicial: boolean): FalloEntrada | undefined {
+  const nombre = String(datos.get('nombre') ?? '').trim()
+  const usuario = String(datos.get('usuario') ?? '').trim()
+  const clave = String(datos.get('clave') ?? '')
+  if (inicial && Array.from(nombre).length < 2)
+    return { campo: 'nombre', mensaje: 'Escribe un nombre de al menos 2 caracteres.' }
+  if (Array.from(usuario).length < 3)
+    return { campo: 'usuario', mensaje: 'Escribe un usuario de al menos 3 caracteres.' }
+  if (inicial && /[^\p{L}\p{N}._@-]/u.test(usuario))
+    return { campo: 'usuario', mensaje: 'Usa letras, números, punto, guion, guion bajo o @, sin espacios.' }
+  if (!clave || (inicial && (!clave.trim() || Array.from(clave).length < 12)))
+    return { campo: 'clave', mensaje: inicial ? 'Usa entre 12 y 128 caracteres, no solo espacios.' : 'Escribe tu contraseña.' }
+}
+
+function Identidad({ registro, cuenta, entrada = false, fallo }: {
+  registro: boolean
+  cuenta?: Cuenta
+  entrada?: boolean
+  fallo?: FalloEntrada
+}) {
+  const ayuda = registro && entrada && fallo?.campo !== 'usuario'
   return (
     <>
       {registro && (
-        <label className="ct-campo">
-          Nombre
+        <div className="ct-campo">
+          <label htmlFor="ct-nombre">Nombre</label>
           <input
+            id="ct-nombre"
             name="nombre"
             autoComplete={cuenta ? 'off' : 'name'}
             required
             minLength={2}
             maxLength={100}
             defaultValue={cuenta?.nombre}
+            aria-invalid={fallo?.campo === 'nombre' || undefined}
+            aria-describedby={fallo?.campo === 'nombre' ? 'ct-error-nombre' : undefined}
           />
-        </label>
+          {fallo?.campo === 'nombre' && <small id="ct-error-nombre" className="ct-invalido">{fallo.mensaje}</small>}
+        </div>
       )}
-      <label className="ct-campo">
-        Usuario
+      <div className="ct-campo">
+        <label htmlFor="ct-usuario">Usuario</label>
         <input
+          id="ct-usuario"
           name="usuario"
           required
           minLength={3}
@@ -124,12 +157,18 @@ function Identidad({ registro, cuenta }: { registro: boolean; cuenta?: Cuenta })
           spellCheck={false}
           autoCapitalize="none"
           autoComplete="username"
+          aria-invalid={fallo?.campo === 'usuario' || undefined}
+          aria-describedby={ayuda || fallo?.campo === 'usuario' ? 'ct-ayuda-usuario' : undefined}
         />
-      </label>
+        {ayuda && <small id="ct-ayuda-usuario">De 3 a 64 caracteres, sin espacios</small>}
+        {fallo?.campo === 'usuario' && <small id="ct-ayuda-usuario" className="ct-invalido">{fallo.mensaje}</small>}
+      </div>
       <Clave
         titulo={cuenta ? 'Restablecer contraseña' : 'Contraseña'}
         opcional={!!cuenta}
         acceso={!registro}
+        entrada={entrada}
+        fallo={fallo?.campo === 'clave' ? fallo.mensaje : undefined}
       />
     </>
   )
@@ -159,29 +198,65 @@ function Acceso({
   error: string
   enviar: (datos: FormData) => void
 }) {
+  const formulario = useRef<HTMLFormElement>(null)
+  const aviso = useRef<HTMLParagraphElement>(null)
+  const [fallo, indicar] = useState<FalloEntrada>()
+  const [editando, editar] = useState(false)
+  const progreso = inicial ? 'Creando cuenta…' : 'Ingresando…'
+
+  useEffect(() => {
+    if (fallo) formulario.current?.querySelector<HTMLInputElement>('[aria-invalid="true"]')?.focus()
+  }, [fallo])
+
+  useEffect(() => {
+    if (error && !ocupado && !editando) aviso.current?.focus()
+  }, [error, ocupado, editando])
+
+  function continuar(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault()
+    if (ocupado) return
+    const datos = new FormData(e.currentTarget)
+    const problema = validarEntrada(datos, inicial)
+    indicar(problema)
+    if (problema) return
+    editar(false)
+    enviar(datos)
+  }
+
   return (
     <main className="ct ct-acceso">
-      <section className="ct-ingreso">
-        <Marca />
+      <section className="ct-ingreso" aria-labelledby="ct-titulo-acceso">
+        <div className="ct-marca">
+          <Revelado />
+          <strong>OdinIA</strong>
+        </div>
         <form
-          onSubmit={(e) => {
-            e.preventDefault()
-            enviar(new FormData(e.currentTarget))
-          }}
+          ref={formulario}
           method="post"
+          noValidate
+          onSubmit={continuar}
+          onInput={(e) => {
+            editar(true)
+            if ((e.target as HTMLInputElement).name === fallo?.campo) indicar(undefined)
+          }}
         >
-          <h1>{inicial ? 'Crear administrador' : 'Iniciar sesión'}</h1>
-          {inicial && <p>Esta cuenta administrará las obras y los permisos del equipo.</p>}
+          <h1 id="ct-titulo-acceso">{inicial ? 'Crear administrador' : 'Iniciar sesión'}</h1>
+          {inicial && <p>Gestiona las obras y los permisos de tu equipo.</p>}
           <fieldset disabled={ocupado} className="ct-pila">
-            <Identidad registro={inicial} />
-            <Aviso error={error} />
+            <Identidad registro={inicial} entrada fallo={fallo} />
+            {error && !editando && (
+              <p className="ct-error" role="alert" tabIndex={-1} ref={aviso}>
+                <I name="CircleAlert" />{error}
+              </p>
+            )}
             <button className="vbtn primary" type="submit" aria-busy={ocupado}>
-              {ocupado ? 'Ingresando…' : inicial ? 'Crear cuenta y entrar' : 'Entrar'}
+              {ocupado && <I name="LoaderCircle" className="ct-espera" />}
+              {ocupado ? progreso : inicial ? 'Crear cuenta y entrar' : 'Entrar'}
             </button>
           </fieldset>
+          <span className="sr-only" role="status">{ocupado ? progreso : ''}</span>
         </form>
       </section>
-      <Revelado />
     </main>
   )
 }
@@ -575,13 +650,21 @@ export function Cartera(props: Props) {
     try {
       await accion()
     } catch (e) {
-      avisar(
-        e instanceof TypeError
-          ? 'Sin conexión con el servidor. Verifica el estado antes de reintentar.'
-          : e instanceof Error
-            ? e.message
-            : 'No se pudo completar la operación.'
-      )
+      if (!sesion.yo && !(e instanceof ErrorGestion)) {
+        avisar(
+          e instanceof Error && e.name === 'TimeoutError'
+            ? 'El servidor está tardando. Recarga la página para comprobar si se completó el acceso.'
+            : 'No se pudo confirmar el acceso. Revisa la conexión y recarga la página.'
+        )
+      } else {
+        avisar(
+          e instanceof TypeError
+            ? 'Sin conexión con el servidor. Verifica el estado antes de reintentar.'
+            : e instanceof Error
+              ? e.message
+              : 'No se pudo completar la operación.'
+        )
+      }
       if (e instanceof ErrorGestion && ((sesion.yo && e.codigo === 401) || e.codigo === 409)) {
         try {
           await recargar()

@@ -1,5 +1,7 @@
 import React, { useEffect, useRef, type ReactNode } from 'react'
 import {
+  Eye,
+  EyeOff,
   Settings2,
   LogOut,
   ArrowDown,
@@ -64,6 +66,8 @@ import {
   X,
 } from 'lucide'
 const icons = {
+  Eye,
+  EyeOff,
   Settings2,
   LogOut,
   ArrowDown,
