@@ -6,6 +6,7 @@ from collections import defaultdict
 
 import alcance_obra
 import avance_obra
+import estado_pago
 import respaldo_contrato
 import bloqueos
 from afirmaciones import CITAS, extraer, normalizar, unidad
@@ -60,6 +61,8 @@ def coincide(meta, fila, solicitud):
     directa = fila.get("partida") or solicitud["argumentos"].get("partida")
     if partida and directa and partida.upper() != str(directa).upper():
         return False
+    if solicitud["herramienta"] == "conciliar_estado_pago":
+        return estado_pago.corresponde(meta, fila)
     if (
         partida
         and not directa
@@ -96,7 +99,7 @@ def pertinente(meta, h, nombre):
     if ((meta.get("fecha") and meta["fecha"] != h.corte)
             or (meta.get("unidad") and unidad(meta["unidad"]) != h.unidad)
             or (meta.get("estado") and normalizar(meta["estado"]) not in estados)
-            or (meta.get("folio") and meta["folio"].upper() != h.folio.upper())):
+            or (nombre != "conciliar_estado_pago" and meta.get("folio") and meta["folio"].upper() != h.folio.upper())):
         return False
     if alcance_obra.subcontrato(meta):
         codigo = meta.get("identificador", "").upper()

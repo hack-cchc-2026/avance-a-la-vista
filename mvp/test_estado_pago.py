@@ -110,12 +110,13 @@ class Conciliacion(unittest.TestCase):
                       "Respaldado 24000000 USD", "Aceptados 85 puntos", "Autorizo el pago",
                       "Paga el cobro", "Se aprobó el pago", "El pago está aprobado", "Se autoriza el pago",
                       "Se ha transferido el saldo", "Jefatura financiera decide", "SC-91", "Según D06",
-                      "Acta 8", "Según EP-9", "Con respaldo 24000000 millones CLP"):
+                      "Acta 8", "Acta firmada N.º 8", "Según EP-9", "Con respaldo 24000000 millones CLP",
+                      "Pagado 336000000 CLP según D05", "Aceptado según acta ITO 8 por 360000000 CLP"):
             with self.subTest(falsa=falsa), self.assertRaises(ValueError):
                 harness.verificar(falsa+" [E1].", fuentes)
         hechos = {}
         texto = ("Si se paga el cobro completo quedarían expuestos 72000000 CLP [E1]. "
-                 "Con respaldo 24.000.000 CLP [E1]. Aceptados 75 puntos según acta 7 [E1]. "
+                 "Con respaldo 24.000.000 CLP [E1]. Aceptados 75 puntos según acta ITO firmada N.º 7 (D05) [E1]. "
                  "El cálculo no constituye ni autoriza un pago [E1].")
         refs = harness.verificar(texto, fuentes, hechos)
         self.assertEqual([h["ruta"] for h in hechos["1"]], ["/expuesto_clp", "/respaldado_clp", "/cantidad_aceptada"])
@@ -134,6 +135,43 @@ class Conciliacion(unittest.TestCase):
         self.assertFalse(alcance_obra.revisar(meta, "¿Cuánto quedaría adelantado?"))
         self.assertTrue(alcance_obra.revisar(dict(meta, condicion="si cambia el precio"), "si cambia el precio"))
         self.assertTrue(alcance_obra.hipotesis(dict(meta, objetivo="Adelanto si cambia el precio")))
+
+    def test_fecha_de_protocolo_y_fecha_de_aceptacion(self):
+        pago = calcular([*BASE, PROTOCOLO])
+        self.assertEqual(pago["corte"], PROTOCOLO["corte"])
+        evidencia = {"1": dict(codigo="EP", datos=pago)}
+        texto = ("El protocolo E01 del 2030-06-17 no autoriza el pago [E1]. "
+                 "Aceptado según D05 del 2030-06-16 por 360000000 CLP [E1]. "
+                 "Pagado anteriormente, descontado del acumulado aceptado, 336000000 CLP [E1].")
+        self.assertEqual(harness.verificar(texto, evidencia), ["1"])
+        with self.assertRaises(ValueError):
+            harness.verificar(texto.replace("E01 del 2030-06-17", "E01 del 2030-06-16"), evidencia)
+
+    def test_no_inferir_transferencias_desde_el_saldo(self):
+        estado = {"1": dict(codigo="EP", datos=calcular(BASE + [ACTA]))}
+        respuesta = "No hubo un nuevo abono [E1]."
+        with self.assertRaises(ValueError):
+            harness.verificar(respuesta, estado)
+        estado["1"]["datos"] = calcular(BASE + [ACTA, CONFIRMACION])
+        self.assertEqual(harness.verificar(respuesta, estado), ["1"])
+        for falsa in ("Hubo un nuevo abono", "Se transfirió el cobro", "Se ha pagado todo"):
+            with self.assertRaises(ValueError):
+                harness.verificar(falsa + " [E1].", estado)
+
+    def test_importes_iguales_tras_nueva_acta_exigen_conceptos_distintos(self):
+        evidencia = {"1": dict(codigo="EP", datos=calcular(BASE + [ACTA]))}
+        texto = ("Según acta ITO firmada N.º 8, quedarían adelantados 48000000 CLP "
+                 "si se paga la totalidad solicitada [E1]. "
+                 "Respaldado tras descontar los abonos previos, 48000000 CLP [E1].")
+        hechos = {}
+        harness.verificar(texto, evidencia, hechos)
+        self.assertEqual([h["indicador"] for h in hechos["1"]], ["expuesto_clp", "respaldado_clp"])
+        paso = dict(solicitud=dict(herramienta=HERRAMIENTA, referencia="E1", argumentos=dict(partida="INST")),
+                    datos={"EP":evidencia["1"]["datos"]})
+        for numero, folio, valido in ((8, "8", True), (8, "E02", True), (8, "D05", False), (7, "E02", False)):
+            meta = dict(META, id="O1", objetivo=f"Monto con respaldo tras el acta {numero}", folio=folio)
+            item = suficiencia.evaluar([meta], [paso], ["1"], hechos, texto)[0]
+            self.assertEqual(item["estado"] == "confirmada", valido)
 
 
 @unittest.skipUnless(importlib.util.find_spec("grail"), "Requiere graphgrail")

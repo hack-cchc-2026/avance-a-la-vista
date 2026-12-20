@@ -7,6 +7,8 @@ from archivo import normalizar
 import lectura_acta
 
 EP = re.compile(r"(?<![\w-])ep-[a-z0-9]+(?:-[a-z0-9]+)*(?![\w-])", re.I)
+ACTA = re.compile(r"\bacta(?: (?:ito|firmada|de recepcion|de la ito)){0,2}\s+"
+                  r"(?:(?:n(?:umero|ro\.?|\.?[o°])?|#)\s*)?(\d{1,9})\b")
 REQUERIDOS = ("contrato", "criterio", "solicitud", "aceptacion_ito_firmada", "abono")
 INDICADORES = {
     "contrato_clp": "contrato", "cantidad_contratada": "contrato", "precio_unitario_clp": "contrato",
@@ -14,6 +16,31 @@ INDICADORES = {
     "pagado_clp": "abono", "cobro_clp": "solicitud", "respaldado_clp": "criterio",
     "expuesto_clp": "criterio", "saldo_clp": "criterio",
 }
+
+
+def corresponde(meta, datos):
+    """Un número de acta, un folio y un código de cobro son identificadores distintos."""
+    objetivo = normalizar(meta["objetivo"])
+    fuentes = datos["fuentes"]
+    acta = fuentes["aceptacion_ito_firmada"].get("acta")
+    numeros = {int(x) for x in ACTA.findall(objetivo)}
+    if numeros and numeros != {acta}:
+        return False
+    for patron, campo in ((SC, "subcontrato"), (EP, "solicitud")):
+        if any(x.upper() != datos[campo] for x in patron.findall(objetivo)):
+            return False
+    rol = INDICADORES.get(meta.get("indicador"))
+    # El resultado derivado depende de la cadena completa de antecedentes.
+    origenes = fuentes if rol in (None, "criterio") else {rol: fuentes[rol]}
+    folios = {f["folio"].upper() for f in origenes.values()}
+    if numeros and "aceptacion_ito_firmada" in origenes:
+        folios.add(str(acta))
+    if meta.get("folio") and meta["folio"].upper() not in folios:
+        return False
+    codigo = normalizar(meta.get("identificador", ""))
+    if m := ACTA.fullmatch(codigo):
+        return int(m[1]) == acta
+    return not codigo or codigo.upper() in folios | {datos["subcontrato"], datos["solicitud"]}
 
 
 def _hechos(f, p):
@@ -74,7 +101,7 @@ def conciliar(partida, grail):
             contratos.update(x.upper() for x in SC.findall(contexto))
             solicitudes.update(x.upper() for x in EP.findall(contexto))
             fuente = {k: f[k] for k in ("folio", "evento", "ref", "corte")}
-            if rol == "aceptacion_ito_firmada" and (m := re.search(r"\bacta (\d+)\b", f["asunto"], re.I)):
+            if rol == "aceptacion_ito_firmada" and (m := ACTA.search(normalizar(f["asunto"]))):
                 fuente["acta"] = int(m[1])
             por_rol[rol].append((valor, fuente))
 
@@ -111,7 +138,7 @@ def conciliar(partida, grail):
     respaldo = min(cobro, max(0, saldo))
     return dict(resultado, estado="conciliado", subcontrato=next(iter(contratos)),
                 solicitud=next(iter(solicitudes)), fuentes=fuentes, unidad=partida["unidad"],
-                corte=max(fuentes[k]["corte"] for k in REQUERIDOS), moneda="CLP",
+                corte=max(f["corte"] for f in fuentes.values()), moneda="CLP",
                 decision="jefatura financiera" if "jefatura_financiera" in fuentes else "humana",
                 contrato_clp=total, cantidad_contratada=cantidad, precio_unitario_clp=precio,
                 cantidad_aceptada=aceptada, aceptado_clp=aceptado, pagado_clp=pagado,
