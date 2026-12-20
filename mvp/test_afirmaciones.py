@@ -127,3 +127,11 @@ class Afirmaciones(unittest.TestCase):
         self.assertEqual(hecho["corte"], "2030-04-15")
         self.assertEqual(hecho["unidad"], "personas")
         self.assertEqual(hecho["valor"], "8")
+
+    def test_ultimo_intento_reduce_alcance_sin_aceptar_cifras_erroneas(self):
+        ver = harness.Herramienta("Ver", {}, (), lambda: {"filas": [self.est, self.ele]}, "R04")
+        respuestas = [llamadas(peticion("a", "ver"))] + [fin("EST 12 personas [E1].")] * 3
+        with patch("gateway.turno", side_effect=respuestas) as modelo:
+            with self.assertRaisesRegex(ValueError, "Sin respaldo individual"):
+                list(harness.investigar("¿Dotación?", [], {"ver": ver}, lambda: None, rondas=2))
+            self.assertIn("Último intento", modelo.call_args.args[1][-1]["content"])

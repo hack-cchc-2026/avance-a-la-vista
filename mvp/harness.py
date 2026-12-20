@@ -188,7 +188,15 @@ def investigar(pregunta, historial, catalogo, vigente, *, proveedor="deepseek", 
                 if ronda == rondas+2:
                     raise
                 yield evento("correccion")
-                mensajes.extend([respuesta, dict(role="system", content=str(e))])
+                indicacion = str(e)
+                if ronda == rondas+1:
+                    indicacion += (
+                        " Último intento. Reduce la respuesta a los resultados esenciales con respaldo "
+                        "directo, una línea breve por opción solicitada con su cita inmediata. "
+                        "Omite los estados ambiguos, el contexto accesorio y las cifras que dieron "
+                        "error. Explica qué falta comprobar sin atribuirle un estado ni recomendar "
+                        "acciones que dependan de esa información.")
+                mensajes.extend([respuesta, dict(role="system", content=indicacion)])
                 continue
             control()
             for i, datos in vinculados.items():
