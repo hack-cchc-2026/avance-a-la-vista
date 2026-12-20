@@ -145,6 +145,7 @@ async function probar() {
     await foto('conciliacion-movil', 390)
     await envio('Confirmar importación', 'cchc')
     await clic('Abrir obra')
+    await clic('Editar ficha')
     await p.getByText(/Línea base CChC/).click()
     const [obra] = await cartera()
     assert.equal(obra.cchc.tareas.length, 2)
@@ -205,7 +206,7 @@ async function probar() {
       await p.goto(base)
       await p
         .locator('.ct-fila[aria-labelledby="obra-' + otra + '"]')
-        .getByRole('button', { name: 'Controller', exact: true })
+        .getByRole('button', { name: 'Consultar a OdinIA', exact: true })
         .click()
       await p.getByRole('combobox', { name: 'Partida', exact: true }).selectOption('EST')
       await clic('Promesas')

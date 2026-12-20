@@ -20,10 +20,11 @@ const vistas = ['Consultar', 'Gemelos', 'Actas', 'Promesas', 'Memoria', 'Correcc
 type Panel = (typeof vistas)[number]
 type Props = {
   inicial?: string
+  desdeResumen?: boolean
   obra: Obra
   desactualizada: boolean
   revisar: () => Promise<void>
-  recargarObra: () => void
+  recargarObra: (codigo: string) => void
   lector: boolean
   volver: () => void
   ficha: () => void
@@ -530,6 +531,7 @@ function Promesas({ v, partida }: { v: Vista; partida: Obra['partidas'][number] 
 
 export function AgentesObra({
   inicial,
+  desdeResumen,
   obra,
   desactualizada,
   revisar,
@@ -705,10 +707,11 @@ export function AgentesObra({
       }
     }
   }
+  const origen = desdeResumen ? 'Resumen ejecutivo' : inicial ? 'Evolución' : 'Mis obras'
   if (!partida)
     return (
       <button className="vbtn" onClick={volver}>
-        Volver a {inicial ? 'Evolución' : 'Mis obras'}
+        Volver a {origen}
       </button>
     )
   const principal = v?.alertas[0]
@@ -716,7 +719,7 @@ export function AgentesObra({
     <section className="ao" aria-busy={cargando}>
       <div className="ao-linea">
         <button className="linkbtn" onClick={volver}>
-          ← {inicial ? 'Evolución' : 'Mis obras'}
+          ← {origen}
         </button>
         <button className="linkbtn" onClick={ficha}>
           Abrir ficha de obra
@@ -750,7 +753,7 @@ export function AgentesObra({
           <p role="alert" className="ct-error">
             Otra sesión guardó una revisión nueva.{' '}
             {sucio && 'Copia tu borrador antes de recargar. '}
-            <button className="linkbtn" disabled={cargando} onClick={recargarObra}>
+            <button className="linkbtn" disabled={cargando} onClick={() => recargarObra(codigo)}>
               Recargar obra
             </button>
           </p>

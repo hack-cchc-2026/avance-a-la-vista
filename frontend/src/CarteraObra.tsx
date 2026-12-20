@@ -352,6 +352,7 @@ function leerObra(form: HTMLFormElement): Ficha {
 }
 
 export function EditorObra({
+  irAPartidas,
   desactualizado,
   original,
   solo,
@@ -361,6 +362,7 @@ export function EditorObra({
   ejecutar,
   guardar,
 }: {
+  irAPartidas?: boolean
   desactualizado: boolean
   original?: Obra
   solo: boolean
@@ -377,6 +379,7 @@ export function EditorObra({
   const datos = previa || (!sucio ? original : undefined)
   const resumen = useRef<HTMLDivElement>(null)
   const formulario = useRef<HTMLFormElement>(null)
+  const tituloPartidas = useRef<HTMLHeadingElement>(null)
   const agregada = useRef(false)
   const sugerencias = useRef(new Map<number, string>())
   const [error, indicar] = useState<{ campo: HTMLInputElement; mensaje: string }>()
@@ -394,6 +397,13 @@ export function EditorObra({
       campo.removeAttribute('aria-describedby')
     }
   }, [error])
+
+  useEffect(() => {
+    if (irAPartidas) {
+      tituloPartidas.current?.focus({ preventScroll: true })
+      tituloPartidas.current?.scrollIntoView({ block: 'start' })
+    }
+  }, [irAPartidas])
 
   useEffect(() => {
     if (previa) resumen.current?.scrollIntoView({ block: 'center' })
@@ -561,7 +571,7 @@ export function EditorObra({
         </fieldset>
         <fieldset disabled={solo} className="ct-tarjeta">
           <div className="ct-juntos">
-            <h2>Partidas y programación</h2>
+            <h2 ref={tituloPartidas} tabIndex={-1}>Partidas y programación</h2>
             {!solo && (
               <button
                 type="button"
